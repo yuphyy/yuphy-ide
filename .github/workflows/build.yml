@@ -101,7 +101,16 @@ jobs:
           npm pack --pack-destination dist
           awk -v name="## $version" '$0 == name { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md >notes.md
           test -s notes.md
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "yuphy IDE ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+      - name: The release
+        run: |
+          title="yuphy IDE ${GITHUB_REF_NAME#v}"
+          # it is there already when the tag was made on the page of releases
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md --verify-tag
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
