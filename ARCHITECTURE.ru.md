@@ -39,7 +39,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Открытый проект и его части | `application/project/Workspace.kt` |
 | Отправка вопроса | `application/chat/Answers.kt` → `ModelAnswers` для моделей, `BbAnswers` для агентов bb |
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |
-| Копия проекта на сервере bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter` |
+| Копия проекта на сервере bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
 | Ветки и Git Flow | `application/git` |
 | Вход в движок | `AgentEngine.java` |
 | Один ответ модели, шаг за шагом | `engine/agent/Agent.java` |

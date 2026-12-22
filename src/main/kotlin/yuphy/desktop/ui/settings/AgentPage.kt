@@ -24,8 +24,8 @@ internal fun AgentPage(s: Settings, change: (Settings) -> Unit) {
     Item(
         tr("What the agent may do", "Что можно агенту"),
         tr(
-            "A chat can have less, but not more than this.",
-            "В чате можно выбрать меньше, но не больше этого.",
+            "For every chat where nothing else is chosen under its text.",
+            "Для каждого чата, где под полем ввода не выбрано другое.",
         ),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

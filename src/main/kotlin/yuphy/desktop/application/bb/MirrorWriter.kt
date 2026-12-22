@@ -25,13 +25,14 @@ internal class MirrorWriter(
 
     /**
      * What came back. [held] are files that were changed on both sides, [skipped] are the ones that
-     * were not taken for another reason.
+     * were not taken for another reason, [notes] tell what was done with git.
      */
     class Result(
         val edited: JsonArray,
         val held: List<RemoteFile>,
         val skipped: List<String>,
         val changed: Int,
+        val notes: List<String> = emptyList(),
     )
 
     /** @param now the tree of the files as they are here now */

@@ -21,7 +21,7 @@ The files are not signed, so Windows may show a warning: “More info” → “
 
 - Chat and Code: ordinary conversations, and work with the files, commands and git of a project · «Чат» и «Код»: обычные разговоры и работа с файлами, командами и git проекта
 - Many models at once, any of them can lead a team of agents · Несколько моделей сразу, любая может вести команду агентов
-- Agents of a bb server work with the project you have open · Агенты сервера bb работают с проектом, который открыт у вас
+- Agents of a bb server work with the project you have open, their branches and commits come to you too · Агенты сервера bb работают с проектом, который открыт у вас, их ветки и коммиты тоже приходят к вам
 - Every edit can be compared and reverted, every command waits for your permission · Каждую правку можно сравнить и откатить, каждая команда ждёт разрешения
 - Commits by a template with a check for secrets, branches, Git Flow · Коммиты по шаблону с проверкой на секреты, ветки, Git Flow
 - Word, Excel, PowerPoint and PDF, skills, MCP servers · Word, Excel, PowerPoint и PDF, навыки, MCP-серверы

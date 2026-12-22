@@ -103,7 +103,7 @@ public final class AgentEngine implements AutoCloseable {
                                     new AnswerContext(
                                             host,
                                             p,
-                                            settings.limited(access(p, q)),
+                                            settings.allowing(access(p, q)),
                                             dir,
                                             endpoint,
                                             servers,
@@ -129,9 +129,10 @@ public final class AgentEngine implements AutoCloseable {
         Access wanted = p.talk() ? Access.EDIT : q.access();
         Commands.Command command = Commands.find(q.skill());
         if (command == null || !command.readOnly()) return wanted;
-        Access allowed = host.connection(q.connection()).config().access().atMost(wanted);
+        Access allowed =
+                wanted != null ? wanted : host.connection(q.connection()).config().access();
         // some of them need git, with the user's permission
-        return command.needsGit() && allowed.mayRun() ? wanted : Access.READ;
+        return command.needsGit() && allowed.mayRun() ? allowed : Access.READ;
     }
 
     /**
@@ -140,7 +141,7 @@ public final class AgentEngine implements AutoCloseable {
      */
     public void delegate(ProjectInfo p, String chat, TeamOrder order, Consumer<JsonObject> events)
             throws IOException {
-        AgentConfig config = host.connection(order.connection()).config().limited(order.access());
+        AgentConfig config = host.connection(order.connection()).config().allowing(order.access());
         AnswerRun run = new AnswerRun(events);
         carryOut(
                 p,

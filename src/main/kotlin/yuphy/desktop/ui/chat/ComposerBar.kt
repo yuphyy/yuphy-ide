@@ -167,18 +167,15 @@ private fun ThinkingMenu(w: Workspace) {
 
 @Composable
 private fun AccessMenu(app: App, w: Workspace) {
-    val top = app.settings.config().access()
-    val now = Access.of(w.selection.access)?.atMost(top) ?: top
+    val now = Access.of(w.selection.access) ?: app.settings.config().access()
     Dropdown(
         accessShort(now),
         {
-            Access.entries
-                .filter { it <= top }
-                .map { a ->
-                    Choice(accessName(a), accessHint(a), a == now) {
-                        w.selection.choose(access = a.id())
-                    }
+            Access.entries.map { a ->
+                Choice(accessName(a), accessHint(a), a == now) {
+                    w.selection.choose(access = a.id())
                 }
+            }
         },
         above = true,
         header = tr("What the agent may do", "Что можно агенту"),
@@ -194,7 +191,7 @@ private fun TeamMenu(app: App, w: Workspace) {
             listOf(
                 Choice(
                     tr("Team", "С командой"),
-                    tr("Large tasks may be given to: ", "Крупные задачи может поручить: ") +
+                    tr("The main agent gives the work to: ", "Главный агент раздаёт работу: ") +
                         team.joinToString(),
                     !w.selection.alone,
                 ) {

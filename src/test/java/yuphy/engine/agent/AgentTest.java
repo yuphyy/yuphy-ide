@@ -549,12 +549,12 @@ public final class AgentTest {
                         has(l.api.sent(1), "q3");
                         same(
                                 ""
-                                        + l.host.config.limited(Access.READ).access()
-                                        + l.host.config.limited(null).access()
+                                        + l.host.config.allowing(Access.READ).access()
+                                        + l.host.config.allowing(null).access()
                                         + FakeHost.config("", "", "edit")
-                                                .limited(Access.FULL)
+                                                .allowing(Access.FULL)
                                                 .access(),
-                                "READFULLEDIT");
+                                "READFULLFULL");
                     }
                 });
     }

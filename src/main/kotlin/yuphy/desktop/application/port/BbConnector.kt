@@ -7,6 +7,9 @@ interface BbConnector {
     /** The connection is made with the first command. */
     fun connect(server: BbServer): BbClient
 
+    /** The agent works right in the folders of this computer. Quick: nothing is asked. */
+    fun worksHere(server: BbServer): Boolean = connect(server).use { it.here }
+
     /** This program is among the devices of the account at the gate of the server. */
     fun signedIn(server: BbServer): Boolean
 

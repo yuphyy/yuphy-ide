@@ -33,8 +33,17 @@ internal class BbBriefing(private val scope: ProjectScope) {
         return if (team.isEmpty()) "" else DelegationProtocol.rules(team)
     }
 
-    /** @param first nothing was said to this agent yet */
-    fun write(task: BbTask, first: Boolean, takenBack: List<String>, leadership: String): String {
+    /**
+     * @param first nothing was said to this agent yet
+     * @param here the agent works right in the folder of the user
+     */
+    fun write(
+        task: BbTask,
+        first: Boolean,
+        here: Boolean,
+        takenBack: List<String>,
+        leadership: String,
+    ): String {
         val all = ArrayList<String>()
         // the team is told once, and again when it has become another one
         val team =
@@ -45,8 +54,9 @@ internal class BbBriefing(private val scope: ProjectScope) {
                     .hashCode()
                     .toString()
         if (team != task.team) all.add(leadership.ifEmpty { ALONE })
+        else if (team.isNotEmpty()) all.add(DelegationProtocol.REMINDER)
         task.team = team
-        if (first && task.mirror) all.add(aboutCopy())
+        if (first && task.mirror) all.add(if (here) ABOUT_FOLDER else aboutCopy())
         if (first) all.add(app.settings.value.extraPrompt.trim())
         if (task.mirror && task.access == Access.READ.id())
             all.add(
@@ -68,8 +78,8 @@ internal class BbBriefing(private val scope: ProjectScope) {
 
     private fun aboutCopy() =
         tr(
-            "You work with a copy of a project from the user's computer. After your answer the files you have changed go back there by themselves: do not commit or push them and do not tell the user how to copy them. The uncommitted changes are here, the history of git is not.",
-            "Вы работаете с копией проекта с компьютера пользователя. После ответа изменённые вами файлы сами вернутся туда: не делайте коммит, не отправляйте его и не объясняйте, как их скопировать. Незакоммиченные правки здесь есть, истории git нет.",
+            "You work with a copy of a project from the user's computer. After your answer the program repeats there what you have done: the changed files, and also a branch you have begun and commits you have made. So make a branch or a commit only when the user asks for it, here and with plain git; do not push, and do not tell the user how to copy anything. The uncommitted changes are here, the older history of git is not. The branch “chat-…/name” is the branch “name” of the user. The user reads your answer outside bb: no ui blocks.",
+            "Вы работаете с копией проекта с компьютера пользователя. После ответа программа повторит там всё, что вы сделали: изменённые файлы, а также начатую вами ветку и ваши коммиты. Поэтому делайте ветку или коммит, только когда об этом просят, прямо здесь и обычным git; ничего не отправляйте на сервер и не объясняйте, как это скопировать. Незакоммиченные правки здесь есть, прежней истории git нет. Ветка «chat-…/имя» – это ветка «имя» пользователя. Ответ читают вне bb: не пишите блоки ui.",
         )
 
     /** What bb has to know about the project here. Slow. */
@@ -121,6 +131,8 @@ internal class BbBriefing(private val scope: ProjectScope) {
     }
 
     private companion object {
+        const val ABOUT_FOLDER =
+            "You work right in the project folder on the user's computer. Make a branch or a commit only when the user asks for it. The user reads your answer outside bb: no ui blocks."
         const val ALONE =
             "You work alone now: there is no team, so do everything yourself and write no delegate blocks."
     }

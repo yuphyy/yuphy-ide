@@ -56,6 +56,7 @@ BbTask.access: String
 BbTask.agent: String
 BbTask.at: String
 BbTask.base: String
+BbTask.begun: String
 BbTask.branch: String
 BbTask.commit: String
 BbTask.effort: String

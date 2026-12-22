@@ -86,7 +86,7 @@ public final class AgentEngineTest {
                 () -> {
                     try (Lab l = new Lab();
                             AgentEngine engine = new AgentEngine(l.host)) {
-                        l.access("ask");
+                        l.access("full"); // for other chats: this one has its own choice
                         ProjectInfo p = l.project();
                         Path dir = AgentEngine.chatDir(l.host, p.key(), CHAT);
                         l.api.then(
@@ -106,7 +106,7 @@ public final class AgentEngineTest {
                                                 "content",
                                                 "class New {}\n")),
                                 text("готово"));
-                        Answer a = new Answer(engine, p, CHAT, question("сделай", "", "full"));
+                        Answer a = new Answer(engine, p, CHAT, question("сделай", "", "ask"));
                         String id = Json.text(a.waitFor("step", "wait"), "id");
                         check(
                                 l.host.calls.stream().anyMatch(c -> c.startsWith("attention")),
@@ -131,6 +131,14 @@ public final class AgentEngineTest {
                         engine.takeBack(p, CHAT, run, 0);
                         check(!Files.exists(l.base.resolve("src/New.java")), "taken back");
                         has(refused(() -> engine.takeBack(p, CHAT, run, 7)), "уже не хранится");
+
+                        l.access("ask");
+                        l.api.then(
+                                calls("Bash", args("command", "echo free > free.txt")), text("да"));
+                        hasNot(
+                                new Answer(engine, p, CHAT, question("сам", "", "full")).all(),
+                                "\"wait\"");
+                        same(l.read("free.txt"), "free\n");
 
                         l.api.then((ex, r) -> {
                             event(open(ex), "{\"choices\":[{\"delta\":{\"content\":\"долго\"}}]}");

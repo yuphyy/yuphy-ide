@@ -27,7 +27,8 @@ class LocalBbClient(
     private val app: AppServices,
     server: BbServer,
     private val credentials: BbCredentials,
-) : BbClient(server) {
+    thisComputer: Set<String>,
+) : BbClient(server, thisComputer) {
     private val home: Path = Path.of(System.getProperty("user.home"))
 
     override val bb: List<String> by lazy {
@@ -129,7 +130,7 @@ class LocalBbClient(
                 URI.create(server.web!!).host !in setOf("localhost", "127.0.0.1", "[::1]")
 
     override val here: Boolean
-        get() = !away
+        get() = super.here || !away && server.machine.isEmpty()
 
     override fun script(text: String, task: BbTask?): Output {
         if (!away && (task == null || near(task.path)))

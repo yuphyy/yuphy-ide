@@ -22,6 +22,9 @@ object DelegationProtocol {
 
     private val BLOCK =
         Regex("(?ms)^[ \\t]*(`{3,}|~{3,})[ \\t]*delegate[ \\t]*\\R(.*?)(?:^[ \\t]*\\1[ \\t]*$|\\z)")
+    /** A card that only the pages of bb can draw: here the changed files are shown anyway. */
+    private val CARD =
+        Regex("(?ms)^[ \\t]*(`{3,}|~{3,})[ \\t]*ui[ \\t]*\\R(.*?)(?:^[ \\t]*\\1[ \\t]*$|\\z)")
     private val HALF = Regex("(?ms)^[ \\t]*(?:`{3,}|~{3,})[ \\t]*delegate\\b.*\\z")
 
     fun read(words: String): Orders {
@@ -37,8 +40,12 @@ object DelegationProtocol {
     }
 
     /** What the user sees while the block is still being written. */
-    fun hide(words: String): String =
-        if ("delegate" !in words) words else HALF.replace(BLOCK.replace(words, ""), "")
+    fun hide(words: String): String {
+        val plain =
+            if ("Changes(" !in words) words
+            else CARD.replace(words) { if ("Changes(" in it.groupValues[2]) "" else it.value }
+        return if ("delegate" !in plain) plain else HALF.replace(BLOCK.replace(plain, ""), "")
+    }
 
     private fun task(text: String): JsonElement? {
         val t = text.trim()
@@ -91,6 +98,10 @@ How to give a task: end your answer with this block and stop there. The program 
 
 The agent does not see this conversation, it knows only what is in the block. When there is nothing to hand over, answer the user as usual, without the block. Do not use agents or tasks of your own program instead of this team."""
             .trim()
+
+    /** Goes with every next question: in a long conversation the rules are far behind. */
+    const val REMINDER =
+        "You still lead the team you were told about: give it the work on the project with a delegate block at the end of your answer."
 
     fun outcome(results: List<Pair<String, String>>): String =
         results.joinToString("\n\n") { (title, text) -> "Outcome of the task «$title»:\n\n$text" } +

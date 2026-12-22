@@ -41,7 +41,8 @@ internal class BbAnswers(
         val request = commands.read(sent.text)
         val chosen = server.with(chat.model, chat.effort)
         val mirror = server.mirror && !scope.talk
-        val earlier = earlierTask(chat, server, chosen, mirror)
+        val here = mirror && app.bb.worksHere(chosen)
+        val earlier = earlierTask(chat, server, chosen, mirror, here)
         val news =
             missedMessages(chat.messages, earlier?.seen ?: 0) {
                 it.bbTask != null && earlier != null && it.bbTask?.thread == earlier.thread
@@ -67,7 +68,7 @@ internal class BbAnswers(
                 if (request.command.isEmpty()) ""
                 else commands.instructions(request.command) + "\n\n"
             news +
-                briefing.write(task, earlier == null, takenBack, leadership) +
+                briefing.write(task, earlier == null, here, takenBack, leadership) +
                 question.pre +
                 order +
                 request.words
@@ -82,6 +83,7 @@ internal class BbAnswers(
         server: BbServer,
         chosen: BbServer,
         mirror: Boolean,
+        here: Boolean,
     ): BbTask? {
         val last =
             chat.bbTasks[key(server, chosen)]
@@ -93,6 +95,7 @@ internal class BbAnswers(
                     ?.bbTask
         return last?.takeIf {
             it.mirror == mirror &&
+                (!mirror || here == (it.path == scope.base.toString())) &&
                 it.thread.isNotEmpty() &&
                 (it.agent.isEmpty() && chat.model.isEmpty() || it.agent == chosen.agent)
         }
@@ -102,14 +105,13 @@ internal class BbAnswers(
         if (chosen.agent == server.agent) server.id else server.id + "/" + chosen.agent
 
     private fun taskFor(chat: Chat, chosen: BbServer, mirror: Boolean, earlier: BbTask?): BbTask {
-        val allowed = app.settings.value.config().access()
         val task = earlier?.continued() ?: BbTask()
         task.server = chosen.id
         task.agent = chosen.agent
         task.pick = chat.model
         task.effort = chat.effort
         task.mirror = mirror
-        task.access = (Access.of(chat.access)?.atMost(allowed) ?: allowed).id()
+        task.access = (Access.of(chat.access) ?: app.settings.value.config().access()).id()
         return task
     }
 

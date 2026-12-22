@@ -20,6 +20,8 @@ internal class MirrorExchange(
     private val title: String,
     /** The folder of the copy there belongs to this chat. */
     private val chat: String,
+    /** A new branch and commits of the agent are repeated here. */
+    private val history: Boolean,
     private val recorder: ChangeRecorder,
     private val events: (JsonObject) -> Unit,
 ) {
@@ -88,7 +90,7 @@ internal class MirrorExchange(
         val b =
             try {
                 if (client.here) mirror.near(task, recorder)
-                else mirror.down(client, chat, task, !read, recorder)
+                else mirror.down(client, chat, task, !read, history, recorder)
             } catch (e: ConnectionLostException) {
                 throw e
             } catch (e: BbException) {
@@ -96,6 +98,7 @@ internal class MirrorExchange(
             }
         if (!b.edited.isEmpty) events(event("edited") { add("files", b.edited) })
         task.files = b.held.toMutableList()
+        for (n in b.notes) notice(n)
         if (read && b.changed > 0 && !task.look && !client.here)
             notice(
                 tr(

@@ -33,10 +33,15 @@ internal fun BbWorkFields(server: BbServer, check: BbServerCheck, change: (BbSer
         MachineField(server, options, change)
     Item(
         tr("What it works with", "С чем работает"),
-        if (server.mirror)
+        if (server.mirror && options.worksHere(server))
             tr(
-                "Like any model: the agent gets a copy of the project you have open, and its changes come right into your files. What it may do is chosen under the text of a chat.",
-                "Как любая модель: агент получает копию открытого у вас проекта, а его правки приходят прямо в ваши файлы. Что ему можно, выбирается под полем ввода.",
+                "The agent works right in the folder of the project you have open. What it may do is chosen under the text of a chat.",
+                "Агент работает прямо в папке открытого у вас проекта. Что ему можно, выбирается под полем ввода.",
+            )
+        else if (server.mirror)
+            tr(
+                "Like any model: the agent gets a copy of the project you have open, and its changes, branches and commits come right to you. What it may do is chosen under the text of a chat.",
+                "Как любая модель: агент получает копию открытого у вас проекта, а его правки, ветки и коммиты приходят прямо к вам. Что ему можно, выбирается под полем ввода.",
             )
         else
             tr(
@@ -55,7 +60,21 @@ internal fun BbWorkFields(server: BbServer, check: BbServerCheck, change: (BbSer
         }
     }
     if (!server.mirror) OwnProjectFields(server, options, hint, change)
+    else if (options != null && options.machines.none { it.here }) WithoutCopyHint()
 }
+
+/** The agent of the chosen computer sees the files here itself. */
+private fun ServerOptions?.worksHere(server: BbServer) =
+    this?.machines?.any { it.here && it.id == server.machine } == true
+
+@Composable
+private fun WithoutCopyHint() =
+    Note(
+        tr(
+            "The agent can also work without a copy, right in the folder on this computer. Add the computer to bb: Settings → Machines → Add machine, and run the command from there here. Then check the connection again and choose this computer above. Claude Code or Codex must be installed and signed in here.",
+            "Агент может работать и без копии, прямо в папке на этом компьютере. Добавьте компьютер в bb: Settings → Machines → Add machine, и запустите здесь команду оттуда. Потом снова проверьте подключение и выберите этот компьютер выше. Claude Code или Codex должен быть установлен здесь, и в него нужно войти.",
+        )
+    )
 
 @Composable
 private fun AgentField(
@@ -145,7 +164,12 @@ private fun MachineField(server: BbServer, options: ServerOptions?, change: (BbS
                     (options?.machines ?: emptyList()).map { x ->
                         Choice(
                             x.name,
-                            if (x.connected) "" else tr("not connected", "не на связи"),
+                            listOfNotNull(
+                                    tr("this one, no copy is needed", "этот, копия не нужна")
+                                        .takeIf { x.here },
+                                    tr("not connected", "не на связи").takeIf { !x.connected },
+                                )
+                                .joinToString(", "),
                             x.id == server.machine,
                         ) {
                             change(server.copy(machine = x.id, machineName = x.name))

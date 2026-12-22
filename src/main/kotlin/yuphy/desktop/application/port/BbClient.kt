@@ -21,8 +21,13 @@ import yuphy.desktop.domain.bb.BbUsage
 import yuphy.desktop.domain.bb.ConnectionLostException
 import yuphy.desktop.domain.git.GitSource
 
-/** Runs commands in the server where bb lives. Slow: only for the background. */
-abstract class BbClient(protected val server: BbServer) : Closeable {
+/**
+ * Runs commands in the server where bb lives. Slow: only for the background.
+ *
+ * @param thisComputer ids under which servers of bb know this computer
+ */
+abstract class BbClient(protected val server: BbServer, private val thisComputer: Set<String>) :
+    Closeable {
     /** What a command has given. */
     class Output(val code: Int, val bytes: ByteArray, val err: String) {
         val ok
@@ -115,9 +120,9 @@ abstract class BbClient(protected val server: BbServer) : Closeable {
     open fun machine(): List<String> =
         if (server.machine.isEmpty()) emptyList() else listOf("--machine", server.machine)
 
-    /** bb works right here: it sees the files itself. */
+    /** The agent works right here: it sees the files itself. */
     open val here: Boolean
-        get() = false
+        get() = server.machine in thisComputer
 
     /** Where git of this computer can take the work from. */
     abstract fun source(task: BbTask): GitSource
@@ -189,6 +194,7 @@ abstract class BbClient(protected val server: BbServer) : Closeable {
                     it.text("name"),
                     it.text("status") == "connected",
                     it.text("machineProviderId").isEmpty(),
+                    it.text("id") in thisComputer,
                 )
             }
             .sortedBy { !it.server }

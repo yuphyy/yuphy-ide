@@ -60,9 +60,14 @@ public final class TeamRules {
                     .append(team.returns())
                     .append(" time(s). You get the outcome.\n");
         s.append(
-                "- Do yourself what takes a few steps: an answer to a question, a change in one or"
-                    + " two places. Handing over costs tokens too. Delegate what takes many steps"
-                    + " or files.\n");
+                all.stream().anyMatch(Role::works)
+                        ? "- The user has turned the team on and expects it to do the work. Give to"
+                                + " the team everything that adds or changes code, tests or"
+                                + " documents, even when you could do it faster. Do yourself only"
+                                + " this: answers to questions, a correction of a line or two,"
+                                + " branches and commits.\n"
+                        : "- Ask them to look around whenever more than a couple of files have to"
+                                + " be read; what is to be changed you change yourself.\n");
         s.append(
                 "- Before that look around just enough to set the task well: which files, which"
                     + " restrictions, what the user has decided. Do not solve it in advance.\n");

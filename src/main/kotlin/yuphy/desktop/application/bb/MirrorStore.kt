@@ -52,14 +52,14 @@ internal class MirrorStore(app: AppServices, private val base: Path, private val
     }
 
     /** Root of the repository the project belongs to, or null when there is none. */
-    private val root: Path? by lazy {
+    val root: Path? by lazy {
         git.run(base, "rev-parse", "--show-toplevel").let {
             if (it.ok()) Path.of(it.text().trim()) else null
         }
     }
 
     /** "modules/shop/" when the project is a folder inside the repository. */
-    private val inside: String by lazy {
+    val inside: String by lazy {
         if (root == null) "" else git.run(base, "rev-parse", "--show-prefix").text().trim()
     }
 
@@ -286,12 +286,19 @@ internal class MirrorStore(app: AppServices, private val base: Path, private val
             all
         }
 
-    fun unpack(bytes: ByteArray, ref: String) =
+    fun unpack(bytes: ByteArray, refs: List<String>) =
         synchronized(LOCK) {
             prepare()
             val pack = dir.resolve("down.bundle")
             Files.write(pack, bytes)
-            inStore("fetch", "-q", "--no-tags", pack.toString(), "+$ref:$ref").must("fetch")
+            inStore(
+                    "fetch",
+                    "-q",
+                    "--no-tags",
+                    pack.toString(),
+                    *refs.map { "+$it:$it" }.toTypedArray(),
+                )
+                .must("fetch")
             Files.deleteIfExists(pack)
             Unit
         }
@@ -302,6 +309,17 @@ internal class MirrorStore(app: AppServices, private val base: Path, private val
         else "work"
 
     // -------------------------------------------------------------- reading --
+
+    /** Commits after [from] up to [to], the oldest first. */
+    fun commits(from: String, to: String): List<String> =
+        inStore("rev-list", "--reverse", "--first-parent", "$from..$to")
+            .must("rev-list")
+            .text()
+            .lines()
+            .filter { it.isNotBlank() }
+
+    fun message(commit: String): String =
+        inStore("log", "-1", "--format=%B", commit).must("log").text().trim()
 
     fun changes(from: String, to: String): List<Entry> {
         val p =

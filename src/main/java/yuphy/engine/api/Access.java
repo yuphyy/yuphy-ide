@@ -37,9 +37,4 @@ public enum Access {
     public boolean mayRun() {
         return this == ASK || this == FULL;
     }
-
-    /** The weaker of the two; null stands for no limit. */
-    public Access atMost(Access limit) {
-        return limit == null || limit.compareTo(this) >= 0 ? this : limit;
-    }
 }

@@ -59,8 +59,8 @@ internal fun TeamPage(app: App, s: Settings, change: (Settings) -> Unit) {
     }
     Note(
         tr(
-            "The model of the chat leads, also when it is an agent of bb: it talks to you, does small things itself and gives large tasks to the agents below. The work goes from one to another through ${SkippedFolders.TASKS}/<task>/CONTEXT.md in the folder of the project; git does not see these files.",
-            "Модель чата главная, даже если это агент bb: она говорит с вами, мелочи делает сама, а крупные задачи поручает агентам ниже. Работу они передают друг другу через ${SkippedFolders.TASKS}/<задача>/CONTEXT.md в папке проекта, git эти файлы не видит.",
+            "The model of the chat leads, also when it is an agent of bb: it talks to you, sets the tasks and gives the work to the agents below. Itself it only answers questions and corrects a line or two. The work goes from one to another through ${SkippedFolders.TASKS}/<task>/CONTEXT.md in the folder of the project; git does not see these files.",
+            "Модель чата главная, даже если это агент bb: она говорит с вами, ставит задачи и раздаёт работу агентам ниже. Сама только отвечает на вопросы и правит строчку-другую. Работу они передают друг другу через ${SkippedFolders.TASKS}/<задача>/CONTEXT.md в папке проекта, git эти файлы не видит.",
         )
     )
     if (s.members.isNotEmpty()) MemberList(app, s, m?.id ?: "") { shown = it }

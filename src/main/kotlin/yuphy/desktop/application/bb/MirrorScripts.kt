@@ -61,22 +61,32 @@ internal object MirrorScripts {
             .trimIndent()
 
     /**
-     * Collects what the agent has changed since the commit [now]. Prints the tree of the files;
-     * when something has changed, the commit with it follows, and after it the packed commit
-     * itself.
+     * Collects what the agent has changed since the commit [now], whose files stand on [head].
+     * Prints four lines: the tree of the files, the branch, the last commit of the agent if it has
+     * made any, and a commit with the changed files if there are any. The packed commits follow.
      */
-    fun collect(now: String, ref: String): String =
+    fun collect(now: String, head: String, ref: String, own: String): String =
         """
             i=${'$'}(git rev-parse --absolute-git-dir)/yuphy.index
             GIT_INDEX_FILE="${'$'}i" git read-tree --reset $now || exit 1
             GIT_INDEX_FILE="${'$'}i" git add -A 2>/dev/null || exit 1
             t=${'$'}(GIT_INDEX_FILE="${'$'}i" git write-tree) || exit 1
+            h=${'$'}(git rev-parse -q --verify 'HEAD^{commit}')
+            git merge-base --is-ancestor $head "${'$'}h" 2>/dev/null || h=
+            [ "${'$'}h" = $head ] && h=
             echo "${'$'}t"
-            [ "${'$'}t" = "${'$'}(git rev-parse $now^{tree})" ] && exit 0
-            c=${'$'}(git commit-tree "${'$'}t" -p $now -m "The work of the agent") || exit 1
-            git update-ref $ref "${'$'}c" || exit 1
+            echo "${'$'}(git symbolic-ref -q HEAD)"
+            echo "${'$'}h"
+            c=
+            set --
+            if [ "${'$'}t" != "${'$'}(git rev-parse $now^{tree})" ]; then
+              c=${'$'}(git commit-tree "${'$'}t" -p $now -m "The work of the agent") || exit 1
+              git update-ref $ref "${'$'}c" || exit 1
+              set -- $ref
+            fi
             echo "${'$'}c"
-            git bundle create - $ref ^$now 2>/dev/null
+            if [ -n "${'$'}h" ]; then git update-ref $own "${'$'}h" || exit 1; set -- "${'$'}@" $own; fi
+            [ "${'$'}#" = 0 ] || git bundle create - "${'$'}@" ^$now ^$head 2>/dev/null
     """
             .trimIndent()
 

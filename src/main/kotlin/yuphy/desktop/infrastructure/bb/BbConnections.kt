@@ -8,10 +8,16 @@ import yuphy.desktop.application.port.BbConnector
 import yuphy.desktop.domain.bb.BbServer
 
 /** Reaches servers of bb over ssh or with the bb of this computer. */
-class BbConnections(private val app: AppServices, private val credentials: BbCredentials) :
-    BbConnector {
-    override fun connect(server: BbServer): BbClient =
-        if (server.ssh) SshBbClient(app, server) else LocalBbClient(app, server, credentials)
+class BbConnections(
+    private val app: AppServices,
+    private val credentials: BbCredentials,
+    private val home: Path = Path.of(System.getProperty("user.home")),
+) : BbConnector {
+    override fun connect(server: BbServer): BbClient {
+        val ids = BbHostIds.read(home)
+        return if (server.ssh) SshBbClient(app, server, ids)
+        else LocalBbClient(app, server, credentials, ids)
+    }
 
     override fun signedIn(server: BbServer): Boolean = credentials.of(server) != null
 
@@ -20,10 +26,6 @@ class BbConnections(private val app: AppServices, private val credentials: BbCre
     override fun signOut(server: BbServer) = credentials.forget(server)
 
     override fun knownHosts(): List<String> =
-        runCatching {
-                BbServer.hosts(
-                    Files.readAllLines(Path.of(System.getProperty("user.home"), ".ssh", "config"))
-                )
-            }
+        runCatching { BbServer.hosts(Files.readAllLines(home.resolve(".ssh").resolve("config"))) }
             .getOrDefault(emptyList())
 }

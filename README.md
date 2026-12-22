@@ -10,6 +10,8 @@ Earlier it was called Digital Agent. Your chats and settings stay: [how to move]
 
 [По-русски](#по-русски)
 
+![A change of the agent next to its answer](docs/window.png)
+
 ## Start
 
 All the ways step by step, updating, removing and problems: [INSTALL.md](INSTALL.md).
@@ -91,7 +93,7 @@ Works only in “Code” and is off until you turn it on in Settings → Team. T
 - **Checks**: accepts the work or returns it for corrections, changes nothing. The program calls it by itself after every hand-over.
 - **Searches**: looks around the project and answers. A cheap fast model is enough.
 
-The model of the chat leads. It does small things itself and gives large ones to an agent, with conditions of acceptance. The task goes from one agent to another through `.digital-agent/<task>/CONTEXT.md` in the project: the task, the conditions, and for every round the report, the list of changed files and commands, and the remarks. The program writes the facts itself, so it is easy to see when a report says that tests passed and nobody ran them. You may edit the part above the rounds, and a new chat can go on with an unfinished task.
+The model of the chat leads: it sets the tasks and gives the work to the agents, with conditions of acceptance. Itself it only answers questions and corrects a line or two. The task goes from one agent to another through `.digital-agent/<task>/CONTEXT.md` in the project: the task, the conditions, and for every round the report, the list of changed files and commands, and the remarks. The program writes the facts itself, so it is easy to see when a report says that tests passed and nobody ran them. You may edit the part above the rounds, and a new chat can go on with an unfinished task.
 
 - The agents have no more rights than the chat: their commands wait for your permission too.
 - Only one agent works at a time.
@@ -137,9 +139,10 @@ The tab has two parts. At the top is the way of your branch: branch → commits 
 bb is an IDE for agents that stands on a server. The program talks to it through its own command `bb`, so the rights and limits of bb stay in force. Choose it under the text of a chat, where the models are, and change it back at any moment.
 
 - **The same project.** Before a question the files you have open go to a private folder on the server (`~/.yuphy`), after the answer the changes come right into your files, with “Accept” and “Revert”. Only what has changed travels. The program asks once for every project.
-- **What stays with you**: everything from `.gitignore`, files that look like secrets (`.env`, keys), files over 20 MB and the history of git. Your repository, its index and branches are not touched.
+- **What stays with you**: everything from `.gitignore`, files that look like secrets (`.env`, keys), files over 20 MB and the history of git. Nothing is sent to your git server.
 - **The same chat.** Models and bb may take turns: each is told what the others have said and changed.
 - **Agents and models of bb.** The list under the text shows everything the server offers: Codex, Claude Code and others with their models and levels of thinking. Another model goes on with the same task; another agent begins its own and is told what has been said. The list is read again once an hour or with “Read the models of bb again”.
+- **Branches and commits.** Ask the agent for a branch or a commit, and the program makes the same ones in your repository: with your name and your hooks, and without the changes the agent did not commit. A branch that already exists here is left alone.
 - **You both change one file**: different places are joined; the same lines stay yours until you choose the version.
 - **“Chat” works too**: attached files go to the agent, files it makes come to you.
 - The choice “Asks first”, “Full access”, “Read only” under the text holds for bb as well. Its commands and questions come into the chat.
@@ -147,6 +150,8 @@ bb is an IDE for agents that stands on a server. The program talks to it through
 - The commands `/plan`, `/review`, `/fix`, `/test`, `/init` and your skills work; what needs the history of git (`/commit`, `/pr`, `/why`, `/conflicts`) is left to a model.
 
 **Usage of providers.** When bb answers, the line at the bottom of the window shows its limits, for example “5 hours 42% · A week 18%”. Press it for the whole picture: every provider, plan and limit, and when it starts anew. These are the numbers of the card “Provider usage” of bb itself.
+
+**Without a copy, right on your computer.** The agent can also work in the very folder of the project, with your programs and your git. Add your computer to bb: in bb open Settings → Machines → Add machine and run the command from there on your computer (it needs Node.js; Claude Code or Codex must be installed and signed in). Then in the program press “Check the connection” and choose this computer under “Computer”. From then on the server of bb can run commands on your computer, so do this only with a server you trust. If bb itself runs on your computer, the agent works in the folder anyway.
 
 **With a project of bb.** In the settings of the server, “What it works with”, bb can work with a project of its own instead: with the code from the git server and in its own branch. Then “Take into a branch” brings everything to your computer. This suits very large projects.
 
@@ -227,6 +232,8 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 Раньше программа называлась «Цифровой агент». Чаты и настройки остаются: [как перейти](INSTALL.ru.md#переход-с-цифрового-агента).
 
+![Git Flow рядом с чатом, светлая тема](docs/window.ru.png)
+
 ### Запуск
 
 Все способы по шагам, обновление, удаление и решение проблем: [INSTALL.ru.md](INSTALL.ru.md).
@@ -291,7 +298,7 @@ yuphy .
 - **Проверяет**: принимает работу или возвращает на доработку, сам ничего не меняет. Программа зовёт его сама после каждой сдачи.
 - **Ищет**: смотрит проект и отвечает на вопросы. Хватит дешёвой быстрой модели.
 
-Главная – модель чата. Мелочи она делает сама, а крупную задачу поручает агенту вместе с условиями приёмки. Задача переходит от агента к агенту через `.digital-agent/<задача>/CONTEXT.md` в папке проекта: там сама задача, условия и по каждому кругу отчёт, список изменённых файлов и команд, замечания. Факты записывает программа, поэтому сразу видно, если в отчёте тесты прошли, а на деле их никто не запускал. Часть до кругов можно править, а незаконченную задачу можно продолжить в новом чате.
+Главная – модель чата: она ставит задачи и раздаёт работу агентам вместе с условиями приёмки. Сама только отвечает на вопросы и правит строчку-другую. Задача переходит от агента к агенту через `.digital-agent/<задача>/CONTEXT.md` в папке проекта: там сама задача, условия и по каждому кругу отчёт, список изменённых файлов и команд, замечания. Факты записывает программа, поэтому сразу видно, если в отчёте тесты прошли, а на деле их никто не запускал. Часть до кругов можно править, а незаконченную задачу можно продолжить в новом чате.
 
 - Прав у агентов не больше, чем у чата: их команды тоже ждут вашего разрешения.
 - Одновременно работает только один агент.
@@ -337,9 +344,10 @@ yuphy .
 bb – это IDE для агентов, которая стоит на сервере. Программа говорит с ней через её же команду `bb`, поэтому права и ограничения bb остаются в силе. Выбирается bb под полем ввода, там же, где модели, и в любой момент меняется обратно.
 
 - **Тот же проект.** Перед вопросом открытые у вас файлы уходят в закрытую папку на сервере (`~/.yuphy`), после ответа правки приходят прямо в ваши файлы, с кнопками «Принять» и «Откатить». Передаётся только то, что изменилось. Программа спрашивает один раз на проект.
-- **Что остаётся у вас**: всё из `.gitignore`, файлы, похожие на секреты (`.env`, ключи), файлы больше 20 МБ и история git. Ваш репозиторий, индекс и ветки не затрагиваются.
+- **Что остаётся у вас**: всё из `.gitignore`, файлы, похожие на секреты (`.env`, ключи), файлы больше 20 МБ и история git. На ваш сервер git ничего не отправляется.
 - **Тот же чат.** Модели и bb могут отвечать по очереди: каждому рассказывают, что сказали и поменяли другие.
 - **Агенты и модели bb.** Список под полем ввода показывает всё, что есть на сервере: Codex, Claude Code и других, с их моделями и уровнями размышления. Другая модель продолжает ту же задачу, а другой агент начинает свою и узнаёт, о чём шла речь. Список перечитывается раз в час или по «Обновить модели bb».
+- **Ветки и коммиты.** Попросите агента создать ветку или сделать коммит, и программа повторит то же самое в вашем репозитории: от вашего имени, с вашими хуками и без правок, которые агент не закоммитил. Ветку, которая у вас уже есть, она не тронет.
 - **Вы и агент правите один файл**: разные места соединяются, а в одних и тех же строках остаётся ваша версия, пока вы не выберете.
 - **«Чат» тоже работает**: прикреплённые файлы уходят агенту, сделанные им файлы приходят вам.
 - Выбор «С разрешения», «Полный доступ», «Только чтение» под полем ввода действует и на bb. Его команды и вопросы приходят в чат.
@@ -347,6 +355,8 @@ bb – это IDE для агентов, которая стоит на серв
 - Работают команды `/plan`, `/review`, `/fix`, `/test`, `/init` и ваши навыки. То, чему нужна история git (`/commit`, `/pr`, `/why`, `/conflicts`), остаётся моделям.
 
 **Использование провайдеров.** Когда отвечает bb, строка внизу окна показывает его лимиты, например «5 часов 42% · Неделя 18%». Нажмите на неё, и откроется вся картина: провайдеры, тарифы, лимиты и время, когда они обновятся. Это цифры карточки Provider usage самого bb.
+
+**Без копии, прямо на вашем компьютере.** Агент может работать и в самой папке проекта, с вашими программами и вашим git. Добавьте свой компьютер в bb: откройте в bb Settings → Machines → Add machine и запустите команду оттуда у себя (нужен Node.js, а Claude Code или Codex должен быть установлен и в него нужно войти). Потом нажмите в программе «Проверить подключение» и в поле «Компьютер» выберите этот. С этого момента сервер bb может выполнять команды на вашем компьютере, поэтому делайте так только с сервером, которому доверяете. Если bb стоит на самом вашем компьютере, агент и так работает в папке.
 
 **С проектом bb.** В настройках сервера, «С чем работает», можно выбрать собственный проект bb: тогда агент берёт код с сервера git и работает в своей ветке, а «Забрать в ветку» переносит всё к вам. Подходит для очень больших проектов.
 

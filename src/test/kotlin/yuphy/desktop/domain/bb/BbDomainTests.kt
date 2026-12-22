@@ -49,6 +49,9 @@ internal fun bbDomainTests() {
         )
         same("Text", DelegationProtocol.hide("Text\n```delegate\n{\"agent\": \"De").trim())
         same("Text ```js\nx\n```", DelegationProtocol.hide("Text ```js\nx\n```"))
+        val card = "```ui\nCard(\"Task\", [Changes(\"uncommitted\")])\n```"
+        same("Done.\n\nMore", DelegationProtocol.hide("Done.\n$card\nMore"))
+        same("```ui\nx\n```", DelegationProtocol.hide("```ui\nx\n```"))
     }
 
     test("bb: what the providers have left") {

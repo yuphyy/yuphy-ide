@@ -45,6 +45,8 @@ class BbTask {
     var now = ""
     var at = ""
     var head = ""
+    /** The branch that was open here when the question was asked. */
+    var begun = ""
     var tree = ""
     /** Which agent of bb has the task; empty when the settings of the server decided it. */
     var agent = ""

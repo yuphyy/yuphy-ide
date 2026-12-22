@@ -35,15 +35,14 @@ public record AgentConfig(
         Set<String> disabledSkills,
         boolean autoSkills) {
 
-    /** The same settings with a weaker access; a stronger one than in the settings is ignored. */
-    public AgentConfig limited(Access limit) {
-        Access now = access.atMost(limit);
-        if (now == access) return this;
+    /** The same settings with the access a chat has chosen; null keeps the one of the settings. */
+    public AgentConfig allowing(Access chosen) {
+        if (chosen == null || chosen == access) return this;
         return new AgentConfig(
                 baseUrl,
                 model,
                 effort,
-                now,
+                chosen,
                 web,
                 vision,
                 contextTokens,

@@ -14,7 +14,8 @@ import yuphy.desktop.domain.bb.BbTask
 import yuphy.desktop.domain.git.GitSource
 
 /** bb and git of a server, over [SshConnection]. */
-class SshBbClient(app: AppServices, server: BbServer) : BbClient(server) {
+class SshBbClient(app: AppServices, server: BbServer, thisComputer: Set<String>) :
+    BbClient(server, thisComputer) {
     private val connection = SshConnection(app, server)
 
     override val bb: List<String>

@@ -39,7 +39,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | An open project and its parts | `application/project/Workspace.kt` |
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
-| A copy of a project on a server of bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter` |
+| A copy of a project on a server of bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
 | Branches and Git Flow | `application/git` |
 | The way into the engine | `AgentEngine.java` |
 | One answer of a model, step by step | `engine/agent/Agent.java` |

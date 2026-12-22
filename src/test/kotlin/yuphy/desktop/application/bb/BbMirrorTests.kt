@@ -165,6 +165,57 @@ internal fun bbMirrorTests() {
             same("theirs\n", text("b.txt"))
             yes(n.edited.any { it.path == "b.txt" })
 
+            // a branch and commits of the agent are repeated here, with the name of the user
+            onUi { w.selection.choose(access = "full") }
+            Files.writeString(d.resolve("staged.txt"), "mine\n")
+            sh(d, "git", "add", "staged.txt")
+            b.ask(
+                "do: git switch -q -c feature/T-1; echo c > c.txt; git add c.txt; git commit -qm 'Add c'; git rm -q gone.txt; git commit -qm 'No gone'; echo more >> c.txt"
+            )
+            same(null, b.last.error)
+            same("feature/T-1", sh(d, "git", "branch", "--show-current").trim())
+            same(
+                "No gone|Me, Add c|Me, start|Me",
+                sh(d, "git", "log", "--format=%s|%an").trim().lines().joinToString(),
+            )
+            same("c.txt", sh(d, "git", "show", "--name-only", "--format=", "HEAD~1").trim())
+            same("c\nmore\n", text("c.txt").replace("\r", ""))
+            same(
+                "M a.txt, M b.txt, M c.txt, A  staged.txt",
+                sh(d, "git", "status", "--short", "-uno").trim().lines().joinToString { it.trim() },
+            )
+            yes(b.last.notes.any { it == "New branch: feature/T-1" }, b.last.notes.toString())
+            same(2, b.last.notes.count { it.startsWith("New commit: ") })
+            yes("--permission-mode full" in Files.readString(far.resolve("calls")))
+
+            // the next question begins with them, and nothing is repeated twice
+            b.ask(
+                "do: git log --format=%s | head -1 > seen.txt; git branch --show-current >> seen.txt"
+            )
+            yes(
+                "No gone" in text("seen.txt") && "feature/T-1" in text("seen.txt"),
+                text("seen.txt"),
+            )
+            same("3", sh(d, "git", "rev-list", "--count", "HEAD").trim())
+
+            // what the user forbids or has done meanwhile stays as it is
+            val hook =
+                Files.writeString(
+                    d.resolve(".git/hooks/pre-commit"),
+                    "#!/bin/sh\necho no >&2\nexit 1\n",
+                )
+            hook.toFile().setExecutable(true)
+            b.ask("do: echo d > d.txt; git add d.txt; git commit -qm 'Add d'")
+            yes(b.last.notes.any { "“Add d” was not repeated: no" in it }, b.last.notes.toString())
+            same("d\n", text("d.txt").replace("\r", ""))
+            Files.delete(hook)
+            b.ask("do: git switch -q -c main")
+            yes(b.last.notes.any { "there is one with this name here" in it })
+            same("feature/T-1", sh(d, "git", "branch", "--show-current").trim())
+            b.ask("do: git checkout -q --detach; echo e > e.txt")
+            same("e\n", text("e.txt").replace("\r", ""))
+            same(emptyList<String>(), b.last.notes)
+
             // only looking
             onUi { w.selection.choose(access = "read") }
             b.ask("do: echo no > no.txt")

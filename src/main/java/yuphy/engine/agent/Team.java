@@ -399,7 +399,7 @@ public final class Team {
                             Efforts.pick(endpoint.model(), r.effort(), endpoint.effort()));
         } else {
             ModelConnection c = context.host().connection(r.connection());
-            config = c.config().limited(config.access());
+            config = c.config().allowing(config.access());
             String model =
                     Models.valid(r.model()) ? r.model() : Texts.orEmpty(config.model()).trim();
             endpoint =
@@ -409,7 +409,7 @@ public final class Team {
                             model,
                             Efforts.pick(model, r.effort(), config.effort()));
         }
-        if (r.helps()) config = config.limited(Access.READ);
+        if (r.helps()) config = config.allowing(Access.READ);
         History history =
                 History.load(
                         memory == null

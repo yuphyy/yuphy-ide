@@ -17,6 +17,7 @@ import yuphy.desktop.domain.bb.ConnectionLostException
 import yuphy.desktop.domain.bb.GitAddress
 import yuphy.desktop.domain.bb.LocalProjectState
 import yuphy.desktop.domain.bb.RemoteFile
+import yuphy.engine.api.Access
 import yuphy.engine.common.Cancel
 
 /**
@@ -57,6 +58,7 @@ class BbTaskRun(
                 task,
                 server.title,
                 chat,
+                folder != null, // only the agent of the chat itself, not a member of its team
                 recorder ?: AnswerChangeRecorder(app, it.project, chat),
             ) { e ->
                 listener(e)
@@ -274,8 +276,11 @@ class BbTaskRun(
             if (server.effort.isBlank()) emptyList() else listOf("--reasoning-level", server.effort)
 
     private fun rights(): List<String> =
-        (if (mirror == null) server.mode else if (task.access == "full") "full" else "accept-edits")
-            .let { if (it.isEmpty()) emptyList() else listOf("--permission-mode", it) }
+        when {
+            task.access == Access.FULL.id() -> "full"
+            mirror == null -> server.mode
+            else -> "accept-edits"
+        }.let { if (it.isEmpty()) emptyList() else listOf("--permission-mode", it) }
 
     // ------------------------------------------------------------ the result --
 

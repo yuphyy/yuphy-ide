@@ -46,9 +46,13 @@ class BbTeamMember(
     memory: Path?,
 ) : OutsideAgent {
     private val file = memory?.resolve(FILE)
+    /** The agent works right in the folder of the user. */
+    private val here = app.bb.worksHere(server)
     private val task: BbTask =
         file?.let(::readTask)?.takeIf {
-            it.server == server.id && (it.agent == server.agent || server.agent.isEmpty())
+            it.server == server.id &&
+                (it.agent == server.agent || server.agent.isEmpty()) &&
+                here == (it.path == project.base().toString())
         } ?: BbTask()
     private val folder =
         chat + "-" + role.id().replace(Regex("[^A-Za-z0-9_-]"), "_").ifEmpty { "agent" }
@@ -95,7 +99,8 @@ class BbTeamMember(
         cancel.onCancel(stop)
         try {
             run.run(
-                (if (first) "($ABOUT_COPY$rules)\n\n" else "") + prompt,
+                (if (first) "(${if (here) ABOUT_FOLDER else ABOUT_COPY}$rules)\n\n" else "") +
+                    prompt,
                 LocalProjectState.unknown(talk = false),
                 role.name() + ": " + title.trim().take(80),
                 GitAuthor.PROGRAM,
@@ -162,6 +167,8 @@ class BbTeamMember(
 
     companion object {
         const val FILE = "bb.json"
+        private const val ABOUT_FOLDER =
+            "You work right in the project folder on the user's computer. Do not make branches or commits and do not push.\n"
         private const val ABOUT_COPY =
             "You work with a copy of a project from the user's computer. The files you change go back there by themselves when you finish: do not commit or push. The uncommitted changes are here, the history of git is not.\n"
 

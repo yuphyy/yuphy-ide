@@ -9,6 +9,7 @@ import yuphy.desktop.application.AnswerChangeRecorder
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.ChangeRecorder
 import yuphy.desktop.application.port.BbClient
+import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
 import yuphy.desktop.common.writeAtomically
@@ -81,6 +82,7 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
         shot: MirrorStore.Shot,
         status: (String) -> Unit,
     ) {
+        task.begun = shot.branch
         if (
             task.path.isNotEmpty() &&
                 task.at.isNotEmpty() &&
@@ -186,9 +188,15 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
 
     /** The project of bb that stands on this folder. */
     private fun register(client: BbClient, folder: String, task: BbTask) {
-        if (notes.project.isEmpty() || client.projects().none { it.id == notes.project }) {
+        val known = client.projects()
+        if (
+            notes.project.isEmpty() ||
+                known.none {
+                    it.id == notes.project && (it.path.isEmpty() || samePlace(it.path, folder))
+                }
+        ) {
             notes.project =
-                client.projects().firstOrNull { it.path == folder }?.id
+                known.firstOrNull { samePlace(it.path, folder) }?.id
                     ?: client
                         .ask(
                             "project",
@@ -206,18 +214,30 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
         task.project = notes.project
     }
 
+    /** The same folder, however the system of its computer writes it. */
+    private fun samePlace(a: String, b: String): Boolean {
+        fun plain(path: String) = path.replace('\\', '/').trimEnd('/')
+        return plain(a).equals(plain(b), ignoreCase = WINDOWS)
+    }
+
     // ---------------------------------------------------------------- down --
 
-    /** Takes the changes of the agent. With [apply] false it only looks whether there are any. */
+    /**
+     * Takes the changes of the agent. With [apply] false it only looks whether there are any.
+     *
+     * @param history branches and commits are taken too
+     */
     internal fun down(
         client: BbClient,
         chat: String,
         task: BbTask,
         apply: Boolean,
+        history: Boolean,
         recorder: ChangeRecorder,
     ): MirrorWriter.Result {
         val ref = "refs/down/$chat"
-        val out = client.script(MirrorScripts.collect(task.now, ref), task)
+        val own = "refs/own/$chat"
+        val out = client.script(MirrorScripts.collect(task.now, task.head, ref, own), task)
         if (!out.ok)
             throw BbException(
                 tr(
@@ -225,18 +245,43 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
                     "Не удалось прочитать изменения на сервере: ",
                 ) + out.err.trim().ifEmpty { out.code.toString() }
             )
-        val lineEnd = '\n'.code.toByte()
-        val first = out.bytes.nextIndexOf(lineEnd, 0)
-        task.tree = String(out.bytes, 0, maxOf(0, first)).trim()
-        val second = out.bytes.nextIndexOf(lineEnd, first + 1)
-        if (second < 0) return unchanged(0)
-        val made = String(out.bytes, first + 1, second - first - 1).trim()
-        task.at = made
-        store.unpack(out.bytes.copyOfRange(second + 1, out.bytes.size), ref)
-        sent(made)
-        val changes = store.changes(task.now, made)
-        return if (apply) MirrorWriter(base, store, recorder).apply(changes, shot().tree)
-        else unchanged(changes.size)
+        var from = 0
+        val (tree, branch, commit, made) =
+            List(4) {
+                val end = out.bytes.nextIndexOf('\n'.code.toByte(), from).coerceAtLeast(from)
+                String(out.bytes, from, end - from).trim().also { from = end + 1 }
+            }
+        task.tree = tree
+        val refs =
+            listOfNotNull(ref.takeIf { made.isNotEmpty() }, own.takeIf { commit.isNotEmpty() })
+        if (refs.isNotEmpty()) store.unpack(out.bytes.copyOfRange(from, out.bytes.size), refs)
+        if (made.isNotEmpty()) {
+            task.at = made
+            sent(made)
+        }
+        val changes = if (made.isEmpty()) emptyList() else store.changes(task.now, made)
+        if (!apply) return unchanged(changes.size)
+        val here = shot()
+        val taken =
+            if (changes.isEmpty()) unchanged(0)
+            else MirrorWriter(base, store, recorder).apply(changes, here.tree)
+        if (!history) return taken
+        val left =
+            MirrorHistory.Left(
+                branch.removePrefix("refs/heads/").removePrefix("chat-$chat/"),
+                commit,
+            )
+        val kept = taken.held.mapTo(HashSet(taken.skipped)) { it.path }
+        val repeated = MirrorHistory(app, base, store, dir).repeat(left, task, here, kept)
+        // otherwise the copy begins anew with what is here
+        if (!repeated.complete) task.tree = ""
+        return MirrorWriter.Result(
+            taken.edited,
+            taken.held,
+            taken.skipped,
+            taken.changed,
+            repeated.notes,
+        )
     }
 
     private fun unchanged(changes: Int) =
