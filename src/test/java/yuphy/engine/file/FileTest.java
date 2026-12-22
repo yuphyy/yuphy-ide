@@ -7,6 +7,9 @@ import static yuphy.engine.testing.TestRun.test;
 
 import yuphy.engine.testing.Lab;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /** Search of files and comparison of texts. */
 public final class FileTest {
     private FileTest() {}
@@ -41,6 +44,17 @@ public final class FileTest {
                     same(d.text(), " a\n-b\n+B\n c\n d\n…\n f\n g\n-h\n+H\n+I");
                     same(Diff.of("x", "x", 10).text(), "");
                     same(Diff.of("", "a\nb\n", 10).added(), 2);
+                });
+
+        test(
+                "a folder is deleted with its read-only files",
+                () -> {
+                    try (Lab l = new Lab()) {
+                        Path file = l.write("old/.git/objects/72a5", "x");
+                        same(file.toFile().setReadOnly(), true);
+                        Folders.delete(l.base.resolve("old"));
+                        same(Files.exists(l.base.resolve("old")), false);
+                    }
                 });
     }
 }

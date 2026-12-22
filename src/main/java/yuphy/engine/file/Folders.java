@@ -1,6 +1,7 @@
 package yuphy.engine.file;
 
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -18,6 +19,16 @@ public final class Folders {
         try (Stream<Path> s = Files.walk(dir)) {
             all = s.sorted(Comparator.reverseOrder()).toList();
         }
-        for (Path p : all) Files.deleteIfExists(p);
+        for (Path p : all) remove(p);
+    }
+
+    private static void remove(Path p) throws IOException {
+        try {
+            Files.deleteIfExists(p);
+        } catch (AccessDeniedException e) {
+            // Windows keeps read-only files, and git makes its own files read-only
+            if (Files.isSymbolicLink(p) || !p.toFile().setWritable(true)) throw e;
+            Files.deleteIfExists(p);
+        }
     }
 }
