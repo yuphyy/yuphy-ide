@@ -2,25 +2,31 @@ package yuphy.desktop.ui.window
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toPainter
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.Frame
+import java.awt.GraphicsEnvironment
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import javax.swing.JFrame
 import javax.swing.Timer
+import kotlin.math.min
 import kotlin.system.exitProcess
 import kotlinx.coroutines.delay
 import yuphy.desktop.common.MAC
 import yuphy.desktop.common.WINDOWS
+import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.ui.frame.Root
 import yuphy.desktop.ui.frame.globalKey
 import yuphy.desktop.ui.state.App
@@ -46,7 +52,10 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
     val folder = start.folder ?: app.settings.recent.firstOrNull()
     application {
         val state =
-            rememberWindowState(width = app.settings.width.dp, height = app.settings.height.dp)
+            rememberWindowState(
+                position = WindowPosition(Alignment.Center),
+                size = sizeFor(app.settings),
+            )
         val icon = remember(::loadIcon)
         Window(
             onCloseRequest = {
@@ -92,6 +101,12 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
             Root(app)
         }
     }
+}
+
+/** The size of the last time, but not larger than the screen without its panels. */
+private fun sizeFor(settings: Settings): DpSize {
+    val screen = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    return DpSize(min(settings.width, screen.width).dp, min(settings.height, screen.height).dp)
 }
 
 private fun loadIcon(): Painter? =
