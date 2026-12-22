@@ -1,0 +1,36 @@
+package yuphy.desktop.application.settings
+
+import java.net.URI
+import yuphy.desktop.application.port.KeyStore
+import yuphy.desktop.domain.settings.Connection
+import yuphy.engine.llm.Provider
+
+/**
+ * Keys of the providers. Every connection has its own key, and it is bound to the address, so it
+ * never goes to another provider by mistake. A connection without a key takes the one of another
+ * connection to the same address.
+ */
+class ProviderKeys(private val keys: KeyStore) {
+    /** @param all connections of the settings */
+    fun keyFor(connection: Connection, all: List<Connection>): String {
+        val address = address(connection) ?: return ""
+        val same = all.filter { it.id != connection.id && address(it) == address }
+        return (listOf(connection) + same).firstNotNullOfOrNull {
+            keys.get(name(address, it.id)).ifEmpty { null }
+        } ?: ""
+    }
+
+    /** False when the protected storage did not work. */
+    fun setKey(connection: Connection, key: String): Boolean {
+        val name = name(address(connection) ?: return true, connection.id)
+        return keys.get(name) == key || keys.set(name, key)
+    }
+
+    private fun address(connection: Connection): String? {
+        val uri = URI.create(Provider.normalize(connection.baseUrl) ?: return null)
+        return uri.host.lowercase() + if (uri.port > 0) "-" + uri.port else ""
+    }
+
+    private fun name(address: String, id: String) =
+        "key-$address" + if (id == Connection.FIRST) "" else ".$id"
+}

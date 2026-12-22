@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="yuphy IDE">
+  <a:themeElements>
+    <a:clrScheme name="yuphy IDE">
+      <a:dk1><a:srgbClr val="1D2330"/></a:dk1>
+      <a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>
+      <a:dk2><a:srgbClr val="1B2740"/></a:dk2>
+      <a:lt2><a:srgbClr val="F1F3F7"/></a:lt2>
+      <a:accent1><a:srgbClr val="2F5BD0"/></a:accent1>
+      <a:accent2><a:srgbClr val="1F9D6B"/></a:accent2>
+      <a:accent3><a:srgbClr val="E08A2B"/></a:accent3>
+      <a:accent4><a:srgbClr val="8A52C9"/></a:accent4>
+      <a:accent5><a:srgbClr val="D1495B"/></a:accent5>
+      <a:accent6><a:srgbClr val="4A90A4"/></a:accent6>
+      <a:hlink><a:srgbClr val="2F5BD0"/></a:hlink>
+      <a:folHlink><a:srgbClr val="7A35B5"/></a:folHlink>
+    </a:clrScheme>
+    <a:fontScheme name="yuphy IDE">
+      <a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>
+      <a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont>
+    </a:fontScheme>
+    <a:fmtScheme name="yuphy IDE">
+      <a:fillStyleLst>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+      </a:fillStyleLst>
+      <a:lnStyleLst>
+        <a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>
+        <a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>
+        <a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>
+      </a:lnStyleLst>
+      <a:effectStyleLst>
+        <a:effectStyle><a:effectLst/></a:effectStyle>
+        <a:effectStyle><a:effectLst/></a:effectStyle>
+        <a:effectStyle><a:effectLst/></a:effectStyle>
+      </a:effectStyleLst>
+      <a:bgFillStyleLst>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+        <a:solidFill><a:schemeClr val="phClr"/></a:solidFill>
+      </a:bgFillStyleLst>
+    </a:fmtScheme>
+  </a:themeElements>
+</a:theme>

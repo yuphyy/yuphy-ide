@@ -1,0 +1,321 @@
+package yuphy.desktop.application.bb
+
+import com.google.gson.JsonObject
+import java.nio.file.Path
+import yuphy.desktop.application.Abortable
+import yuphy.desktop.application.AnswerChangeRecorder
+import yuphy.desktop.application.AppServices
+import yuphy.desktop.application.ChangeRecorder
+import yuphy.desktop.common.event
+import yuphy.desktop.common.text
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.bb.BbException
+import yuphy.desktop.domain.bb.BbReply
+import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.bb.BbTask
+import yuphy.desktop.domain.bb.ConnectionLostException
+import yuphy.desktop.domain.bb.GitAddress
+import yuphy.desktop.domain.bb.LocalProjectState
+import yuphy.desktop.domain.bb.RemoteFile
+import yuphy.engine.common.Cancel
+
+/**
+ * One question to bb: sends it, waits for the end and tells what happens in the events of a chat.
+ */
+class BbTaskRun(
+    private val app: AppServices,
+    private val server: BbServer,
+    private val task: BbTask,
+    /** Set when the agent works with what is open here. */
+    private val mirror: ProjectMirror? = null,
+    private val chat: String = "",
+    /** Where files of the chat are. */
+    folder: Path? = null,
+    recorder: ChangeRecorder? = null,
+    /**
+     * Gets the last words of the agent when it has ended its turn well. What it returns goes to the
+     * agent as the next message, and the answer goes on; null ends it.
+     */
+    private val more: ((String) -> String?)? = null,
+) : Abortable {
+    private val client = app.bb.connect(server)
+    private val cancel = Cancel()
+    private var listener: (JsonObject) -> Unit = {}
+    private val log =
+        BbEventTranslator({
+            client.ask("thread", "interactions", "show", it, task.thread) as? JsonObject
+        }) {
+            listener(it)
+        }
+    private val watcher = BbTaskWatcher(client, task, log, cancel)
+    private val files = folder?.let { ChatFiles(client, task, it) }
+    private val exchange =
+        mirror?.let {
+            MirrorExchange(
+                client,
+                it,
+                task,
+                server.title,
+                chat,
+                recorder ?: AnswerChangeRecorder(app, it.project, chat),
+            ) { e ->
+                listener(e)
+            }
+        }
+
+    /** The model bb has used. */
+    val model: String
+        get() = watcher.model
+
+    /** Breaks the connection. The agent goes on in bb: to stop it there is [stop]. */
+    override fun abort() {
+        cancel.cancel()
+        exchange?.agreed?.cancel(true)
+        client.close()
+    }
+
+    /** Asks bb to stop the agent. Its log then says that the work was interrupted. */
+    fun stop() {
+        if (task.thread.isEmpty()) abort() else client.ask("thread", "stop", task.thread)
+    }
+
+    /** Answers a question of the agent. */
+    fun decide(id: String, yes: Boolean, grant: Boolean, session: Boolean) {
+        if (id == MirrorExchange.CONSENT) exchange?.agreed?.complete(yes)
+        else if (!yes) client.ask("thread", "interactions", "deny", id, task.thread)
+        else if (grant)
+            client.ask(
+                "thread",
+                "interactions",
+                "grant",
+                id,
+                task.thread,
+                "--scope",
+                if (session) "session" else "turn",
+            )
+        else client.ask("thread", "interactions", "approve", id, task.thread)
+    }
+
+    /**
+     * @param plugin the question was asked by a plugin of bb and not by the program of the agent
+     */
+    fun reply(id: String, answers: List<BbReply>, plugin: Boolean) {
+        if (plugin)
+            client.ask(
+                "thread",
+                "interactions",
+                "respond",
+                id,
+                task.thread,
+                "--value",
+                BbReplyJson.forPlugin(answers),
+            )
+        else {
+            val said =
+                answers.flatMap { a ->
+                    a.chosen.flatMap { listOf("--choice", a.question + "=" + it) } +
+                        if (a.words.isBlank()) emptyList()
+                        else listOf("--text", a.question + "=" + a.words.trim())
+                }
+            client.ask("thread", "interactions", "answer", id, task.thread, *said.toTypedArray())
+        }
+    }
+
+    /**
+     * @param words the task; null looks after a task that was sent earlier
+     * @param sent is called once bb has the task: from now on it lives without this program
+     */
+    fun run(
+        words: String?,
+        project: LocalProjectState,
+        title: String,
+        author: GitAuthor,
+        sent: () -> Unit,
+        events: (JsonObject) -> Unit,
+    ) {
+        listener = events
+        try {
+            var next = words
+            var status: String
+            while (true) {
+                if (next != null) {
+                    log.status(tr("Connecting to bb…", "Подключаюсь к bb…"))
+                    exchange?.send(log::status)
+                    if (task.thread.isEmpty()) begin(next, project, title) else follow(next)
+                    task.open = true
+                    sent()
+                } else {
+                    log.status(tr("Asking bb how the work goes…", "Спрашиваю bb, как идёт работа…"))
+                }
+                status = watcher.watch()
+                log.status(tr("Looking at what has changed…", "Смотрю, что изменилось…"))
+                takeResult(project, title, author)
+                task.last = log.seq
+                task.open = false
+                if (log.outcome != "completed" && !(log.outcome == null && status == "idle")) break
+                next = more?.invoke(log.words) ?: break
+                cancel.check()
+                log.again()
+            }
+            tellEnd(status)
+        } finally {
+            client.close()
+        }
+    }
+
+    private fun tellEnd(status: String) {
+        val problem = log.problem
+        val failed =
+            log.outcome == "failed" ||
+                log.outcome == "interrupted" ||
+                log.outcome == null && (problem != null || status == "error")
+        if (log.outcome == "interrupted" && problem == null) listener(event("stopped"))
+        else if (failed)
+            listener(
+                event("error") {
+                    addProperty(
+                        "message",
+                        problem?.ifEmpty { null }
+                            ?: tr(
+                                "The agent in bb has stopped with an error.",
+                                "Агент в bb остановился с ошибкой.",
+                            ),
+                    )
+                }
+            )
+        listener(event("done"))
+    }
+
+    // -------------------------------------------------------------- sending --
+
+    private fun begin(words: String, project: LocalProjectState, title: String) {
+        task.project =
+            when {
+                mirror != null -> task.project
+                project.talk ->
+                    if (server.mirror) BbServer.PERSONAL
+                    else server.project.ifEmpty { BbServer.PERSONAL }
+                else ->
+                    server.project.ifEmpty {
+                        GitAddress.findProject(client.projects(), project.addresses).id
+                    }
+            }
+        val agent = if (server.agent.isEmpty()) emptyList() else listOf("--provider", server.agent)
+        val args =
+            listOf("thread", "spawn", "--project", task.project) +
+                agent +
+                mind() +
+                rights() +
+                environment(project, title) +
+                (files?.toSend() ?: emptyList())
+        val made = client.tell(args, "--prompt-file", words, listOf("--prompt")).asJsonObject
+        task.thread = (made.get("thread") as? JsonObject ?: made).text("id")
+        if (task.thread.isEmpty())
+            throw BbException(
+                tr("bb did not say the number of the task.", "bb не назвал номер задачи.")
+            )
+        task.from = 0
+    }
+
+    /** Where the agent will work: arguments for bb. */
+    private fun environment(project: LocalProjectState, title: String): List<String> {
+        val machine = client.machine()
+        if (mirror != null) return listOf("--environment", task.path, "--title", title) + machine
+        if (task.project == BbServer.PERSONAL)
+            return listOf("--new-environment", "personal", "--title", title) + machine
+        val known = client.projects().firstOrNull { it.id == task.project }
+        if (!project.talk) task.notice = project.invisibleToBb()
+        // the code of a project may lie on another computer than the server
+        val its =
+            if (
+                machine.isNotEmpty() &&
+                    server.machine.isEmpty() &&
+                    known != null &&
+                    known.machine.isNotEmpty()
+            )
+                listOf("--machine", known.machine)
+            else machine
+        if (!server.separate) return listOf("--environment-provider", "project-checkout") + its
+        // the agent begins where the user is, not on the main branch
+        val same =
+            !project.talk &&
+                project.upstream.isNotEmpty() &&
+                known != null &&
+                project.addresses.any { GitAddress.same(it, known.git) }
+        return listOf("--new-environment", "worktree") +
+            (if (same) listOf("--base-branch", "origin/" + project.upstream.substringAfter('/'))
+            else emptyList()) +
+            its
+    }
+
+    private fun follow(words: String) {
+        // only what comes after this question belongs to the answer
+        task.from = watcher.lastRecord()
+        client
+            .tell(
+                listOf("thread", "tell", task.thread) +
+                    mind() +
+                    rights() +
+                    (files?.toSend() ?: emptyList()),
+                "--message-file",
+                words,
+                listOf("--"),
+            )
+            .asJsonObject
+            .get("messageSequence")
+            ?.takeIf { it.isJsonPrimitive }
+            ?.asLong
+            ?.let { task.from = maxOf(task.from, it) }
+    }
+
+    /** Another model may answer from now on, the task stays. */
+    private fun mind(): List<String> =
+        (if (server.model.isBlank()) emptyList() else listOf("--model", server.model.trim())) +
+            if (server.effort.isBlank()) emptyList() else listOf("--reasoning-level", server.effort)
+
+    private fun rights(): List<String> =
+        (if (mirror == null) server.mode else if (task.access == "full") "full" else "accept-edits")
+            .let { if (it.isEmpty()) emptyList() else listOf("--permission-mode", it) }
+
+    // ------------------------------------------------------------ the result --
+
+    private fun takeResult(project: LocalProjectState, title: String, author: GitAuthor) {
+        if (exchange != null) exchange.takeBack()
+        else if (task.project == BbServer.PERSONAL) takeFiles()
+        else if (task.path.isNotEmpty()) collect(project, title, author)
+    }
+
+    /** In an ordinary chat the agent has a folder of its own: new files in it are for the user. */
+    private fun takeFiles() {
+        try {
+            val made = files?.takeMade() ?: return
+            if (!made.isEmpty) listener(event("files") { add("files", made) })
+        } catch (e: ConnectionLostException) {
+            throw e
+        } catch (e: BbException) {
+            app.log("Files of bb were not taken: ${e.message}", null)
+        }
+    }
+
+    private fun collect(project: LocalProjectState, title: String, author: GitAuthor) {
+        try {
+            val addresses = BbWorkFiles.commitWork(client, task, watcher.mergeBase, title, author)
+            task.same =
+                !project.talk &&
+                    addresses.any { a -> project.addresses.any { GitAddress.same(it, a) } }
+        } catch (e: ConnectionLostException) {
+            throw e
+        } catch (e: BbException) {
+            // the files are not in reach: at least their names are known from the log, and the
+            // branch may come through the git server
+            app.log("The work of bb was not read: ${e.message}", null)
+            task.commit = ""
+            task.files = log.files.mapTo(ArrayList()) { p -> RemoteFile().also { it.path = p } }
+            task.same =
+                !project.talk &&
+                    client.projects().any { p ->
+                        p.id == task.project && project.addresses.any { GitAddress.same(it, p.git) }
+                    }
+        }
+    }
+}

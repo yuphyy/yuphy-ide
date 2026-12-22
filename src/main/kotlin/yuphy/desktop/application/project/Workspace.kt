@@ -1,0 +1,299 @@
+package yuphy.desktop.application.project
+
+import java.nio.file.Path
+import yuphy.desktop.application.AppServices
+import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.bb.BbTeamMember
+import yuphy.desktop.application.bb.ProjectMirror
+import yuphy.desktop.application.bb.bbModelName
+import yuphy.desktop.application.chat.AnswerChanges
+import yuphy.desktop.application.chat.Answers
+import yuphy.desktop.application.chat.BbResults
+import yuphy.desktop.application.chat.ChatCommands
+import yuphy.desktop.application.chat.Conversations
+import yuphy.desktop.application.chat.MessageDraft
+import yuphy.desktop.application.chat.ModelSelection
+import yuphy.desktop.application.chat.ProjectMemory
+import yuphy.desktop.application.editor.EditorTabs
+import yuphy.desktop.application.editor.ProjectFiles
+import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.git.Branches
+import yuphy.desktop.application.git.CommitPanel
+import yuphy.desktop.application.git.GitFlow
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.bb.BbTask
+import yuphy.desktop.domain.chat.Chat
+import yuphy.desktop.domain.chat.Message
+import yuphy.desktop.domain.git.Change
+import yuphy.desktop.domain.team.IdleAgent
+import yuphy.desktop.domain.team.TeamActivity
+import yuphy.engine.AgentEngine
+import yuphy.engine.api.ProjectInfo
+import yuphy.engine.llm.Models
+import yuphy.engine.mcp.McpConfig
+
+/**
+ * An open project. It puts the parts together and does what concerns several of them; everything
+ * else is asked from the parts themselves. Everything is called on the thread of the interface.
+ */
+class Workspace(
+    val services: AppServices,
+    private val engine: AgentEngine,
+    val project: ProjectInfo,
+    interfaceThread: (() -> Unit) -> Unit,
+    changed: () -> Unit,
+) {
+    val scope = ProjectScope(services, project, interfaceThread, changed)
+    val base: Path
+        get() = scope.base
+
+    /** Ordinary conversations: no project, no commands, no git. */
+    val talk: Boolean
+        get() = scope.talk
+
+    // files
+    val files = ProjectFiles(scope)
+    val editor: EditorTabs = EditorTabs(scope, files) { gitFlow.refresh() }
+    val console = Console(scope, ::filesChanged)
+
+    // git
+    val branches: Branches =
+        Branches(scope, ::whyFilesAreBusy, { commits.refresh() }, ::branchChanged)
+    val gitFlow = GitFlow(scope, branches)
+    val commits: CommitPanel =
+        CommitPanel(scope, { branches.doing != null }, ::treeRead, editor::closeUncommitted)
+
+    // conversations
+    val conversations = Conversations(scope)
+    val selection = ModelSelection(scope, conversations)
+    val commands = ChatCommands(scope, selection)
+    val draft = MessageDraft(scope)
+    val answers: Answers =
+        Answers(
+            scope,
+            conversations,
+            selection,
+            draft,
+            commands,
+            engine,
+            { commits.tree?.branch ?: "" },
+            ::filesChanged,
+        )
+    val changes = AnswerChanges(scope, conversations, editor, engine, ::filesChanged)
+    val memory = ProjectMemory(scope, conversations, ::filesChanged)
+    val bbResults = BbResults(scope, conversations, branches, editor, ::filesChanged)
+
+    /** The open chat, null while the user writes the first message of a new one. */
+    val chat: Chat?
+        get() = conversations.current
+
+    // ------------------------------------------------- the beginning and the end --
+
+    fun load() {
+        conversations.load()
+        selection.beginWithMain()
+        selection.recall()
+        answers.restore()
+        commits.refresh()
+        if (!talk) branches.refresh()
+        scope.changed()
+    }
+
+    fun dispose() {
+        answers.dispose()
+        console.stop()
+        commits.cancelMessage()
+        branches.stop()
+        scope.dispose()
+        conversations.saveAtOnce()
+        engine.closeProject(project)
+        services.projects.close(project)
+    }
+
+    // ---------------------------------------------------------------- files --
+
+    /** Files of the project may be different now, whoever has changed them. */
+    fun filesChanged() {
+        editor.reload()
+        files.changed()
+        commits.refresh()
+    }
+
+    private fun whyFilesAreBusy(): String? =
+        when {
+            answers.changesFiles ->
+                tr(
+                    "The agent is working with the files now. Wait for it or stop it.",
+                    "Агент сейчас работает с файлами. Дождитесь ответа или остановите его.",
+                )
+            commits.doing != null ->
+                tr("Wait until the commit is made.", "Дождитесь конца коммита.")
+            else -> null
+        }
+
+    // ------------------------------------------------------------------ git --
+
+    private fun branchChanged() {
+        editor.closeUncommitted()
+        commits.branchChanged()
+        editor.reload()
+        files.changed()
+    }
+
+    private fun treeRead() {
+        if (editor.tabs.any { it is Tab.GitFlow }) gitFlow.refresh()
+    }
+
+    fun showGitFlow() {
+        if (commits.tree?.repository != true)
+            return scope.flash(
+                tr("This folder is not a git repository.", "Эта папка не git-репозиторий.")
+            )
+        branches.refresh()
+        editor.show(editor.tabs.firstOrNull { it is Tab.GitFlow } ?: Tab.GitFlow())
+    }
+
+    /** Shows an uncommitted change. */
+    fun compare(change: Change) =
+        scope.background {
+            val file = (commits.tree?.root ?: base).resolve(change.path)
+            val before = commits.committedText(change)
+            scope.ui {
+                if (before == null) editor.open(file)
+                else
+                    editor.show(Tab.Compare(file, files.relative(file), before, null, null, change))
+            }
+        }
+
+    /** Shows a file of a commit, before and after it. */
+    fun compare(commit: GitFlow.CommitDetails, change: Change) =
+        gitFlow.versions(commit, change) { before, after ->
+            editor.show(Tab.Versions(change.path, commit.hash, before, after))
+        }
+
+    /** Goes to a branch by its name. */
+    fun goToBranch(name: String) {
+        val all = branches.list ?: emptyList()
+        val branch =
+            all.firstOrNull { it.name == name }
+                ?: all.firstOrNull { it.server.isNotEmpty() && it.short == name }
+        if (branch == null)
+            scope.flash(tr("There is no branch $name any more.", "Ветки $name больше нет."))
+        else branches.go(branch)
+    }
+
+    // ---------------------------------------------------------------- chats --
+
+    /** Opens a chat; null begins a new one. */
+    fun openChat(chat: Chat?) {
+        conversations.open(chat)
+        if (chat == null) selection.beginWithMain()
+        draft.forgetFiles()
+        selection.recall()
+        conversations.save()
+        scope.changed()
+    }
+
+    fun deleteChat(chat: Chat) {
+        answers.forget(chat)
+        val wasOpen = chat === conversations.current
+        conversations.remove(chat)
+        if (wasOpen) selection.beginWithMain()
+        conversations.save()
+        scope.changed()
+        val tasks = chat.bbTasks.values.filter { it.mirror && it.thread.isNotEmpty() }
+        scope.background {
+            val all =
+                tasks + BbTeamMember.leftIn(AgentEngine.chatDir(services, project.key(), chat.id))
+            engine.deleteChat(project, chat.id)
+            for ((server, its) in all.groupBy { it.server }) selection.server(server)?.let {
+                scope.background({}) { forgetIn(it, chat, its) }
+            }
+        }
+    }
+
+    /** The copies of the project on a server of bb have served their time. */
+    private fun forgetIn(server: BbServer, chat: Chat, tasks: List<BbTask>) {
+        services.bb.connect(server).use { client ->
+            if (client.here) return
+            for (t in tasks) runCatching { client.ask("thread", "archive", t.thread) }
+            ProjectMirror(services, project, server).forget(client, chat.id)
+        }
+    }
+
+    /** Share of the context the last answer has used, in percent. */
+    fun contextShare(): Int? {
+        val usage = chat?.messages?.lastOrNull { it.usage != null }?.usage ?: return null
+        return if (usage.window > 0 && usage.context > 0)
+            maxOf(1, 100 * usage.context / usage.window)
+        else null
+    }
+
+    // --------------------------------------------------------------- the team --
+
+    /** Who works on the last answer, or on the last one that several agents have made. */
+    fun teamActivity(): TeamActivity {
+        val all = chat?.messages?.filter { it.byAgent } ?: emptyList()
+        fun byTeam(m: Message) = m.parts.any { it.tool == "Agent" }
+        val last = all.lastOrNull()
+        val answer =
+            if (last == null || !last.done || byTeam(last)) last
+            else all.lastOrNull(::byTeam) ?: last
+        return TeamActivity.of(answer, nameOf(answer), idleAgents())
+    }
+
+    private fun nameOf(answer: Message?): String {
+        val task = answer?.bbTask
+        if (task != null)
+            answer.by
+                .ifEmpty { selection.server(task.server)?.title }
+                ?.let {
+                    return it
+                }
+        return answer?.model?.ifEmpty { null }
+            ?: selection.models().firstOrNull { it.chosen }?.label
+            ?: tr("Agent", "Агент")
+    }
+
+    /** Agents of the settings with the models they would work with. */
+    private fun idleAgents(): List<IdleAgent> {
+        val settings = services.settings.value
+        if (selection.alone || selection.bb?.mirror == false) return emptyList()
+        return settings.team().roles().map { role ->
+            val server = settings.bb.firstOrNull { it.id == role.connection() }
+            val own =
+                role.model().ifEmpty {
+                    settings.connections().firstOrNull { it.id == role.connection() }?.model?.trim()
+                        ?: ""
+                }
+            IdleAgent(
+                role.name(),
+                role.kind(),
+                if (server != null) services.bbModelName(server, role.model())
+                else Models.label(own),
+            )
+        }
+    }
+
+    // ------------------------------------------------------------------ mcp --
+
+    /** How many MCP servers are turned on; null while it is not known. */
+    var mcpServers: Int? = null
+        private set
+
+    fun countMcpServers() =
+        scope.background({}) {
+            val n =
+                runCatching {
+                        McpConfig.parse(services.mcpServers(), services.environment()).count {
+                            it.enabled()
+                        }
+                    }
+                    .getOrDefault(0)
+            scope.ui {
+                mcpServers = n
+                scope.changed()
+            }
+        }
+}

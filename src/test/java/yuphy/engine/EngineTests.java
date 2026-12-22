@@ -1,0 +1,46 @@
+package yuphy.engine;
+
+import yuphy.engine.agent.AgentTest;
+import yuphy.engine.agent.FailureTest;
+import yuphy.engine.agent.MemoryTest;
+import yuphy.engine.agent.TeamTest;
+import yuphy.engine.commit.CommitTest;
+import yuphy.engine.file.FileTest;
+import yuphy.engine.file.Folders;
+import yuphy.engine.git.GitInfoTest;
+import yuphy.engine.llm.EffortsTest;
+import yuphy.engine.llm.LlmClientTest;
+import yuphy.engine.mcp.McpTest;
+import yuphy.engine.skill.SkillsTest;
+import yuphy.engine.testing.Fixtures;
+import yuphy.engine.testing.TestRun;
+import yuphy.engine.tool.DocumentsTest;
+import yuphy.engine.tool.ToolsTest;
+
+import java.io.IOException;
+
+/**
+ * All the tests of the engine: {@code java -ea -cp <classes>:<libraries> yuphy.engine.EngineTests}.
+ */
+public final class EngineTests {
+    private EngineTests() {}
+
+    public static void main(String[] args) throws IOException {
+        LlmClientTest.run();
+        EffortsTest.run();
+        AgentTest.run();
+        FileTest.run();
+        ToolsTest.run();
+        DocumentsTest.run();
+        TeamTest.run();
+        MemoryTest.run();
+        SkillsTest.run();
+        McpTest.run();
+        CommitTest.run();
+        FailureTest.run();
+        GitInfoTest.run();
+        AgentEngineTest.run();
+        Folders.delete(Fixtures.TMP);
+        TestRun.finish();
+    }
+}

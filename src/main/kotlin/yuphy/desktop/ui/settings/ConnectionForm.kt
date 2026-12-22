@@ -1,0 +1,243 @@
+package yuphy.desktop.ui.settings
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.settings.Connection
+import yuphy.desktop.domain.settings.Settings
+import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Choice
+import yuphy.desktop.ui.kit.Dropdown
+import yuphy.desktop.ui.kit.Field
+import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.kit.Menu
+import yuphy.desktop.ui.kit.Tick
+import yuphy.desktop.ui.state.App
+import yuphy.engine.llm.Efforts
+import yuphy.engine.llm.Provider
+
+/** An address, a key and a model of one provider. [key] is null while it is being read. */
+@Composable
+internal fun ConnectionForm(
+    app: App,
+    all: Settings,
+    one: Connection,
+    change: (Connection) -> Unit,
+    key: String?,
+    setKey: (String) -> Unit,
+    reloadKey: (Connection) -> Unit,
+) {
+    val now by rememberUpdatedState(ConnectionCheckInput(all.config(one), key?.trim() ?: "", one))
+    val apply by rememberUpdatedState(change)
+    val check = remember { ProviderCheck(app, { now }) { apply(it) } }
+    if (all.more.isNotEmpty())
+        Item(tr("Name in the list", "Название в списке")) {
+            Field(
+                one.name,
+                { change(one.copy(name = it)) },
+                Modifier.fillMaxWidth(),
+                one.copy(name = "").title,
+            )
+        }
+    ProviderFields(one, change, reloadKey)
+    KeyField(one, key, setKey)
+    ModelField(one, check, change)
+    Action(
+        tr("Check the connection", "Проверить подключение"),
+        Look.SOFT,
+        enabled = !check.busy && one.model.isNotBlank(),
+    ) {
+        check.run()
+    }
+    Said(check.verdict)
+    ThinkingField(one, change)
+    Item(
+        tr("More models of this provider", "Ещё модели этого провайдера"),
+        tr(
+            "With the same address and key. One per line: name, or name | label",
+            "С тем же адресом и ключом. По одной в строке: имя или имя | подпись",
+        ),
+    ) {
+        Field(
+            one.extraModels,
+            { change(one.copy(extraModels = it)) },
+            Modifier.fillMaxWidth(),
+            lines = 3,
+            code = true,
+        )
+    }
+    LimitsAndExtras(one, change)
+}
+
+@Composable
+private fun ProviderFields(
+    one: Connection,
+    change: (Connection) -> Unit,
+    reloadKey: (Connection) -> Unit,
+) {
+    val preset = presetOf(one)
+    Item(tr("Provider", "Провайдер")) {
+        Dropdown(
+            preset?.label() ?: "",
+            {
+                Provider.PRESETS.map { x ->
+                    Choice(x.label(), x.baseUrl(), x.id() == preset?.id()) {
+                        one.copy(baseUrl = x.baseUrl()).let {
+                            change(it)
+                            reloadKey(it)
+                        }
+                    }
+                }
+            },
+            Modifier.fillMaxWidth(),
+            framed = true,
+        )
+    }
+    Item(tr("Address", "Адрес"), preset?.note() ?: "") {
+        Field(
+            one.baseUrl,
+            { change(one.copy(baseUrl = it)) },
+            Modifier.fillMaxWidth(),
+            "https://host/v1",
+            code = true,
+        )
+    }
+}
+
+private fun presetOf(one: Connection) = Provider.byUrl(one.baseUrl) ?: Provider.preset("custom")
+
+@Composable
+private fun KeyField(one: Connection, key: String?, setKey: (String) -> Unit) {
+    Item(
+        tr("API key", "API-ключ"),
+        if (Provider.exposesKey(one.baseUrl))
+            tr(
+                "The address starts with http://: the key will travel unprotected.",
+                "Адрес начинается с http://: ключ пойдёт по сети без защиты.",
+            )
+        else
+            tr(
+                "Kept in the protected storage of your system, separately for every model in the list.",
+                "Хранится в защищённом хранилище системы, у каждой модели в списке свой.",
+            ),
+    ) {
+        Field(
+            key ?: "",
+            setKey,
+            Modifier.fillMaxWidth(),
+            if (key == null) tr("reading…", "читаю…")
+            else
+                tr(
+                    "not needed for a model on this computer",
+                    "для модели на этом компьютере не нужен",
+                ),
+            code = true,
+            secret = true,
+        )
+    }
+}
+
+@Composable
+private fun ModelField(one: Connection, check: ProviderCheck, change: (Connection) -> Unit) {
+    Item(tr("Model", "Модель")) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Field(
+                one.model,
+                { change(one.copy(model = it)) },
+                Modifier.weight(1f),
+                presetOf(one)?.modelHint() ?: "",
+                code = true,
+            )
+            Box {
+                Action(tr("Choose from the list", "Выбрать из списка"), enabled = !check.busy) {
+                    check.loadModels()
+                }
+                val list = check.models ?: emptyList()
+                Menu(
+                    list.isNotEmpty(),
+                    { check.closeModels() },
+                    list.map { m ->
+                        Choice(m, chosen = m == one.model) { change(one.copy(model = m)) }
+                    },
+                    toRight = true,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThinkingField(one: Connection, change: (Connection) -> Unit) {
+    val efforts = remember(one.model, one.effort) { Efforts.choices(one.model.trim(), "") }
+    if (efforts.size > 1)
+        Item(
+            tr("Thinking", "Размышление"),
+            tr(
+                "The levels this model has. A chat can have its own.",
+                "Уровни, которые есть у этой модели. В чате можно выбрать другой.",
+            ),
+        ) {
+            Dropdown(
+                (efforts.firstOrNull { it.value() == one.effort } ?: efforts[0]).label(),
+                {
+                    efforts.map { e ->
+                        Choice(e.label(), chosen = e.value() == one.effort) {
+                            change(one.copy(effort = e.value()))
+                        }
+                    }
+                },
+                Modifier.width(280.dp),
+                framed = true,
+            )
+        }
+}
+
+@Composable
+private fun LimitsAndExtras(one: Connection, change: (Connection) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Item(tr("Context, tokens", "Контекст, токенов")) {
+            NumberField(one.contextTokens, "128000") { change(one.copy(contextTokens = it)) }
+        }
+        Item(tr("Limit of one answer", "Предел одного ответа")) {
+            NumberField(one.maxTokens, tr("chosen by the provider", "решает провайдер")) {
+                change(one.copy(maxTokens = it))
+            }
+        }
+    }
+    Tick(one.vision, tr("The model understands images", "Модель понимает изображения")) {
+        change(one.copy(vision = it))
+    }
+    Item(
+        tr("Additional headers", "Дополнительные заголовки"),
+        tr("One “Name: value” per line", "По одному «Имя: значение» в строке"),
+    ) {
+        Field(
+            one.extraHeaders,
+            { change(one.copy(extraHeaders = it)) },
+            Modifier.fillMaxWidth(),
+            lines = 2,
+            code = true,
+        )
+    }
+    Item(
+        tr("Additional request fields", "Дополнительные поля запроса"),
+        tr(
+            "A JSON object, for example {\"temperature\": 0.3}",
+            "JSON-объект, например {\"temperature\": 0.3}",
+        ),
+    ) {
+        Field(
+            one.extraParams,
+            { change(one.copy(extraParams = it)) },
+            Modifier.fillMaxWidth(),
+            lines = 2,
+            code = true,
+        )
+    }
+}

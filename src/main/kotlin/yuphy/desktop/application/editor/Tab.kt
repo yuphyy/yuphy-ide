@@ -1,0 +1,46 @@
+package yuphy.desktop.application.editor
+
+import java.nio.file.Path
+import yuphy.desktop.domain.chat.EditedFile
+import yuphy.desktop.domain.git.Change
+
+/** A tab in the right part of the window. Tabs with the same [key] take the place of each other. */
+sealed class Tab(val title: String) {
+    abstract val key: String
+
+    class OpenFile(val file: Path, val name: String) : Tab(file.fileName.toString()) {
+        override val key = keyOf(file)
+        var line = 0
+        /** Grows when the tab is asked to show a line again. */
+        var jump = 0
+
+        companion object {
+            fun keyOf(file: Path) = "file:$file"
+        }
+    }
+
+    /** What a file was and what it is now. */
+    class Compare(
+        val file: Path,
+        val name: String,
+        val before: String,
+        /** Id of the chat, and a change of the agent in it that can be reverted or accepted. */
+        val chat: String?,
+        val edited: EditedFile?,
+        /** A change that is not committed yet. */
+        val change: Change?,
+    ) : Tab(file.fileName.toString()) {
+        override val key = "diff:$file"
+    }
+
+    /** Two versions of a file that are not on the disk here: of a commit or of a computer of bb. */
+    class Versions(val name: String, val commit: String, val before: String, val after: String) :
+        Tab(name.substringAfterLast('/')) {
+        override val key = "far:$name"
+    }
+
+    /** The picture of branches and the way of a change through them. */
+    class GitFlow : Tab("Git Flow") {
+        override val key = "flow"
+    }
+}

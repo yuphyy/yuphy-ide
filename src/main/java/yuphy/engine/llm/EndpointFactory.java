@@ -1,0 +1,51 @@
+package yuphy.engine.llm;
+
+import com.google.gson.JsonObject;
+
+import yuphy.engine.api.AgentConfig;
+import yuphy.engine.common.Json;
+import yuphy.engine.common.Lang;
+
+public final class EndpointFactory {
+    private EndpointFactory() {}
+
+    /** Puts the settings together; the mistakes in them become messages for the user. */
+    public static Endpoint create(AgentConfig cfg, String key, String model, String effort)
+            throws LlmException {
+        String url = Provider.normalize(cfg.baseUrl());
+        if (url == null)
+            throw new LlmException(
+                    LlmException.Kind.CONFIG,
+                    Lang.t(
+                            "The API address is not set. Open the settings and choose a provider.",
+                            "Не указан адрес API. Откройте настройки и выберите провайдера."));
+        if (!Models.valid(model))
+            throw new LlmException(
+                    LlmException.Kind.CONFIG,
+                    Lang.t(
+                            "The model is not set. Enter the model name in the settings.",
+                            "Не указана модель. Введите Model URI в настройках."));
+        return new Endpoint(
+                url,
+                key == null ? "" : key.trim(),
+                model,
+                effort,
+                cfg.maxTokens(),
+                cfg.extraHeaders(),
+                params(cfg.extraParams()));
+    }
+
+    private static JsonObject params(String json) throws LlmException {
+        if (json == null || json.isBlank()) return new JsonObject();
+        JsonObject o = Json.parse(json);
+        if (o == null)
+            throw new LlmException(
+                    LlmException.Kind.CONFIG,
+                    Lang.t(
+                            "The additional request fields in the settings are not a JSON object."
+                                    + " Example: {\"temperature\": 0.2}",
+                            "Дополнительные параметры запроса в настройках — не JSON-объект."
+                                    + " Пример: {\"temperature\": 0.2}"));
+        return o;
+    }
+}

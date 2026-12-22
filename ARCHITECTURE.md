@@ -1,0 +1,85 @@
+# How yuphy IDE is built
+
+[По-русски](ARCHITECTURE.ru.md)
+
+Two parts live in one program, and there is nothing between them but calls: no web server, no open port.
+
+- **The engine** (`src/main/java/yuphy/engine`, Java 21) talks to models, runs tools, leads the team. It knows nothing of the program and needs only Gson and PDFBox.
+- **The program** (`src/main/kotlin/yuphy/desktop`, Kotlin and Compose Desktop) shows chats, files, git and servers of bb.
+
+## Layers of the program
+
+Every layer knows only the ones inside it.
+
+```
+ui ──────────────┐
+                 ├──► application ──► domain ──► common
+infrastructure ──┘         │            │
+                           └────────────┴──► engine
+
+Main.kt puts all of them together, and nobody else knows them all.
+```
+
+| Layer | What is there | What is not |
+|---|---|---|
+| `common` | translations, JSON fields, the kind of the system, writing a file safely | anything about agents |
+| `domain` | chats, settings, branches, servers of bb and the rules for them; the same input always gives the same answer | files, network, threads, the window |
+| `application` | what the user does: asking, taking a change back, committing, working with bb. Ports in `application/port` say what it needs from the outside | the window, HTTP, starting programs |
+| `infrastructure` | the ports for a real computer: settings on the disk, protected storage, processes, ssh, bb | the window |
+| `ui` | screens by packages; the state of a big form stands beside it (`ComposerState`, `SettingsDraft`) | files, network, `infrastructure` |
+
+`ArchitectureTests.kt` holds these rules: a wrong import fails the build. It also checks that packages do not go in circles. `RepositoryTests.kt` holds the other rules of [AGENTS.md](AGENTS.md).
+
+## Where to look
+
+| What | Where |
+|---|---|
+| Start of the program | `Main.kt`, then `ui/window/MainWindow.kt` |
+| State of the whole program | `ui/state/App.kt` |
+| An open project and its parts | `application/project/Workspace.kt` |
+| Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
+| How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
+| A copy of a project on a server of bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter` |
+| Branches and Git Flow | `application/git` |
+| The way into the engine | `AgentEngine.java` |
+| One answer of a model, step by step | `engine/agent/Agent.java` |
+
+## The engine
+
+| Package | What it does |
+|---|---|
+| `api` | what the program gives to the engine (`Host`) and what the two talk about |
+| `agent` | an answer: the conversation, permissions, the plan, the team, memory of the project |
+| `tool` | what a model can call, one class for a tool |
+| `llm` | OpenAI-compatible providers: requests, streams, their oddities and mistakes |
+| `mcp`, `skill` | MCP servers and skills |
+| `document` | Word, Excel, PowerPoint and PDF: `content` reads Markdown, `office` and `pdf` read and make files. The parts that are the same in every new file lie in `src/main/resources/office` |
+| `change` | old contents of changed files, so that every change can be taken back |
+| `file`, `git`, `commit`, `process`, `common` | the ground the others stand on |
+
+An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usage`, `done` and others. They come from a background thread; `ProjectScope.ui` brings them to the thread of the window.
+
+## How to add something
+
+**A tool.** Write a class that implements `Tool` in `engine/tool` and add it to the list in `Toolbox`. `effect()` says whether the user has to allow the call.
+
+**A provider.** Add it to `Provider.PRESETS`. If it wants its requests in another way, that belongs to `ProviderQuirks`.
+
+**A page of settings.** Add it to `Page` in `ui/state/Navigation.kt`; the compiler then shows the places in `SettingsDialog.kt` that need it.
+
+**A kind of document.** Write a class that makes it from `Markdown` blocks and add it to `Documents.create`, a class that takes the text out to `Documents.text`.
+
+**Something from the outside** (another storage, another server). Describe it as an interface in `application/port`, implement it in `infrastructure`, put it into `DesktopServices`.
+
+## Agreements
+
+- A text for the user is always `tr("English", "Русский")`, in Java `Lang.t(…)`: both languages stand side by side, so none can be forgotten.
+- Chats and settings of older versions must open. A field of a saved class may get another name only with `@SerializedName("old name")`.
+- The state of a project is changed on the thread of the window. Slow work goes to `ProjectScope.background`.
+- Keys, codes and contents of secret files never get into logs, requests to a model or a copy on a server.
+- A comment tells why, or what cannot be seen from the name.
+- The format is made by `npm run format`: google-java-format `--aosp` for Java, ktfmt `--kotlinlang-style` for Kotlin.
+
+## Tests
+
+`./gradlew selfTest` runs everything against a fake provider: no key and no network. The tests need no test library. They stand in the same packages as the code; `engine/testing` and `desktop/testing` have the fake provider, a fake MCP server and `Bench`, the program without its window.

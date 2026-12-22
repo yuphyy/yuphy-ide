@@ -1,0 +1,58 @@
+package yuphy.desktop
+
+import yuphy.desktop.application.bb.bbGateTests
+import yuphy.desktop.application.bb.bbLogTests
+import yuphy.desktop.application.bb.bbMirrorTests
+import yuphy.desktop.application.bb.bbTaskTests
+import yuphy.desktop.application.bb.bbTeamTests
+import yuphy.desktop.application.chat.chatTests
+import yuphy.desktop.application.chat.languageTests
+import yuphy.desktop.application.chat.teamTests
+import yuphy.desktop.application.git.branchTests
+import yuphy.desktop.application.git.commitTests
+import yuphy.desktop.application.git.gitFlowTests
+import yuphy.desktop.application.project.documentTests
+import yuphy.desktop.application.project.projectTests
+import yuphy.desktop.application.settings.installedSkillsTests
+import yuphy.desktop.domain.bb.bbDomainTests
+import yuphy.desktop.domain.text.textTests
+import yuphy.desktop.infrastructure.settings.settingsTests
+import yuphy.desktop.infrastructure.system.homeFolderTests
+import yuphy.desktop.infrastructure.system.systemTests
+import yuphy.desktop.testing.Bench
+import yuphy.engine.common.Lang
+import yuphy.engine.testing.FakeProvider
+import yuphy.engine.testing.TestRun
+
+/**
+ * Everything but the window, topic by topic. Those that get the bench share its project, so their
+ * order matters.
+ */
+fun main() {
+    Lang.set("en")
+    architectureTests()
+    repositoryTests()
+    settingsTests()
+    installedSkillsTests()
+    systemTests()
+    homeFolderTests()
+    textTests()
+    bbDomainTests()
+    bbLogTests()
+    bbTeamTests()
+    bbTaskTests()
+    bbGateTests()
+    bbMirrorTests()
+
+    val bench = Bench(FakeProvider(0))
+    chatTests(bench)
+    teamTests(bench)
+    projectTests(bench)
+    commitTests(bench)
+    branchTests(bench)
+    gitFlowTests(bench)
+    documentTests(bench)
+    languageTests(bench)
+    bench.close()
+    TestRun.finish()
+}

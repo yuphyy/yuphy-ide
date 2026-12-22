@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:cSld>
+    <p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>
+    <p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr>
+        <a:xfrm>
+          <a:off x="0" y="0"/>
+          <a:ext cx="0" cy="0"/>
+          <a:chOff x="0" y="0"/>
+          <a:chExt cx="0" cy="0"/>
+        </a:xfrm>
+      </p:grpSpPr>
+      <p:sp>
+        <p:nvSpPr>
+          <p:cNvPr id="2" name="Title"/>
+          <p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>
+          <p:nvPr><p:ph type="title"/></p:nvPr>
+        </p:nvSpPr>
+        <p:spPr>
+          <a:xfrm><a:off x="720000" y="480000"/><a:ext cx="10752000" cy="960000"/></a:xfrm>
+          <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+        </p:spPr>
+        <p:txBody>
+          <a:bodyPr lIns="0" rIns="0" anchor="ctr"><a:normAutofit/></a:bodyPr>
+          <a:lstStyle></a:lstStyle>
+          <a:p><a:r><a:rPr lang="en-US"/><a:t>Title</a:t></a:r></a:p>
+        </p:txBody>
+      </p:sp>
+      <p:sp>
+        <p:nvSpPr>
+          <p:cNvPr id="3" name="Content"/>
+          <p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>
+          <p:nvPr><p:ph type="body" idx="1"/></p:nvPr>
+        </p:nvSpPr>
+        <p:spPr>
+          <a:xfrm><a:off x="720000" y="1620000"/><a:ext cx="10752000" cy="4678000"/></a:xfrm>
+          <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+        </p:spPr>
+        <p:txBody>
+          <a:bodyPr lIns="0" rIns="0" anchor="t"><a:normAutofit/></a:bodyPr>
+          <a:lstStyle></a:lstStyle>
+          <a:p><a:r><a:rPr lang="en-US"/><a:t>Content</a:t></a:r></a:p>
+        </p:txBody>
+      </p:sp>
+    </p:spTree>
+  </p:cSld>
+  <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+  <p:sldLayoutIdLst>
+    <p:sldLayoutId id="2147483649" r:id="rId1"/>
+    <p:sldLayoutId id="2147483650" r:id="rId2"/>
+  </p:sldLayoutIdLst>
+  <p:txStyles>
+    <p:titleStyle>
+      <a:lvl1pPr algn="l">
+        <a:lnSpc><a:spcPct val="95000"/></a:lnSpc>
+        <a:buNone/>
+        <a:defRPr sz="3000" b="1">
+          <a:solidFill><a:schemeClr val="tx2"/></a:solidFill>
+          <a:latin typeface="+mj-lt"/>
+        </a:defRPr>
+      </a:lvl1pPr>
+    </p:titleStyle>
+    <p:bodyStyle>
+      <a:lvl1pPr marL="320000" indent="-300000" algn="l">
+        <a:lnSpc><a:spcPct val="105000"/></a:lnSpc>
+        <a:spcBef><a:spcPts val="600"/></a:spcBef>
+        <a:buFont typeface="Arial"/>
+        <a:buChar char="•"/>
+        <a:defRPr sz="2000">
+          <a:solidFill><a:schemeClr val="tx1"/></a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl1pPr>
+      <a:lvl2pPr marL="680000" indent="-300000" algn="l">
+        <a:lnSpc><a:spcPct val="105000"/></a:lnSpc>
+        <a:spcBef><a:spcPts val="600"/></a:spcBef>
+        <a:buFont typeface="Arial"/>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1800">
+          <a:solidFill><a:schemeClr val="tx1"/></a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl2pPr>
+      <a:lvl3pPr marL="1040000" indent="-300000" algn="l">
+        <a:lnSpc><a:spcPct val="105000"/></a:lnSpc>
+        <a:spcBef><a:spcPts val="600"/></a:spcBef>
+        <a:buFont typeface="Arial"/>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1600">
+          <a:solidFill><a:schemeClr val="tx1"/></a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl3pPr>
+      <a:lvl4pPr marL="1400000" indent="-300000" algn="l">
+        <a:lnSpc><a:spcPct val="105000"/></a:lnSpc>
+        <a:spcBef><a:spcPts val="600"/></a:spcBef>
+        <a:buFont typeface="Arial"/>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1400">
+          <a:solidFill><a:schemeClr val="tx1"/></a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl4pPr>
+      <a:lvl5pPr marL="1760000" indent="-300000" algn="l">
+        <a:lnSpc><a:spcPct val="105000"/></a:lnSpc>
+        <a:spcBef><a:spcPts val="600"/></a:spcBef>
+        <a:buFont typeface="Arial"/>
+        <a:buChar char="•"/>
+        <a:defRPr sz="1400">
+          <a:solidFill><a:schemeClr val="tx1"/></a:solidFill>
+          <a:latin typeface="+mn-lt"/>
+        </a:defRPr>
+      </a:lvl5pPr>
+    </p:bodyStyle>
+    <p:otherStyle><a:defPPr><a:defRPr lang="en-US"/></a:defPPr></p:otherStyle>
+  </p:txStyles>
+</p:sldMaster>

@@ -1,0 +1,98 @@
+package yuphy.desktop.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import java.nio.file.Path
+import yuphy.desktop.common.count
+import yuphy.desktop.common.tr
+import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Field
+import yuphy.desktop.ui.kit.Label
+import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.theme.c
+import yuphy.engine.common.Cancel
+import yuphy.engine.mcp.McpServers
+
+private const val MCP_SAMPLE =
+    """{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]
+    }
+  }
+}"""
+
+@Composable
+internal fun McpPage(app: App, text: String?, change: (String) -> Unit) {
+    var verdict by remember { mutableStateOf<Verdict?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    Label(
+        tr(
+            "Servers that give the agent more tools. The same JSON as in other programs; \${NAME} takes a variable of your system. It is kept in the protected storage, because it may hold tokens.",
+            "Серверы, которые дают агенту новые инструменты. Тот же JSON, что в других программах; \${ИМЯ} берёт переменную системы. Хранится в защищённом хранилище, потому что в нём бывают токены.",
+        ),
+        color = c.mute,
+    )
+    Field(
+        text ?: "",
+        change,
+        Modifier.fillMaxWidth(),
+        if (text == null) tr("reading…", "читаю…") else MCP_SAMPLE,
+        lines = 15,
+        code = true,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Action(
+            tr("Check the servers", "Проверить серверы"),
+            Look.SOFT,
+            enabled = !busy && !text.isNullOrBlank(),
+        ) {
+            busy = true
+            verdict = Verdict(tr("Connecting…", "Подключаюсь…"), null)
+            val base = app.workspace?.base ?: Path.of(System.getProperty("user.home"))
+            app.background {
+                val v =
+                    try {
+                        val all = McpServers.check(app.services, text, base, Cancel())
+                        Verdict(
+                            all.joinToString("\n") { x ->
+                                x.name() +
+                                    ": " +
+                                    if (!x.enabled()) tr("turned off", "выключен")
+                                    else
+                                        x.error()
+                                            ?: (count(
+                                                x.tools().size,
+                                                "tool",
+                                                "tools",
+                                                "инструмент",
+                                                "инструмента",
+                                                "инструментов",
+                                            ) +
+                                                if (x.tools().isEmpty()) ""
+                                                else ": " + x.tools().take(12).joinToString())
+                            },
+                            all.none { it.enabled() && it.error() != null },
+                        )
+                    } catch (e: IllegalArgumentException) {
+                        Verdict(e.message ?: "", false)
+                    }
+                app.ui {
+                    verdict = v
+                    busy = false
+                }
+            }
+        }
+        if (text != null && text.isBlank())
+            Action(tr("Insert an example", "Вставить пример")) { change(MCP_SAMPLE) }
+    }
+    Said(verdict)
+}

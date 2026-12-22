@@ -1,0 +1,34 @@
+package yuphy.engine.agent;
+
+import yuphy.engine.api.AgentConfig;
+import yuphy.engine.api.AgentEvents;
+import yuphy.engine.api.Host;
+import yuphy.engine.api.ProjectInfo;
+import yuphy.engine.common.Cancel;
+import yuphy.engine.llm.Endpoint;
+import yuphy.engine.mcp.McpServers;
+
+import java.nio.file.Path;
+
+/**
+ * Everything one answer needs.
+ *
+ * @param chatDir folder of the chat
+ * @param endpoint the model; null when a program outside leads the team
+ */
+public record AnswerContext(
+        Host host,
+        ProjectInfo project,
+        AgentConfig config,
+        Path chatDir,
+        Endpoint endpoint,
+        McpServers servers,
+        AgentEvents events,
+        Cancel cancel) {
+
+    /** The same answer for another agent. */
+    AnswerContext with(AgentConfig otherConfig, Endpoint otherEndpoint, AgentEvents otherEvents) {
+        return new AnswerContext(
+                host, project, otherConfig, chatDir, otherEndpoint, servers, otherEvents, cancel);
+    }
+}

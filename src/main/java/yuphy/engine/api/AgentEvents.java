@@ -1,0 +1,17 @@
+package yuphy.engine.api;
+
+import com.google.gson.JsonObject;
+
+/**
+ * What happens during an answer. An event is a JSON object with a "type": turn, text, think,
+ * rewind, status, notice, step, todo, remember, usage, files, edited, start, stopped, error, done.
+ */
+public interface AgentEvents {
+    void send(JsonObject event);
+
+    /**
+     * Shows a question to the user and waits: "yes", "always", "no", or "value:" and JSON for a
+     * question with other answers.
+     */
+    String ask(String id, JsonObject event);
+}

@@ -1,0 +1,17 @@
+package yuphy.desktop.application.port
+
+import java.nio.file.Path
+import yuphy.engine.api.ProjectInfo
+
+/** Projects that are open now. */
+interface ProjectRegistry {
+    /** The folder is there now: it may have been moved, or its disk is not connected. */
+    fun exists(dir: Path): Boolean
+
+    fun open(dir: Path): ProjectInfo
+
+    /** The place of ordinary conversations: an empty folder instead of a project. */
+    fun talk(): ProjectInfo
+
+    fun close(project: ProjectInfo)
+}

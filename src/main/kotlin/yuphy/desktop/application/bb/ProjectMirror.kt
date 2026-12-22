@@ -1,0 +1,312 @@
+package yuphy.desktop.application.bb
+
+import com.google.gson.Gson
+import com.google.gson.JsonArray
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Base64
+import yuphy.desktop.application.AnswerChangeRecorder
+import yuphy.desktop.application.AppServices
+import yuphy.desktop.application.ChangeRecorder
+import yuphy.desktop.application.port.BbClient
+import yuphy.desktop.common.text
+import yuphy.desktop.common.tr
+import yuphy.desktop.common.writeAtomically
+import yuphy.desktop.domain.bb.BbException
+import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.bb.BbTask
+import yuphy.desktop.domain.bb.RemoteFile
+import yuphy.engine.api.ProjectInfo
+import yuphy.engine.common.Product
+
+/**
+ * Lets an agent on another computer work with the project that is open here.
+ *
+ * Before a question the files go to a folder there, after the answer the changes come back, packed
+ * by git, see [MirrorStore]. The files here are always the truth: the copy is made equal to them,
+ * and a change comes back only when it does not fight with what the user has done meanwhile, see
+ * [MirrorWriter].
+ */
+class ProjectMirror(private val app: AppServices, val project: ProjectInfo, server: BbServer) {
+    private val base: Path = project.base()
+    private val dir: Path = app.dataDir().resolve(project.key()).resolve("bb")
+    private val store = MirrorStore(app, base, dir)
+
+    /** What is known about the copies on one server. */
+    private class Notes {
+        /** The user has agreed that the project goes there. */
+        var agreed = false
+        /** The private folder of this program there. */
+        var home = ""
+        /** Id of the project in bb. */
+        var project = ""
+        /** Commits that are there already, the newest first. */
+        var sent: MutableList<String> = ArrayList()
+    }
+
+    private val file = dir.resolve("${server.id}.json")
+    private val notes: Notes =
+        runCatching { Gson().fromJson(Files.readString(file), Notes::class.java) }.getOrNull()
+            ?: Notes()
+
+    private fun keep() = writeAtomically(file, Gson().toJson(notes))
+
+    /** So many commits are remembered as sent. */
+    private fun sent(commit: String) {
+        notes.sent = (listOf(commit) + notes.sent).distinct().take(6).toMutableList()
+        keep()
+    }
+
+    val agreed: Boolean
+        get() = notes.agreed
+
+    fun agree() {
+        notes.agreed = true
+        keep()
+    }
+
+    internal fun shot(): MirrorStore.Shot = store.shot()
+
+    /** Where the copies of this project are there. */
+    private val folder
+        get() = notes.home + "/" + project.key()
+
+    // ------------------------------------------------------------------ up --
+
+    /** Makes the folder of a chat there equal to the files here. */
+    internal fun up(
+        client: BbClient,
+        chat: String,
+        task: BbTask,
+        shot: MirrorStore.Shot,
+        status: (String) -> Unit,
+    ) {
+        if (
+            task.path.isNotEmpty() &&
+                task.at.isNotEmpty() &&
+                task.tree == shot.tree &&
+                task.head == shot.head
+        ) {
+            // the files there are the same already, only their commit is another one
+            task.now = task.at
+            return
+        }
+        task.now = shot.commit
+        if (notes.home.isEmpty()) {
+            val out = client.script(MirrorScripts.HOME)
+            if (!out.ok)
+                throw BbException(
+                    tr(
+                        "The folder for the copy was not made on the server: ",
+                        "На сервере не получилось сделать папку для копии: ",
+                    ) + out.err.trim()
+                )
+            notes.home = out.text.trim().lines().first()
+            keep()
+        }
+        status(tr("Sending the changed files to bb…", "Отправляю изменённые файлы в bb…"))
+        val answer =
+            send(client, chat, shot)
+                ?: run {
+                    // the server has lost what was sent before
+                    notes.sent.clear()
+                    send(client, chat, shot)
+                }
+                ?: throw BbException(
+                    tr("The files did not reach the server.", "Файлы не дошли до сервера.")
+                )
+        task.path = answer.second
+        task.environment = ""
+        task.head = shot.head
+        task.tree = shot.tree
+        task.at = shot.commit
+        sent(shot.commit)
+        register(client, answer.first, task)
+    }
+
+    /**
+     * Returns the folder of the repository and the folder of the chat there, or null when older
+     * commits are missing there.
+     */
+    private fun send(
+        client: BbClient,
+        chat: String,
+        shot: MirrorStore.Shot,
+    ): Pair<String, String>? {
+        val bytes = store.pack(shot, notes.sent)
+        if (bytes.size > HEAVY)
+            throw BbException(
+                tr(
+                    "The project is too large to be copied: ${bytes.size / 1_000_000} MB when packed. Choose “With a project of bb” in the settings of bb.",
+                    "Проект слишком большой, чтобы его копировать: ${bytes.size / 1_000_000} МБ в архиве. Выберите в настройках bb «С проектом bb».",
+                )
+            )
+        val source =
+            when {
+                bytes.isEmpty() -> ""
+                bytes.size <= SMALL -> "printf %s " + Base64.getEncoder().encodeToString(bytes)
+                else ->
+                    "cat " +
+                        client
+                            .put(bytes, notes.home + "/tmp")
+                            .joinToString(" ", transform = ShellText::quote)
+            }
+        val name =
+            project.name().replace(Regex("[^\\p{L}\\p{N}._-]+"), "_").trim('.').ifEmpty {
+                "project"
+            }
+        val out =
+            client.script(
+                MirrorScripts.update(
+                    folder,
+                    name,
+                    chat,
+                    store.branchName(shot.branch),
+                    shot,
+                    source,
+                )
+            )
+        val said = out.text.trim().lines()
+        val at = said.indexOfLast { it.startsWith("OK ") }
+        return when {
+            !out.ok -> throw notMade(out.err.trim().ifEmpty { out.code.toString() })
+            said.last() == "MISSING" -> null
+            at < 0 || at + 1 >= said.size -> throw notMade(out.text.trim().take(300))
+            else -> said[at].removePrefix("OK ") to said[at + 1]
+        }
+    }
+
+    private fun notMade(why: String) =
+        BbException(
+            tr(
+                "The copy of the project was not made on the server: ",
+                "Копия проекта на сервере не получилась: ",
+            ) + why
+        )
+
+    /** The project of bb that stands on this folder. */
+    private fun register(client: BbClient, folder: String, task: BbTask) {
+        if (notes.project.isEmpty() || client.projects().none { it.id == notes.project }) {
+            notes.project =
+                client.projects().firstOrNull { it.path == folder }?.id
+                    ?: client
+                        .ask(
+                            "project",
+                            "create",
+                            "--name",
+                            project.name() + " · " + Product.NAME,
+                            "--root",
+                            folder,
+                            *client.machine().toTypedArray(),
+                        )
+                        .asJsonObject
+                        .text("id")
+            keep()
+        }
+        task.project = notes.project
+    }
+
+    // ---------------------------------------------------------------- down --
+
+    /** Takes the changes of the agent. With [apply] false it only looks whether there are any. */
+    internal fun down(
+        client: BbClient,
+        chat: String,
+        task: BbTask,
+        apply: Boolean,
+        recorder: ChangeRecorder,
+    ): MirrorWriter.Result {
+        val ref = "refs/down/$chat"
+        val out = client.script(MirrorScripts.collect(task.now, ref), task)
+        if (!out.ok)
+            throw BbException(
+                tr(
+                    "The changes were not read on the server: ",
+                    "Не удалось прочитать изменения на сервере: ",
+                ) + out.err.trim().ifEmpty { out.code.toString() }
+            )
+        val lineEnd = '\n'.code.toByte()
+        val first = out.bytes.nextIndexOf(lineEnd, 0)
+        task.tree = String(out.bytes, 0, maxOf(0, first)).trim()
+        val second = out.bytes.nextIndexOf(lineEnd, first + 1)
+        if (second < 0) return unchanged(0)
+        val made = String(out.bytes, first + 1, second - first - 1).trim()
+        task.at = made
+        store.unpack(out.bytes.copyOfRange(second + 1, out.bytes.size), ref)
+        sent(made)
+        val changes = store.changes(task.now, made)
+        return if (apply) MirrorWriter(base, store, recorder).apply(changes, shot().tree)
+        else unchanged(changes.size)
+    }
+
+    private fun unchanged(changes: Int) =
+        MirrorWriter.Result(JsonArray(), emptyList(), emptyList(), changes)
+
+    // ------------------------------------------------- files that were held --
+
+    /** Text of the file as the agent has left it. */
+    fun theirs(f: RemoteFile): ByteArray =
+        if (f.blob.isEmpty()) ByteArray(0)
+        else
+            store.blobs(listOf(f.blob))[f.blob]
+                ?: throw BbException(
+                    tr("This version is no longer kept.", "Эта версия уже не хранится.")
+                )
+
+    /** The user prefers the version of the agent. */
+    fun prefer(chat: String, f: RemoteFile): JsonArray {
+        val recorder = AnswerChangeRecorder(app, project, chat)
+        val writer = MirrorWriter(base, store, recorder)
+        val target =
+            writer.target(f.path)
+                ?: throw BbException(
+                    tr("This file cannot be changed: ", "Этот файл нельзя изменить: ") + f.path
+                )
+        if (f.deleted) {
+            recorder.remember(target)
+            Files.deleteIfExists(target)
+        } else writer.write(target, theirs(f), MirrorWriter.PLAIN)
+        return recorder.save()
+    }
+
+    // --------------------------------------------------- bb on this computer --
+
+    /** bb works in the very folder of the user: only the difference between two looks is needed. */
+    internal fun near(task: BbTask, recorder: ChangeRecorder): MirrorWriter.Result {
+        val changes = store.changes(task.now, shot().commit)
+        val old = store.blobs(changes.map { it.old })
+        val writer = MirrorWriter(base, store, recorder)
+        for (e in changes) {
+            val target = writer.target(e.path) ?: continue
+            if (!e.existed) recorder.remember(target, null)
+            else
+                old[e.old]?.let {
+                    recorder.remember(
+                        target,
+                        MirrorWriter.ends(
+                            if (Files.isRegularFile(target)) Files.readAllBytes(target) else null,
+                            it,
+                        ),
+                    )
+                }
+        }
+        return MirrorWriter.Result(recorder.save(), emptyList(), emptyList(), changes.size)
+    }
+
+    fun openHere(client: BbClient, task: BbTask) {
+        register(client, base.toString(), task)
+        task.path = base.toString()
+    }
+
+    /** The chat is deleted: its folder there and the ones of its team are of no use. */
+    fun forget(client: BbClient, chat: String) {
+        if (notes.home.isNotEmpty()) client.script(MirrorScripts.forget(folder, chat))
+    }
+
+    private companion object {
+        /** A packed project larger than this is not sent. */
+        const val HEAVY = 120_000_000
+        /** So much fits into a command, also on Windows. */
+        const val SMALL = 11_000
+    }
+}

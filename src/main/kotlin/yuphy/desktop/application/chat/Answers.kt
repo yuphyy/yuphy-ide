@@ -1,0 +1,289 @@
+package yuphy.desktop.application.chat
+
+import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.bb.BbReplyJson
+import yuphy.desktop.application.bb.BbTaskRun
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.bb.BbReply
+import yuphy.desktop.domain.chat.AnswerPart
+import yuphy.desktop.domain.chat.Chat
+import yuphy.desktop.domain.chat.Message
+import yuphy.desktop.domain.chat.PendingMessage
+import yuphy.engine.AgentEngine
+
+/**
+ * Questions of the user and the answers to them. A chat has one answer at a time; the next messages
+ * wait for its end.
+ *
+ * @param branch the branch the project is on now, or an empty string
+ * @param filesChanged files of the project may be different now
+ */
+class Answers(
+    private val scope: ProjectScope,
+    private val chats: Conversations,
+    private val selection: ModelSelection,
+    private val draft: MessageDraft,
+    commands: ChatCommands,
+    private val engine: AgentEngine,
+    branch: () -> String,
+    private val filesChanged: () -> Unit,
+) {
+    private val running = RunningAnswers()
+    private val waiting = LinkedHashMap<String, ArrayDeque<PendingMessage>>()
+    private val models = ModelAnswers(scope, chats, commands, running, engine, branch, ::ended)
+    private val bb =
+        BbAnswers(scope, chats, selection, commands, running, engine, filesChanged, ::ended)
+
+    // ------------------------------------------------------------ what goes on --
+
+    /** The open chat waits for its answer. */
+    val busy: Boolean
+        get() = busy(chats.current)
+
+    val anyBusy: Boolean
+        get() = running.all.isNotEmpty()
+
+    fun busy(chat: Chat?): Boolean = chat in running
+
+    /** An agent asks the user something in this chat. */
+    fun needsUser(chat: Chat?): Boolean =
+        running[chat]?.message?.parts?.any { it.state == "wait" } == true
+
+    /** Messages of the open chat that wait for the end of the answer. */
+    val queue: List<PendingMessage>
+        get() = chats.current?.let { waiting[it.id] } ?: emptyList()
+
+    /** How many agents besides the one of a chat work now. */
+    val helpers: Int
+        get() =
+            running.all.sumOf { r ->
+                r.message.parts.count { it.tool == "Agent" && it.state == "run" }
+            }
+
+    /** Some answer changes files of the project right here. */
+    val changesFiles: Boolean
+        get() = running.all.any { !it.inBb || it.message.bbTask?.mirror == true }
+
+    // -------------------------------------------------------------- sending --
+
+    fun submit(text: String) {
+        val words = text.trim()
+        if (words.isEmpty() && draft.files.isEmpty()) return
+        val message = draft.take(words)
+        val chat = chats.current
+        if (chat != null && busy(chat)) {
+            waiting.getOrPut(chat.id) { ArrayDeque() }.add(message)
+            scope.changed()
+        } else {
+            send(chat, message)
+        }
+    }
+
+    /** Work that needs git of this computer: an agent of bb has only a copy of the files. */
+    fun submitToLocalModel(text: String) {
+        selection.useLocalModel()
+        submit(text)
+    }
+
+    private fun send(to: Chat?, message: PendingMessage) {
+        val chat =
+            to
+                ?: Chat().also {
+                    it.id = Conversations.newId()
+                    selection.writeTo(it)
+                    chats.open(it)
+                }
+        // a chat stays with its provider, whatever becomes the main one later
+        selection.settle(chat)
+        val server = selection.server(chat.connection)
+        if (server != null) bb.send(chat, message, server) else models.send(chat, message)
+        selection.recall()
+    }
+
+    /** Takes a waiting message back into the composer. */
+    fun unqueue(message: PendingMessage) {
+        val chat = chats.current ?: return
+        if (waiting[chat.id]?.remove(message) == true) draft.putBack(listOf(message))
+    }
+
+    /** Continues the last answer, or asks for it once more when it has not even begun. */
+    fun retry() {
+        val chat = chats.current ?: return
+        val n = chat.messages.size
+        if (busy(chat) || n < 2) return
+        val answer = chat.messages[n - 1]
+        when {
+            goesOnInBb(answer) -> bb.resume(chat, answer)
+            answer.worked ->
+                send(
+                    chat,
+                    PendingMessage(
+                        tr(
+                            "Continue from where you stopped.",
+                            "Продолжай с того места, где остановился.",
+                        ),
+                        emptyList(),
+                    ),
+                )
+            else -> {
+                val question = chat.messages[n - 2]
+                chat.messages.subList(n - 2, n).clear()
+                send(chat, PendingMessage(question.text, emptyList(), question))
+            }
+        }
+    }
+
+    private fun goesOnInBb(answer: Message) =
+        answer.bbTask?.let { it.open && selection.server(it.server) != null } == true
+
+    // ------------------------------------------------------------- the end --
+
+    /** @param problem what went wrong, for the user */
+    private fun ended(chat: Chat, problem: String?) {
+        val run = running.end(chat) ?: return
+        val answer = run.message
+        if (answer.error == null && !answer.stopped) {
+            if (run.stopping && problem != null) answer.stopped = true
+            else if (problem != null) answer.error = problem
+            else if (!run.builder.finished)
+                answer.error =
+                    tr("The answer was cut off. Try again.", "Ответ оборвался. Попробуйте ещё раз.")
+        }
+        answer.finish()
+        if (answer.bbTask == null && answer.error == null)
+            chat.seen = chat.messages.indexOf(answer) + 1
+        chat.updated = System.currentTimeMillis()
+        answer.took = chat.updated - answer.started
+        chats.save(true)
+        sendNext(chat, well = answer.error == null && !answer.stopped)
+        filesChanged()
+        scope.changed()
+    }
+
+    private fun sendNext(chat: Chat, well: Boolean) {
+        val messages = waiting.remove(chat.id) ?: return
+        if (messages.isEmpty() || chat !in chats.all) return
+        if (well) {
+            val first = messages.removeFirst()
+            if (messages.isNotEmpty()) waiting[chat.id] = messages
+            send(chat, first)
+        } else if (chat === chats.current) {
+            draft.putBack(messages)
+        } else {
+            waiting[chat.id] = messages
+        }
+    }
+
+    fun stop(chat: Chat? = chats.current) {
+        val run = running[chat] ?: return
+        if (chat == null || run.stopping) return
+        run.stopping = true
+        run.message.status = tr("Stopping…", "Останавливаю…")
+        scope.changed()
+        val question = run.question ?: return // the files are still being attached
+        val going = { running[chat] === run }
+        if (question is BbTaskRun && run.teamTask == null) {
+            scope.background({
+                if (going()) scope.flash(it)
+                question.abort()
+            }) {
+                question.stop()
+            }
+        } else {
+            scope.background({}) { engine.stop(scope.project, chat.id) }
+        }
+        scope.later(if (question is BbTaskRun) PATIENCE_WITH_BB else PATIENCE) {
+            if (going()) {
+                run.teamTask?.abort()
+                question.abort()
+            }
+        }
+    }
+
+    /** The chat is deleted. */
+    fun forget(chat: Chat) {
+        stop(chat)
+        waiting.remove(chat.id)
+    }
+
+    // ------------------------------------------------------ questions of agents --
+
+    /** The user's answer to a request of the agent: "yes", "always" or "no". */
+    fun approve(step: AnswerPart, answer: String) {
+        // a member of the team asks through the engine, also when it works in bb
+        if (step.kind.startsWith("bb") && step.parent.isEmpty())
+            answerBb(step) {
+                it.decide(step.id, answer != "no", step.kind == "bb-grant", answer == "always")
+            }
+        else answerEngine(step, answer)
+    }
+
+    /** The user's answers to questions of an agent of bb. */
+    fun reply(step: AnswerPart, answers: List<BbReply>) {
+        if (step.parent.isEmpty())
+            answerBb(step) { it.reply(step.id, answers, step.kind == "bb-answer") }
+        else answerEngine(step, "value:" + BbReplyJson.write(answers))
+    }
+
+    private fun answerEngine(step: AnswerPart, answer: String) {
+        val chat = chats.current ?: return
+        step.state = "run"
+        scope.changed()
+        scope.background { engine.answer(scope.project, chat.id, step.id, answer) }
+    }
+
+    /** The card asks again if the answer did not reach bb. */
+    private fun answerBb(step: AnswerPart, tell: (BbTaskRun) -> Unit) {
+        val question = running[chats.current]?.question as? BbTaskRun ?: return
+        step.state = "run"
+        scope.changed()
+        scope.background({
+            if (step.state == "run") step.state = "wait"
+            scope.flash(it)
+        }) {
+            tell(question)
+        }
+    }
+
+    // --------------------------------------------- the beginning and the end --
+
+    /**
+     * What was going on when the program has ended is interrupted, but tasks of bb have gone on
+     * without it.
+     */
+    fun restore() {
+        val alive = ArrayList<Pair<Chat, Message>>()
+        for (chat in chats.all) for (m in chat.messages) if (m.byAgent) {
+            if (!m.done && m === chat.messages.last() && goesOnInBb(m)) alive.add(chat to m)
+            else {
+                if (!m.done) m.stopped = true
+                m.finish()
+            }
+        }
+        for ((chat, answer) in alive) bb.resume(chat, answer)
+    }
+
+    /**
+     * The program ends. Tasks of bb go on without it, and the next start looks after them again.
+     */
+    fun dispose() {
+        val alive =
+            running.all
+                .filter { it.inBb && it.message.bbTask?.open == true && !it.stopping }
+                .map { it.message }
+        for (r in running.all) {
+            r.teamTask?.abort()
+            r.question?.abort()
+        }
+        for (chat in chats.all) for (m in chat.messages) if (m.byAgent && !m.done && m !in alive) {
+            m.stopped = true
+            m.finish()
+        }
+    }
+
+    private companion object {
+        /** An agent that does not stop by itself is left after so many milliseconds. */
+        const val PATIENCE = 6_000L
+        const val PATIENCE_WITH_BB = 20_000L
+    }
+}

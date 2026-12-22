@@ -1,0 +1,199 @@
+package yuphy.desktop.ui.frame
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.nio.file.Path
+import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.MAC
+import yuphy.desktop.common.tr
+import yuphy.desktop.ui.git.arrows
+import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Choice
+import yuphy.desktop.ui.kit.IconButton
+import yuphy.desktop.ui.kit.Label
+import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.kit.Menu
+import yuphy.desktop.ui.kit.Tip
+import yuphy.desktop.ui.kit.press
+import yuphy.desktop.ui.kit.round
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.Page
+import yuphy.desktop.ui.theme.Icons
+import yuphy.desktop.ui.theme.c
+import yuphy.engine.common.Product
+
+@Composable
+internal fun Header(app: App, w: Workspace?) {
+    app.live()
+    val p = c
+    Row(
+        Modifier.fillMaxWidth()
+            .height(44.dp)
+            .padding(start = if (MAC) 82.dp else 14.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icons.logo.Draw(p.accent, 20.dp)
+        Spacer(Modifier.width(12.dp))
+        ModeSwitch(app)
+        Spacer(Modifier.width(8.dp))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            var menu by remember { mutableStateOf(false) }
+            if (!app.talking)
+                Box {
+                    Row(
+                        Modifier.press(round(7), Color.Transparent, p.panel) { menu = true }
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Label(
+                            w?.project?.name() ?: Product.NAME,
+                            Modifier.widthIn(max = 220.dp),
+                            weight = FontWeight.SemiBold,
+                            lines = 1,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Icons.down.Draw(p.mute, 10.dp)
+                    }
+                    Menu(menu, { menu = false }, if (menu) projectChoices(app, w) else emptyList())
+                }
+            val g = w?.commits?.tree
+            if (g != null && g.repository) {
+                Spacer(Modifier.width(6.dp))
+                Tip(tr("Branches", "Ветки") + "  " + keyName("B")) {
+                    Row(
+                        Modifier.press(round(7), p.panel, p.raise) { app.showBranches(true) }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icons.branch.Draw(if (g.going != null) p.warn else p.ink, 13.dp)
+                        Spacer(Modifier.width(7.dp))
+                        Label(
+                            g.branch.ifEmpty { tr("no branch", "без ветки") },
+                            Modifier.widthIn(max = 220.dp),
+                            lines = 1,
+                        )
+                        val sides = arrows(g.ahead, g.behind)
+                        if (sides.isNotEmpty())
+                            Label(
+                                sides,
+                                Modifier.padding(start = 7.dp),
+                                color = p.accent,
+                                size = 12.sp,
+                                lines = 1,
+                            )
+                        Spacer(Modifier.width(6.dp))
+                        Icons.down.Draw(p.mute, 10.dp)
+                    }
+                }
+            }
+        }
+        if (w != null)
+            Row(
+                Modifier.width(380.dp)
+                    .press(round(8), p.panel, p.raise) { app.searchShown = true }
+                    .padding(horizontal = 14.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Label(searchHint(app), Modifier.weight(1f), color = p.mute, lines = 1)
+                Label(keyName("P"), color = p.mute, size = 12.sp)
+            }
+        Row(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Action(if (app.settings.language == "ru") "RU" else "EN", Look.QUIET, small = true) {
+                app.update { it.copy(language = if (it.language == "ru") "en" else "ru") }
+            }
+            IconButton(Icons.theme, tr("Switch the theme", "Сменить тему")) {
+                app.update { it.copy(theme = if (it.theme == "light") "dark" else "light") }
+            }
+            IconButton(Icons.settings, tr("Settings", "Настройки")) {
+                app.settingsPage = Page.GENERAL
+            }
+        }
+    }
+}
+
+internal fun searchHint(app: App) =
+    if (app.talking) tr("Command or chat", "Команда или чат")
+    else tr("File, command or chat", "Файл, команда или чат")
+
+/** An ordinary chat or work with the code of a project. */
+@Composable
+private fun ModeSwitch(app: App) {
+    val p = c
+    Row(Modifier.background(p.panel, round(8)).padding(2.dp)) {
+        for ((chat, name, hint) in
+            listOf(
+                Triple(
+                    true,
+                    tr("Chat", "Чат"),
+                    tr(
+                        "Questions, texts, ideas: no project",
+                        "Вопросы, тексты, идеи: без проекта",
+                    ) + "  " + keyName("1"),
+                ),
+                Triple(
+                    false,
+                    tr("Code", "Код"),
+                    tr("Work with the files of a project", "Работа с файлами проекта") +
+                        "  " +
+                        keyName("2"),
+                ),
+            )) Tip(hint) {
+            val on = app.talking == chat
+            Box(
+                Modifier.press(
+                        round(6),
+                        if (on) p.soft else Color.Transparent,
+                        if (on) p.soft else p.raise,
+                    ) {
+                        app.showTalk(chat)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
+            ) {
+                Label(
+                    name,
+                    color = if (on) p.accent else p.mute,
+                    weight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    lines = 1,
+                )
+            }
+        }
+    }
+}
+
+private fun projectChoices(app: App, w: Workspace?): List<Choice> {
+    val now = w?.base?.toString()
+    val opened =
+        app.projects.map { o ->
+            Choice(
+                o.project.name() + if (o.answers.anyBusy) tr("  · working", "  · работает") else "",
+                o.base.toString(),
+                o === w,
+            ) {
+                app.openProject(o.base)
+            }
+        }
+    val recent =
+        app.settings.recent
+            .filter { r -> r != now && app.projects.none { it.base.toString() == r } }
+            .take(8)
+            .map { r ->
+                Choice(Path.of(r).fileName?.toString() ?: r, r) { app.openProject(Path.of(r)) }
+            }
+    val close =
+        if (w == null) emptyList()
+        else listOf(Choice(tr("Close the project", "Закрыть проект")) { app.closeProject(w) })
+    return listOf(
+        Choice(tr("Open a folder…", "Открыть папку…"), keyName("O")) { app.chooseProject() }
+    ) + opened + recent + close
+}

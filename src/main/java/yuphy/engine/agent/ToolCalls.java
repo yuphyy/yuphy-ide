@@ -1,0 +1,199 @@
+package yuphy.engine.agent;
+
+import com.google.gson.JsonObject;
+
+import yuphy.engine.api.Access;
+import yuphy.engine.common.Json;
+import yuphy.engine.common.Lang;
+import yuphy.engine.common.Texts;
+import yuphy.engine.tool.CallView;
+import yuphy.engine.tool.ServerTool;
+import yuphy.engine.tool.Tool;
+import yuphy.engine.tool.ToolArguments;
+import yuphy.engine.tool.ToolResult;
+import yuphy.engine.tool.Toolbox;
+
+import java.util.List;
+
+/**
+ * Carries out the calls of the model: asks the user when it must, shows every step, notices when
+ * the model goes round in circles.
+ */
+final class ToolCalls {
+    private static final int MAX_SAME_CALLS = 3;
+    private static final int MAX_DETAIL = 12_000;
+    private static final int MAX_DESCRIPTION = 300;
+
+    private final AnswerContext context;
+    private final Toolbox tools;
+    private final Permissions permissions;
+    private final Progress progress;
+    private String lastCall = "";
+    private int sameCalls;
+    private int steps;
+
+    ToolCalls(AnswerContext context, Toolbox tools, Permissions permissions, Progress progress) {
+        this.context = context;
+        this.tools = tools;
+        this.permissions = permissions;
+        this.progress = progress;
+    }
+
+    /** Providers may repeat the ids of their calls, so steps have their own. */
+    String nextStep() {
+        return "s" + ++steps;
+    }
+
+    /** "functions.read" → "read" */
+    static String plainName(String name) {
+        return name.substring(name.lastIndexOf('.') + 1).trim();
+    }
+
+    /** Null for an unknown one. */
+    Tool find(String name) {
+        Tool t = tools.find(name.trim());
+        return t != null ? t : tools.find(plainName(name));
+    }
+
+    /**
+     * The same call again and again gives the same result: the model must be told. Null when all is
+     * well.
+     */
+    ToolResult refuseRepeated(String step, String name, CallView view, ToolArguments a) {
+        String call = name + Json.GSON.toJson(a.json());
+        sameCalls = call.equals(lastCall) ? sameCalls + 1 : 1;
+        lastCall = call;
+        if (sameCalls <= MAX_SAME_CALLS) return null;
+        progress.step(step, view, "err", Lang.t("repeated", "повтор"));
+        return ToolResult.fail(
+                "You have already made exactly this call "
+                        + (sameCalls - 1)
+                        + " times in a row. The result will be the same. "
+                        + "Try another way or explain to the user what is in the way.");
+    }
+
+    /** A call whose arguments are not JSON. */
+    ToolResult refuseBroken(String name, boolean cutOff) {
+        Tool tool = find(name);
+        String label = tool == null ? name : tool.view(new ToolArguments(new JsonObject())).label();
+        progress.step(
+                nextStep(),
+                new CallView(label, "", ""),
+                "err",
+                cutOff
+                        ? Lang.t("cut by the token limit", "обрезано лимитом токенов")
+                        : Lang.t("bad call", "ошибка в вызове"));
+        return ToolResult.fail(
+                cutOff
+                        ? "The call was cut off: the answer reached its length limit. Do the work"
+                              + " in smaller parts, for example create the file with its first part"
+                              + " and add the rest with Edit."
+                        : "The arguments are not valid JSON. Repeat the call with correct"
+                                + " arguments.");
+    }
+
+    /**
+     * @param available the tools the model was told about
+     */
+    ToolResult refuseUnknown(String step, String name, ToolArguments a, List<String> available) {
+        CallView view = new CallView(name, "", name);
+        ToolResult refused = refuseRepeated(step, name, view, a);
+        if (refused != null) return refused;
+        ToolResult r =
+                ToolResult.fail(
+                        "There is no tool named "
+                                + name
+                                + ". Available: "
+                                + String.join(", ", available)
+                                + ".");
+        progress.send(finished(step, view, Tool.Effect.NOTHING, r));
+        return r;
+    }
+
+    ToolResult run(String step, Tool tool, ToolArguments a) {
+        CallView view = tool.view(a);
+        ToolResult refused = refuseRepeated(step, tool.name(), view, a);
+        if (refused == null) refused = askUser(step, tool, view, a);
+        if (refused != null) return refused;
+        progress.send(Progress.step(step, view, "run"));
+        progress.status(tool.working());
+        ToolResult r = tools.run(tool, a);
+        context.cancel().check();
+        progress.send(finished(step, view, tool.effect(), r));
+        if (tool.effect() == Tool.Effect.COMMAND || tool.effect() == Tool.Effect.SERVER)
+            context.host().projectChanged(context.project());
+        return r;
+    }
+
+    private static JsonObject finished(
+            String step, CallView view, Tool.Effect effect, ToolResult r) {
+        JsonObject o = Progress.step(step, view, r.error() ? "err" : "ok");
+        if (!r.note().isEmpty()) o.addProperty("note", r.note());
+        String detail = !r.detail().isEmpty() ? r.detail() : r.error() ? r.content() : "";
+        if (!detail.isEmpty()) o.addProperty("detail", Texts.cutMiddle(detail, MAX_DETAIL));
+        if (effect == Tool.Effect.FILES) o.addProperty("diff", !r.error());
+        return o;
+    }
+
+    // --------------------------------------------------------- permissions --
+
+    /** Null when the call is allowed. */
+    private ToolResult askUser(String step, Tool tool, CallView view, ToolArguments a) {
+        if (tool instanceof ServerTool server) return askAboutServer(step, server, view, a);
+        if (tool.effect() != Tool.Effect.COMMAND
+                || context.config().access() != Access.ASK
+                || permissions.commands()) return null;
+        JsonObject question = Progress.step(step, view, "wait");
+        String description = a.text("description");
+        if (description != null)
+            question.addProperty("description", Texts.cutEnd(description, MAX_DESCRIPTION));
+        String attention =
+                Lang.t("The agent asks to allow a command: ", "Агент просит разрешить команду: ")
+                        + Texts.cutEnd(view.target(), 120);
+        return allowed(step, view, question, attention, permissions::allowCommands)
+                ? null
+                : ToolResult.fail(
+                        "The user did not allow this command. Do not try to reach the same goal"
+                            + " with another command. Continue without it, or tell the user why it"
+                            + " is needed.");
+    }
+
+    private ToolResult askAboutServer(
+            String step, ServerTool tool, CallView view, ToolArguments a) {
+        String id = tool.offer().id();
+        if (context.config().access() == Access.FULL
+                || tool.offer().allowed()
+                || permissions.tools().contains(id)) return null;
+        JsonObject question = Progress.step(step, view, "wait");
+        question.addProperty("kind", "mcp");
+        question.addProperty(
+                "description", Texts.cutEnd(tool.offer().tool().description(), MAX_DESCRIPTION));
+        if (!a.json().isEmpty())
+            question.addProperty("args", Texts.cutMiddle(Json.pretty(a.json()), 6000));
+        String attention =
+                Lang.t(
+                                "The agent asks to allow an MCP call: ",
+                                "Агент просит разрешить вызов MCP: ")
+                        + view.target();
+        return allowed(step, view, question, attention, () -> permissions.tools().add(id))
+                ? null
+                : ToolResult.fail(
+                        "The user did not allow this call. Do not try to reach the same goal with"
+                                + " another tool. Continue without it, or tell the user why it is"
+                                + " needed.");
+    }
+
+    /**
+     * @param always what to do when the user allows all such calls
+     */
+    private boolean allowed(
+            String step, CallView view, JsonObject question, String attention, Runnable always) {
+        context.host().attention(context.project(), attention);
+        String answer = progress.ask(step, question);
+        context.cancel().check();
+        if (answer.equals("always")) always.run();
+        if (answer.equals("always") || answer.equals("yes")) return true;
+        progress.send(Progress.step(step, view, "denied"));
+        return false;
+    }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "yuphy-ide",
+  "version": "1.0.0",
+  "description": "A coding agent for your computer that works with any OpenAI-compatible model",
+  "author": "Abibulla Akimov",
+  "license": "GPL-3.0-only",
+  "repository": "github:yuphyy/yuphy-ide",
+  "bin": {
+    "yuphy": "npm/yuphy.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": ["win32", "darwin", "linux"],
+  "cpu": ["x64", "arm64"],
+  "files": [
+    "npm/",
+    "src/main/",
+    "icons/",
+    "gradle/",
+    "gradlew",
+    "gradlew.bat",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "start.sh",
+    "start.ps1",
+    "README.md",
+    "INSTALL.md",
+    "INSTALL.ru.md",
+    "ARCHITECTURE.md",
+    "ARCHITECTURE.ru.md",
+    "AGENTS.md",
+    "CONTEXT.md",
+    "CHANGELOG.md",
+    "THIRD-PARTY.md",
+    "licenses/"
+  ],
+  "scripts": {
+    "format": "node scripts/format.js",
+    "format:check": "node scripts/format.js --check"
+  },
+  "devDependencies": {
+    "google-java-format": "2.4.0",
+    "ktfmt": "0.59.0"
+  }
+}

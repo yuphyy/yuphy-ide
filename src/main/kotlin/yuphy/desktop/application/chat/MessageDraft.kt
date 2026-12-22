@@ -1,0 +1,66 @@
+package yuphy.desktop.application.chat
+
+import java.nio.file.Path
+import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.chat.Attachment
+import yuphy.desktop.domain.chat.PendingMessage
+import yuphy.engine.Attachments
+
+/** The message the user is writing. */
+class MessageDraft(private val scope: ProjectScope) {
+    var text = ""
+
+    /** Grows when the text is replaced by the program: the field must show it. */
+    var version = 0
+        private set
+
+    private val attached = ArrayList<Attachment>()
+    val files: List<Attachment>
+        get() = attached
+
+    fun replace(words: String) {
+        text = words
+        version++
+        scope.changed()
+    }
+
+    fun attach(paths: List<Path>, from: Int = 0, to: Int = 0) {
+        val offers = Attachments.offer(scope.project, paths)
+        if (offers.isEmpty() && paths.isNotEmpty())
+            scope.flash(
+                tr(
+                    "A folder outside the project cannot be attached: add the files from it.",
+                    "Папку вне проекта прикрепить нельзя: добавьте файлы из неё.",
+                )
+            )
+        offers.forEach { add(Attachment(it.path(), it.name(), it.folder(), from, to)) }
+        scope.changed()
+    }
+
+    private fun add(file: Attachment) {
+        if (file !in attached) attached.add(file)
+    }
+
+    fun detach(file: Attachment) {
+        attached.remove(file)
+        scope.changed()
+    }
+
+    fun forgetFiles() = attached.clear()
+
+    /** The message goes away with its files. */
+    fun take(words: String): PendingMessage {
+        val message = PendingMessage(words, attached.toList())
+        attached.clear()
+        text = ""
+        version++
+        return message
+    }
+
+    /** Messages that were not sent come back before what is being written. */
+    fun putBack(messages: List<PendingMessage>) {
+        messages.flatMap { it.files }.forEach(::add)
+        replace((messages.map { it.text } + text).filter { it.isNotBlank() }.joinToString("\n\n"))
+    }
+}

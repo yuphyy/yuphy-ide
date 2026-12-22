@@ -1,0 +1,10 @@
+.gradle/
+.kotlin/
+.jdk/
+.idea/
+build/
+node_modules/
+package-lock.json
+*.iml
+.DS_Store
+/*.exe

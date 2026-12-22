@@ -1,0 +1,41 @@
+package yuphy.desktop.ui.chat
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import yuphy.desktop.common.tr
+import yuphy.engine.api.Access
+
+/** Names of the access modes, from the weakest. */
+fun accessName(access: Access): String =
+    when (access) {
+        Access.READ -> tr("Read only", "Только чтение")
+        Access.EDIT -> tr("Edits, no commands", "Правки без команд")
+        Access.FULL -> tr("Full access", "Полный доступ")
+        Access.ASK -> tr("Asks before commands", "Команды с разрешения")
+    }
+
+/** The same for the narrow row under the composer. */
+internal fun accessShort(access: Access): String =
+    when (access) {
+        Access.READ -> tr("Read only", "Только чтение")
+        Access.EDIT -> tr("No commands", "Без команд")
+        Access.FULL -> tr("Full access", "Полный доступ")
+        Access.ASK -> tr("Asks first", "С разрешения")
+    }
+
+fun accessHint(access: Access): String =
+    when (access) {
+        Access.READ ->
+            tr("Looks and answers, changes nothing", "Смотрит и отвечает, ничего не меняет")
+        Access.EDIT ->
+            tr(
+                "Changes files of the project, runs nothing",
+                "Меняет файлы проекта, ничего не запускает",
+            )
+        Access.FULL -> tr("Runs commands without asking", "Запускает команды без вопросов")
+        Access.ASK ->
+            tr(
+                "Changes files; every command waits for you",
+                "Меняет файлы; каждая команда ждёт вас",
+            )
+    }

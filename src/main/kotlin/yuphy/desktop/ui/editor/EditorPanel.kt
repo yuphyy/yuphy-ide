@@ -1,0 +1,116 @@
+package yuphy.desktop.ui.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.unit.dp
+import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.git.GitFlow
+import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.text.DocumentRows
+import yuphy.desktop.ui.git.GitFlowTab
+import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Divider
+import yuphy.desktop.ui.kit.IconButton
+import yuphy.desktop.ui.kit.Label
+import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.kit.Tip
+import yuphy.desktop.ui.kit.press
+import yuphy.desktop.ui.kit.round
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.theme.Icons
+import yuphy.desktop.ui.theme.c
+
+/** Files and comparisons. */
+@Composable
+fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
+    Column(modifier.background(c.panel, round(11)).clip(round(11))) {
+        app.live()
+        val tab = w.editor.current
+        Row(
+            Modifier.fillMaxWidth().height(40.dp).padding(start = 8.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                for (t in w.editor.tabs.toList()) key(t.key) { TabButton(w, t, t === tab) }
+            }
+            if (tab is Tab.Compare) {
+                val e = tab.edited
+                val chat = w.conversations.all.firstOrNull { it.id == tab.chat }
+                if (e != null && chat != null && !e.undone && !e.accepted) {
+                    Action(
+                        tr("Revert", "Откатить"),
+                        Look.RAISED,
+                        small = true,
+                        enabled = !w.answers.busy(chat),
+                    ) {
+                        w.changes.revert(chat, listOf(e))
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Action(tr("Accept", "Принять"), Look.SOFT, small = true) {
+                        w.changes.accept(chat, e)
+                    }
+                } else {
+                    Action(tr("Open the file", "Открыть файл"), Look.RAISED, small = true) {
+                        w.editor.open(tab.file)
+                    }
+                }
+            } else if (tab is Tab.OpenFile && DocumentRows.isDocument(tab.title)) {
+                // here is only its text; Word, Excel or a viewer of PDF shows the document itself
+                Action(tr("Open the document", "Открыть документ"), Look.RAISED, small = true) {
+                    app.services.system.open(tab.file)?.let(w.scope::flash)
+                }
+            }
+        }
+        Divider()
+        if (tab is Tab.GitFlow) GitFlowTab(app, w)
+        else if (tab != null) key(tab.key) { TabText(app, w, tab) }
+    }
+
+@Composable
+private fun TabButton(w: Workspace, t: Tab, active: Boolean) {
+    val p = c
+    Tip(
+        when (t) {
+            is Tab.OpenFile -> t.name
+            is Tab.Compare -> t.name
+            is Tab.Versions -> t.name
+            is Tab.GitFlow -> tr("Branches as a picture", "Ветки на схеме")
+        }
+    ) {
+        Row(
+            Modifier.height(40.dp)
+                .press(round(6), Color.Transparent, p.raise) { w.editor.activate(t) }
+                .padding(start = 10.dp, end = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.width(IntrinsicSize.Max),
+            ) {
+                Spacer(Modifier.height(4.dp))
+                Label(
+                    (if (t is Tab.Compare || t is Tab.Versions) "± " else "") + t.title,
+                    color = if (active) p.ink else p.mute,
+                    lines = 1,
+                )
+                Box(
+                    Modifier.fillMaxWidth()
+                        .height(2.dp)
+                        .background(if (active) p.accent else Color.Transparent)
+                )
+            }
+            IconButton(Icons.close, tr("Close", "Закрыть"), size = 22, glyph = 9) {
+                w.editor.close(t)
+            }
+        }
+    }
+}

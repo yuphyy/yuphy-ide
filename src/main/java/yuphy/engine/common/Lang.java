@@ -1,0 +1,35 @@
+package yuphy.engine.common;
+
+/**
+ * The language of messages for the user. Both texts stand side by side in the code, so none can be
+ * forgotten.
+ */
+public final class Lang {
+    private static final char BOTH = '\u0001';
+    private static volatile boolean russian = true;
+
+    private Lang() {}
+
+    /** "ru" or "en". */
+    public static void set(String code) {
+        russian = "ru".equals(code);
+    }
+
+    public static boolean russian() {
+        return russian;
+    }
+
+    public static String t(String en, String ru) {
+        return russian ? ru : en;
+    }
+
+    /** Both texts in one constant; {@link #pick} chooses when it is shown. */
+    public static String both(String en, String ru) {
+        return en + BOTH + ru;
+    }
+
+    public static String pick(String s) {
+        int i = s.indexOf(BOTH);
+        return i < 0 ? s : russian ? s.substring(i + 1) : s.substring(0, i);
+    }
+}

@@ -1,0 +1,182 @@
+package yuphy.desktop.application.bb
+
+import com.google.gson.JsonObject
+import yuphy.desktop.application.port.BbClient
+import yuphy.desktop.common.flag
+import yuphy.desktop.common.objects
+import yuphy.desktop.common.text
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.bb.BbException
+import yuphy.desktop.domain.bb.BbTask
+import yuphy.desktop.domain.bb.ConnectionLostException
+import yuphy.engine.common.Cancel
+
+/**
+ * Follows a task of bb until it has nothing more to do. A broken connection is found again: the
+ * work goes on there without it.
+ */
+internal class BbTaskWatcher(
+    private val client: BbClient,
+    private val task: BbTask,
+    private val log: BbEventTranslator,
+    private val cancel: Cancel,
+) {
+    /** The branch the work will be compared with. */
+    var mergeBase = ""
+        private set
+
+    /** The model bb has used. */
+    var model = ""
+        private set
+
+    private var known = false
+
+    /** The number of the last record of the log. */
+    fun lastRecord(): Long {
+        var n = maxOf(task.from, task.last)
+        while (true) {
+            val more = records(n)
+            if (more.isEmpty()) return n
+            n = more.maxOf { it.get("seq")?.asLong ?: 0 }
+            if (more.size < PAGE) return n
+        }
+    }
+
+    private fun records(after: Long): List<JsonObject> =
+        client
+            .ask(
+                "thread",
+                "log",
+                task.thread,
+                "--after-seq",
+                after.toString(),
+                "--limit",
+                PAGE.toString(),
+            )
+            .objects()
+
+    /** Returns the status of the task at its end. */
+    fun watch(): String {
+        val pace = Pace()
+        while (true) {
+            cancel.check()
+            try {
+                val more = records(maxOf(task.from, log.seq))
+                more.forEach(log::take)
+                pace.read(more.isEmpty())
+                if (more.size >= PAGE) continue
+                if (pace.timeToLook() || log.outcome != null)
+                    ended(look(), pace)?.let {
+                        return it
+                    }
+            } catch (e: BbException) {
+                cancel.check()
+                // the work goes on there, so the program only has to find its way back
+                if (e !is ConnectionLostException && !pace.broken) throw e
+                pace.failed(e)
+                log.status(
+                    tr(
+                        "The connection has broken, connecting again. The agent goes on working…",
+                        "Связь оборвалась, подключаюсь снова. Агент продолжает работать…",
+                    )
+                )
+            }
+            cancel.sleep(pace.pause())
+        }
+    }
+
+    /** The status when it is the last one, or null. */
+    private fun ended(status: String, pace: Pace): String? {
+        if (status == "idle" && log.waits.isNotEmpty()) {
+            pace.idle = 0 // the next turn begins with the answer of the user
+            return null
+        }
+        if (status == "idle" || status == "error") {
+            // a task that was only sent may still look idle
+            if (log.outcome == null && status == "idle" && ++pace.idle < IDLE_LOOKS) return null
+            // the last records may have come after the previous look at the log
+            while (true) {
+                val rest = records(log.seq)
+                if (rest.isEmpty()) return status
+                rest.forEach(log::take)
+            }
+        }
+        pace.idle = 0
+        if (status == "pending")
+            log.status(tr("Waits for its turn in bb…", "Ждёт своей очереди в bb…"))
+        if (status == RETRY)
+            log.status(
+                tr(
+                    "The provider of the model has refused, bb will try again by itself…",
+                    "Провайдер модели отказал, bb попробует ещё раз сам…",
+                )
+            )
+        return null
+    }
+
+    /** Asks bb about the task itself. */
+    private fun look(): String {
+        val o = client.ask("thread", "show", task.thread).asJsonObject
+        val thread = o.get("thread") as? JsonObject ?: o
+        (o.get("environment") as? JsonObject)?.let { e ->
+            task.path = e.text("path")
+            task.environment = e.text("id")
+            task.branch = e.text("branchName")
+            mergeBase = e.text("mergeBaseBranch")
+            log.root = task.path
+        }
+        if (task.project.isEmpty()) task.project = thread.text("projectId")
+        if (!known)
+            (o.get("executionOptions") as? JsonObject)?.let {
+                known = true
+                model = it.text("model")
+            }
+        val again = (thread.get("failedTurn") as? JsonObject)?.flag("retryQueued") == true
+        return if (again) RETRY else thread.text("status")
+    }
+
+    /**
+     * How often to ask: every look starts a program on the server, so a long work is asked about
+     * less often.
+     */
+    private class Pace {
+        /** So many looks in a row the task had nothing to do. */
+        var idle = 0
+        private var looks = 0
+        private var quiet = 0
+        private var brokenAt = 0L
+        private var wait = 0L
+        val broken
+            get() = brokenAt != 0L
+
+        fun read(nothing: Boolean) {
+            quiet = if (nothing) quiet + 1 else 0
+            brokenAt = 0
+            wait = 0
+        }
+
+        fun timeToLook(): Boolean = looks++ % 5 == 0 || quiet >= 5 && quiet % 3 == 0
+
+        fun failed(e: BbException) {
+            val now = System.currentTimeMillis()
+            if (!broken) brokenAt = now
+            if (now - brokenAt > PATIENCE)
+                throw BbException(
+                    tr(
+                        "There is no connection with bb. The agent goes on working there: press the button when the connection is back.",
+                        "Связи с bb нет. Агент там продолжает работать: нажмите кнопку, когда связь появится.",
+                    ) + "\n" + e.message
+                )
+            wait = minOf(30_000, maxOf(1000, wait) * 2)
+        }
+
+        fun pause(): Long = maxOf(wait, if (quiet > 10) 4000 else if (looks > 12) 2500 else 1000)
+    }
+
+    private companion object {
+        const val PAGE = 200
+        const val RETRY = "retry"
+        const val IDLE_LOOKS = 5
+        const val PATIENCE = 10 * 60_000L
+    }
+}

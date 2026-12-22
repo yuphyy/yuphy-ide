@@ -1,0 +1,107 @@
+# Builds the program for every system and checks that its window opens.
+# A tag like v1.0.3 also makes a release, described by the section of CHANGELOG.md. The command yuphy takes the ready
+# program from there.
+name: build
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64 }
+          - { os: macos-latest, name: mac-arm64 }
+          - { os: ubuntu-22.04, name: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Format
+        if: runner.os == 'Linux'
+        run: npm install --ignore-scripts && npm run format:check
+      - name: Tests
+        run: ./gradlew selfTest
+        shell: bash
+      - name: Program
+        run: ./gradlew createDistributable
+        shell: bash
+      - name: The window opens (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $p = Start-Process "build/compose/binaries/main/app/yuphy/yuphy.exe" -ArgumentList "--check" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "the program did not finish" }
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
+      - name: The window opens (macOS)
+        if: runner.os == 'macOS'
+        run: build/compose/binaries/main/app/yuphy.app/Contents/MacOS/yuphy --check
+      - name: The window opens (Linux)
+        if: runner.os == 'Linux'
+        env:
+          SKIKO_RENDER_API: SOFTWARE
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb libgl1
+          xvfb-run -a build/compose/binaries/main/app/yuphy/bin/yuphy --check
+      - name: One exe
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          ./start.ps1 --exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Archive
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir -p dist
+          cp LICENSE THIRD-PARTY.md build/compose/binaries/main/app/
+          cd build/compose/binaries/main/app
+          if [ "$RUNNER_OS" = Windows ]; then
+            file="yuphy-$version-${{ matrix.name }}.zip"
+            /c/Windows/System32/tar.exe -a -cf "$GITHUB_WORKSPACE/dist/$file" yuphy LICENSE THIRD-PARTY.md
+            cp "$GITHUB_WORKSPACE/yuphy.exe" "$GITHUB_WORKSPACE/dist/"
+          else
+            file="yuphy-$version-${{ matrix.name }}.tar.gz"
+            tar -czf "$GITHUB_WORKSPACE/dist/$file" yuphy* LICENSE THIRD-PARTY.md
+          fi
+          cd "$GITHUB_WORKSPACE/dist"
+          if command -v sha256sum >/dev/null; then sha256sum "$file" >"$file.sha256"; else shasum -a 256 "$file" >"$file.sha256"; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: yuphy-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: The package for npm and the description
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME"
+          npm pack --pack-destination dist
+          awk -v name="## $version" '$0 == name { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md >notes.md
+          test -s notes.md
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "yuphy IDE ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

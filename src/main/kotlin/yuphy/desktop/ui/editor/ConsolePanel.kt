@@ -1,0 +1,158 @@
+package yuphy.desktop.ui.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.tr
+import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.FollowEnd
+import yuphy.desktop.ui.kit.IconButton
+import yuphy.desktop.ui.kit.Label
+import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.kit.Scroller
+import yuphy.desktop.ui.kit.round
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.theme.Icons
+import yuphy.desktop.ui.theme.c
+import yuphy.desktop.ui.theme.mono
+
+// ----------------------------------------------------------------- console --
+
+@Composable
+fun ConsolePanel(app: App, w: Workspace, modifier: Modifier) =
+    Column(modifier.background(c.panel, round(11)).clip(round(11))) {
+        val tick = app.live()
+        val p = c
+        Row(
+            Modifier.fillMaxWidth().height(36.dp).padding(start = 14.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Label(tr("Terminal", "Терминал"), weight = FontWeight.SemiBold)
+            Spacer(Modifier.width(12.dp))
+            Label(
+                w.files.relative(w.console.dir).ifEmpty { w.project.name() },
+                Modifier.weight(1f),
+                color = p.mute,
+                size = 12.sp,
+                lines = 1,
+            )
+            if (w.console.busy)
+                Action(tr("Stop", "Остановить"), Look.RAISED, small = true) { w.console.stop() }
+            if (w.console.lines.isNotEmpty())
+                Action(tr("Clear", "Очистить"), Look.QUIET, small = true) { w.console.clear() }
+            IconButton(
+                Icons.close,
+                tr("Hide the terminal", "Скрыть терминал"),
+                size = 26,
+                glyph = 11,
+            ) {
+                app.bottom = null
+            }
+        }
+        val lines = w.console.lines.size
+        val list = rememberLazyListState()
+        FollowEnd(list, lines - 1, tick, w.console.busy)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            SelectionContainer {
+                LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 14.dp)) {
+                    items(lines) { i ->
+                        app.live()
+                        val l = w.console.lines.getOrNull(i) ?: ""
+                        BasicText(
+                            l.ifEmpty { " " },
+                            style =
+                                mono(
+                                    if (l.startsWith("$ ")) p.accent
+                                    else if (l.startsWith("[") && l.endsWith("]")) p.warn else p.ink
+                                ),
+                        )
+                    }
+                }
+            }
+            Scroller(list)
+        }
+        ConsolePrompt(app, w)
+    }
+
+@Composable
+private fun ConsolePrompt(app: App, w: Workspace) {
+    app.live()
+    val p = c
+    var value by remember(w) { mutableStateOf(TextFieldValue("")) }
+    var past by remember(w) { mutableIntStateOf(0) }
+    fun recall(step: Int) {
+        val n = (past + step).coerceIn(0, w.console.history.size)
+        past = n
+        val s = if (n == 0) "" else w.console.history[w.console.history.size - n]
+        value = TextFieldValue(s, TextRange(s.length))
+    }
+    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 9.dp)) {
+        BasicText("$ ", style = mono(p.accent))
+        Box(Modifier.weight(1f)) {
+            if (value.text.isEmpty())
+                BasicText(
+                    if (w.console.busy) tr("a command is running", "команда выполняется")
+                    else tr("a command, Enter runs it", "команда, Enter запустит"),
+                    style = mono(p.mute),
+                    maxLines = 1,
+                )
+            BasicTextField(
+                value,
+                { value = it },
+                Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when {
+                        e.key == Key.Enter || e.key == Key.NumPadEnter -> {
+                            if (!w.console.busy) {
+                                w.console.run(value.text)
+                                value = TextFieldValue("")
+                                past = 0
+                            }
+                            true
+                        }
+                        e.key == Key.DirectionUp -> {
+                            recall(1)
+                            true
+                        }
+                        e.key == Key.DirectionDown -> {
+                            recall(-1)
+                            true
+                        }
+                        e.key == Key.C &&
+                            e.isCtrlPressed &&
+                            value.selection.collapsed &&
+                            w.console.busy -> {
+                            w.console.stop()
+                            true
+                        }
+                        else -> false
+                    }
+                },
+                textStyle = mono(p.ink),
+                singleLine = true,
+                cursorBrush = SolidColor(p.accent),
+            )
+        }
+    }
+}

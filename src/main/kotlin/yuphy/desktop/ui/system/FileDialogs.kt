@@ -1,0 +1,52 @@
+package yuphy.desktop.ui.system
+
+import java.awt.FileDialog
+import java.awt.Frame
+import java.io.File
+import java.nio.file.Path
+import javax.swing.JFileChooser
+import yuphy.desktop.common.MAC
+import yuphy.desktop.common.WINDOWS
+import yuphy.desktop.common.tr
+
+/** Windows of the system that choose files and folders. */
+class FileDialogs(private val window: Frame?) {
+    /** @param near where to begin */
+    fun folder(near: Path?): Path? {
+        val title = tr("Open a project", "Открыть проект")
+        if (MAC) {
+            System.setProperty(MAC_FOLDERS, "true")
+            try {
+                return show(FileDialog(window, title, FileDialog.LOAD)).firstOrNull()
+            } finally {
+                System.setProperty(MAC_FOLDERS, "false")
+            }
+        }
+        val dialog = JFileChooser(near?.toFile() ?: File(System.getProperty("user.home")))
+        dialog.dialogTitle = title
+        dialog.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+        return if (dialog.showOpenDialog(window) == JFileChooser.APPROVE_OPTION)
+            dialog.selectedFile?.toPath()
+        else null
+    }
+
+    /** @param ending only files with it are offered, ".zip" */
+    fun files(title: String, ending: String? = null): List<Path> {
+        val dialog = FileDialog(window, title, FileDialog.LOAD)
+        dialog.isMultipleMode = true
+        if (ending != null) {
+            if (WINDOWS) dialog.file = "*$ending"
+            else dialog.setFilenameFilter { _, name -> name.lowercase().endsWith(ending) }
+        }
+        return show(dialog)
+    }
+
+    private fun show(dialog: FileDialog): List<Path> {
+        dialog.isVisible = true
+        return dialog.files.map { it.toPath() }
+    }
+
+    private companion object {
+        const val MAC_FOLDERS = "apple.awt.fileDialogForDirectories"
+    }
+}

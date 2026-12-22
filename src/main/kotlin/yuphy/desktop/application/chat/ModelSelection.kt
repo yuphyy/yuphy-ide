@@ -1,0 +1,254 @@
+package yuphy.desktop.application.chat
+
+import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.bb.bbModelName
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.chat.Chat
+import yuphy.desktop.domain.settings.Connection
+import yuphy.desktop.domain.settings.ModelRef
+import yuphy.desktop.domain.settings.Settings
+import yuphy.engine.llm.Efforts
+
+/**
+ * Who answers the next message and how: the choices of the open chat, or of a chat that does not
+ * exist yet.
+ */
+class ModelSelection(private val scope: ProjectScope, private val conversations: Conversations) {
+    private val app = scope.services
+    private val settings: Settings
+        get() = app.settings.value
+
+    /** Id of a connection or of a server of bb. */
+    private var provider = ""
+    /** One of its models; empty for the main one. */
+    var model = ""
+        private set
+
+    var effort = ""
+        private set
+
+    var access = ""
+        private set
+
+    /** This chat does without the team. */
+    var alone = false
+        private set
+
+    /** The user has chosen something else for the chat that does not exist yet. */
+    private var touched = false
+
+    // ------------------------------------------------------------ who answers --
+
+    /** A server of bb that can be used, by its id. */
+    fun server(id: String): BbServer? = settings.bb.firstOrNull { it.id == id && it.ready }
+
+    /** The server of bb that gets the next message, or null when a model answers. */
+    val bb: BbServer?
+        get() =
+            server(provider)
+                ?: if (settings.connections().none { it.ready })
+                    settings.bb.firstOrNull { it.ready }
+                else null
+
+    /** The provider of the next message. */
+    val connection: Connection
+        get() = settings.connection(provider)
+
+    /**
+     * The settings may not have the chosen model any more: then the main one of the connection
+     * answers.
+     */
+    val modelId: String
+        get() =
+            connection.let { c ->
+                if (c.models().any { it.id() == model }) model else c.model.trim()
+            }
+
+    /** The agent of bb that answers here, in the words of bb. */
+    val bbAgent: String
+        get() {
+            val server = bb ?: return ""
+            val id = server.with(model, "").agent
+            return app.bbModels?.agents(server)?.firstOrNull { it.id == id }?.name
+                ?: server.agentName
+        }
+
+    /** Somebody can answer. */
+    val configured: Boolean
+        get() = bb != null || connection.ready
+
+    /** Some model can help with things that are only on this computer. */
+    val hasLocalModel: Boolean
+        get() = settings.connections().any { it.ready }
+
+    /** Somebody can write a message for a commit. */
+    val canWriteCommits: Boolean
+        get() = exists(settings.writer().place)
+
+    /** What is chosen here, for the settings. */
+    val now: ModelRef
+        get() = ModelRef(bb?.id ?: connection.id, model, effort)
+
+    /** Whether new chats begin with what is chosen here. */
+    val isMain: Boolean
+        get() = settings.main() == now
+
+    /** Agents this chat may give tasks to: an ordinary conversation has none. */
+    val team: List<String>
+        get() = if (scope.talk) emptyList() else settings.team().roles().map { it.name() }
+
+    private fun exists(id: String): Boolean =
+        server(id) != null || settings.connections().any { it.id == id && it.ready }
+
+    // ------------------------------------------------------------ the choices --
+
+    fun efforts(): List<Efforts.Choice> =
+        bb?.let { app.bbModels?.efforts(it, model.ifEmpty { it.pick }) ?: emptyList() }
+            ?: Efforts.choices(modelId, connection.effort)
+
+    /** Everything that can answer here: all the models of all the connections and servers of bb. */
+    fun models(): List<ModelChoice> =
+        modelsOfProviders() + settings.bb.filter { it.ready }.flatMap(::modelsOf)
+
+    private fun modelsOfProviders(): List<ModelChoice> {
+        val all = settings.connections().filter { it.ready }
+        val several = all.size > 1
+        val chosen = if (bb == null) connection.id else ""
+        val main = settings.main()
+        return all.flatMap { c ->
+            c.models().mapIndexed { i, m ->
+                val id = if (i == 0) "" else m.id()
+                ModelChoice(
+                    c.id,
+                    id,
+                    label =
+                        if (!several) m.label()
+                        else if (i == 0) c.title
+                        else if (c.name.isBlank()) m.label() else c.name.trim() + " · " + m.label(),
+                    hint = if (several) m.id() + " · " + c.host else m.id(),
+                    chosen = c.id == chosen && m.id() == modelId,
+                    main = c.id == main.place && id == main.model,
+                )
+            }
+        }
+    }
+
+    private fun modelsOf(server: BbServer): List<ModelChoice> {
+        val here = server.id == bb?.id
+        val main = settings.main()
+        val offered = (app.bbModels?.options(server) ?: emptyList()).map { it.id }
+        // the server may have stopped offering what the chat has chosen
+        val gone =
+            if (here && model.isNotEmpty() && model !in offered) listOf(model) else emptyList()
+        val hint =
+            listOf(
+                    tr("agent on a server", "агент на сервере"),
+                    server.agentName,
+                    server.projectName,
+                )
+                .filter { it.isNotEmpty() }
+                .joinToString(" · ")
+        val itself =
+            ModelChoice(
+                server.id,
+                "",
+                server.title,
+                hint,
+                here && model.isEmpty(),
+                server.title,
+                main == ModelRef(server.id, "", main.effort),
+            )
+        return listOf(itself) +
+            (gone + offered).map {
+                ModelChoice(
+                    server.id,
+                    it,
+                    app.bbModelName(server, it),
+                    "",
+                    here && it == model,
+                    server.title,
+                    main == ModelRef(server.id, it, main.effort),
+                )
+            }
+    }
+
+    fun use(choice: ModelChoice) {
+        provider = choice.connection
+        model = choice.model
+        choose()
+    }
+
+    /** The first choice for work that is only possible on this computer. */
+    fun useLocalModel() {
+        if (bb == null) return
+        val all = models().filter { it.group.isEmpty() }
+        (all.firstOrNull { it.main } ?: all.firstOrNull())?.let(::use)
+    }
+
+    fun workAlone(on: Boolean) {
+        alone = on
+        choose()
+    }
+
+    fun choose(effort: String = this.effort, access: String = this.access) {
+        touched = true
+        val possible = if (bb != null) efforts() else Efforts.choices(modelId, "")
+        this.effort = if (possible.any { it.value() == effort }) effort else ""
+        this.access = access
+        conversations.current?.let {
+            writeTo(it)
+            conversations.save()
+        }
+        scope.changed()
+    }
+
+    /** The chat remembers what is chosen. */
+    fun writeTo(chat: Chat) {
+        chat.connection = provider
+        chat.model = model
+        chat.effort = effort
+        chat.access = access
+        chat.alone = alone
+    }
+
+    // ----------------------------------------------------- chats and settings --
+
+    /** A new chat begins with the main model. */
+    fun beginWithMain() {
+        val main = settings.main()
+        provider = main.place
+        model = main.model
+        effort = main.effort
+        alone = false
+        touched = false
+    }
+
+    /** Takes the choices of the open chat. */
+    fun recall() {
+        val chat = conversations.current ?: return
+        settle(chat)
+        provider = chat.connection
+        model = chat.model
+        effort = chat.effort
+        access = chat.access
+        alone = chat.alone
+    }
+
+    /** The main model takes the place of one that is not in the settings any more. */
+    fun settle(chat: Chat) {
+        if (exists(chat.connection)) return
+        val main = settings.main()
+        if (main.place == chat.connection) return
+        chat.connection = main.place
+        chat.model = main.model
+        chat.effort = main.effort
+    }
+
+    /** The settings are different now. */
+    fun settingsChanged() {
+        if (conversations.current != null) recall()
+        else if (!touched || !exists(provider)) beginWithMain()
+        scope.changed()
+    }
+}
