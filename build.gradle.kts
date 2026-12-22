@@ -78,6 +78,9 @@ fun selfTest(name: String, entry: String) = tasks.register<JavaExec>(name) {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = entry
     jvmArgs("-ea", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8")
+    // the tests see the same git on every computer
+    environment("GIT_CONFIG_GLOBAL", file("src/test/resources/git.config").absolutePath)
+    environment("GIT_CONFIG_NOSYSTEM", "1")
 }
 
 val engineTest = selfTest("engineTest", "yuphy.engine.EngineTests")
