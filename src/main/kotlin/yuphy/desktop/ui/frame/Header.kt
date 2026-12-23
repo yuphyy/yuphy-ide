@@ -24,6 +24,7 @@ import yuphy.desktop.ui.kit.Tip
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.theme.Appearance
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 import yuphy.engine.common.Product
@@ -95,7 +96,7 @@ internal fun Header(app: App, w: Workspace?) {
         }
         if (w != null)
             Row(
-                Modifier.width(380.dp)
+                Modifier.weight(1.1f)
                     .press(round(8), p.panel, p.raise) { app.searchShown = true }
                     .padding(horizontal = 14.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -108,13 +109,72 @@ internal fun Header(app: App, w: Workspace?) {
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (w != null) PanelButtons(app, w)
             Action(if (app.settings.language == "ru") "RU" else "EN", Look.QUIET, small = true) {
                 app.update { it.copy(language = if (it.language == "ru") "en" else "ru") }
             }
-            IconButton(Icons.theme, tr("Switch the theme", "Сменить тему")) {
-                app.update { it.copy(theme = if (it.theme == "light") "dark" else "light") }
-            }
+            ThemeMenu(app)
         }
+    }
+}
+
+@Composable
+private fun PanelButtons(app: App, w: Workspace) {
+    app.live()
+    val left = app.side != null
+    val right = w.editor.visible
+    val bottom = app.bottom != null
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        IconButton(
+            Icons.panelLeft,
+            (if (left) tr("Hide left panel", "Скрыть левую панель")
+            else tr("Show left panel", "Показать левую панель")) + "  " + keyName("Shift+L"),
+            active = left,
+            glyph = 18,
+        ) {
+            app.toggleLeftPanel()
+        }
+        if (!w.talk)
+            IconButton(
+                Icons.panelBottom,
+                if (bottom) tr("Hide bottom panel", "Скрыть нижнюю панель")
+                else tr("Show bottom panel", "Показать нижнюю панель"),
+                active = bottom,
+                glyph = 18,
+            ) {
+                app.toggleBottom(app.panels.lastBottom)
+            }
+        IconButton(
+            Icons.panelRight,
+            (if (right) tr("Hide right panel", "Скрыть правую панель")
+            else tr("Show right panel", "Показать правую панель")) + "  " + keyName("Shift+R"),
+            active = right,
+            glyph = 18,
+        ) {
+            app.toggleRightPanel(w)
+        }
+    }
+    Spacer(Modifier.padding(horizontal = 8.dp).size(1.dp, 18.dp).background(c.line))
+}
+
+@Composable
+private fun ThemeMenu(app: App) {
+    var open by remember { mutableStateOf(false) }
+    val current = Appearance.of(app.settings.theme)
+    Box {
+        IconButton(Icons.theme, tr("Theme", "Тема") + " · " + current.title) { open = true }
+        if (open)
+            Menu(
+                true,
+                { open = false },
+                Appearance.entries.map { theme ->
+                    Choice(theme.title, chosen = theme == current) {
+                        app.update { it.copy(theme = theme.id) }
+                    }
+                },
+                toRight = true,
+                header = tr("Theme", "Тема"),
+            )
     }
 }
 

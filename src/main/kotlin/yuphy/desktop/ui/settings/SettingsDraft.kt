@@ -11,10 +11,7 @@ import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Page
 
-/**
- * What the user has changed in the settings. The language and the theme work at once, everything
- * else after "Save".
- */
+/** Language, base theme and motion work at once. Color overrides are previewed until "Save". */
 @Stable
 internal class SettingsDraft(private val app: App) {
     private val editor = app.services.run { SettingsEditor(keys, providerKeys, bb) }

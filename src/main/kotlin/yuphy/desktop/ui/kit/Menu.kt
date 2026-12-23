@@ -88,7 +88,9 @@ fun Menu(
         close,
         PopupProperties(focusable = true),
     ) {
-        Sheet(Modifier.widthIn(min = 180.dp, max = 420.dp).width(IntrinsicSize.Max)) {
+        Sheet(
+            Modifier.widthIn(min = 180.dp, max = 420.dp).width(IntrinsicSize.Max).enterPanel(Unit)
+        ) {
             if (header != null) Note(header, Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
             val scroll = rememberScrollState()
             var find by remember { mutableStateOf("") }

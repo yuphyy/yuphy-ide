@@ -37,6 +37,7 @@ data class Palette(
     val number: Color,
     val comment: Color,
     val name: Color,
+    val branches: BranchColors,
 ) {
     fun of(t: Token): Color =
         when (t) {
@@ -71,6 +72,15 @@ val DARK =
         number = Color(0xFFE6B566),
         comment = Color(0xFF8A93A3),
         name = Color(0xFF86A8FF),
+        branches =
+            BranchColors(
+                Color(0xFF95B7FF),
+                Color(0xFF70D3B0),
+                Color(0xFFC2A5F7),
+                Color(0xFFF0C37D),
+                Color(0xFFFF999C),
+                Color(0xFFA6AFBF),
+            ),
     )
 
 val LIGHT =
@@ -95,6 +105,15 @@ val LIGHT =
         number = Color(0xFF8F5B00),
         comment = Color(0xFF667085),
         name = Color(0xFF2F5BD0),
+        branches =
+            BranchColors(
+                Color(0xFF264DAE),
+                Color(0xFF146649),
+                Color(0xFF7042A2),
+                Color(0xFF805302),
+                Color(0xFFAA303F),
+                Color(0xFF505F76),
+            ),
     )
 
 val LocalPalette = staticCompositionLocalOf { DARK }

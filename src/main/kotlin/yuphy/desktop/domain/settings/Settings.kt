@@ -15,6 +15,9 @@ import yuphy.engine.git.GitStyle
 data class Settings(
     val language: String = "en",
     val theme: String = "dark",
+    val animations: Boolean = true,
+    val customThemes: Set<String> = emptySet(),
+    val themeColors: Map<String, String> = emptyMap(),
     /** "code": work with a project, "chat": ordinary conversations. */
     val mode: String = "code",
     val baseUrl: String = "",

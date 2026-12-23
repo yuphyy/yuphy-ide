@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.FollowEnd
 import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Label
@@ -39,8 +40,14 @@ import yuphy.desktop.ui.theme.mono
 
 // ----------------------------------------------------------------- console --
 
+/** Switching to Agents must not discard a command that has not been submitted. */
+internal class ConsoleDraft {
+    val command = mutableStateOf(TextFieldValue(""))
+    val historyIndex = mutableIntStateOf(0)
+}
+
 @Composable
-fun ConsolePanel(app: App, w: Workspace, modifier: Modifier) =
+internal fun ConsolePanel(app: App, w: Workspace, draft: ConsoleDraft, modifier: Modifier) =
     Column(modifier.background(c.panel, round(11)).clip(round(11))) {
         val tick = app.live()
         val p = c
@@ -48,6 +55,8 @@ fun ConsolePanel(app: App, w: Workspace, modifier: Modifier) =
             Modifier.fillMaxWidth().height(36.dp).padding(start = 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icons.terminal.Draw(p.accent, 16.dp)
+            Spacer(Modifier.width(8.dp))
             Label(tr("Terminal", "Терминал"), weight = FontWeight.SemiBold)
             Spacer(Modifier.width(12.dp))
             Label(
@@ -62,20 +71,25 @@ fun ConsolePanel(app: App, w: Workspace, modifier: Modifier) =
             if (w.console.lines.isNotEmpty())
                 Action(tr("Clear", "Очистить"), Look.QUIET, small = true) { w.console.clear() }
             IconButton(
-                Icons.close,
+                Icons.down,
                 tr("Hide the terminal", "Скрыть терминал"),
                 size = 26,
-                glyph = 11,
+                glyph = 15,
             ) {
                 app.bottom = null
             }
         }
+        Divider()
         val lines = w.console.lines.size
         val list = rememberLazyListState()
         FollowEnd(list, lines - 1, tick, w.console.busy)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             SelectionContainer {
-                LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(horizontal = 14.dp)) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    list,
+                    PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
                     items(lines) { i ->
                         app.live()
                         val l = w.console.lines.getOrNull(i) ?: ""
@@ -92,15 +106,15 @@ fun ConsolePanel(app: App, w: Workspace, modifier: Modifier) =
             }
             Scroller(list)
         }
-        ConsolePrompt(app, w)
+        ConsolePrompt(app, w, draft)
     }
 
 @Composable
-private fun ConsolePrompt(app: App, w: Workspace) {
+private fun ConsolePrompt(app: App, w: Workspace, draft: ConsoleDraft) {
     app.live()
     val p = c
-    var value by remember(w) { mutableStateOf(TextFieldValue("")) }
-    var past by remember(w) { mutableIntStateOf(0) }
+    var value by draft.command
+    var past by draft.historyIndex
     fun recall(step: Int) {
         val n = (past + step).coerceIn(0, w.console.history.size)
         past = n

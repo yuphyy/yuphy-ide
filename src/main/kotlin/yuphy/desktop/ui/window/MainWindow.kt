@@ -1,10 +1,7 @@
 package yuphy.desktop.ui.window
 
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toPainter
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -15,10 +12,10 @@ import androidx.compose.ui.window.rememberWindowState
 import java.awt.Dimension
 import java.awt.Frame
 import java.awt.GraphicsEnvironment
+import java.awt.Taskbar
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
 import java.nio.file.Path
-import javax.imageio.ImageIO
 import javax.swing.JFrame
 import javax.swing.Timer
 import kotlin.math.min
@@ -30,8 +27,7 @@ import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.ui.frame.Root
 import yuphy.desktop.ui.frame.globalKey
 import yuphy.desktop.ui.state.App
-import yuphy.desktop.ui.theme.DARK
-import yuphy.desktop.ui.theme.LIGHT
+import yuphy.desktop.ui.theme.windowIcons
 import yuphy.engine.common.Product
 
 /**
@@ -56,7 +52,6 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
                 position = WindowPosition(Alignment.Center),
                 size = sizeFor(app.settings),
             )
-        val icon = remember(::loadIcon)
         Window(
             onCloseRequest = {
                 if (state.placement == WindowPlacement.Floating)
@@ -71,7 +66,6 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
             },
             state = state,
             title = titleFor(app),
-            icon = icon,
             onPreviewKeyEvent = { globalKey(app, it) },
         ) {
             LaunchedEffect(Unit) {
@@ -89,16 +83,25 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
                     exitProcess(0)
                 }
             }
-            val palette = if (app.settings.theme == "light") LIGHT else DARK
-            LaunchedEffect(palette) {
-                // right after the start the window may not have its handle yet
+            Root(app) { palette ->
+                LaunchedEffect(palette.panel, palette.accent) {
+                    val icons = windowIcons(palette)
+                    window.iconImages = icons
+                    if (MAC && Taskbar.isTaskbarSupported()) {
+                        val bar = Taskbar.getTaskbar()
+                        if (bar.isSupported(Taskbar.Feature.ICON_IMAGE))
+                            bar.iconImage = icons.last()
+                    }
+                }
                 if (WINDOWS)
-                    repeat(3) {
-                        WindowsCaption.paint(window.windowHandle, palette)
-                        delay(300)
+                    LaunchedEffect(palette.dark, palette.bg, palette.ink) {
+                        // Right after launch the window may not have its native handle yet.
+                        repeat(3) {
+                            WindowsCaption.paint(window.windowHandle, palette)
+                            delay(300)
+                        }
                     }
             }
-            Root(app)
         }
     }
 }
@@ -108,13 +111,6 @@ private fun sizeFor(settings: Settings): DpSize {
     val screen = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
     return DpSize(min(settings.width, screen.width).dp, min(settings.height, screen.height).dp)
 }
-
-private fun loadIcon(): Painter? =
-    Thread.currentThread()
-        .contextClassLoader
-        .getResourceAsStream("icon.png")
-        ?.use { ImageIO.read(it) }
-        ?.toPainter()
 
 private fun titleFor(app: App): String {
     val project = if (app.talking) null else app.project?.project?.name()

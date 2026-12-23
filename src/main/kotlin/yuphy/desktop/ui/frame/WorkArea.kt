@@ -6,21 +6,26 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import yuphy.desktop.application.editor.Tab
-import yuphy.desktop.application.git.GitFlow
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
+import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.ui.agents.TeamPanel
 import yuphy.desktop.ui.bb.UsageNote
 import yuphy.desktop.ui.chat.ChatPanel
+import yuphy.desktop.ui.editor.ConsoleDraft
 import yuphy.desktop.ui.editor.ConsolePanel
 import yuphy.desktop.ui.editor.EditorPanel
 import yuphy.desktop.ui.kit.Dot
+import yuphy.desktop.ui.kit.Edge
 import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Note
 import yuphy.desktop.ui.kit.Splitter
+import yuphy.desktop.ui.kit.enterPanel
+import yuphy.desktop.ui.kit.revealPanel
 import yuphy.desktop.ui.side.SidePanel
 import yuphy.desktop.ui.state.AUTHOR
 import yuphy.desktop.ui.state.App
@@ -33,67 +38,118 @@ import yuphy.desktop.ui.theme.c
 @Composable
 internal fun WorkArea(app: App, w: Workspace) {
     app.live()
-    val s = app.settings
-    // sizes while a border is being dragged; they are saved when it is let go
-    var side by remember { mutableStateOf(s.sideWidth.dp) }
-    var code by remember { mutableStateOf(s.codeWidth.dp) }
-    var console by remember { mutableStateOf(s.consoleHeight.dp) }
-    val keep = {
-        app.update {
-            it.copy(
-                sideWidth = side.value.toInt(),
-                codeWidth = code.value.toInt(),
-                consoleHeight = console.value.toInt(),
-            )
-        }
-    }
+    val sizes = remember { PanelSizes(app.settings) }
     Row(Modifier.fillMaxSize().padding(end = 6.dp)) {
         Rail(app, w)
-        val panel = if (app.side != null && w.talk) Side.CHATS else app.side
-        if (panel != null) {
-            SidePanel(app, w, panel, Modifier.width(side).fillMaxHeight())
-            Splitter(true, { side = (side + it).coerceIn(190.dp, 480.dp) }, { keep() })
-        }
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-            app.live()
-            val room = maxWidth
-            val tabs = w.editor.tabs.isNotEmpty()
-            val bottom = if (w.talk) null else app.bottom
-            val right = tabs || bottom != null
-            val limit = maxOf(260.dp, room - 380.dp)
-            val width = code.coerceIn(260.dp, limit)
-            Row(Modifier.fillMaxSize()) {
-                ChatPanel(app, w, Modifier.weight(1f).fillMaxHeight())
-                if (right) {
-                    Splitter(
-                        true,
-                        { code = (code.coerceAtMost(limit) - it).coerceIn(260.dp, limit) },
-                        { keep() },
-                    )
-                    Column(Modifier.width(width).fillMaxHeight()) {
-                        if (tabs) EditorPanel(app, w, Modifier.weight(1f).fillMaxWidth())
-                        if (tabs && bottom != null)
-                            Splitter(
-                                false,
-                                { console = (console - it).coerceIn(110.dp, 620.dp) },
-                                { keep() },
-                            )
-                        val place =
-                            if (tabs)
-                                Modifier.height(
-                                        if (bottom == Bottom.AGENTS) maxOf(console, 280.dp)
-                                        else console
+            val height = maxHeight
+            Column(Modifier.fillMaxSize()) {
+                WorkRow(app, w, sizes, Modifier.weight(1f).fillMaxWidth())
+                if (!w.talk) BottomPanel(app, w, sizes, height)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkRow(app: App, w: Workspace, sizes: PanelSizes, modifier: Modifier) {
+    BoxWithConstraints(modifier) {
+        app.live()
+        val panel = if (w.talk) Side.CHATS else app.panels.lastLeft
+        val showEditor = w.editor.visible
+        val leftLimit = leftLimit(maxWidth, showEditor)
+        val side = sizes.left.coerceIn(LEFT_MIN, leftLimit)
+        Row(Modifier.fillMaxSize()) {
+            Row(Modifier.revealPanel(app.side != null, Edge.LEFT).fillMaxHeight()) {
+                SidePanel(app, w, panel, Modifier.width(side).fillMaxHeight())
+                Splitter(
+                    true,
+                    {
+                        sizes.left =
+                            (sizes.left.coerceAtMost(leftLimit) + it).coerceIn(LEFT_MIN, leftLimit)
+                    },
+                    { sizes.save(app) },
+                )
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val limit = rightLimit(maxWidth)
+                val width = sizes.right.coerceIn(RIGHT_MIN, limit)
+                Row(Modifier.fillMaxSize()) {
+                    ChatPanel(app, w, Modifier.weight(1f).fillMaxHeight())
+                    Row(Modifier.revealPanel(showEditor, Edge.RIGHT).fillMaxHeight()) {
+                        Splitter(
+                            true,
+                            {
+                                sizes.right =
+                                    (sizes.right.coerceAtMost(limit) - it).coerceIn(
+                                        RIGHT_MIN,
+                                        limit,
                                     )
-                                    .fillMaxWidth()
-                            else Modifier.weight(1f).fillMaxWidth()
-                        when (bottom) {
-                            Bottom.TERMINAL -> ConsolePanel(app, w, place)
-                            Bottom.AGENTS -> TeamPanel(app, w, place)
-                            null -> {}
-                        }
+                            },
+                            { sizes.save(app) },
+                        )
+                        EditorPanel(app, w, Modifier.width(width).fillMaxHeight())
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BottomPanel(app: App, w: Workspace, sizes: PanelSizes, height: Dp) {
+    val command = remember(w) { ConsoleDraft() }
+    val tool = app.panels.lastBottom
+    val limit = bottomLimit(height)
+    val desired = if (tool == Bottom.AGENTS) sizes.agents else sizes.terminal
+    val size = desired.coerceIn(BOTTOM_MIN, limit)
+    Column(Modifier.revealPanel(app.bottom != null, Edge.BOTTOM).fillMaxWidth()) {
+        Splitter(
+            false,
+            {
+                val current = if (tool == Bottom.AGENTS) sizes.agents else sizes.terminal
+                val next = (current.coerceAtMost(limit) - it).coerceIn(BOTTOM_MIN, limit)
+                if (tool == Bottom.AGENTS) sizes.agents = next else sizes.terminal = next
+            },
+            { if (tool == Bottom.TERMINAL) sizes.save(app) },
+        )
+        val area = Modifier.height(size).fillMaxWidth().enterPanel(tool)
+        when (tool) {
+            Bottom.TERMINAL -> ConsolePanel(app, w, command, area)
+            Bottom.AGENTS -> TeamPanel(app, w, area)
+        }
+    }
+}
+
+internal val LEFT_MIN = 190.dp
+internal val RIGHT_MIN = 280.dp
+internal val BOTTOM_MIN = 110.dp
+private val CHAT_MIN = 376.dp
+private val SPLITTER = 6.dp
+
+internal fun leftLimit(room: Dp, editor: Boolean) =
+    (room - CHAT_MIN - SPLITTER - (if (editor) RIGHT_MIN + SPLITTER else 0.dp)).coerceIn(
+        LEFT_MIN,
+        480.dp,
+    )
+
+internal fun rightLimit(room: Dp) = maxOf(RIGHT_MIN, room - CHAT_MIN - SPLITTER)
+
+internal fun bottomLimit(room: Dp) = (room - 350.dp - SPLITTER).coerceIn(BOTTOM_MIN, 620.dp)
+
+private class PanelSizes(s: Settings) {
+    var left by mutableStateOf(s.sideWidth.dp)
+    var right by mutableStateOf(s.codeWidth.dp)
+    var terminal by mutableStateOf(s.consoleHeight.dp)
+    var agents by mutableStateOf(280.dp)
+
+    fun save(app: App) {
+        app.update {
+            it.copy(
+                sideWidth = left.value.toInt(),
+                codeWidth = right.value.toInt(),
+                consoleHeight = terminal.value.toInt(),
+            )
         }
     }
 }
@@ -114,7 +170,7 @@ private fun Rail(app: App, w: Workspace) {
             )) if (!w.talk)
             Box {
                 IconButton(icon, name, active = app.side == side, size = 34, glyph = 18) {
-                    app.side = if (app.side == side) null else side
+                    if (app.side == side) app.toggleLeftPanel() else app.side = side
                 }
                 if (side == Side.CHATS && w.conversations.all.any { w.answers.needsUser(it) })
                     Dot(c.warn, 7, Modifier.align(Alignment.TopEnd))
@@ -123,12 +179,13 @@ private fun Rail(app: App, w: Workspace) {
             IconButton(
                 Icons.flow,
                 "Git Flow",
-                active = w.editor.current is Tab.GitFlow,
+                active = w.editor.visible && w.editor.current is Tab.GitFlow,
                 size = 34,
                 glyph = 18,
             ) {
                 w.editor.current.let { t ->
-                    if (t is Tab.GitFlow) w.editor.close(t) else w.showGitFlow()
+                    if (t is Tab.GitFlow && w.editor.visible) app.toggleRightPanel(w)
+                    else w.showGitFlow()
                 }
             }
         if (w.talk)
@@ -139,7 +196,7 @@ private fun Rail(app: App, w: Workspace) {
                 size = 34,
                 glyph = 18,
             ) {
-                app.side = if (app.side == null) Side.CHATS else null
+                app.toggleLeftPanel()
             }
         Spacer(Modifier.weight(1f))
         if (!w.talk) {

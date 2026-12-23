@@ -35,6 +35,10 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
     Column(modifier.background(c.panel, round(11)).clip(round(11))) {
         app.live()
         val tab = w.editor.current
+        if (tab == null) {
+            EmptyEditor(app, w)
+            return@Column
+        }
         Row(
             Modifier.fillMaxWidth().height(40.dp).padding(start = 8.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -72,8 +76,23 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
         }
         Divider()
         if (tab is Tab.GitFlow) GitFlowTab(app, w)
-        else if (tab != null) key(tab.key) { TabText(app, w, tab) }
+        else key(tab.key) { TabText(app, w, tab) }
     }
+
+@Composable
+private fun EmptyEditor(app: App, w: Workspace) {
+    Column(
+        Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icons.folder.Draw(c.mute, 28.dp)
+        Label(tr("No open files", "Нет открытых файлов"), color = c.mute)
+        Action(tr("Find a file", "Найти файл"), Look.SOFT) { app.searchShown = true }
+        if (!w.talk && w.commits.tree?.repository == true)
+            Action("Git Flow", Look.QUIET) { w.showGitFlow() }
+    }
+}
 
 @Composable
 private fun TabButton(w: Workspace, t: Tab, active: Boolean) {

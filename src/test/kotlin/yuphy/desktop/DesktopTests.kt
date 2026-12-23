@@ -23,6 +23,8 @@ import yuphy.desktop.infrastructure.system.homeFolderTests
 import yuphy.desktop.infrastructure.system.systemTests
 import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.chat.accessMenuTests
+import yuphy.desktop.ui.frame.panelTests
+import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
 import yuphy.engine.testing.TestRun
@@ -49,6 +51,8 @@ fun main() {
     bbMirrorTests()
 
     val bench = Bench(FakeProvider(0))
+    appearanceTests(bench)
+    panelTests(bench)
     accessTests(bench)
     accessMenuTests(bench)
     chatTests(bench)

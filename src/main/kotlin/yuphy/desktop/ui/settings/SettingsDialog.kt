@@ -22,6 +22,7 @@ import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Scroller
+import yuphy.desktop.ui.kit.enterPanel
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
@@ -42,8 +43,7 @@ private fun pageTitle(p: Page) =
     }
 
 @Composable
-fun SettingsDialog(app: App, page: Page) {
-    val draft = remember { SettingsDraft(app) }
+internal fun SettingsDialog(app: App, page: Page, draft: SettingsDraft) {
     LaunchedEffect(draft.connection.id) { draft.loadKey(draft.connection) }
     val focus = LocalFocusManager.current
     LaunchedEffect(Unit) {
@@ -59,6 +59,7 @@ fun SettingsDialog(app: App, page: Page) {
     ) {
         Column(
             Modifier.padding(24.dp)
+                .enterPanel(Unit)
                 .widthIn(max = 900.dp)
                 .heightIn(max = 680.dp)
                 .fillMaxSize()
@@ -69,7 +70,7 @@ fun SettingsDialog(app: App, page: Page) {
                 PageList(page) { app.settingsPage = it }
                 Box(Modifier.width(1.dp).fillMaxHeight().background(c.line))
                 val scroll = key(page) { rememberScrollState() }
-                Box(Modifier.weight(1f).fillMaxHeight()) {
+                Box(Modifier.weight(1f).fillMaxHeight().enterPanel(page, horizontal = true)) {
                     Column(
                         Modifier.fillMaxSize()
                             .verticalScroll(scroll)
@@ -137,7 +138,7 @@ private fun PageContent(app: App, page: Page, draft: SettingsDraft) {
         draft.settings = new
     }
     when (page) {
-        Page.GENERAL -> GeneralPage(app)
+        Page.GENERAL -> GeneralPage(app, draft)
         Page.MODEL -> {
             MainModel(app, settings, ::change)
             ConnectionList(settings, draft.connection.id, draft::show, draft::copyKey, ::change)

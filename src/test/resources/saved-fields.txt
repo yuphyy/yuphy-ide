@@ -168,6 +168,7 @@ RemoteFile.path: String
 RemoteFile.removed: int
 Saved.shelves: Map<String, BbCatalog>
 Settings.access: String
+Settings.animations: boolean
 Settings.autoSkills: boolean
 Settings.baseUrl: String
 Settings.bb: List<BbServer>
@@ -183,6 +184,7 @@ Settings.connectionId: String
 Settings.connectionName: String
 Settings.consoleHeight: int
 Settings.contextTokens: int
+Settings.customThemes: Set<String>
 Settings.disabledSkills: Set<String>
 Settings.effort: String
 Settings.extraHeaders: String
@@ -207,6 +209,7 @@ Settings.sideWidth: int
 Settings.taskPattern: String
 Settings.team: boolean
 Settings.theme: String
+Settings.themeColors: Map<String, String>
 Settings.vision: boolean
 Settings.web: boolean
 Settings.width: int

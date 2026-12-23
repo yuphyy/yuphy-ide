@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.ui.git.CommitPanelView
+import yuphy.desktop.ui.kit.enterPanel
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Side
@@ -14,7 +15,9 @@ import yuphy.desktop.ui.theme.c
 
 @Composable
 fun SidePanel(app: App, w: Workspace, side: Side, modifier: Modifier) =
-    Column(modifier.background(c.panel, round(11)).clip(round(11))) {
+    Column(
+        modifier.enterPanel(side, horizontal = true).background(c.panel, round(11)).clip(round(11))
+    ) {
         when (side) {
             Side.CHATS -> ChatList(app, w)
             Side.FILES -> FilesTree(app, w)

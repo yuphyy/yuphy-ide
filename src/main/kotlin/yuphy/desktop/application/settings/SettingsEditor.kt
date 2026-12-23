@@ -76,6 +76,7 @@ class SettingsEditor(
                 bb = edited.bb.filterNot { it.empty && it.ssh },
                 language = now.language,
                 theme = now.theme,
+                animations = now.animations,
                 recent = now.recent,
                 width = now.width,
                 height = now.height,

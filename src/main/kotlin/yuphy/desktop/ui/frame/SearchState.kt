@@ -13,6 +13,7 @@ import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
 import yuphy.desktop.ui.state.Side
+import yuphy.desktop.ui.theme.Appearance
 
 internal class SearchHit(val title: String, val note: String, val go: () -> Unit)
 
@@ -101,7 +102,7 @@ internal class SearchState(private val app: App, private val w: Workspace) {
                 }
             else SearchHit(tr("Ordinary chat", "Обычный чат"), keyName("1")) { app.showTalk(true) },
             SearchHit(tr("Switch the theme", "Сменить тему"), "") {
-                app.update { it.copy(theme = if (it.theme == "light") "dark" else "light") }
+                app.update { it.copy(theme = Appearance.of(it.theme).next().id) }
             },
             SearchHit(tr("Settings", "Настройки"), keyName(",")) { app.settingsPage = Page.GENERAL },
         )

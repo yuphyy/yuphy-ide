@@ -23,6 +23,14 @@ class EditorTabs(
     var current: Tab? = null
         private set
 
+    var visible = false
+        private set
+
+    fun toggle() {
+        visible = !visible
+        scope.changed()
+    }
+
     /** Null while it is being read. */
     fun content(tab: Tab): TabContent? = contents[tab.key]
 
@@ -33,6 +41,7 @@ class EditorTabs(
     }
 
     fun activate(tab: Tab) {
+        visible = true
         current = tab
         read(tab)
         scope.changed()
@@ -44,6 +53,7 @@ class EditorTabs(
         open.removeAt(i)
         contents.remove(tab.key)
         if (current === tab) current = open.getOrNull(i) ?: open.lastOrNull()
+        if (open.isEmpty()) visible = false
         scope.changed()
     }
 

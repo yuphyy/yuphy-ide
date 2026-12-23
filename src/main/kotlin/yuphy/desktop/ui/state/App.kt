@@ -151,9 +151,19 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     // ------------------------------------------------------- what is on the screen --
 
-    var side by mutableStateOf<Side?>(Side.CHATS)
-    /** One thing at a time, as in an IDE. */
-    var bottom by mutableStateOf<Bottom?>(Bottom.TERMINAL)
+    internal val panels = Panels()
+    var side: Side?
+        get() = panels.left
+        set(value) {
+            panels.left = value
+        }
+
+    var bottom: Bottom?
+        get() = panels.bottom
+        set(value) {
+            panels.bottom = value
+            if (value == null) focusComposer()
+        }
 
     fun toggleBottom(what: Bottom) {
         bottom = if (bottom == what) null else what

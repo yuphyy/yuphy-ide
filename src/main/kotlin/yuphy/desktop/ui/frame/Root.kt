@@ -9,33 +9,49 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.MAC
 import yuphy.desktop.ui.bb.UsageWindow
 import yuphy.desktop.ui.git.BranchWatch
 import yuphy.desktop.ui.git.BranchWindow
+import yuphy.desktop.ui.kit.LocalAnimations
+import yuphy.desktop.ui.kit.enterPanel
 import yuphy.desktop.ui.settings.SettingsDialog
+import yuphy.desktop.ui.settings.SettingsDraft
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
-import yuphy.desktop.ui.theme.DARK
-import yuphy.desktop.ui.theme.LIGHT
+import yuphy.desktop.ui.theme.Appearance
 import yuphy.desktop.ui.theme.LocalPalette
+import yuphy.desktop.ui.theme.Palette
 import yuphy.desktop.ui.theme.c
+import yuphy.desktop.ui.theme.colors
 
 /** Everything inside the window. */
 @Composable
-fun Root(app: App) {
+fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
     val s = app.settings
-    CompositionLocalProvider(LocalPalette provides if (s.theme == "light") LIGHT else DARK) {
+    val page = app.settingsPage
+    val draft = if (page != null) remember { SettingsDraft(app) } else null
+    val preview = draft?.settings ?: s
+    CompositionLocalProvider(
+        LocalPalette provides
+            remember(s.theme, preview.customThemes, preview.themeColors) {
+                Appearance.of(s.theme).colors(preview)
+            },
+        LocalAnimations provides s.animations,
+    ) {
+        windowTheme(c)
         // a new language redraws everything
         key(s.language) {
             Box(Modifier.fillMaxSize().background(c.bg)) {
                 val w = app.workspace
                 Column(Modifier.fillMaxSize()) {
                     Header(app, w)
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.weight(1f).fillMaxWidth().enterPanel(w, horizontal = true)) {
                         if (w == null) Welcome(app) else key(w.project.key()) { WorkArea(app, w) }
                     }
                     StatusBar(app, w)
@@ -46,8 +62,7 @@ fun Root(app: App) {
                     if (app.branchesShown) BranchWindow(app, w)
                 }
                 app.usageShown?.let { UsageWindow(app, it) }
-                val page = app.settingsPage
-                if (page != null) SettingsDialog(app, page)
+                if (page != null && draft != null) SettingsDialog(app, page, draft)
             }
         }
     }
@@ -81,7 +96,12 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
             }
         Key.O -> app.ui { app.chooseProject() }
         Key.Comma -> app.settingsPage = Page.GENERAL
-        Key.W -> w?.editor?.current?.let(w.editor::close) ?: return false
+        Key.W -> {
+            val editor = w?.editor?.takeIf { it.visible } ?: return false
+            editor.close(editor.current ?: return false)
+        }
+        Key.L -> if (w != null && e.isShiftPressed) app.toggleLeftPanel() else return false
+        Key.R -> if (w != null && e.isShiftPressed) app.toggleRightPanel(w) else return false
         Key.B ->
             if (app.talking || w == null) return false else app.showBranches(!app.branchesShown)
         Key.J -> if (app.talking) return false else app.toggleBottom(Bottom.TERMINAL)
@@ -94,3 +114,13 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
 }
 
 internal fun keyName(k: String) = if (MAC) "⌘$k" else "Ctrl+$k"
+
+internal fun App.toggleLeftPanel() {
+    panels.toggleLeft()
+    if (side == null) focusComposer()
+}
+
+internal fun App.toggleRightPanel(w: Workspace) {
+    w.editor.toggle()
+    if (!w.editor.visible) focusComposer()
+}

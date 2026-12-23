@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
@@ -21,17 +22,17 @@ class Icon(private val box: Float, private val stroke: Float, vararg data: Strin
 
     @Composable
     fun Draw(color: Color, size: Dp = 16.dp, modifier: Modifier = Modifier) {
-        Canvas(modifier.size(size)) {
-            val k = this.size.minDimension / box
+        Canvas(modifier.size(size)) { paint(this, color) }
+    }
+
+    internal fun paint(scope: DrawScope, color: Color, weight: Float = stroke) =
+        with(scope) {
+            val k = size.minDimension / box
             scale(k, k, Offset.Zero) {
-                for (p in paths) drawPath(
-                    p,
-                    color,
-                    style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
+                val style = Stroke(weight, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                for (p in paths) drawPath(p, color, style = style)
             }
         }
-    }
 }
 
 object Icons {
@@ -83,6 +84,11 @@ object Icons {
             "M4 5v6M12 7c0 3-8 1.500-8 4",
         )
     val theme = Icon(16f, 1.5f, circle(8f, 8f, 5.5f), "M8 2.500v11", "M10.500 4v8")
+    private const val panel =
+        "M4 2.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 14V4A1.5 1.5 0 0 1 4 2.5z"
+    val panelLeft = Icon(18f, 1.5f, panel, "M7 3v12")
+    val panelBottom = Icon(18f, 1.5f, panel, "M3 11h12")
+    val panelRight = Icon(18f, 1.5f, panel, "M11 3v12")
     val settings =
         Icon(
             24f,

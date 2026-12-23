@@ -1,5 +1,38 @@
 package yuphy.desktop.ui.state
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+internal class Panels {
+    var lastLeft by mutableStateOf(Side.CHATS)
+        private set
+
+    var lastBottom by mutableStateOf(Bottom.TERMINAL)
+        private set
+
+    private var leftOpen by mutableStateOf(true)
+    private var bottomOpen by mutableStateOf(true)
+
+    var left: Side?
+        get() = if (leftOpen) lastLeft else null
+        set(value) {
+            if (value != null) lastLeft = value
+            leftOpen = value != null
+        }
+
+    var bottom: Bottom?
+        get() = if (bottomOpen) lastBottom else null
+        set(value) {
+            if (value != null) lastBottom = value
+            bottomOpen = value != null
+        }
+
+    fun toggleLeft() {
+        leftOpen = !leftOpen
+    }
+}
+
 /** What stands on the left side of the window. */
 enum class Side {
     CHATS,
