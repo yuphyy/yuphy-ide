@@ -34,7 +34,8 @@ import yuphy.engine.llm.LlmClient
 import yuphy.engine.process.ProcessLauncher
 
 /** Everything the engine and the use cases need from the computer of the user. */
-class DesktopServices(override val home: Path) : AppServices, ProcessLauncher by UserProcesses() {
+class DesktopServices(override val home: Path, processes: ProcessLauncher = UserProcesses()) :
+    AppServices, ProcessLauncher by processes {
     override val settings: SettingsStore = SettingsFile(home)
     override val keys: KeyStore = ProtectedKeyStore(home.resolve("secrets"))
     override val providerKeys = ProviderKeys(keys)

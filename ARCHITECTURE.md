@@ -94,3 +94,7 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 ## Tests
 
 `./gradlew selfTest` runs everything against a fake provider: no key and no network. The tests need no test library. They stand in the same packages as the code; `engine/testing` and `desktop/testing` have the fake provider, a fake MCP server and `Bench`, the program without its window.
+
+The bb task, team and project sync tests run on Windows, Linux and macOS. `FakeBb` starts `BbCli` in a separate JVM for each command. It uses a temporary folder with spaces and Cyrillic letters in its name. Only the bb executable is replaced. The IDE still runs its own Git and terminal commands against local repositories. On Windows these commands use the shell from Git for Windows.
+
+The sign-in test (`BbGateTests`) still skips Windows and macOS. It starts an executable `/bin/sh` script and binds its local HTTP server to `127.0.0.2`. That address must be available separately from `127.0.0.1` so the client treats the server as remote.

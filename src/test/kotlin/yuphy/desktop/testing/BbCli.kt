@@ -1,0 +1,250 @@
+package yuphy.desktop.testing
+
+import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardOpenOption.APPEND
+import java.nio.file.StandardOpenOption.CREATE
+import kotlin.system.exitProcess
+
+/** One JVM per command, with a private folder shared by the commands of one test. */
+internal class BbCli(
+    private val root: Path,
+    private val scenario: String,
+    private val args: List<String>,
+) {
+    companion object {
+        @JvmStatic
+        fun main(args: Array<String>) {
+            println(BbCli(Path.of(args[0]), args[1], args.drop(2)).answer())
+        }
+    }
+
+    private val command = args.take(2).joinToString(" ")
+
+    private fun answer(): String =
+        when (scenario) {
+            "task",
+            "blind" -> task()
+            "team",
+            "mirror" -> remote()
+            else -> error("Unknown scenario $scenario")
+        }
+
+    private fun call() {
+        Files.writeString(root.resolve("calls"), args.joinToString(" ") + "\n", CREATE, APPEND)
+    }
+
+    private fun option(name: String): String {
+        val index = args.indexOf(name)
+        check(index >= 0) { "Missing $name for $command" }
+        return args[index + 1]
+    }
+
+    private fun records(file: Path): String {
+        val after = option("--after-seq").toLong()
+        return Files.readAllLines(file)
+            .filter { JsonParser.parseString(it).asJsonObject["seq"].asLong > after }
+            .joinToString(",", "[", "]")
+    }
+
+    private fun words(): String {
+        val file = if (command == "thread spawn") "--prompt-file" else "--message-file"
+        if (file !in args) return args.last { it != "--json" }
+        if (Files.exists(root.resolve("old"))) fail("unknown_option", "unknown option")
+        check(option(file) == "-")
+        return System.`in`.bufferedReader().readText()
+    }
+
+    private fun fail(code: String, message: String): Nothing {
+        println("""{"ok":false,"error":{"code":"$code","message":"$message"}}""")
+        exitProcess(1)
+    }
+
+    private fun task(): String {
+        call()
+        val blind = scenario == "blind"
+        val branch = if (blind) "bb/blind" else "bb/cart"
+        val work = root.resolve(if (blind) "wt2" else "wt")
+        val shop = root.resolve("shop")
+        val log = root.resolve("log")
+        return when (command) {
+            "project list" -> {
+                val remote = JsonPrimitive(root.resolve("shop.git").toUri().toASCIIString())
+                val folder = JsonPrimitive(shop.toString())
+                """[{"id":"proj_1","kind":"standard","name":"shop","gitRemoteUrl":$remote,"sources":[{"path":$folder,"isDefault":true}]}]"""
+            }
+            "thread spawn" -> {
+                Files.writeString(root.resolve("words"), words())
+                sh(
+                    shop,
+                    "git",
+                    "worktree",
+                    "add",
+                    "-q",
+                    "-b",
+                    branch,
+                    work.toString(),
+                    "origin/main",
+                )
+                Files.writeString(work.resolve("Cart.java"), "// one\n", APPEND)
+                Files.writeString(work.resolve("New.java"), "new\n")
+                Files.writeString(log, Files.readString(root.resolve("turn1")))
+                """{"id":"thr_1","status":"starting"}"""
+            }
+            "thread tell" -> {
+                Files.writeString(root.resolve("words"), words())
+                Files.writeString(work.resolve("Cart.java"), "// two\n", APPEND)
+                Files.writeString(log, Files.readString(root.resolve("turn2")), APPEND)
+                """{"ok":true,"delivery":"sent","messageSequence":5}"""
+            }
+            "thread log" -> records(log)
+            "thread show" -> {
+                val path = JsonPrimitive(if (blind) "/nowhere/wt" else work.toString())
+                """{"thread":{"id":"thr_1","status":"idle","projectId":"proj_1"},"executionOptions":{"model":"m"},"environment":{"path":$path,"branchName":"$branch","mergeBaseBranch":"origin/main"}}"""
+            }
+            else -> fail("unknown_command", "no such command")
+        }
+    }
+
+    private val team = scenario == "team"
+    private val terminal by lazy { BbTestTerminal(root) }
+
+    private fun remote(): String {
+        val projects = root.resolve("projects")
+        return when (command) {
+            "machine list" -> {
+                val other =
+                    if (team) ""
+                    else
+                        """{"id":"host_2","name":"pc","status":"connected","machineProviderId":"manual"},"""
+                """[$other{"id":"host_1","name":"server","status":"connected","machineProviderId":null}]"""
+            }
+            "provider list" ->
+                """[{"id":"codex","displayName":"Codex","available":true},{"id":"claude-code","displayName":"Claude Code","available":true},{"id":"pi","displayName":"Pi","available":true}]"""
+            "provider models" -> models(args[2])
+            "project list" -> if (Files.exists(projects)) Files.readString(projects) else "[]"
+            "project create" -> {
+                if (!team) call()
+                Files.writeString(projects, """[{"id":"proj_9","name":"x","sources":[]}]""")
+                """{"id":"proj_9"}"""
+            }
+            "file write" -> {
+                val file = terminal.local(args[2])
+                Files.createDirectories(file.parent)
+                Files.write(file, System.`in`.readBytes())
+                """{"outcome":"written"}"""
+            }
+            "file read" -> {
+                val content = JsonPrimitive(Files.readString(terminal.local(args[2])))
+                """{"content":$content}"""
+            }
+            "terminal run" -> terminal.run(args)
+            "thread spawn" -> spawn()
+            "thread tell" -> {
+                work(root.resolve(args[2]))
+                """{"ok":true,"delivery":"sent"}"""
+            }
+            "thread archive" -> {
+                call()
+                """{"ok":true}"""
+            }
+            "thread log" -> records(root.resolve("${args[2]}/log"))
+            "thread show" -> {
+                val id = args[2]
+                val path = JsonPrimitive(Files.readString(root.resolve("$id/env")))
+                """{"thread":{"id":"$id","status":"idle","projectId":"proj_9"},"executionOptions":{"model":"m"},"environment":{"id":"env_$id","path":$path}}"""
+            }
+            else -> fail("unknown_command", "no such command")
+        }
+    }
+
+    private fun models(provider: String): String =
+        when (provider) {
+            "codex" ->
+                """[{"id":"gpt-5.5","model":"gpt-5.5","displayName":"GPT-5.5","supportedReasoningEfforts":[{"reasoningEffort":"low"},{"reasoningEffort":"high"}],"defaultReasoningEffort":"high","isDefault":true},{"id":"mini","model":"mini","displayName":"Mini","supportedReasoningEfforts":[]}]"""
+            "claude-code" ->
+                """[{"id":"opus","model":"opus","displayName":"Opus","supportedReasoningEfforts":[]}]"""
+            else -> {
+                System.err.println("Could not load models")
+                "[]"
+            }
+        }
+
+    private fun spawn(): String {
+        val id = if (team) "thr_${next("threads")}" else "thr_7"
+        val thread = Files.createDirectory(root.resolve(id))
+        val env =
+            if ("--new-environment" in args) {
+                check(option("--new-environment") == "personal")
+                Files.createDirectories(terminal.home.resolve("personal")).toString()
+            } else option("--environment")
+        Files.writeString(thread.resolve("env"), env)
+        work(thread)
+        return """{"id":"$id","status":"starting"}"""
+    }
+
+    private fun next(name: String): Int {
+        val file = root.resolve(name)
+        val n = if (Files.exists(file)) Files.readString(file).toInt() + 1 else 1
+        Files.writeString(file, n.toString())
+        return n
+    }
+
+    private fun work(thread: Path) {
+        val turn = next("turn")
+        val prompt = words()
+        Files.writeString(root.resolve(if (team) "words.$turn" else "words"), prompt)
+        call()
+        val dir = terminal.local(Files.readString(thread.resolve("env")))
+        val reply =
+            if (team) {
+                val step = Files.readString(root.resolve("play/$turn"))
+                BbPlay.valueOf(step.substringBefore('\n')).run(dir, step.substringAfter('\n'), root)
+            } else {
+                val step = prompt.trimEnd().substringAfterLast('\n').removePrefix("do: ")
+                BbPlay.valueOf(step).run(dir, "Done ${turn * 10}.", root)
+            }
+        report(thread.resolve("log"), turn, reply)
+    }
+
+    private fun report(file: Path, turn: Int, reply: String) {
+        var seq =
+            when {
+                !team -> turn * 10
+                Files.exists(file) -> Files.readAllLines(file).size
+                else -> 0
+            }
+        val records = StringBuilder()
+        fun event(type: String, data: String) {
+            val line =
+                """{"seq":${++seq},"createdAt":${System.currentTimeMillis()},"type":"$type","data":$data}"""
+            records.appendLine(line)
+        }
+        event("turn/started", "{}")
+        if (team) {
+            event(
+                "item/started",
+                """{"item":{"type":"fileRead","id":"r$turn","path":"a.txt","status":"pending"}}""",
+            )
+            event(
+                "item/completed",
+                """{"item":{"type":"fileRead","id":"r$turn","path":"a.txt","status":"completed"}}""",
+            )
+        }
+        event(
+            "item/completed",
+            """{"item":{"type":"agentMessage","id":"m$turn","text":${JsonPrimitive(reply)}}}""",
+        )
+        if (team) {
+            val tokens = """{"inputTokens":100,"outputTokens":20,"totalTokens":120}"""
+            event(
+                "thread/tokenUsage/updated",
+                """{"tokenUsage":{"total":$tokens,"last":$tokens}}""",
+            )
+        }
+        event("turn/completed", """{"status":"completed"}""")
+        Files.writeString(file, records, CREATE, APPEND)
+    }
+}

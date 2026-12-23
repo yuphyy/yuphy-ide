@@ -11,8 +11,10 @@ import yuphy.desktop.application.port.ServiceEvents
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.infrastructure.DesktopServices
+import yuphy.desktop.infrastructure.system.UserProcesses
 import yuphy.engine.AgentEngine
 import yuphy.engine.api.ProjectInfo
+import yuphy.engine.process.ProcessLauncher
 import yuphy.engine.testing.FakeProvider
 
 private val interfaceThread =
@@ -35,10 +37,10 @@ fun runOnUi(work: () -> Unit) = interfaceThread.execute(work)
  * The program without its window: a project in a new folder and a provider that answers as the test
  * says.
  */
-class Bench(val provider: FakeProvider) {
+class Bench(val provider: FakeProvider, processes: ProcessLauncher = UserProcesses()) {
     val home: Path = Files.createTempDirectory("agent-home")
     val dir: Path = Files.createTempDirectory("agent-project").toRealPath()
-    val services = DesktopServices(home)
+    val services = DesktopServices(home, processes)
     val settings
         get() = services.settings
 
@@ -75,9 +77,9 @@ class Bench(val provider: FakeProvider) {
         )
 
     /** Sends a message and waits for the end of the answer. */
-    fun ask(text: String) {
+    fun ask(text: String, seconds: Int = 20) {
         onUi { ws.answers.submit(text) }
-        waitFor("answer to $text") { !ws.answers.busy }
+        waitFor("answer to $text", seconds) { !ws.answers.busy }
     }
 
     val last: Message
