@@ -42,6 +42,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Custom color preview before saving | `ui/settings/CustomTheme.kt`, `ui/settings/SettingsDraft.kt`, `ui/frame/Root.kt` |
 | Window icon in the active palette | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
 | Agent studio and standalone demo script | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
+| Command results and review decisions by round | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | An open project and its parts | `application/project/Workspace.kt` |
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |

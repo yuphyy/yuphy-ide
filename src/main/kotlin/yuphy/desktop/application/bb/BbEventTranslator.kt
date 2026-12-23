@@ -274,7 +274,10 @@ class BbEventTranslator(
             s.addProperty("by", helpers[parent] ?: tr("helper", "помощник"))
             s.addProperty("parent", parent)
         }
-        val state = state(item, ended)
+        val reported = state(item, ended)
+        val code = d.exitCode
+        if (code != null) s.addProperty("exitCode", code)
+        val state = if (reported == "ok" && code != null && code != 0) "err" else reported
         said = ""
         step(s) { addProperty("state", state) }
         if (state == "run") status(tr("Working…", "Работает…"))
@@ -311,7 +314,9 @@ class BbEventTranslator(
             when (item.text("status")) {
                 "completed" -> "ok"
                 "failed" -> "err"
-                "interrupted" -> "denied"
+                "interrupted",
+                "canceled",
+                "cancelled" -> "denied"
                 "" -> if (ended) "ok" else "run"
                 else -> "run"
             }

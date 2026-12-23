@@ -16,6 +16,15 @@ class AnswerPart {
     var tool = ""
     var target = ""
     var state = ""
+    var exitCode: Int? = null
+    var timedOut = false
+    /** A permission granted by bb is not evidence that a command actually ran. */
+    val command: Boolean
+        get() =
+            tool == "Bash" ||
+                tool == "PowerShell" ||
+                (kind == "bb-run" && (state == "wait" || state == "denied"))
+
     var note = ""
     var detail = ""
     var description = ""
@@ -33,6 +42,9 @@ class AnswerPart {
      * tokens it has taken.
      */
     var role = ""
+    /** The handover round may span multiple runs, including a request to clarify a verdict. */
+    var taskId = ""
+    var round = 0
     var model = ""
     var outcome = ""
     var tokens = 0

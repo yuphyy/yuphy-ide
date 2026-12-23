@@ -8,6 +8,7 @@ AnswerPart.by: String
 AnswerPart.description: String
 AnswerPart.detail: String
 AnswerPart.diff: boolean
+AnswerPart.exitCode: Integer
 AnswerPart.file: String
 AnswerPart.id: String
 AnswerPart.k: String
@@ -20,9 +21,12 @@ AnswerPart.outcome: String
 AnswerPart.page: String
 AnswerPart.parent: String
 AnswerPart.role: String
+AnswerPart.round: int
 AnswerPart.state: String
 AnswerPart.target: String
+AnswerPart.taskId: String
 AnswerPart.text: String
+AnswerPart.timedOut: boolean
 AnswerPart.tokens: int
 AnswerPart.tool: String
 BbAgent.id: String

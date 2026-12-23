@@ -42,6 +42,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Предпросмотр своих цветов до сохранения | `ui/settings/CustomTheme.kt`, `ui/settings/SettingsDraft.kt`, `ui/frame/Root.kt` |
 | Значок окна в текущей палитре | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
 | Студия агентов и отдельный демонстрационный сценарий | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
+| Результаты команд и решения проверяющих по кругам задачи | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | Открытый проект и его части | `application/project/Workspace.kt` |
 | Отправка вопроса | `application/chat/Answers.kt` → `ModelAnswers` для моделей, `BbAnswers` для агентов bb |
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |

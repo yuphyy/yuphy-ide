@@ -2,6 +2,7 @@ package yuphy.desktop.ui.agents
 
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.team.AgentNode
+import yuphy.desktop.domain.team.CommandState
 import yuphy.desktop.domain.team.TeamActivity
 import yuphy.engine.api.Role
 
@@ -47,7 +48,13 @@ private fun pose(node: AgentNode, waiting: Boolean) =
     when (node.state) {
         "run" -> if (waiting) Pose.WATCH else Pose.WORK
         "wait" -> Pose.ASK
-        "ok" -> if (node.outcome == "return") Pose.RETURN else Pose.DONE
+        "ok" ->
+            when (node.commandIssue?.state) {
+                CommandState.FAILED,
+                CommandState.TIMED_OUT -> Pose.ERROR
+                CommandState.STOPPED -> Pose.STOP
+                else -> if (node.outcome == "return") Pose.RETURN else Pose.DONE
+            }
         "err" -> Pose.ERROR
         "denied" -> Pose.STOP
         else -> Pose.REST
@@ -80,6 +87,7 @@ internal fun studioScene(crew: TeamActivity): StudioScene {
                 val assigned = part.at to Exchange(parent, name, task)
                 if (part.state !in setOf("ok", "err", "denied")) listOf(assigned)
                 else {
+                    val issue = span.node.commandIssue?.takeIf { it.step.parent == part.id }
                     val status =
                         when {
                             part.state == "err" -> tr("Task failed", "Ошибка при выполнении")
@@ -87,7 +95,8 @@ internal fun studioScene(crew: TeamActivity): StudioScene {
                             part.outcome == "return" ->
                                 tr("Changes requested", "Вернул на доработку")
                             part.outcome == "accept" -> tr("Review passed", "Работа принята")
-                            else -> tr("Task completed", "Задача выполнена")
+                            issue != null -> commandLabel(issue)
+                            else -> tr("Report received", "Отчёт получен")
                         }
                     listOf(assigned, part.at + part.ms to Exchange(name, parent, status))
                 }

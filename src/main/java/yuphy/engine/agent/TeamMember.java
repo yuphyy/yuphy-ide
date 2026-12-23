@@ -37,6 +37,9 @@ final class TeamMember implements AgentEvents {
     /** The step of the chat that shows this piece of work: "t3". */
     private String run = "";
 
+    private String taskId = "";
+    private int round;
+
     private int tokens;
 
     /**
@@ -72,8 +75,10 @@ final class TeamMember implements AgentEvents {
         return commands;
     }
 
-    void beginRound(FileJournal journal) {
-        worker.journal(journal);
+    void beginRound(FileJournal journal, String taskId, int round) {
+        if (journal != null) worker.journal(journal);
+        this.taskId = taskId;
+        this.round = round;
         commands.clear();
     }
 
@@ -135,6 +140,10 @@ final class TeamMember implements AgentEvents {
     private JsonObject described(JsonObject step) {
         step.addProperty("role", role.kind());
         step.addProperty("model", worker.label());
+        if (!taskId.isEmpty()) {
+            step.addProperty("taskId", taskId);
+            step.addProperty("round", round);
+        }
         if (!worker.page().isEmpty()) step.addProperty("page", worker.page());
         return step;
     }

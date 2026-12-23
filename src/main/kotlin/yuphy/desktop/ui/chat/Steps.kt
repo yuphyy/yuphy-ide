@@ -103,9 +103,9 @@ internal fun StepGroup(
 internal fun Step(app: App, w: Workspace, p: AnswerPart, id: String, nested: Boolean = true) {
     app.live()
     val think = p.type == "think"
-    val command = p.tool == "Bash"
+    val command = p.command
     val agent = p.tool == "Agent"
-    val can = think || p.detail.isNotEmpty() || command && p.state != "run"
+    val can = think || p.detail.isNotEmpty() || command && (p.state != "run" || !nested)
     val open = app.opened[id] ?: false
     val dot =
         when {

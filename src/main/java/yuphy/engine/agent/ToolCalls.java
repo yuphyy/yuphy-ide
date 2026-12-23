@@ -128,6 +128,8 @@ final class ToolCalls {
     private static JsonObject finished(
             String step, CallView view, Tool.Effect effect, ToolResult r) {
         JsonObject o = Progress.step(step, view, r.error() ? "err" : "ok");
+        if (r.exitCode() != null) o.addProperty("exitCode", r.exitCode());
+        if (r.timedOut()) o.addProperty("timedOut", true);
         if (!r.note().isEmpty()) o.addProperty("note", r.note());
         String detail = !r.detail().isEmpty() ? r.detail() : r.error() ? r.content() : "";
         if (!detail.isEmpty()) o.addProperty("detail", Texts.cutMiddle(detail, MAX_DETAIL));

@@ -136,6 +136,12 @@ internal fun teamTests(b: Bench) {
             same("accepted, rounds: 2", given.note)
             // the picture of the team
             val crew = onUi { ws.teamActivity() }
+            same(listOf(1, 1, 2, 2), crew.spans.map { it.part.round })
+            yes(crew.spans.map { it.part.taskId }.distinct().single().isNotEmpty())
+            val current = crew.members.first().currentRound
+            same(2, current.number)
+            same("accept", current.reviews(crew).single().outcome)
+            yes(current.commands.isEmpty())
             same(
                 listOf("Developer work ok 2 2 null", "Reviewer review ok 2 0 accept"),
                 crew.members.map { h ->

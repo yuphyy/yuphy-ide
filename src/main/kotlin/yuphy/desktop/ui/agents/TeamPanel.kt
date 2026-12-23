@@ -18,6 +18,7 @@ import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.team.AgentNode
+import yuphy.desktop.domain.team.CommandState
 import yuphy.desktop.domain.team.TeamActivity
 import yuphy.desktop.ui.chat.Step
 import yuphy.desktop.ui.kit.Action
@@ -145,7 +146,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                 { picked = if (picked == it) null else it },
             ) {
                 if (hand != null)
-                    AgentDetails(app, w, hand, Modifier.fillMaxSize()) { picked = null }
+                    AgentDetails(app, w, crew, hand, Modifier.fillMaxSize()) { picked = null }
                 else
                     StudioFeed(scene, playback != null) {
                         if (crew.members.isEmpty()) TeamSetup(app, w)
@@ -162,7 +163,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                 picked = if (picked == it) null else it
             }
         if (hand != null)
-            AgentDetails(app, w, hand, Modifier.weight(1f).fillMaxWidth()) { picked = null }
+            AgentDetails(app, w, crew, hand, Modifier.weight(1f).fillMaxWidth()) { picked = null }
         else if (crew.members.isEmpty()) TeamSetup(app, w)
     }
 
@@ -204,33 +205,41 @@ internal fun colorOf(h: AgentNode): Color =
     when (h.state) {
         "run" -> c.accent
         "wait" -> c.warn
-        "ok" -> if (h.outcome == "return") c.warn else c.ok
+        "ok" ->
+            when (h.commandIssue?.state) {
+                CommandState.FAILED -> c.bad
+                CommandState.TIMED_OUT -> c.warn
+                CommandState.STOPPED -> c.mute
+                else -> if (h.outcome == "return") c.warn else c.ok
+            }
         "err" -> c.bad
         else -> c.mute
     }
 
 internal fun stateName(h: AgentNode): String =
-    when (h.state) {
-        "run",
-        "wait" -> h.now.ifEmpty { tr("works", "работает") }
-        "ok" ->
-            if (h.outcome == "accept") tr("accepted the work", "принял работу")
-            else if (h.outcome == "return") tr("returned the work", "вернул работу")
-            else tr("done", "готово")
-        "err" -> tr("ended with an error", "закончил с ошибкой")
-        "denied" -> tr("stopped", "остановлен")
-        else ->
-            if (h.id == TeamActivity.LEAD) tr("ready", "готов")
-            else tr("waits for a task", "ждёт поручения")
-    }
+    h.commandIssue?.let(::commandLabel)
+        ?: when (h.state) {
+            "run",
+            "wait" -> h.now.ifEmpty { tr("works", "работает") }
+            "ok" ->
+                if (h.outcome == "accept") tr("accepted the work", "принял работу")
+                else if (h.outcome == "return") tr("returned the work", "вернул работу")
+                else tr("done", "готово")
+            "err" -> tr("ended with an error", "закончил с ошибкой")
+            "denied" -> tr("stopped", "остановлен")
+            else ->
+                if (h.id == TeamActivity.LEAD) tr("ready", "готов")
+                else tr("waits for a task", "ждёт поручения")
+        }
 
 // ------------------------------------------------------------- one of them --
 
 /** What an agent has said and done. */
 @Composable
-private fun AgentDetails(
+internal fun AgentDetails(
     app: App,
     w: Workspace,
+    crew: TeamActivity,
     h: AgentNode,
     modifier: Modifier,
     close: () -> Unit,
@@ -244,12 +253,7 @@ private fun AgentDetails(
         ) {
             Dot(colorOf(h), 8)
             Spacer(Modifier.width(8.dp))
-            Label(
-                h.name,
-                Modifier.weight(1f, fill = false),
-                weight = FontWeight.SemiBold,
-                lines = 1,
-            )
+            Label(h.name, Modifier.widthIn(max = 145.dp), weight = FontWeight.SemiBold, lines = 1)
             Spacer(Modifier.width(10.dp))
             Label(
                 listOfNotNull(stateName(h), if (h.tokens > 0) thousands(h.tokens) else null)
@@ -266,14 +270,30 @@ private fun AgentDetails(
                 }
             IconButton(Icons.close, tr("Close", "Закрыть"), size = 26, glyph = 10) { close() }
         }
-        val scroll = rememberScrollState()
+        val assignment = h.runs.lastOrNull() ?: h.steps.firstOrNull()
+        val round = h.currentRound
+        var focused by remember(h.id, assignment) { mutableStateOf<String?>(null) }
+        val selected = round.commands.firstOrNull { it.step.id == focused }
+        val scroll = key(h.id, assignment, focused) { rememberScrollState() }
+        fun stepKey(id: String) = "crew:${w.chat?.id}:${assignment?.at}:$id"
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(
                 Modifier.fillMaxSize()
                     .verticalScroll(scroll)
                     .padding(start = 14.dp, end = 18.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
+            ) history@{
+                if (assignment != null)
+                    key(h.id, assignment) {
+                        RoundPanel(round, crew, selected) { command ->
+                            focused = command?.step?.id
+                            if (command != null) app.toggle(stepKey(command.step.id), false)
+                        }
+                    }
+                if (selected != null) {
+                    Step(app, w, selected.step, stepKey(selected.step.id), false)
+                    return@history
+                }
                 val steps = h.steps.toList()
                 if (steps.size > SHOWN)
                     Note(
@@ -282,9 +302,7 @@ private fun AgentDetails(
                             "Последние $SHOWN шагов из ${steps.size}",
                         )
                     )
-                for (s in steps.takeLast(SHOWN)) key(s.id) {
-                    Step(app, w, s, "crew:${w.chat?.id}:${s.id}", false)
-                }
+                for (s in steps.takeLast(SHOWN)) key(s.id) { Step(app, w, s, stepKey(s.id), false) }
                 if (steps.isEmpty() && h.runs.isEmpty())
                     Note(
                         if (h.id == TeamActivity.LEAD)

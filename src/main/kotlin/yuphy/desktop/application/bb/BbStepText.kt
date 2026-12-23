@@ -17,6 +17,7 @@ internal class BbStepText(private val short: (String) -> String) {
         val detail: String = "",
         val note: String = "",
         val change: Boolean? = null,
+        val exitCode: Int? = null,
     )
 
     /** @param output what a command has printed until now */
@@ -65,13 +66,14 @@ internal class BbStepText(private val short: (String) -> String) {
     }
 
     private fun command(item: JsonObject, output: String): Description {
-        val code = item.get("exitCode")?.takeIf { it.isJsonPrimitive && it.asInt != 0 }
+        val code = item.get("exitCode")?.takeIf { it.isJsonPrimitive }?.asString?.toIntOrNull()
         return Description(
             tr("Command", "Команда"),
             short(unwrap(item.text("command"))),
             "Bash",
             item.text("aggregatedOutput").ifEmpty { output },
-            if (code == null) "" else tr("exit code ", "код выхода ") + code.asInt,
+            if (code == null || code == 0) "" else tr("exit code ", "код выхода ") + code,
+            exitCode = code,
         )
     }
 

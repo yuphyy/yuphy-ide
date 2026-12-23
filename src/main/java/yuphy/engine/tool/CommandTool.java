@@ -116,14 +116,18 @@ final class CommandTool implements Tool {
                     true,
                     Lang.t("stopped after ", "остановлена через ") + seconds + Lang.t(" s", " с"),
                     shown,
-                    null);
+                    null,
+                    null,
+                    true);
         }
         return new ToolResult(
                 forModel + "(exit code " + o.code() + ")",
                 o.code() != 0,
                 o.code() == 0 ? took(o.millis()) : Lang.t("code ", "код ") + o.code(),
                 shown,
-                null);
+                null,
+                o.code(),
+                false);
     }
 
     private static int seconds(ToolArguments a) {

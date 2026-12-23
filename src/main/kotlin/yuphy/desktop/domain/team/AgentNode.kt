@@ -21,6 +21,14 @@ class AgentNode(
     /** What it does itself, without other agents. */
     val steps = ArrayList<AnswerPart>()
 
+    val currentRound by lazy(LazyThreadSafetyMode.NONE) { AgentRound(this) }
+
+    val commandIssue: CommandStep?
+        get() =
+            if (state == "ok")
+                currentRound.highlighted?.takeIf { it.failed || it.state == CommandState.STOPPED }
+            else null
+
     /** "idle", "run", "wait", "ok", "err" or "denied". */
     var state = "idle"
     /** What it is busy with now. */

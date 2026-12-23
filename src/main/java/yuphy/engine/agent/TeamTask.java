@@ -53,7 +53,7 @@ final class TeamTask {
             FileJournal journal =
                     new FileJournal(
                             team.lead().changes().journal()); // the changes of this round alone
-            worker.beginRound(journal);
+            worker.beginRound(journal, file.id, file.rounds() + 1);
             String report;
             try {
                 report =
@@ -105,6 +105,7 @@ final class TeamTask {
         for (Role r : roles) {
             try {
                 TeamMember reviewer = reviewer(r);
+                reviewer.beginRound(null, file.id, file.rounds());
                 WorkReview.Outcome o =
                         WorkReview.ask(
                                 reviewer,

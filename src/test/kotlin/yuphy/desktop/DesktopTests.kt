@@ -28,6 +28,7 @@ import yuphy.desktop.infrastructure.settings.settingsTests
 import yuphy.desktop.infrastructure.system.homeFolderTests
 import yuphy.desktop.infrastructure.system.systemTests
 import yuphy.desktop.testing.Bench
+import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.desktop.ui.editor.diffNavigationTests
@@ -66,6 +67,7 @@ fun main() {
     val bench = Bench(FakeProvider(0))
     appearanceTests(bench)
     studioTests()
+    roundPanelTests()
     panelTests(bench)
     legendTests()
     historyNavigationTests()

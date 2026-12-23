@@ -1,6 +1,7 @@
 package yuphy.engine;
 
 import yuphy.engine.agent.AgentTest;
+import yuphy.engine.agent.CommandRoundTest;
 import yuphy.engine.agent.FailureTest;
 import yuphy.engine.agent.MemoryTest;
 import yuphy.engine.agent.TeamTest;
@@ -33,6 +34,7 @@ public final class EngineTests {
         ToolsTest.run();
         DocumentsTest.run();
         TeamTest.run();
+        CommandRoundTest.run();
         MemoryTest.run();
         SkillsTest.run();
         McpTest.run();

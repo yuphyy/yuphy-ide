@@ -131,6 +131,8 @@ The chat model leads the team. It answers questions, makes small edits and gives
 
 **Studio (Ctrl+G).** In Code mode, open Agents to see the lead, helpers, developers and reviewers as pixel characters. Their status and the activity feed follow the current chat. Pick a character to see its steps and answers. The feed summarizes task handoffs and results, including helpers reported by bb.
 
+**Command results.** Pick an agent to see commands from its current round, their status and any exit codes the IDE received. A failure stays visible even if a later command succeeds or the reviewer accepts the work. **All commands** lists the attempts. **Open step** shows the recorded output without running the command again. A zero exit code applies only to that command. Cancellation, a timeout and a round with no commands each have their own label.
+
 When no answer is running, **Watch demo** plays a short scripted exchange about a search bug. You can pause, step forward and replay it. With animations disabled it starts paused. The demo makes no model calls and writes nothing to your project or chats. A new task in this chat exits the demo.
 
 **Picture** shows how tasks move through the team and back for changes. **By time** shows when each agent worked once there are tasks to display.
@@ -394,6 +396,8 @@ yuphy .
 - В `.digital-agent` лежит свой `.gitignore`, поэтому git эти файлы не видит. Чтобы делиться ими с командой, удалите этот `.gitignore`.
 
 **Студия (Ctrl+G).** В режиме «Код» откройте панель «Агенты». Пиксельные персонажи показывают, чем заняты главный агент, помощники, исполнители и проверяющие в текущем чате. Нажмите на персонажа, чтобы увидеть его шаги и ответы. Справа видны поручения и результаты работы, в том числе помощников bb, если сервер о них сообщает.
+
+**Результаты команд.** Нажмите на агента, чтобы увидеть команды текущего круга, их состояние и код завершения, если он известен. Ошибка остаётся видна, даже если следующая команда выполнилась успешно или проверяющий принял работу. Кнопка **«Все команды»** раскрывает список, а **«К шагу»** открывает сохранённый вывод без повторного запуска. Код 0 относится только к конкретной команде. Отмена, истечение времени и отсутствие запусков отмечены отдельно.
 
 Когда агент свободен, кнопка **«Смотреть демо»** запускает диалог по сценарию об ошибке в поиске. Его можно приостановить, пройти по шагам и повторить. Если анимации отключены, демо начинается на паузе. Оно не обращается к моделям, не меняет файлы проекта и не попадает в чаты. Начало реальной задачи в этом чате закрывает демо.
 

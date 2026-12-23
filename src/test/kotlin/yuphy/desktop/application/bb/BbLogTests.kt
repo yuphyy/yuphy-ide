@@ -128,6 +128,26 @@ internal fun bbLogTests() {
         same(n.toLong(), log.seq)
     }
 
+    test(
+        "bb: an exit code overrides a completed command but never turns a cancellation into success"
+    ) {
+        val message = Message()
+        val builder = AnswerBuilder(message)
+        val log = BbEventTranslator { builder.take(it) }
+        fun command(id: Int, status: String, code: String) {
+            val data =
+                """{"item":{"type":"commandExecution","id":"c$id","command":"echo ok","status":"$status","exitCode":$code}}"""
+            log.take(parseObject(bbRecord(id, "item/completed", data))!!)
+        }
+        command(1, "completed", "1")
+        command(2, "completed", "0")
+        command(3, "interrupted", "null")
+        command(4, "failed", "null")
+        command(5, "cancelled", "0")
+        same(listOf("err", "ok", "denied", "err", "denied"), message.parts.map { it.state })
+        same(listOf(1, 0, null, null, 0), message.parts.map { it.exitCode })
+    }
+
     test("bb: helpers of its agents in the picture") {
         val m = Message().also { it.role = "assistant" }
         val a = AnswerBuilder(m)

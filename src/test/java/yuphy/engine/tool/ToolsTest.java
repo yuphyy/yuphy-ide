@@ -325,8 +325,13 @@ public final class ToolsTest {
                                         "Bash",
                                         json("command", "echo start; sleep 20", "timeout", 1));
                         check(System.currentTimeMillis() - s < 5000 && r.error(), "timeout");
+                        check(
+                                r.timedOut() && r.exitCode() == null,
+                                "a timeout is not an exit code");
                         has(r.content(), "start\n(stopped: the command did not finish in 1 s)");
                         r = t.run("Bash", json("command", "seq 1 200000"));
+                        same(r.exitCode(), 0);
+                        check(!r.timedOut(), "completed");
                         check(
                                 r.content().length() < 31_000
                                         && r.content().startsWith("1\n2\n")
