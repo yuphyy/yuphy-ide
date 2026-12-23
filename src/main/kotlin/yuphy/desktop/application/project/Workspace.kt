@@ -187,6 +187,7 @@ class Workspace(
 
     /** Opens a chat; null begins a new one. */
     fun openChat(chat: Chat?) {
+        selection.takeGrant()
         conversations.open(chat)
         if (chat == null) selection.beginWithMain()
         draft.forgetFiles()

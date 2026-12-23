@@ -104,6 +104,14 @@ private fun WaitingMessage(message: PendingMessage, takeBack: () -> Unit) =
         Modifier.fillMaxWidth().background(c.raise, round(8)).padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (message.fullOnce != null)
+            Label(
+                onceLabel(),
+                Modifier.padding(end = 8.dp),
+                color = c.warn,
+                size = 12.sp,
+                lines = 1,
+            )
         Label(
             tr("Next: ", "Дальше: ") +
                 message.text.ifEmpty { message.files.joinToString { it.shown } }.replace('\n', ' '),

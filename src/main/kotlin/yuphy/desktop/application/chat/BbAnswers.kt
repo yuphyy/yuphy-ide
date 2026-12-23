@@ -47,7 +47,8 @@ internal class BbAnswers(
             missedMessages(chat.messages, earlier?.seen ?: 0) {
                 it.bbTask != null && earlier != null && it.bbTask?.thread == earlier.thread
             }
-        val task = taskFor(chat, chosen, mirror, earlier)
+        val once = sent.fullOnce != null
+        val task = taskFor(chat, chosen, mirror, earlier, once)
         val takenBack = changesTakenBack(chat, task, earlier)
         val question = sent.toMessage()
         val answer =
@@ -62,7 +63,13 @@ internal class BbAnswers(
         chats.add(chat, question, answer)
         task.seen = chat.messages.size
         val leadership = briefing.leadership(task, chat.alone)
-        start(chat, answer, chosen, leadership.isNotEmpty()) {
+        start(
+            chat,
+            answer,
+            chosen,
+            leadership.isNotEmpty(),
+            WorkPlace.of(scope.talk, chosen, here),
+        ) {
             if (sent.again == null) question.pre = attached.forBb(chat, sent.files, mirror)
             val order =
                 if (request.command.isEmpty()) ""
@@ -104,7 +111,13 @@ internal class BbAnswers(
     private fun key(server: BbServer, chosen: BbServer) =
         if (chosen.agent == server.agent) server.id else server.id + "/" + chosen.agent
 
-    private fun taskFor(chat: Chat, chosen: BbServer, mirror: Boolean, earlier: BbTask?): BbTask {
+    private fun taskFor(
+        chat: Chat,
+        chosen: BbServer,
+        mirror: Boolean,
+        earlier: BbTask?,
+        once: Boolean,
+    ): BbTask {
         val task = earlier?.continued() ?: BbTask()
         task.server = chosen.id
         task.agent = chosen.agent
@@ -112,9 +125,8 @@ internal class BbAnswers(
         task.effort = chat.effort
         task.mirror = mirror
         val default = app.settings.value.config().access()
-        task.access =
-            if (mirror) (Access.of(chat.access) ?: default).id()
-            else chosen.chatMode(chat.bbModes).ifEmpty { default.id() }
+        task.access = accessForBb(chat, chosen, mirror, earlier, default, once)
+        task.fullOnce = once
         return task
     }
 
@@ -148,7 +160,22 @@ internal class BbAnswers(
         answer.error = null
         answer.stopped = false
         answer.done = false
-        start(chat, answer, server.with(task.pick, task.effort), task.team.isNotEmpty(), null)
+        val place =
+            when {
+                task.mirror ->
+                    if (task.path == scope.base.toString()) WorkPlace.BB_COMPUTER
+                    else WorkPlace.BB_COPY
+                task.project == BbServer.PERSONAL -> WorkPlace.BB_CHAT
+                else -> WorkPlace.BB_PROJECT
+            }
+        start(
+            chat,
+            answer,
+            server.with(task.pick, task.effort),
+            task.team.isNotEmpty(),
+            place,
+            null,
+        )
     }
 
     /**
@@ -160,12 +187,13 @@ internal class BbAnswers(
         answer: Message,
         server: BbServer,
         leads: Boolean,
+        place: WorkPlace,
         words: (() -> String)?,
     ) {
         val task = answer.bbTask ?: return
         answer.status = tr("Connecting to bb…", "Подключаюсь к bb…")
         answer.since = System.currentTimeMillis()
-        val run = running.begin(chat, answer, inBb = true)
+        val run = running.begin(chat, answer, place, task.fullOnce)
         chats.save(true)
         scope.changed()
         scope.execute {
@@ -262,4 +290,22 @@ internal class BbAnswers(
         /** The user has probably looked away from an answer that takes longer. */
         const val LONG_ANSWER = 20_000
     }
+}
+
+internal fun accessForBb(
+    chat: Chat,
+    server: BbServer,
+    mirror: Boolean,
+    earlier: BbTask?,
+    default: Access,
+    once: Boolean,
+): String {
+    if (once) return Access.FULL.id()
+    if (mirror) return (Access.of(chat.access) ?: default).id()
+    val mode = server.chatMode(chat.bbModes).ifEmpty { default.id() }
+    // Leaving the flag out of "thread tell" can keep a previous full mode. Old servers
+    // may not report what was in effect before it, so ask before commands in that case.
+    if (earlier?.access == Access.FULL.id() && server.permissionMode(mode, false).isEmpty())
+        return if (earlier.normalMode == "auto") "auto" else "accept-edits"
+    return mode
 }

@@ -16,7 +16,7 @@ internal fun AccessMenu(app: App, w: Workspace) {
     app.live()
     val menu = accessOptions(w, app.settings.config().access())
     Dropdown(
-        tr("Access · ", "Доступ · ") + menu.label,
+        if (menu.full) menu.label else tr("Access · ", "Доступ · ") + menu.label,
         menu.choices,
         above = true,
         header =
@@ -38,9 +38,12 @@ internal fun accessOptions(w: Workspace, default: Access): AccessOptions {
     fun label(level: Access) =
         if (w.talk && level != Access.READ) tr("Chat files", "Файлы чата") else accessShort(level)
     val now = (chosen ?: default).takeIf { it in levels } ?: Access.EDIT
-    return AccessOptions(label(now), now == Access.FULL) {
+    val once = selection.fullOnce
+    return AccessOptions(if (once) onceLabel() else label(now), once || now == Access.FULL) {
         buildList {
             for (level in levels) {
+                if (level == Access.FULL && (once || now != Access.FULL) && selection.configured)
+                    add(onceChoice(w, label(now)))
                 val files = w.talk && level == Access.EDIT
                 add(
                     Choice(
@@ -51,7 +54,7 @@ internal fun accessOptions(w: Workspace, default: Access): AccessOptions {
                                 "Создаёт и меняет файлы только в этом чате",
                             )
                         else accessHint(level),
-                        level == now,
+                        !once && level == now,
                     ) {
                         selection.choose(access = level.id())
                     }
@@ -73,19 +76,39 @@ private fun bbAccessMenu(w: Workspace, default: String): AccessOptions {
             "full" -> accessShort(Access.FULL)
             else -> tr("From bb", "Как в bb")
         }
-    return AccessOptions(label(now), now == "full") {
+    val once = selection.fullOnce
+    return AccessOptions(if (once) onceLabel() else label(now), once || now == "full") {
         buildList {
             for (mode in BbServer.MODES) {
                 if (mode.isEmpty()) continue
+                if (mode == "full" && (once || now != "full")) add(onceChoice(w, label(now)))
                 add(
-                    Choice(label(mode), modeName(mode), mode == now) {
+                    Choice(label(mode), modeName(mode), !once && mode == now) {
                         selection.chooseBbMode(mode)
                     }
                 )
             }
             if (chosen.isNotEmpty() || default.isEmpty())
-                add(resetAccess(label(default), now.isEmpty()) { selection.chooseBbMode("") })
+                add(
+                    resetAccess(label(default), !once && now.isEmpty()) {
+                        selection.chooseBbMode("")
+                    }
+                )
         }
+    }
+}
+
+internal fun onceLabel() = tr("Full access · once", "Полный доступ · 1 раз")
+
+private fun onceChoice(w: Workspace, previous: String): Choice {
+    val once = w.selection.fullOnce
+    return Choice(
+        if (once) tr("Cancel one-time access", "Отменить разовый доступ")
+        else tr("Full access for one message", "Полный доступ на одно сообщение"),
+        tr("Then return to “$previous”", "Затем вернётся режим «$previous»"),
+        chosen = once,
+    ) {
+        w.selection.allowOnce(!once)
     }
 }
 

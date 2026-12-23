@@ -1,6 +1,8 @@
 package yuphy.desktop.domain.chat
 
 import java.nio.file.Path
+import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.settings.Connection
 
 /** A file for the next message. Lines are 1-based, 0 when the whole file is meant. */
 data class Attachment(
@@ -20,7 +22,14 @@ data class Attachment(
  *
  * @param again the message that is already in the chat, when its answer is asked for once more
  */
-class PendingMessage(val text: String, val files: List<Attachment>, val again: Message? = null) {
+class PendingMessage(
+    val text: String,
+    val files: List<Attachment>,
+    val again: Message? = null,
+    val fullOnce: AccessTarget? = null,
+) {
+    fun withoutGrant() = if (fullOnce == null) this else PendingMessage(text, files, again)
+
     fun toMessage(): Message =
         again
             ?: Message().also {
@@ -29,6 +38,14 @@ class PendingMessage(val text: String, val files: List<Attachment>, val again: M
                 it.files = files.mapTo(ArrayList()) { f -> f.shown }
             }
 }
+
+/** An in-memory grant must not follow a queued message to a different agent. */
+data class AccessTarget(
+    val model: String,
+    val alone: Boolean,
+    val server: BbServer?,
+    val connection: Connection?,
+)
 
 /** What stands in the "/" menu. */
 data class ChatCommand(val name: String, val hint: String, val skill: Boolean)

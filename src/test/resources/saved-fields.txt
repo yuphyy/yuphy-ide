@@ -63,6 +63,7 @@ BbTask.effort: String
 BbTask.environment: String
 BbTask.files: List<RemoteFile>
 BbTask.from: long
+BbTask.fullOnce: boolean
 BbTask.handed: List<String>
 BbTask.head: String
 BbTask.kept: int
@@ -70,6 +71,7 @@ BbTask.last: long
 BbTask.local: String
 BbTask.look: boolean
 BbTask.mirror: boolean
+BbTask.normalMode: String
 BbTask.notice: String
 BbTask.now: String
 BbTask.open: boolean

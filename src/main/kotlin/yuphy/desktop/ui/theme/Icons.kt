@@ -49,6 +49,9 @@ object Icons {
             circle(14.7f, 4.5f, 2f),
         )
     val chats = Icon(18f, 1.5f, "M3 4h12v8H8l-3.500 3v-3H3z")
+    val computer = Icon(18f, 1.5f, "M2 3h14v9H2z", "M9 12v3M6 15h6")
+    val copy = Icon(18f, 1.5f, "M6 6h10v10H6z", "M12 3V2H2v10h1")
+    val server = Icon(18f, 1.5f, "M2 3h14v5H2zM2 10h14v5H2z", "M5 5.5h.1M5 12.5h.1")
     val folder = Icon(18f, 1.5f, "M2.500 4.500h4.500l1.500 2h7v8h-13z")
     val commit = Icon(18f, 1.5f, "M9 2v3.500", "M9 12.500V16", circle(9f, 9f, 3.5f))
     val terminal =

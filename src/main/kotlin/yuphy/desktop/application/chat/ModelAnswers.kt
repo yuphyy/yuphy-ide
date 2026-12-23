@@ -39,10 +39,17 @@ internal class ModelAnswers(
         chats.add(chat, question, answerOf(connection, chat))
 
         val request = commands.read(sent.text)
-        val access = Access.of(chat.access) ?: app.settings.value.config().access()
+        val once = sent.fullOnce != null && !scope.talk
+        val access =
+            if (once) Access.FULL
+            else Access.of(chat.access) ?: app.settings.value.config().access()
+        val model = chat.model
+        val effort = chat.effort
+        val team = !chat.alone
+        val title = chat.title
         val moved = branchNote(chat)
         val news = whatOthersSaid(chat)
-        val run = running.begin(chat, chat.messages.last(), inBb = false)
+        val run = running.begin(chat, chat.messages.last(), WorkPlace.of(scope.talk, null), once)
         chats.save(true)
         scope.changed()
         scope.execute {
@@ -51,7 +58,19 @@ internal class ModelAnswers(
                     if (sent.again != null) question.pre
                     else moved + attached.forModel(chat, sent.files)
                 scope.ui { question.pre = before }
-                ask(chat, run, request, news + before + request.words, access)
+                val prompt = news + before + request.words
+                val chosen =
+                    Question(
+                        prompt,
+                        request.command,
+                        connection.id,
+                        model,
+                        effort,
+                        access,
+                        team,
+                        title,
+                    )
+                ask(chat.id, run, chosen)
             }
             scope.ui { ended(chat, problem) }
         }
@@ -89,25 +108,8 @@ internal class ModelAnswers(
         return missedMessages(before, known) { it.bbTask == null }
     }
 
-    private fun ask(
-        chat: Chat,
-        run: RunningAnswer,
-        request: ChatCommands.Request,
-        prompt: String,
-        access: Access,
-    ) {
-        val question =
-            Question(
-                prompt,
-                request.command,
-                chat.connection,
-                chat.model,
-                chat.effort,
-                access,
-                !chat.alone,
-                chat.title,
-            )
-        val call = EngineCall { events -> engine.ask(scope.project, chat.id, question, events) }
+    private fun ask(chatId: String, run: RunningAnswer, question: Question) {
+        val call = EngineCall { events -> engine.ask(scope.project, chatId, question, events) }
         run.question = call
         run.checkStopped()
         call.run { event ->

@@ -97,6 +97,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     fun showTalk(on: Boolean) {
         branchesShown = false
+        if (talking != on) workspace?.selection?.takeGrant()
         if (talking != on) update { it.copy(mode = if (on) "chat" else "code") }
         focusComposer()
     }
@@ -115,6 +116,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
             return update { it.copy(recent = it.recent - dir.toString()) }
         val info = services.projects.open(dir)
         val path = info.base().toString()
+        if (workspace?.project?.key() != info.key()) workspace?.selection?.takeGrant()
         project = workspaceOf(info)
         update {
             it.copy(

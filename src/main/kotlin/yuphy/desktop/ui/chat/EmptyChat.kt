@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import yuphy.desktop.application.chat.WorkPlace
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.Action
@@ -28,7 +29,7 @@ import yuphy.desktop.ui.theme.mono
 
 /** What a new chat shows: how to begin and who will answer. */
 @Composable
-internal fun EmptyChat(app: App, w: Workspace) {
+internal fun EmptyChat(app: App, w: Workspace, place: WorkPlace?) {
     app.live()
     val scroll = rememberScrollState()
     Column(
@@ -53,7 +54,7 @@ internal fun EmptyChat(app: App, w: Workspace) {
                     app.focusComposer()
                 }
                 val hint = Modifier.padding(start = 10.dp)
-                whoAnswers(w)?.let { Note(it, hint) }
+                whoAnswers(w, place)?.let { Note(it, hint) }
                 Note(
                     tr(
                         "Files can be dropped here or pasted. Shift+Enter starts a new line.",
@@ -167,7 +168,7 @@ private fun ideasForCode() =
     )
 
 /** Null when an ordinary model answers in a project: there is nothing to explain. */
-private fun whoAnswers(w: Workspace): String? {
+private fun whoAnswers(w: Workspace, place: WorkPlace?): String? {
     val b = w.selection.bb
     if (b == null)
         return if (w.talk)
@@ -176,12 +177,18 @@ private fun whoAnswers(w: Workspace): String? {
                 "Обычный чат: он не видит ваших файлов, кроме прикреплённых, и не запускает команд. Для работы с кодом есть «Код» вверху.",
             )
         else null
-    return if (w.talk)
+    if (place == null) return null
+    return if (place == WorkPlace.BB_COMPUTER)
         tr(
-            "${b.title} answers: its agent works on a server. Files it makes will come into the chat.",
-            "Отвечает ${b.title}: его агент работает на сервере. Файлы, которые он сделает, придут в чат.",
+            "The agent from ${b.title} works directly in this project folder on your computer.",
+            "Агент ${b.title} работает прямо в папке проекта на этом компьютере.",
         )
-    else if (b.mirror)
+    else if (place == WorkPlace.BB_CHAT)
+        tr(
+            "The agent from ${b.title} works in its own workspace. Files it creates will appear here.",
+            "Агент ${b.title} работает в личном пространстве bb. Созданные файлы появятся в чате.",
+        )
+    else if (place == WorkPlace.BB_COPY)
         tr(
             "${b.title} answers: its agent works on a server with a copy of this project, and its changes come right into your files. You can close the program, the work goes on.",
             "Отвечает ${b.title}: его агент работает на сервере с копией этого проекта, а правки приходят прямо в ваши файлы. Программу можно закрыть, работа продолжится.",

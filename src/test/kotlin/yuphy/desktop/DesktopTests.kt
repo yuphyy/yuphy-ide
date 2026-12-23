@@ -8,6 +8,7 @@ import yuphy.desktop.application.bb.bbTeamTests
 import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.languageTests
+import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.git.branchTests
 import yuphy.desktop.application.git.commitTests
@@ -62,6 +63,7 @@ fun main() {
     branchTests(bench)
     gitFlowTests(bench)
     documentTests(bench)
+    oneTimeAccessTests(bench)
     languageTests(bench)
     bench.close()
     TestRun.finish()

@@ -38,6 +38,10 @@ class BbTask {
     var mirror = false
     /** Access to the open project, or the native permission mode for bb's own workspace. */
     var access = ""
+    /** Only used to display an ongoing task after a restart. Never copied to a new turn. */
+    var fullOnce = false
+    /** The last non-full mode reported by bb, to restore when it chooses the default. */
+    var normalMode = ""
     /**
      * What the agent began with, the last commit of the user, the files there after the answer and
      * a commit that holds them.
@@ -90,6 +94,7 @@ class BbTask {
     fun continued() =
         BbTask().also {
             it.thread = thread
+            it.normalMode = normalMode
             it.project = project
             it.path = path
             it.environment = environment

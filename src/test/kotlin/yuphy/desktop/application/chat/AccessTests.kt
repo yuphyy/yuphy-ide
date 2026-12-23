@@ -47,7 +47,11 @@ internal fun accessTests(b: Bench) {
 
     test("an ordinary chat can turn file creation off and never gets commands") {
         val talk = b.talk()
-        onUi { talk.load() }
+        onUi {
+            talk.load()
+            talk.selection.allowOnce(true)
+            yes(!talk.selection.fullOnce)
+        }
         try {
             for (level in listOf("read", "edit", "full")) {
                 b.provider.then(FakeProvider.text("ok"))

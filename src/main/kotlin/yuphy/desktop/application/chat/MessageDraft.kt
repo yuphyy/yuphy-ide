@@ -3,6 +3,7 @@ package yuphy.desktop.application.chat
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.common.tr
+import yuphy.desktop.domain.chat.AccessTarget
 import yuphy.desktop.domain.chat.Attachment
 import yuphy.desktop.domain.chat.PendingMessage
 import yuphy.engine.Attachments
@@ -50,8 +51,8 @@ class MessageDraft(private val scope: ProjectScope) {
     fun forgetFiles() = attached.clear()
 
     /** The message goes away with its files. */
-    fun take(words: String): PendingMessage {
-        val message = PendingMessage(words, attached.toList())
+    fun take(words: String, grant: AccessTarget? = null): PendingMessage {
+        val message = PendingMessage(words, attached.toList(), fullOnce = grant)
         attached.clear()
         text = ""
         version++

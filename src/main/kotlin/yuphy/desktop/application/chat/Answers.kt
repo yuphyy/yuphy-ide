@@ -40,6 +40,12 @@ class Answers(
     val busy: Boolean
         get() = busy(chats.current)
 
+    val activePlace: WorkPlace?
+        get() = running[chats.current]?.place
+
+    val activeFullOnce: Boolean
+        get() = running[chats.current]?.fullOnce == true
+
     val anyBusy: Boolean
         get() = running.all.isNotEmpty()
 
@@ -69,7 +75,7 @@ class Answers(
     fun submit(text: String) {
         val words = text.trim()
         if (words.isEmpty() && draft.files.isEmpty()) return
-        val message = draft.take(words)
+        val message = draft.take(words, selection.takeGrant())
         val chat = chats.current
         if (chat != null && busy(chat)) {
             waiting.getOrPut(chat.id) { ArrayDeque() }.add(message)
@@ -81,6 +87,7 @@ class Answers(
 
     /** Work that needs git of this computer: an agent of bb has only a copy of the files. */
     fun submitToLocalModel(text: String) {
+        selection.takeGrant()
         selection.useLocalModel()
         submit(text)
     }
@@ -96,14 +103,27 @@ class Answers(
         // a chat stays with its provider, whatever becomes the main one later
         selection.settle(chat)
         val server = selection.server(chat.connection)
-        if (server != null) bb.send(chat, message, server) else models.send(chat, message)
+        val sent =
+            if (message.fullOnce != null && message.fullOnce != selection.target(chat)) {
+                scope.flash(
+                    tr(
+                        "The agent changed. Using normal permissions.",
+                        "Агент сменился. Действуют обычные права.",
+                    )
+                )
+                message.withoutGrant()
+            } else message
+        if (server != null) bb.send(chat, sent, server) else models.send(chat, sent)
         selection.recall()
     }
 
     /** Takes a waiting message back into the composer. */
     fun unqueue(message: PendingMessage) {
         val chat = chats.current ?: return
-        if (waiting[chat.id]?.remove(message) == true) draft.putBack(listOf(message))
+        if (waiting[chat.id]?.remove(message) == true) {
+            selection.takeGrant()
+            draft.putBack(listOf(message))
+        }
     }
 
     /** Continues the last answer, or asks for it once more when it has not even begun. */
@@ -168,9 +188,10 @@ class Answers(
             if (messages.isNotEmpty()) waiting[chat.id] = messages
             send(chat, first)
         } else if (chat === chats.current) {
+            selection.takeGrant()
             draft.putBack(messages)
         } else {
-            waiting[chat.id] = messages
+            waiting[chat.id] = messages.mapTo(ArrayDeque()) { it.withoutGrant() }
         }
     }
 

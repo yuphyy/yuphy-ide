@@ -20,6 +20,7 @@ import yuphy.desktop.ui.kit.FollowEnd
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Scroller
+import yuphy.desktop.ui.kit.enterPanel
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.c
@@ -29,6 +30,7 @@ import yuphy.desktop.ui.theme.c
 fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
     app.live()
     val chat = w.chat
+    val place = rememberWorkPlace(app, w)
     var over by remember { mutableStateOf(false) }
     Column(
         modifier.background(c.panel, round(11)).clip(round(11)).takesFiles(app, w) { over = it }
@@ -45,15 +47,19 @@ fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
                 weight = FontWeight.SemiBold,
                 lines = 1,
             )
-            val was = chat?.branch ?: ""
-            if (
-                was.isNotEmpty() &&
-                    w.commits.tree?.branch?.let { it.isNotEmpty() && it != was } == true
+            if (place != null) WorkPlaceIndicator(place, w.answers.busy, w.answers.activeFullOnce)
+        }
+        val was = chat?.branch ?: ""
+        if (
+            was.isNotEmpty() && w.commits.tree?.branch?.let { it.isNotEmpty() && it != was } == true
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Spacer(Modifier.width(12.dp))
                 Label(
                     tr("was on $was", "шёл в $was"),
-                    Modifier.widthIn(max = 260.dp),
+                    Modifier.weight(1f),
                     color = c.mute,
                     size = 12.sp,
                     lines = 1,
@@ -69,8 +75,8 @@ fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
             }
         }
         Divider()
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (chat == null || chat.messages.isEmpty()) EmptyChat(app, w)
+        Box(Modifier.weight(1f).fillMaxWidth().enterPanel(chat?.id)) {
+            if (chat == null || chat.messages.isEmpty()) EmptyChat(app, w, place)
             else MessageList(app, w, chat)
         }
         Reading(848) { Composer(app, w, over) }

@@ -130,6 +130,9 @@ internal class BbTaskWatcher(
             (o.get("executionOptions") as? JsonObject)?.let {
                 known = true
                 model = it.text("model")
+                val mode = it.text("permissionMode")
+                if (!task.mirror && task.access != "full" && mode in listOf("auto", "accept-edits"))
+                    task.normalMode = mode
             }
         val again = (thread.get("failedTurn") as? JsonObject)?.flag("retryQueued") == true
         return if (again) RETRY else thread.text("status")

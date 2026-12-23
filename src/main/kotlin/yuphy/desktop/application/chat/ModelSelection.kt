@@ -4,6 +4,7 @@ import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.bb.bbModelName
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.chat.AccessTarget
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.ModelRef
@@ -36,6 +37,32 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     val bbMode: String
         get() = bb?.chatMode(bbModes).orEmpty()
+
+    private var grant: AccessTarget? = null
+
+    val fullOnce: Boolean
+        get() = grant != null
+
+    private fun target(id: String, model: String, alone: Boolean): AccessTarget {
+        val server = server(id)
+        return AccessTarget(
+            model,
+            alone,
+            server,
+            if (server == null) settings.connection(id) else null,
+        )
+    }
+
+    fun target(chat: Chat) = target(chat.connection, chat.model, chat.alone)
+
+    fun allowOnce(on: Boolean) {
+        grant =
+            if (on && configured && (!scope.talk || bb != null)) target(now.place, model, alone)
+            else null
+        scope.changed()
+    }
+
+    internal fun takeGrant(): AccessTarget? = grant.also { grant = null }
 
     /** This chat does without the team. */
     var alone = false
@@ -83,6 +110,18 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     /** Somebody can answer. */
     val configured: Boolean
         get() = bb != null || connection.ready
+
+    /** Checking this computer's bb machine id can read files. */
+    fun workPlace(server: BbServer?, show: (WorkPlace) -> Unit) {
+        if (scope.talk || server == null || !server.mirror) {
+            show(WorkPlace.of(scope.talk, server))
+        } else {
+            scope.background {
+                val here = app.bb.worksHere(server)
+                scope.ui { show(WorkPlace.of(false, server, here)) }
+            }
+        }
+    }
 
     /** Some model can help with things that are only on this computer. */
     val hasLocalModel: Boolean
@@ -180,6 +219,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     }
 
     fun use(choice: ModelChoice) {
+        grant = null
         provider = choice.connection
         model = choice.model
         choose(effort = effort)
@@ -193,11 +233,13 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     }
 
     fun workAlone(on: Boolean) {
+        grant = null
         alone = on
         rememberChoice()
     }
 
     fun choose(effort: String? = null, access: String = this.access) {
+        if (effort == null || this.access != access) grant = null
         if (effort != null) {
             val possible = if (bb != null) efforts() else Efforts.choices(modelId, "")
             this.effort = if (possible.any { it.value() == effort }) effort else ""
@@ -209,6 +251,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     fun chooseBbMode(mode: String) {
         val server = bb ?: return
         if ((!scope.talk && server.mirror) || mode !in BbServer.MODES) return
+        grant = null
         bbModes = if (mode.isEmpty()) bbModes - server.id else bbModes + (server.id to mode)
         rememberChoice()
     }
@@ -236,6 +279,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     /** A new chat begins with the main model. */
     fun beginWithMain() {
+        grant = null
         access = ""
         bbModes = emptyMap()
         alone = false
@@ -276,6 +320,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     fun settingsChanged() {
         if (conversations.current != null) recall()
         else if (!touched || !exists(provider)) useMain()
+        if (grant != null && grant != target(now.place, model, alone)) grant = null
         scope.changed()
     }
 }
