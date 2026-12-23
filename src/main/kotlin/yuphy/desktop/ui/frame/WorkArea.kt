@@ -25,6 +25,7 @@ import yuphy.desktop.ui.side.SidePanel
 import yuphy.desktop.ui.state.AUTHOR
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
+import yuphy.desktop.ui.state.Page
 import yuphy.desktop.ui.state.Side
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
@@ -164,6 +165,21 @@ private fun Rail(app: App, w: Workspace) {
                 app.toggleBottom(Bottom.TERMINAL)
             }
         }
+        SettingsButton(app)
+    }
+}
+
+@Composable
+internal fun SettingsButton(app: App, modifier: Modifier = Modifier) {
+    IconButton(
+        Icons.settings,
+        tr("Settings", "Настройки") + "  " + keyName(","),
+        modifier,
+        active = app.settingsPage != null,
+        size = 34,
+        glyph = 20,
+    ) {
+        app.settingsPage = Page.GENERAL
     }
 }
 

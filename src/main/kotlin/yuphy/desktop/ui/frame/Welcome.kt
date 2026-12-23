@@ -39,6 +39,7 @@ internal fun Welcome(app: App) {
         Modifier.fillMaxSize().padding(horizontal = 6.dp).background(p.panel, round(11)),
         contentAlignment = Alignment.Center,
     ) {
+        SettingsButton(app, Modifier.align(Alignment.BottomStart).padding(bottom = 4.dp))
         Column(
             Modifier.widthIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

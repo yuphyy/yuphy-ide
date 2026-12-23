@@ -51,7 +51,7 @@ You do not need to install anything beforehand. If there is no Java from 21 to 2
 
 **One exe.** Double-click `make-exe.bat` on Windows: `yuphy.exe` appears next to it, with its own Java inside. The first start takes a little longer, while it unpacks itself into `%LOCALAPPDATA%\yuphy`.
 
-The first time open Settings → Models, choose the provider, enter the key and the model, and press “Check the connection”.
+Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS). In Models, choose the provider, enter the key and the model, and press “Check the connection”.
 
 ## What it can do
 
@@ -269,7 +269,7 @@ yuphy .
 
 **Один exe.** В Windows дважды щёлкните `make-exe.bat`: рядом появится `yuphy.exe` со своей Java внутри. Первый запуск чуть дольше: файл распаковывает себя в `%LOCALAPPDATA%\yuphy`.
 
-Программа открывается на английском. Русский включается кнопкой **EN** справа вверху. Затем откройте «Настройки → Модели», выберите провайдера, введите ключ и модель и нажмите «Проверить подключение».
+Программа открывается на английском. Русский включается кнопкой **EN** справа вверху. Нажмите шестерёнку слева внизу, чтобы открыть настройки (`Ctrl+,` или `⌘,` на macOS). В разделе «Модели» выберите провайдера, введите ключ и модель и нажмите «Проверить подключение».
 
 ### Что умеет
 

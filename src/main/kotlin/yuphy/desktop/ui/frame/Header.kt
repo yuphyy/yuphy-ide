@@ -24,7 +24,6 @@ import yuphy.desktop.ui.kit.Tip
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
-import yuphy.desktop.ui.state.Page
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 import yuphy.engine.common.Product
@@ -114,9 +113,6 @@ internal fun Header(app: App, w: Workspace?) {
             }
             IconButton(Icons.theme, tr("Switch the theme", "Сменить тему")) {
                 app.update { it.copy(theme = if (it.theme == "light") "dark" else "light") }
-            }
-            IconButton(Icons.settings, tr("Settings", "Настройки")) {
-                app.settingsPage = Page.GENERAL
             }
         }
     }
