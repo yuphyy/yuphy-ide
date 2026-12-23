@@ -23,7 +23,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.0.0/yuphy-ide-1.0.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.1.0/yuphy-ide-1.1.0.tgz
 yuphy .
 ```
 
@@ -243,7 +243,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.0.0/yuphy-ide-1.0.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.1.0/yuphy-ide-1.1.0.tgz
 yuphy .
 ```
 

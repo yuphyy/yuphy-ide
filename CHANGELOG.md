@@ -2,6 +2,31 @@
 
 The section of a version becomes the description of its release.
 
+## 1.1.0
+
+### Access in each chat
+
+- Choose **Access** below the message box. The menu updates immediately, and your choice applies to the next message. Choose **Use settings** to restore the default.
+- New chats now start with your default permissions. Choosing **Full access** in one chat no longer gives it to the next. **Read only** also prevents a regular model from creating or editing files in Chat.
+- When bb works in its own environment, each chat remembers the approval mode for each server separately. The open project keeps its own permissions.
+- Open Settings with the gear at the bottom left, `Ctrl+,` on Windows and Linux, or `⌘,` on macOS.
+
+### Доступ в каждом чате
+
+- Выберите **Доступ** под полем ввода. Меню сразу покажет выбранный режим. Он действует со следующего сообщения. Пункт **Как в настройках** возвращает общий режим.
+- Новый диалог начинается с прав из настроек. **Полный доступ** из предыдущего чата больше не переносится. В режиме **Только чтение** обычная модель теперь не может создавать и менять файлы чата.
+- Когда bb работает в своём окружении, каждый чат запоминает режим разрешений отдельно для каждого сервера. Права на открытый проект остаются прежними.
+- Настройки открываются по шестерёнке слева внизу, клавишами `Ctrl+,` в Windows и Linux или `⌘,` в macOS.
+
+### Download · Скачать
+
+| | |
+|---|---|
+| **Windows** | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.1.0/yuphy.exe) · Double-click to start · Запустите двойным щелчком |
+| **macOS, Linux, Windows** with Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.1.0/yuphy-ide-1.1.0.tgz`, then · потом `yuphy .` |
+
+The files are unsigned, so Windows may show a warning. · Файлы без цифровой подписи, поэтому Windows может показать предупреждение.
+
 ## 1.0.0
 
 The first public release of yuphy IDE, a coding agent for your computer. You choose the model: any OpenAI-compatible provider, a model on your own machine, or the agents of a [bb](https://github.com/get-bb/bb) server. Made by people for people: free, without ads, accounts and telemetry.
