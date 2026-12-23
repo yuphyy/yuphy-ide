@@ -10,7 +10,13 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![In Midnight, four pixel agents review a file search fix below the chat and Kotlin editor](docs/window.png)
 
-**Try the team in 1.2.0** · In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo. You can try it without a model key.
+### What's new in [1.2.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.2.1)
+
+- **Review a change line by line.** Use the arrows above a comparison to jump between edits. Click a line number, even on a deleted line, then choose **Request changes**. Your note goes into the original chat’s draft for you to send.
+- **Check what ran.** Pick an agent in [Studio](#a-team-of-agents) and choose **All commands → Open step**. See the exit code and saved output. A failed command stays visible after a reviewer accepts the work.
+- **Keep secrets out of reports.** The IDE masks recognized keys and passwords in tool results, team reports, diagnostics and generated commit messages. [How permissions work](#project-files-and-permissions)
+
+**Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo.
 
 Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [Release notes](CHANGELOG.md)
 
@@ -25,7 +31,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.0/yuphy-ide-1.2.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-ide-1.2.1.tgz
 yuphy .
 ```
 
@@ -282,7 +288,13 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Под чатом и редактором четыре пиксельных агента проверяют исправление поиска](docs/window.ru.png)
 
-**Попробуйте Студию в версии 1.2.0** · В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо. Для него не нужен ключ модели.
+### Что нового в [1.2.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.2.1)
+
+- **Проверяйте правки по строкам.** Стрелками над сравнением переходите между блоками изменений. Нажмите на номер строки, даже удалённой, и выберите **«На доработку»**. Замечание попадёт в черновик исходного чата. Вы сами решаете, когда его отправить.
+- **Смотрите, что запускал агент.** Выберите агента в [Студии](#команда-агентов) и нажмите **«Все команды» → «К шагу»**. Откроется сохранённый вывод команды. Код завершения виден, если команда его вернула. Ошибка остаётся на виду и после приёмки.
+- **Секреты в отчётах.** IDE скрывает распознанные ключи и пароли в результатах инструментов, отчётах команды, журнале и черновиках коммитов. [Как работает доступ к файлам](#работа-с-файлами-и-доступ)
+
+**Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо.
 
 [Переход с «Цифрового агента» с сохранением чатов и настроек](INSTALL.ru.md#переход-с-цифрового-агента) · [Что изменилось в версии](CHANGELOG.md)
 
@@ -295,7 +307,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.0/yuphy-ide-1.2.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-ide-1.2.1.tgz
 yuphy .
 ```
 

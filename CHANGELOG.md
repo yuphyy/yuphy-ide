@@ -2,6 +2,41 @@
 
 The section of a version becomes the description of its release.
 
+## 1.2.1
+
+### Review agent edits and check command results
+
+![Orbit, Mint, Spark and Prism working in Agent Studio](https://github.com/yuphyy/yuphy-ide/blob/v1.2.1/docs/studio.png?raw=true)
+
+- Jump between changes with the arrows above the comparison. The counter and the **Before** and **After** columns show where you are.
+- Click a line number or Shift+click to select a range, including deleted lines. **Request changes → Add to draft** takes your note and the file location back to the original chat. You decide when to send it.
+- In **Agent Studio**, inspect each round’s commands, exit codes, timeouts and cancellations. **Open step** shows the recorded output. A reviewer’s decision leaves the command results intact.
+- The IDE masks recognized secrets in tool results, team reports, error messages, logs and commit drafts. Read and Grep hide the contents of files such as `.env`.
+- The automated tests for bb tasks, team reviews and project sync now run on Windows using a local JVM program. They require no bb server or credentials.
+
+**Upgrading from 1.1.0?** Try **Code → Agents → Watch demo** (`Ctrl+G` opens Studio). This release also includes Git history navigation, overlapping changes, custom themes and full access for one message.
+
+### Проверка правок и результатов команд
+
+- Переходите между блоками правок стрелками над сравнением. Счётчик и номера строк в колонках **«До»** и **«После»** помогут сориентироваться.
+- Нажмите на номер строки или выделите диапазон с Shift. Можно выбрать и удалённые строки. Кнопки **«На доработку» → «В черновик»** вернут комментарий с путём к файлу и номерами строк в исходный чат. Отправляете его вы.
+- В **Студии агентов** видны команды каждого круга, коды завершения, отмены и превышения времени ожидания. Кнопка **«К шагу»** открывает сохранённый вывод. Если проверяющий принял работу, ошибка команды всё равно остаётся видна.
+- IDE скрывает распознанные секреты в результатах инструментов, отчётах команды, сообщениях об ошибках, журнале и черновиках коммитов. Read и Grep скрывают содержимое файлов вроде `.env`.
+- Тесты задач bb, работы команды и синхронизации проекта теперь запускаются и на Windows. Локальная программа на JVM имитирует bb без сервера и ключей.
+
+**Обновляетесь с 1.1.0?** В режиме **«Код»** откройте **«Агенты»** (`Ctrl+G`) и выберите **«Смотреть демо»**. В выпуск также вошли навигация по истории Git, поиск пересечений правок, настройка тем и полный доступ на одно сообщение.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-1.2.1-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.2.1-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-1.2.1-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.2.1-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-1.2.1-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-ide-1.2.1.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.2.0
 
 ### Agent Studio, Git history and custom themes
