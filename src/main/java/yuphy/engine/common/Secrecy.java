@@ -22,16 +22,20 @@ public final class Secrecy {
                         + "|://[^\\s:/@\"']+:[^\\s:/@\"'${}<>]{6,}@");
     private static final Pattern ASSIGNED =
             Pattern.compile(
-                    "(?i)[\\w.-]*(password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\\w.-]*[\"']?\\s*[:=]\\s*[\"']([^\"'\\s]{8,})[\"']");
+                    "(?i)(?<![\\w.-])(?=[\\w.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key))[\\w.-]++[\"']?\\s*[:=]\\s*[\"']([^\"'\\s]{8,})[\"']");
 
     /** The same without quotes: settings files. */
     private static final Pattern ASSIGNED_PLAIN =
             Pattern.compile(
-                    "(?i)^\\s*[\\w.-]*(password|passwd|secret|token|api[_-]?key|access[_-]?key)[\\w.-]*\\s*[:=]\\s*([^\\s\"'#]{8,})\\s*$");
+                    "(?i)(?<![\\w.-])(?=[\\w.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key))[\\w.-]++\\s*[:=]\\s*([^\\s\"'#]{8,})(?=\\s|$)");
 
     private static final Pattern EMPTY_VALUE =
             Pattern.compile(
                     "(?i).*(\\$\\{|\\{\\{|<|%\\(|changeme|change_me|example|placeholder|your[_-]|xxxx|\\*\\*\\*|dummy|sample|test|пример).*|(.)\\2+");
+
+    // A short placeholder key for a local model can be a letter in ordinary words.
+    private static final int MIN_KEY_SUBSTRING = 6;
+    private static final Pattern FIELD = Pattern.compile("(?i)passw|secret|token|key");
 
     private Secrecy() {}
 
@@ -47,45 +51,77 @@ public final class Secrecy {
     }
 
     public static boolean isSecretLine(String s, boolean test) {
+        return secret(s, test, false);
+    }
+
+    private static boolean secret(String s, boolean test, boolean embedded) {
         if (KNOWN_SECRET.matcher(s).find()) return true;
         if (test) return false; // made-up passwords are normal there
+        if ((s.indexOf(':') < 0 && s.indexOf('=') < 0) || !FIELD.matcher(s).find()) return false;
         for (Pattern p : List.of(ASSIGNED, ASSIGNED_PLAIN)) {
             Matcher m = p.matcher(s);
             while (m.find()) {
-                String v = m.group(2);
+                // Logs and command facts can put a timestamp or a label before an assignment.
+                if (!embedded
+                        && p == ASSIGNED_PLAIN
+                        && (!s.substring(0, m.start()).isBlank()
+                                || !s.substring(m.end()).isBlank())) continue;
+                String v = m.group(1);
                 // a value of a real secret has digits or signs; a call or a name of a constant is
                 // not one
                 if (!EMPTY_VALUE.matcher(v).matches()
                         && !v.contains("(")
                         && (p == ASSIGNED
-                                ? !v.matches("[a-z]+([._ -][a-z]+)*|[A-Z_]+|[a-z]+([A-Z][a-z]+)+")
+                                ? !v.matches(
+                                        "[a-z]++(?:[._"
+                                            + " -][a-z]++)*+|[A-Z_]++|[a-z]++(?:[A-Z][a-z]++)++")
                                 : v.matches(".*\\d.*") && !v.contains("."))) return true;
             }
         }
         return false;
     }
 
-    /** Replaces lines that look like secrets, so that they do not go to the provider. */
+    /** The configured key may be opaque and have no recognizable prefix. */
+    public static String mask(String text, String key) {
+        if (key == null || key.isBlank() || !text.contains(key)) return mask(text);
+        if (key.length() >= MIN_KEY_SUBSTRING) return mask(text.replace(key, "***"));
+        return mask(
+                text.replaceAll(
+                        "(?<![\\p{L}\\p{N}_])" + Pattern.quote(key) + "(?![\\p{L}\\p{N}_])",
+                        "***"));
+    }
+
+    /** Mask before numbering, clipping or joining lines so a partial value is never exposed. */
     public static String mask(String text) {
-        if (!text.contains("-----BEGIN")
-                && !KNOWN_SECRET.matcher(text).find()
-                && !ASSIGNED.matcher(text).find()
-                && !text.toLowerCase(Locale.ROOT).matches("(?s).*(passw|secret|token|key).*"))
-            return text;
-        StringBuilder sb = new StringBuilder(text.length());
-        boolean key = false;
-        for (String l : text.split("\n", -1)) {
-            String body = l.replaceFirst("^\\s*\\d*\\s?[-+ ]", "");
-            if (body.contains("-----BEGIN") && body.contains("PRIVATE KEY")) key = true;
-            boolean hide =
-                    key
-                            || isSecretLine(l.length() > 2000 ? l.substring(0, 2000) : l, false)
-                            || isSecretLine(
-                                    body.length() > 2000 ? body.substring(0, 2000) : body, false);
-            if (body.contains("-----END")) key = false;
-            sb.append(hide ? "(this line is hidden: it looks like a secret)" : l).append('\n');
+        return new Masker().mask(text);
+    }
+
+    /** A private key may span several chunks of command output. Use one instance per stream. */
+    public static final class Masker {
+        private boolean privateKey;
+
+        public String mask(String text) {
+            if (!privateKey && !KNOWN_SECRET.matcher(text).find() && !FIELD.matcher(text).find())
+                return text;
+            StringBuilder safe = new StringBuilder();
+            int copied = 0;
+            for (int from = 0; from < text.length(); ) {
+                int end = text.indexOf('\n', from);
+                if (end < 0) end = text.length();
+                String line = text.substring(from, end);
+                if (line.contains("-----BEGIN") && line.contains("PRIVATE KEY")) privateKey = true;
+                if (privateKey || secret(line, false, true)) {
+                    safe.append(text, copied, from)
+                            .append(
+                                    Lang.t(
+                                            "(this line is hidden: it looks like a secret)",
+                                            "(строка скрыта, в ней может быть секрет)"));
+                    copied = end;
+                }
+                if (line.contains("-----END")) privateKey = false;
+                from = end + 1;
+            }
+            return copied == 0 ? text : safe.append(text, copied, text.length()).toString();
         }
-        sb.setLength(sb.length() - 1);
-        return sb.toString();
     }
 }

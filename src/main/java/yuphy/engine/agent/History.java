@@ -3,11 +3,11 @@ package yuphy.engine.agent;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import yuphy.engine.common.Json;
 import yuphy.engine.common.Texts;
 import yuphy.engine.llm.ChatMessage;
+import yuphy.engine.llm.Endpoint;
 import yuphy.engine.llm.ModelReply;
 import yuphy.engine.llm.ToolCall;
 
@@ -354,7 +354,7 @@ public final class History {
      * Puts the answer into the history and returns the parsed arguments of its calls (null when
      * broken).
      */
-    List<JsonObject> answer(ModelReply r, String model) {
+    List<JsonObject> answer(ModelReply r, Endpoint endpoint) {
         JsonObject m =
                 ChatMessage.of("assistant", r.text.isEmpty() && !r.calls.isEmpty() ? null : r.text);
         // Models want their earlier reasoning back, complete and unchanged: without it they plan
@@ -363,7 +363,7 @@ public final class History {
         // from.
         if (!r.reasoning.isBlank()) {
             if (!r.reasoningField.isEmpty()) m.addProperty(r.reasoningField, r.reasoning);
-            else if (model.toLowerCase(Locale.ROOT).contains("minimax"))
+            else if (endpoint.model().toLowerCase(Locale.ROOT).contains("minimax"))
                 m.addProperty("content", "<think>" + r.reasoning + "</think>\n\n" + r.text);
             else if (!r.calls.isEmpty()) m.addProperty("reasoning_content", r.reasoning);
         }
@@ -371,7 +371,7 @@ public final class History {
         if (!r.calls.isEmpty()) {
             JsonArray calls = new JsonArray();
             for (ToolCall c : r.calls) {
-                JsonObject a = arguments(c.arguments());
+                JsonObject a = ChatMessage.arguments(c.arguments());
                 parsed.add(a);
                 JsonObject raw = c.raw();
                 if (a == null) raw.getAsJsonObject("function").addProperty("arguments", "{}");
@@ -379,19 +379,8 @@ public final class History {
             }
             m.add("tool_calls", calls);
         }
-        messages.add(m);
+        messages.add(ChatMessage.masked(m, endpoint.key()));
         return parsed;
-    }
-
-    private static JsonObject arguments(String s) {
-        try {
-            JsonElement e = JsonParser.parseString(s);
-            if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString())
-                e = JsonParser.parseString(e.getAsString());
-            return e.isJsonObject() ? e.getAsJsonObject() : null;
-        } catch (RuntimeException e) {
-            return null;
-        }
     }
 
     /** Pictures the model has asked for: they can be shown only in a message of the user. */

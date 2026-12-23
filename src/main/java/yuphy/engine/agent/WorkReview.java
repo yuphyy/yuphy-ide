@@ -2,6 +2,7 @@ package yuphy.engine.agent;
 
 import yuphy.engine.change.FileJournal;
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.llm.LlmException;
 
@@ -101,7 +102,13 @@ final class WorkReview {
         s.append("\n## Changes").append(round > 1 ? " of this round" : "").append("\n");
         int room = Math.max(MIN_DIFF, Math.min(MAX_DIFF, reviewer.window()));
         for (FileJournal.Entry c : changes) {
-            String d = c.gone() ? "(deleted)" : c.diff().text();
+            String path = shown.apply(c.file());
+            String d =
+                    c.gone()
+                            ? "(deleted)"
+                            : Secrecy.isSecretFile(path)
+                                    ? "(content is not shown)"
+                                    : Secrecy.mask(c.diff().text());
             if (d.length() > room)
                 d =
                         room < 500
@@ -109,7 +116,7 @@ final class WorkReview {
                                 : d.substring(0, room) + "\n… (cut: read the file)";
             room -= Math.min(room, d.length());
             s.append("\n### ")
-                    .append(shown.apply(c.file()))
+                    .append(path)
                     .append(c.created() ? " (new)" : "")
                     .append("\n```diff\n")
                     .append(d)

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 
 import yuphy.engine.common.Json;
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 
 import java.net.ConnectException;
 import java.net.UnknownHostException;
@@ -51,12 +52,10 @@ final class ProviderErrors {
     static String errorText(String body) {
         JsonObject o = Json.parse(body);
         if (o == null) {
-            String t =
-                    body.replaceAll("(?s)<(script|style)[^>]*>.*?</\\1>", " ")
-                            .replaceAll("<[^>]+>", " ")
-                            .replaceAll("\\s+", " ")
-                            .trim();
-            return clip(t);
+            return body.replaceAll("(?s)<(script|style)[^>]*>.*?</\\1>", " ")
+                    .replaceAll("<[^>]+>", " ")
+                    .replaceAll("[ \\t]+", " ")
+                    .trim();
         }
         JsonElement e = o.get("error");
         if (e != null && e.isJsonObject()) {
@@ -69,24 +68,24 @@ final class ProviderErrors {
                     && Json.text(meta.getAsJsonObject(), "raw") != null) {
                 m = (m == null ? "" : m + ": ") + Json.text(meta.getAsJsonObject(), "raw");
             }
-            if (m != null) return clip(m);
+            if (m != null) return m;
         } else if (e != null && e.isJsonPrimitive()) {
             String m = Json.text(o, "message");
-            return clip(m != null && !m.isBlank() ? m : e.getAsString());
+            return m != null && !m.isBlank() ? m : e.getAsString();
         }
         for (String f : List.of("message", "detail", "error_description")) {
             JsonElement m = o.get(f);
-            if (m != null && m.isJsonPrimitive()) return clip(m.getAsString());
-            if (m != null && !m.isJsonNull()) return clip(Json.GSON.toJson(m));
+            if (m != null && m.isJsonPrimitive()) return m.getAsString();
+            if (m != null && !m.isJsonNull()) return Json.GSON.toJson(m);
         }
-        return clip(body);
+        return body;
     }
 
     /** What a refusal means, in words for the user. */
     private record Reason(LlmException.Kind kind, String text) {}
 
     static LlmException refusal(int status, String body, Endpoint ep, long retryAfter) {
-        String said = hide(errorText(body), ep.key());
+        String said = clip(errorText(body), ep);
         String all = (said + " " + body).toLowerCase(Locale.ROOT);
         Reason reason = reason(status, all, ep);
         LlmException e =
@@ -261,17 +260,13 @@ final class ProviderErrors {
                 Lang.t("No connection to the provider ", "Нет связи с провайдером ")
                         + host
                         + ": "
-                        + hide(why, ep.key())
+                        + Secrecy.mask(why, ep.key())
                         + ".");
     }
 
     /** Some providers repeat the key in their messages; it must not get into the chat history. */
-    private static String hide(String s, String key) {
-        return key == null || key.length() < 6 ? s : s.replace(key, "***");
-    }
-
-    static String clip(String s) {
-        String t = s.trim();
+    static String clip(String s, Endpoint ep) {
+        String t = Secrecy.mask(s, ep.key()).trim();
         return t.length() > 1200 ? t.substring(0, 1200) + "…" : t;
     }
 

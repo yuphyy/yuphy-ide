@@ -230,10 +230,10 @@ public final class LlmClient {
         }
         if (resp.statusCode() / 100 != 2)
             throw ProviderErrors.refusal(resp.statusCode(), text, endpoint, -1);
-        return names(text);
+        return names(text, endpoint);
     }
 
-    private static List<String> names(String text) throws LlmException {
+    private static List<String> names(String text, Endpoint endpoint) throws LlmException {
         JsonElement root;
         try {
             root = JsonParser.parseString(text);
@@ -243,7 +243,7 @@ public final class LlmClient {
                     Lang.t(
                                     "The provider sent a list of models that makes no sense: ",
                                     "Провайдер прислал непонятный список моделей: ")
-                            + ProviderErrors.clip(text));
+                            + ProviderErrors.clip(text, endpoint));
         }
         JsonElement data = root.isJsonObject() ? root.getAsJsonObject().get("data") : root;
         List<String> ids = new ArrayList<>();

@@ -84,6 +84,8 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 ## Agreements
 
+`Secrecy` checks text before line numbering and truncation. `ChatMessage.masked` protects copies of messages and structured tool arguments for history and provider requests. Local tools receive the original arguments. The permission prompt shows the actual command.
+
 - A text for the user is always `tr("English", "Русский")`, in Java `Lang.t(…)`: both languages stand side by side, so none can be forgotten.
 - Chats and settings of older versions must open. A field of a saved class may get another name only with `@SerializedName("old name")`.
 - The state of a project is changed on the thread of the window. Slow work goes to `ProjectScope.background`.

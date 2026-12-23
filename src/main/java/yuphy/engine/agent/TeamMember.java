@@ -8,6 +8,7 @@ import yuphy.engine.change.FileJournal;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Json;
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.llm.LlmException;
 import yuphy.engine.tool.CallView;
@@ -102,13 +103,13 @@ final class TeamMember implements AgentEvents {
         String state = "err", said = "", note = "";
         WorkReview.Verdict outcome = null;
         try {
-            said = worker.work(prompt);
+            said = Secrecy.mask(worker.work(Secrecy.mask(prompt)));
             state = "ok";
             outcome = verdict.apply(said);
             note = outcome == null ? "" : outcome.label();
             return said;
         } catch (LlmException e) {
-            said = e.getMessage();
+            said = Secrecy.mask(e.getMessage());
             throw e;
         } catch (Cancel.Cancelled e) {
             state = "denied";
@@ -193,7 +194,9 @@ final class TeamMember implements AgentEvents {
         String
                 command =
                         Texts.cutEnd(
-                                Json.text(step, "target").strip().replaceAll("\\s*\\R\\s*", " ⏎ "),
+                                Secrecy.mask(Json.text(step, "target"))
+                                        .strip()
+                                        .replaceAll("\\s*\\R\\s*", " ⏎ "),
                                 MAX_COMMAND),
                 note = Texts.orEmpty(Json.text(step, "note"));
         String outcome =

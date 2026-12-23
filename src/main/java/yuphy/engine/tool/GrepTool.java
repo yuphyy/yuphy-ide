@@ -3,6 +3,7 @@ package yuphy.engine.tool;
 import com.google.gson.JsonObject;
 
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.file.TextFile;
 
@@ -136,13 +137,13 @@ final class GrepTool implements Tool {
         boolean file(Path f, Path root) throws IOException {
             if (names != null && !names.matcher(Texts.slashes(root.relativize(f))).matches())
                 return true;
-            if (Files.size(f) > MAX_FILE) return true;
+            if (Files.size(f) > MAX_FILE || ProjectPaths.secret(f)) return true;
             if (System.currentTimeMillis() > until) {
                 cut = true;
                 return false;
             }
             String text = textOf(f);
-            if (text != null) lines(f, text.split("\n", -1));
+            if (text != null) lines(f, Secrecy.mask(text).split("\n", -1));
             return !cut;
         }
 

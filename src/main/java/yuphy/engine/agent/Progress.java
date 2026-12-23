@@ -3,6 +3,7 @@ package yuphy.engine.agent;
 import com.google.gson.JsonObject;
 
 import yuphy.engine.api.AgentEvents;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.tool.CallView;
 
@@ -36,7 +37,9 @@ final class Progress {
         o.addProperty("id", id);
         o.addProperty("label", v.label());
         o.addProperty("tool", v.tool());
-        o.addProperty("target", Texts.cutEnd(v.target(), MAX_TARGET));
+        // The permission prompt must show the command that will actually run.
+        String target = state.equals("wait") ? v.target() : Secrecy.mask(v.target());
+        o.addProperty("target", Texts.cutEnd(target, MAX_TARGET));
         o.addProperty("state", state);
         return o;
     }

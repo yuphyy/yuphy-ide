@@ -4,7 +4,9 @@ import yuphy.engine.agent.AgentTest;
 import yuphy.engine.agent.CommandRoundTest;
 import yuphy.engine.agent.FailureTest;
 import yuphy.engine.agent.MemoryTest;
+import yuphy.engine.agent.SecretFlowTest;
 import yuphy.engine.agent.TeamTest;
+import yuphy.engine.commit.CommitSecretsTest;
 import yuphy.engine.commit.CommitTest;
 import yuphy.engine.file.FileTest;
 import yuphy.engine.file.Folders;
@@ -30,6 +32,7 @@ public final class EngineTests {
         LlmClientTest.run();
         EffortsTest.run();
         AgentTest.run();
+        SecretFlowTest.run();
         FileTest.run();
         ToolsTest.run();
         DocumentsTest.run();
@@ -39,6 +42,7 @@ public final class EngineTests {
         SkillsTest.run();
         McpTest.run();
         CommitTest.run();
+        CommitSecretsTest.run();
         FailureTest.run();
         GitInfoTest.run();
         AgentEngineTest.run();

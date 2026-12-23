@@ -1,6 +1,7 @@
 package yuphy.engine.tool;
 
 import yuphy.engine.common.Platform;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 
 import java.io.IOException;
@@ -89,6 +90,11 @@ public final class ProjectPaths {
 
     private static boolean within(Path real, Path root) {
         return real.startsWith(real(root));
+    }
+
+    static boolean secret(Path file) {
+        return Secrecy.isSecretFile(file.getFileName().toString())
+                || (Files.isSymbolicLink(file) && Secrecy.isSecretFile(real(file).toString()));
     }
 
     Path readable(String s) {

@@ -26,6 +26,7 @@ import yuphy.desktop.domain.text.textTests
 import yuphy.desktop.infrastructure.bb.bbConnectionsTests
 import yuphy.desktop.infrastructure.settings.settingsTests
 import yuphy.desktop.infrastructure.system.homeFolderTests
+import yuphy.desktop.infrastructure.system.logFileTests
 import yuphy.desktop.infrastructure.system.systemTests
 import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.roundPanelTests
@@ -53,6 +54,7 @@ fun main() {
     settingsTests()
     installedSkillsTests()
     systemTests()
+    logFileTests()
     homeFolderTests()
     textTests()
     bbDomainTests()

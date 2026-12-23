@@ -36,7 +36,7 @@ final class AnswerReader {
                     Lang.t(
                                     "The provider sent an answer that makes no sense: ",
                                     "Провайдер прислал непонятный ответ: ")
-                            + ProviderErrors.clip(text));
+                            + ProviderErrors.clip(text, endpoint));
         failOnError(o);
         answer.usage(o);
         JsonObject choice = firstChoice(o);
@@ -46,7 +46,7 @@ final class AnswerReader {
                     Lang.t(
                                     "The provider's answer has no choices: ",
                                     "В ответе провайдера нет choices: ")
-                            + ProviderErrors.clip(text));
+                            + ProviderErrors.clip(text, endpoint));
         take(choice, "message");
         return answer.done();
     }
@@ -111,7 +111,7 @@ final class AnswerReader {
                 Lang.t(
                                 "The provider sent an empty or broken answer",
                                 "Провайдер прислал пустой или непонятный ответ")
-                        + (text.isEmpty() ? "." : ": " + ProviderErrors.clip(text)));
+                        + (text.isEmpty() ? "." : ": " + ProviderErrors.clip(text, endpoint)));
     }
 
     private void failOnError(JsonObject o) throws LlmException {

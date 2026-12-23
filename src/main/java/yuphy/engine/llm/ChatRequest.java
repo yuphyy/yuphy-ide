@@ -19,7 +19,7 @@ final class ChatRequest {
             Endpoint ep, ProviderQuirks q, List<JsonObject> messages, JsonArray tools) {
         JsonObject r = new JsonObject();
         r.addProperty("model", ep.model());
-        r.add("messages", messages(q, messages));
+        r.add("messages", messages(q, messages, ep.key()));
         if (tools != null && !tools.isEmpty()) r.add("tools", tools);
         if (!q.noStream) {
             r.addProperty("stream", true);
@@ -41,16 +41,15 @@ final class ChatRequest {
         return r;
     }
 
-    private static JsonArray messages(ProviderQuirks q, List<JsonObject> messages) {
+    private static JsonArray messages(ProviderQuirks q, List<JsonObject> messages, String key) {
         JsonArray arr = new JsonArray();
-        for (JsonObject m : messages) {
+        for (JsonObject message : messages) {
+            JsonObject m = ChatMessage.masked(message, key);
             if (q.noReasoningBack && (m.has("reasoning_content") || m.has("reasoning"))) {
-                m = m.deepCopy();
                 m.remove("reasoning_content");
                 m.remove("reasoning");
             }
             if (q.fillReasoning && m.has("tool_calls") && !m.has("reasoning_content")) {
-                m = m.deepCopy();
                 m.addProperty(
                         "reasoning_content",
                         m.has("reasoning") ? m.get("reasoning").getAsString() : "(not kept)");

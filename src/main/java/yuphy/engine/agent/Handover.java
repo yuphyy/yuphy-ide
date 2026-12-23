@@ -1,6 +1,7 @@
 package yuphy.engine.agent;
 
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.file.SkippedFolders;
 import yuphy.engine.file.TextFile;
@@ -81,7 +82,7 @@ final class Handover {
         // the notes of agents are not a part of the project; whoever wants to share them removes
         // this file
         if (!Files.exists(ignore)) Files.writeString(ignore, "*\n");
-        String name = LocalDate.now() + "-" + name(title), id = name;
+        String name = LocalDate.now() + "-" + name(Secrecy.mask(title)), id = name;
         for (int n = 2; Files.exists(root.resolve(id)); n++) id = name + "-" + n;
         Handover h = new Handover(Files.createDirectories(root.resolve(id)).resolve(FILE), id);
         StringBuilder s = new StringBuilder("# ").append(line(title)).append("\n\n");
@@ -137,7 +138,7 @@ final class Handover {
     private void read() throws IOException {
         if (!Files.isRegularFile(file)) return;
         TextFile t = TextFile.read(file);
-        String text = t == null ? "" : t.text().replace("\r\n", "\n");
+        String text = t == null ? "" : Secrecy.mask(t.text().replace("\r\n", "\n"));
         Matcher m = ROUND.matcher(text);
         int from = -1;
         rounds.clear();
@@ -161,14 +162,15 @@ final class Handover {
     }
 
     private static String line(String s) {
-        return s.strip()
+        return Secrecy.mask(s)
+                .strip()
                 .replaceAll("\\s*\\R\\s*", " ")
                 .replaceFirst("^(?:[-*]\\s+)?(?:\\[[ xX]]\\s+)?", "");
     }
 
     /** Words of a model must not look like a new round or another state. */
     private static String quiet(String s) {
-        return Texts.cutMiddle(s.strip(), WORDS * 2)
+        return Texts.cutMiddle(Secrecy.mask(s).strip(), WORDS * 2)
                 .replaceAll("(?m)^#{1,2} ", "### ")
                 .replaceAll("(?m)^(State|Состояние): ", "$1 – ");
     }
@@ -256,7 +258,7 @@ final class Handover {
                     .append("\n\n")
                     .append(rounds.get(i))
                     .append('\n');
-        return s.toString();
+        return Secrecy.mask(s.toString());
     }
 
     // ------------------------------------------------------------- reading --

@@ -70,6 +70,8 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 #### Project files and permissions
 
+- **Secrets.** Read and Grep hide the contents of secret files such as `.env`. The IDE masks lines it recognizes as containing keys or passwords in tool results, team reports, provider errors, the diagnostic log and generated commit messages. A command can still read files within its permissions. Review it before approving.
+
 - **Work with the project.** The agent searches, reads and edits files, runs commands, keeps a plan. Several chats can work at the same time.
 - **Access.** Use the menu under the message box to set permissions for this chat. In Code, the agent asks before each command by default. You can also choose “Read only”, “Edits, no commands” or “Full access”. In Chat, a regular model can read or work with chat files only. Changes apply to the next message. Choose “Use settings” to return to the default. New chats start with the default.
 - **Full access for one message.** Choose this option in Access to let the agent run commands without prompts for one request. The menu returns to the previous setting as soon as you send or queue the message. The queued message keeps its own grant. Withdrawing or retrying the message does not reuse it. A regular Chat still cannot run commands. If bb cannot report a previous server default, the next request asks before commands.
@@ -335,6 +337,8 @@ yuphy .
 - **Команды** в чате: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
 
 #### Работа с файлами и доступ
+
+- **Секреты.** Инструменты Read и Grep скрывают содержимое секретных файлов, например `.env`. В результатах инструментов, отчётах команды, ошибках провайдера, журнале диагностики и черновиках коммитов IDE скрывает строки, в которых распознала ключи или пароли. Команда по-прежнему может читать доступные ей файлы. Проверяйте её перед запуском.
 
 - **Работа с проектом.** Агент ищет, читает и правит файлы, запускает команды, ведёт план. Несколько чатов могут работать одновременно.
 - **Доступ.** В меню под полем ввода выберите, что разрешено агенту в этом диалоге. В «Коде» по умолчанию агент спрашивает перед каждой командой. Ещё есть «Только чтение», «Правки без команд» и «Полный доступ». В «Чате» у обычной модели на выбор «Только чтение» и «Файлы чата». Выбор действует со следующего сообщения. Пункт «Как в настройках» возвращает общий режим. С него начинается каждый новый диалог.

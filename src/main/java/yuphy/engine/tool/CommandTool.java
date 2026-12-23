@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 
 import yuphy.engine.api.Host;
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.process.Shell;
 
@@ -97,7 +98,8 @@ final class CommandTool implements Tool {
         int seconds = seconds(a);
         Host host = context.host();
         context.ranCommands(true);
-        host.commandOutput(context.project(), "$ " + command + "\n");
+        host.commandOutput(context.project(), "$ " + Secrecy.mask(command) + "\n");
+        Secrecy.Masker live = new Secrecy.Masker();
         Shell.Output o =
                 shell.run(
                         command,
@@ -105,8 +107,9 @@ final class CommandTool implements Tool {
                         context.scratch(),
                         seconds,
                         context.cancel(),
-                        s -> host.commandOutput(context.project(), s));
-        String out = o.text().stripTrailing(), shown = Texts.cutMiddle(out, MAX_SHOWN);
+                        s -> host.commandOutput(context.project(), live.mask(s)));
+        String out = Secrecy.mask(o.text()).stripTrailing(),
+                shown = Texts.cutMiddle(out, MAX_SHOWN);
         String forModel =
                 Texts.cutMiddle(out, Math.min(context.maxOutput(), MAX_FOR_MODEL))
                         + (out.isEmpty() ? "" : "\n");

@@ -4,6 +4,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import java.time.LocalDateTime
+import yuphy.engine.common.Secrecy
 
 /** Mistakes of the program, for the one who looks for their reason. */
 class LogFile(private val dir: Path) {
@@ -15,7 +16,9 @@ class LogFile(private val dir: Path) {
             if (Files.exists(file) && Files.size(file) > MAX_SIZE) Files.delete(file)
             Files.writeString(
                 file,
-                "${LocalDateTime.now()} $message${error?.let { "\n" + it.stackTraceToString() } ?: ""}\n",
+                "${LocalDateTime.now()} " +
+                    Secrecy.mask(message + (error?.let { "\n" + it.stackTraceToString() } ?: "")) +
+                    "\n",
                 StandardOpenOption.CREATE,
                 StandardOpenOption.APPEND,
             )

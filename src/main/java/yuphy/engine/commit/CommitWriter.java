@@ -67,7 +67,7 @@ public final class CommitWriter {
                         + " Only answer.\n\n"
                         + changesRequest(branch, changes, 60_000, "");
         for (int tries = 0; ; tries++) {
-            String text = message(style, number, by.answer(prompt));
+            String text = message(style, number, by.answer(Secrecy.mask(prompt)));
             if (!text.isEmpty()) return text;
             if (tries > 0)
                 throw new IOException(
@@ -116,7 +116,7 @@ public final class CommitWriter {
                                         "user", request(host, style, base, branch, changes, room)));
                 continue;
             }
-            String text = message(style, number, r.text);
+            String text = message(style, number, r.text, ep.key());
             if (!text.isEmpty()) return text;
             if (tries > 0)
                 throw new LlmException(
@@ -172,7 +172,9 @@ public final class CommitWriter {
         for (int i = 0; i < files; i++) {
             FileChange c = changes.get(i);
             s.append("## ").append(c.path()).append(" (").append(c.what()).append(")\n");
-            if (c.binary() || Secrecy.isSecretFile(c.path())) {
+            if (c.binary()
+                    || Secrecy.isSecretFile(c.path())
+                    || (c.oldPath() != null && Secrecy.isSecretFile(c.oldPath()))) {
                 s.append("(content is not shown)\n\n");
                 continue;
             }
@@ -187,7 +189,7 @@ public final class CommitWriter {
         }
         if (changes.size() > files)
             s.append("and ").append(changes.size() - files).append(" more files\n");
-        return s.toString();
+        return Secrecy.mask(s.toString());
     }
 
     private static String nz(String s) {
@@ -220,6 +222,10 @@ public final class CommitWriter {
 
     /** Puts the answer of the model into the template. */
     static String message(GitStyle style, String number, String answer) {
+        return message(style, number, answer, null);
+    }
+
+    private static String message(GitStyle style, String number, String answer, String key) {
         String type = "", line = "", body = "";
         String a = answer.strip();
         int from = a.indexOf('{'), to = a.lastIndexOf('}');
@@ -234,7 +240,8 @@ public final class CommitWriter {
             line = all.remove(0);
             body = String.join("\n", all);
         }
-        line = line.replaceAll("\\s+", " ").strip();
+        line = Secrecy.mask(line, key).replaceAll("\\s+", " ").strip();
+        body = Secrecy.mask(body, key);
         if (!number.isEmpty())
             line = line.replaceFirst("^[\\[(]?" + Pattern.quote(number) + "[\\])]?[\\s:–—-]*", "");
         Matcher m =

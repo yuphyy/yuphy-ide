@@ -3,6 +3,7 @@ package yuphy.engine.tool;
 import com.google.gson.JsonObject;
 
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.document.Documents;
 import yuphy.engine.file.TextFile;
@@ -71,10 +72,15 @@ final class ReadTool implements Tool {
     public ToolResult run(ToolArguments a) throws IOException {
         Path f = context.paths().readable(a.required("file_path", "path"));
         if (Files.isDirectory(f)) return folder(f);
+        if (ProjectPaths.secret(f))
+            throw new ToolError(
+                    Lang.t(
+                            "The contents of this secret file are hidden.",
+                            "Содержимое секретного файла скрыто."));
         if (!Files.isRegularFile(f))
             throw new ToolError("File not found: " + Texts.slashes(f) + context.paths().similar(f));
         if (IMAGES.contains(Texts.extension(f.getFileName().toString()))) return image(f);
-        String text = text(f);
+        String text = Secrecy.mask(text(f));
         context.changes().read(f);
         return lines(
                 text,

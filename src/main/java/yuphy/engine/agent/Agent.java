@@ -11,6 +11,7 @@ import yuphy.engine.change.FileJournal;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Json;
 import yuphy.engine.common.Lang;
+import yuphy.engine.common.Secrecy;
 import yuphy.engine.document.Documents;
 import yuphy.engine.llm.Endpoint;
 import yuphy.engine.llm.LlmException;
@@ -229,7 +230,7 @@ public final class Agent {
             }
             empty = 0;
             answered = true;
-            List<JsonObject> arguments = history.answer(r, context.endpoint().model());
+            List<JsonObject> arguments = history.answer(r, context.endpoint());
             if (r.calls.isEmpty()) {
                 explainEnd(r);
                 return;
@@ -335,7 +336,9 @@ public final class Agent {
                     json == null ? "" : skillFor(call.name(), new ToolArguments(json), result);
             history.toolResult(
                     call.id(),
-                    (result.content().isEmpty() ? "(no output)" : result.content()) + skill);
+                    Secrecy.mask(
+                            (result.content().isEmpty() ? "(no output)" : result.content()) + skill,
+                            context.endpoint().key()));
             if (result.image() != null) images.add(result.image());
         }
         if (!images.isEmpty()) history.showImages(images);
