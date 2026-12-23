@@ -54,7 +54,7 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
     }
     if (g.going != null || g.changes.any { it.isConflict })
         Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { UnfinishedMerge(app, w) }
-    ChooseAll(w, g)
+    ChooseAll(w, g, w.commits.chosen.size)
     val list = rememberLazyListState()
     Box(Modifier.weight(1f)) {
         LazyColumn(
@@ -76,7 +76,7 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
         w.commits.problem?.let { Label(it, color = c.bad, size = 12.sp) }
         if (w.commits.findings.isNotEmpty()) Findings(app, w)
         if (w.commits.asksTaskNumber) TaskNumber(w)
-        MessageField(w)
+        MessageField(app, w)
         Action(
             w.commits.doing ?: tr("Commit", "Закоммитить"),
             Look.MAIN,
@@ -98,7 +98,7 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
 }
 
 @Composable
-private fun ChooseAll(w: Workspace, g: WorkingTree) {
+private fun ChooseAll(w: Workspace, g: WorkingTree, chosen: Int) {
     if (g.changes.isEmpty())
         Note(
             tr("Everything is committed.", "Всё закоммичено."),
@@ -106,13 +106,10 @@ private fun ChooseAll(w: Workspace, g: WorkingTree) {
         )
     else
         Row(Modifier.padding(horizontal = 12.dp)) {
-            val all = w.commits.chosen.size == g.changes.size
+            val all = chosen == g.changes.size
             Tick(
                 all,
-                tr(
-                    "${w.commits.chosen.size} of ${g.changes.size} files",
-                    "Файлов: ${w.commits.chosen.size} из ${g.changes.size}",
-                ),
+                tr("$chosen of ${g.changes.size} files", "Файлов: $chosen из ${g.changes.size}"),
             ) { on ->
                 g.changes.forEach { w.commits.choose(it, on) }
             }
@@ -142,7 +139,9 @@ private fun TaskNumber(w: Workspace) {
 }
 
 @Composable
-private fun MessageField(w: Workspace) {
+private fun MessageField(app: App, w: Workspace) {
+    // Compose can skip this field while the same workspace receives a new message.
+    app.live()
     var text by remember(w, w.commits.messageVersion) { mutableStateOf(w.commits.message) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Note(tr("Message", "Сообщение"), Modifier.weight(1f))

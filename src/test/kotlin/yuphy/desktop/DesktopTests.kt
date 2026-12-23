@@ -27,6 +27,7 @@ import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.desktop.ui.frame.panelTests
+import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
@@ -58,6 +59,7 @@ fun main() {
     appearanceTests(bench)
     studioTests()
     panelTests(bench)
+    commitPanelTests()
     accessTests(bench)
     accessMenuTests(bench)
     chatTests(bench)

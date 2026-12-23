@@ -65,7 +65,7 @@ public final class CommitWriter {
                         + "\n"
                         + "Everything you need is below: use no tools, read no files, run nothing."
                         + " Only answer.\n\n"
-                        + request(host, style, base, branch, changes, 60_000);
+                        + changesRequest(branch, changes, 60_000, "");
         for (int tries = 0; ; tries++) {
             String text = message(style, number, by.answer(prompt));
             if (!text.isEmpty()) return text;
@@ -155,9 +155,14 @@ public final class CommitWriter {
             String branch,
             List<FileChange> changes,
             int room) {
+        return changesRequest(branch, changes, room, recent(host, base));
+    }
+
+    // The bb path never reads or sends repository history.
+    private static String changesRequest(
+            String branch, List<FileChange> changes, int room, String log) {
         StringBuilder s = new StringBuilder();
         if (!branch.isEmpty()) s.append("Branch: ").append(branch).append('\n');
-        String log = recent(host, base);
         if (!log.isEmpty())
             s.append("Previous commits, for the language and the style:\n")
                     .append(log)

@@ -21,6 +21,37 @@ public final class CommitTest {
 
     public static void run() {
         test(
+                "commit: bb gets the selected diff without local git history",
+                () -> {
+                    try (Lab l = new Lab()) {
+                        git(l, "init", "-q", "-b", "main");
+                        git(l, "commit", "--allow-empty", "-qm", "private-history-marker");
+                        String result =
+                                CommitWriter.write(
+                                        l.host,
+                                        prompt -> {
+                                            check(
+                                                    prompt.contains("+new price")
+                                                            && !prompt.contains(
+                                                                    "private-history-marker"),
+                                                    prompt);
+                                            return "update price";
+                                        },
+                                        GitStyle.DEFAULT,
+                                        l.base,
+                                        "main",
+                                        "",
+                                        List.of(
+                                                new FileChange(
+                                                        "Cart.java",
+                                                        null,
+                                                        "old price",
+                                                        "new price",
+                                                        false)));
+                        same(result, "update price");
+                    }
+                });
+        test(
                 "commits and branches: templates",
                 () -> {
                     GitStyle g =
