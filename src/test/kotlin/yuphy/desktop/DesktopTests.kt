@@ -13,6 +13,8 @@ import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.git.branchTests
 import yuphy.desktop.application.git.commitTests
 import yuphy.desktop.application.git.gitFlowTests
+import yuphy.desktop.application.git.historyTests
+import yuphy.desktop.application.git.overlapTests
 import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.settings.installedSkillsTests
@@ -28,6 +30,8 @@ import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.desktop.ui.frame.panelTests
 import yuphy.desktop.ui.git.commitPanelTests
+import yuphy.desktop.ui.git.historyNavigationTests
+import yuphy.desktop.ui.git.legendTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
@@ -59,6 +63,8 @@ fun main() {
     appearanceTests(bench)
     studioTests()
     panelTests(bench)
+    legendTests()
+    historyNavigationTests()
     commitPanelTests()
     accessTests(bench)
     accessMenuTests(bench)
@@ -68,6 +74,8 @@ fun main() {
     commitTests(bench)
     branchTests(bench)
     gitFlowTests(bench)
+    historyTests(bench)
+    overlapTests(bench)
     documentTests(bench)
     oneTimeAccessTests(bench)
     languageTests(bench)

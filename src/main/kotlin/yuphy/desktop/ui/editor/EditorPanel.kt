@@ -17,6 +17,7 @@ import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.DocumentRows
 import yuphy.desktop.ui.git.GitFlowTab
+import yuphy.desktop.ui.git.HistoryState
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.IconButton
@@ -35,6 +36,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
     Column(modifier.background(c.panel, round(11)).clip(round(11))) {
         app.live()
         val tab = w.editor.current
+        val history = remember(w.editor.tabs.firstOrNull { it is Tab.GitFlow }) { HistoryState() }
         if (tab == null) {
             EmptyEditor(app, w)
             return@Column
@@ -75,7 +77,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             }
         }
         Divider()
-        if (tab is Tab.GitFlow) GitFlowTab(app, w)
+        if (tab is Tab.GitFlow) GitFlowTab(app, w, history)
         else key(tab.key) { TabText(app, w, tab) }
     }
 

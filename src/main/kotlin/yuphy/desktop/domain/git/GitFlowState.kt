@@ -1,12 +1,13 @@
 package yuphy.desktop.domain.git
 
+/** A page starting at one revision or covering all local references. */
+class HistoryPage(val rows: List<GraphRow>, val lanes: Int, val more: Boolean)
+
 /** Everything the picture of branches shows. */
 class GitFlowState(
     val scheme: BranchingScheme,
-    val rows: List<GraphRow>,
-    val lanes: Int,
-    /** There are older commits that were not read. */
-    val more: Boolean,
+    val history: HistoryPage,
+    val references: List<String>,
     /** The branch the project is on; empty between branches. */
     val branch: String,
     val kind: BranchKind?,
@@ -24,4 +25,13 @@ class GitFlowState(
     val plan: FinishPlan?,
     /** The address of the repository on its server, for a browser. */
     val web: String?,
-)
+) {
+    val rows
+        get() = history.rows
+
+    val lanes
+        get() = history.lanes
+
+    val more
+        get() = history.more
+}

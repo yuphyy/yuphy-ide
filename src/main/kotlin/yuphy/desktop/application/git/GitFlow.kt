@@ -9,6 +9,7 @@ import yuphy.desktop.domain.git.BranchNames
 import yuphy.desktop.domain.git.Change
 import yuphy.desktop.domain.git.Commit
 import yuphy.desktop.domain.git.GitFlowState
+import yuphy.desktop.domain.git.HistoryPage
 import yuphy.engine.git.GitStyle
 
 /**
@@ -48,6 +49,24 @@ class GitFlow(private val scope: ProjectScope, private val branches: Branches) {
     fun more() {
         limit += PAGE
         refresh()
+    }
+
+    /** Looking at an older revision never moves HEAD or touches working files. */
+    fun locate(
+        target: String,
+        onlyAncestors: Boolean,
+        loaded: Int,
+        failure: (String) -> Unit,
+        found: (String, HistoryPage?) -> Unit,
+    ) {
+        val snapshot = state ?: return
+        scope.background(failure) {
+            val hash = reader.resolve(snapshot, target)
+            val page =
+                if (!onlyAncestors && snapshot.rows.any { it.commit.hash == hash }) null
+                else reader.history(snapshot.scheme, snapshot.branch, loaded + PAGE, hash)
+            scope.ui { found(hash, page) }
+        }
     }
 
     // ----------------------------------------------------------- beginning --
@@ -165,11 +184,20 @@ class GitFlow(private val scope: ProjectScope, private val branches: Branches) {
         val text: String,
         val files: List<Change>,
         val parent: String,
-    )
+    ) {
+        fun message(subject: String) = text.ifBlank { subject }
+    }
 
-    fun details(commit: Commit, then: (CommitDetails) -> Unit) =
-        scope.background(::failed) {
-            val text = commands.git("show", "-s", "--format=%B", commit.hash).text().trim()
+    fun details(
+        commit: Commit,
+        failure: (String) -> Unit = ::failed,
+        then: (CommitDetails) -> Unit,
+    ) =
+        scope.background(failure) {
+            val message =
+                commands.git("show", "-s", "--no-show-signature", "--format=%B", commit.hash)
+            if (!message.ok()) throw java.io.IOException(GitMessages.explain(message.text()))
+            val text = message.text().trimEnd()
             val parent = commit.parents.firstOrNull() ?: ""
             val range = if (parent.isEmpty()) arrayOf("--root", "--no-commit-id") else emptyArray()
             val out =
@@ -182,13 +210,8 @@ class GitFlow(private val scope: ProjectScope, private val branches: Branches) {
                     "-z",
                     *listOf(parent, commit.hash).filter { it.isNotEmpty() }.toTypedArray(),
                 )
-            val details =
-                CommitDetails(
-                    commit.hash,
-                    text,
-                    if (out.ok()) changes(out.text()) else emptyList(),
-                    parent,
-                )
+            if (!out.ok()) throw java.io.IOException(GitMessages.explain(out.text()))
+            val details = CommitDetails(commit.hash, text, changes(out.text()), parent)
             scope.ui { then(details) }
         }
 

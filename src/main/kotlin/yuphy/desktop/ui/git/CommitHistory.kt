@@ -1,60 +1,329 @@
 package yuphy.desktop.ui.git
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import yuphy.desktop.application.git.GitFlow
+import kotlinx.coroutines.delay
+import yuphy.desktop.application.git.CommitOverlaps
+import yuphy.desktop.application.git.WorkFiles
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.git.BranchRole
 import yuphy.desktop.domain.git.GitFlowState
 import yuphy.desktop.domain.git.GraphRow
-import yuphy.desktop.domain.git.GraphSegment
+import yuphy.desktop.domain.git.HistoryPage
 import yuphy.desktop.domain.git.RefLabel
-import yuphy.desktop.ui.kit.Action
-import yuphy.desktop.ui.kit.Dot
-import yuphy.desktop.ui.kit.Label
-import yuphy.desktop.ui.kit.Look
-import yuphy.desktop.ui.kit.Note
-import yuphy.desktop.ui.kit.PathLabel
-import yuphy.desktop.ui.kit.Scroller
-import yuphy.desktop.ui.kit.Tip
-import yuphy.desktop.ui.kit.WrapRow
-import yuphy.desktop.ui.kit.day
-import yuphy.desktop.ui.kit.press
-import yuphy.desktop.ui.kit.round
+import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.state.App
-import yuphy.desktop.ui.system.SystemClipboard
-import yuphy.desktop.ui.theme.Palette
+import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 
-// ------------------------------------------------------------------- picture --
+internal fun GraphRow.matches(words: String): Boolean {
+    val text = words.trim()
+    return text.isEmpty() ||
+        commit.subject.contains(text, true) ||
+        commit.author.contains(text, true) ||
+        commit.hash.startsWith(text, true) ||
+        marks.any { it.name.contains(text, true) }
+}
+
+private class Matches(val files: Map<String, Set<String>> = emptyMap(), val problem: String? = null)
 
 @Composable
-internal fun Legend(s: GitFlowState) {
-    val shown = remember(s) { s.rows.mapTo(HashSet()) { it.role } }
+private fun findMatches(w: Workspace, state: HistoryPage, paths: Set<String>): Matches? {
+    val hashes = remember(state) { state.rows.map { it.commit.hash } }
+    return key(hashes, paths) {
+        val result by
+            produceState<Matches?>(null) {
+                delay(160)
+                val reader = CommitOverlaps(w.scope)
+                reader.find(hashes, paths, { value = Matches(problem = it) }) {
+                    value = Matches(it)
+                }
+                awaitDispose { reader.cancel() }
+            }
+        result
+    }
+}
+
+@Composable
+internal fun ColumnScope.CommitHistory(app: App, w: Workspace, s: GitFlowState, log: HistoryState) {
+    app.live()
+    val page = log.page ?: s.history
+    val anchor = log.anchor
+    val work =
+        when {
+            !log.overlaps -> null
+            anchor != null ->
+                remember(anchor) { WorkFiles(WorkFiles.names(anchor.files), emptyMap()) }
+            else -> WorkFiles.current(w.commits.tree, w.base, w.conversations.all)
+        }
+    val matches =
+        if (work == null || work.paths.isEmpty()) Matches() else findMatches(w, page, work.paths)
+    val rows =
+        remember(page, log.query, work != null, anchor, matches?.files) {
+            page.rows.filter { row ->
+                val hash = row.commit.hash
+                row.matches(log.query) &&
+                    (work == null ||
+                        hash != anchor?.hash && matches?.files?.containsKey(hash) == true)
+            }
+        }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        HistoryToolbar(
+            w,
+            s,
+            log,
+            rows.size.takeIf { matches != null && matches.problem == null },
+            maxWidth,
+        )
+    }
+    HistoryContext(log)
+    if (log.searching) HistorySearch(log)
+    if (work != null) MatchSummary(log, work)
+    Divider()
+    val filtered = work != null || log.query.isNotBlank()
+    val message =
+        when {
+            matches == null -> tr("Looking for common files…", "Ищу общие файлы…")
+            matches.problem != null -> matches.problem
+            work != null && work.paths.isEmpty() ->
+                tr(
+                    "No current changes or pending edits. Open a commit in History and choose “Same files” to compare it with other commits.",
+                    "Нет текущих изменений и правок на проверке. Откройте коммит в истории и нажмите «Те же файлы», чтобы сравнить его с другими.",
+                )
+            rows.isNotEmpty() -> null
+            log.query.isNotBlank() ->
+                tr("No results in the loaded history.", "В загруженной истории совпадений нет.")
+            else ->
+                tr(
+                    "None of the loaded commits changed these files.",
+                    "В загруженных коммитах эти файлы не менялись.",
+                )
+        }
+    HistoryTable(app, w, s, log, page, rows, filtered, message, matches, work)
+}
+
+@Composable
+private fun ColumnScope.HistoryTable(
+    app: App,
+    w: Workspace,
+    state: GitFlowState,
+    log: HistoryState,
+    page: HistoryPage,
+    rows: List<GraphRow>,
+    filtered: Boolean,
+    message: String?,
+    matches: Matches?,
+    work: WorkFiles?,
+) {
+    val keyboard = remember { FocusRequester() }
+    val animate = LocalAnimations.current
+    LaunchedEffect(log.reveal) {
+        val index = rows.indexOfFirst { it.commit.hash == log.open }
+        if (index < 0) return@LaunchedEffect
+        keyboard.requestFocus()
+        if (animate) log.list.animateScrollToItem(index) else log.list.scrollToItem(index)
+    }
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val columns =
+            remember(maxWidth, page.lanes, filtered) {
+                HistoryColumns(maxWidth, page.lanes, filtered)
+            }
+        val showLegend = !filtered && maxHeight >= 150.dp
+        Column {
+            if (showLegend) Legend(state, page)
+            HistoryHeader(columns)
+            Box(Modifier.weight(1f)) {
+                LazyColumn(
+                    Modifier.fillMaxSize()
+                        .focusRequester(keyboard)
+                        .onPreviewKeyEvent { log.key(it, w.gitFlow, rows) }
+                        .focusable(),
+                    log.list,
+                    PaddingValues(bottom = 8.dp),
+                ) {
+                    if (message != null) item("notice") { Note(message, Modifier.padding(14.dp)) }
+                    items(rows.size, { rows[it].commit.hash }) { i ->
+                        val row = rows[i]
+                        val hash = row.commit.hash
+                        val shared = matches?.files?.get(hash).orEmpty()
+                        val selected = log.open == hash
+                        Column {
+                            CommitRow(
+                                row,
+                                columns,
+                                selected,
+                                shared,
+                                { mark ->
+                                    log.jump(
+                                        w.gitFlow,
+                                        mark.reference(),
+                                        mark.name,
+                                        ancestry = true,
+                                    )
+                                },
+                            ) {
+                                log.select(w.gitFlow, row)
+                            }
+                            if (selected) HistoryDetails(app, w, row, columns, log, shared, work)
+                        }
+                    }
+                    if (page.more && matches != null && work?.paths?.isEmpty() != true)
+                        item("more") {
+                            Box(Modifier.padding(10.dp)) {
+                                Action(
+                                    tr("Load older commits", "Загрузить более ранние коммиты"),
+                                    small = true,
+                                    enabled = !log.locating,
+                                ) {
+                                    log.more(w.gitFlow)
+                                }
+                            }
+                        }
+                }
+                Scroller(log.list)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryToolbar(
+    w: Workspace,
+    state: GitFlowState,
+    log: HistoryState,
+    total: Int?,
+    width: Dp,
+) {
     Row(
+        Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        val hint =
+            tr(
+                "Find commits that changed the same files as your work or pending agent edits.",
+                "Найти коммиты с теми же файлами, что в текущих изменениях или правках агентов на проверке.",
+            )
+        Tip(hint) {
+            Switch(
+                listOf(false to tr("History", "История"), true to tr("Overlaps", "Пересечения")),
+                log.overlaps,
+            ) {
+                if (it != log.overlaps) log.showMatches(it)
+            }
+        }
+        Label(
+            total?.toString().orEmpty(),
+            Modifier.weight(1f).padding(start = 5.dp),
+            color = c.mute,
+            size = 11.sp,
+            lines = 1,
+        )
+        HistoryNavigation(w.gitFlow, state, log, wide = width >= 450.dp, arrows = width >= 365.dp)
+        IconButton(
+            Icons.search,
+            tr("Search loaded commits", "Поиск по загруженным коммитам"),
+            active = log.searching,
+            size = 26,
+            glyph = 15,
+        ) {
+            log.searching = !log.searching
+            log.query = ""
+            log.list.requestScrollToItem(0)
+        }
+        IconButton(
+            if (log.expanded) Icons.shrink else Icons.expand,
+            if (log.expanded) tr("Show branch controls", "Показать действия с веткой")
+            else tr("Expand history", "Развернуть историю"),
+            size = 26,
+            glyph = 15,
+        ) {
+            log.expanded = !log.expanded
+        }
+    }
+}
+
+@Composable
+private fun HistorySearch(log: HistoryState) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 9.dp, end = 9.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Field(
+            log.query,
+            {
+                log.query = it
+                log.list.requestScrollToItem(0)
+            },
+            Modifier.weight(1f).focusRequester(focus),
+            tr("Subject, author, branch, tag or hash", "Заголовок, автор, ветка, метка или хеш"),
+        )
+        IconButton(Icons.close, tr("Close search", "Закрыть поиск"), glyph = 12) {
+            log.query = ""
+            log.searching = false
+            log.list.requestScrollToItem(0)
+        }
+    }
+}
+
+@Composable
+private fun MatchSummary(log: HistoryState, work: WorkFiles) {
+    val hash = log.anchor?.hash?.take(8)
+    val source = hash ?: tr("Current work", "Текущие правки")
+    val n = count(work.paths.size, "file", "files", "файл", "файла", "файлов")
+    val title = "$source · $n"
+    Row(
+        Modifier.fillMaxWidth().padding(start = 13.dp, end = 8.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icons.overlap.Draw(c.accent, 16.dp)
+        Tip(
+            tr(
+                "Same paths only. A match does not imply a conflict.",
+                "Сравниваются только пути. Совпадение ещё не означает конфликт.",
+            ),
+            Modifier.weight(1f),
+        ) {
+            Label(title, color = c.mute, size = 12.sp, lines = 1)
+        }
+        if (hash != null)
+            Action(tr("Current work", "К своим правкам"), Look.QUIET, small = true) {
+                log.showMatches(true)
+            }
+    }
+}
+
+internal fun legendRoles(rows: List<GraphRow>): Set<BranchRole> = buildSet {
+    for (row in rows) {
+        add(row.role)
+        for (mark in row.marks) if (mark.type != RefLabel.Type.TAG) add(mark.kind)
+        for (segment in row.segments) add(segment.role)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun Legend(s: GitFlowState, page: HistoryPage) {
+    val shown = remember(page) { legendRoles(page.rows) }
+    FlowRow(
         Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for ((x, name) in
             listOf(
@@ -66,324 +335,9 @@ internal fun Legend(s: GitFlowState) {
                 BranchRole.OTHER to tr("others", "другие"),
             )) if (x in shown)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Dot(c.colorOfBranch(x), 8)
+                Dot(c.branches[x], 8)
                 Spacer(Modifier.width(6.dp))
                 Label(name, color = c.mute, size = 12.sp, lines = 1)
             }
-    }
-}
-
-private val LANE = 15.dp
-
-private val ROW = 30.dp
-
-private const val LANES = 10
-
-private const val SHOWN_FILES = 14
-
-@Composable
-internal fun ColumnScope.CommitHistory(app: App, w: Workspace, s: GitFlowState) {
-    val list = rememberLazyListState()
-    var open by remember { mutableStateOf("") }
-    var look by remember { mutableStateOf<GitFlow.CommitDetails?>(null) }
-    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val wide = maxWidth > 560.dp
-        LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(bottom = 8.dp)) {
-            items(s.rows.size, { s.rows[it].commit.hash }) { i ->
-                val r = s.rows[i]
-                val shown = r.commit.hash == open
-                Column {
-                    CommitRow(r, s.lanes, shown, wide) {
-                        look = null
-                        open = if (shown) "" else r.commit.hash
-                        if (!shown) w.gitFlow.details(r.commit) { if (open == it.hash) look = it }
-                    }
-                    if (shown)
-                        CommitDetails(app, w, r, s.lanes, look?.takeIf { it.hash == r.commit.hash })
-                }
-            }
-            if (s.more)
-                item("more") {
-                    Box(Modifier.padding(10.dp)) {
-                        Action(tr("Show older ones", "Показать более старые"), small = true) {
-                            w.gitFlow.more()
-                        }
-                    }
-                }
-        }
-        Scroller(list)
-    }
-}
-
-internal fun DrawScope.drawLanes(r: GraphRow, p: Palette, height: Float) {
-    fun x(lane: Int) = (12.dp + LANE * lane).toPx()
-    val mid = ROW.toPx() / 2
-    val wide = 2.dp.toPx()
-    for (l in r.segments) {
-        val color = p.colorOfBranch(l.role)
-        when (l.way) {
-            GraphSegment.Way.PASS ->
-                drawLine(color, Offset(x(l.from), 0f), Offset(x(l.from), height), wide)
-            GraphSegment.Way.TOP ->
-                if (l.from == l.to)
-                    drawLine(color, Offset(x(l.from), 0f), Offset(x(l.to), mid), wide)
-                else
-                    drawPath(
-                        Path().apply {
-                            moveTo(x(l.from), 0f)
-                            cubicTo(x(l.from), mid * 0.85f, x(l.to), mid * 0.35f, x(l.to), mid)
-                        },
-                        color,
-                        style =
-                            androidx.compose.ui.graphics.drawscope.Stroke(
-                                wide,
-                                cap = StrokeCap.Round,
-                            ),
-                    )
-            GraphSegment.Way.BOTTOM -> {
-                val end = ROW.toPx()
-                if (l.from == l.to)
-                    drawLine(color, Offset(x(l.from), mid), Offset(x(l.to), height), wide)
-                else {
-                    drawPath(
-                        Path().apply {
-                            moveTo(x(l.from), mid)
-                            cubicTo(
-                                x(l.from),
-                                mid + (end - mid) * 0.65f,
-                                x(l.to),
-                                mid + (end - mid) * 0.15f,
-                                x(l.to),
-                                end,
-                            )
-                        },
-                        color,
-                        style =
-                            androidx.compose.ui.graphics.drawscope.Stroke(
-                                wide,
-                                cap = StrokeCap.Round,
-                            ),
-                    )
-                    if (height > end)
-                        drawLine(color, Offset(x(l.to), end), Offset(x(l.to), height), wide)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CommitRow(r: GraphRow, lanes: Int, shown: Boolean, wide: Boolean, onClick: () -> Unit) {
-    val p = c
-    val here = r.marks.any { it.type == RefLabel.Type.HERE }
-    Row(
-        Modifier.fillMaxWidth()
-            .height(ROW)
-            .press(
-                round(0),
-                if (shown) p.soft else Color.Transparent,
-                if (shown) p.soft else p.raise,
-                onClick = onClick,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Canvas(Modifier.width(LANE * minOf(lanes, LANES) + 12.dp).fillMaxHeight().clipToBounds()) {
-            drawLanes(r, p, size.height)
-            val at = Offset((12.dp + LANE * r.lane).toPx(), size.height / 2)
-            val color = p.colorOfBranch(r.role)
-            if (here) drawCircle(color.copy(alpha = 0.28f), 9.dp.toPx(), at)
-            drawCircle(color, (if (r.merge) 4.6.dp else 5.dp).toPx(), at)
-            if (r.merge) drawCircle(p.panel, 2.4.dp.toPx(), at)
-        }
-        RefBadges(r)
-        Label(
-            r.commit.subject,
-            Modifier.weight(1f),
-            color = if (r.merge) p.mute else p.ink,
-            lines = 1,
-        )
-        if (wide)
-            Label(
-                r.commit.author,
-                Modifier.padding(start = 10.dp).widthIn(max = 130.dp),
-                color = p.mute,
-                size = 12.sp,
-                lines = 1,
-            )
-        Label(
-            day(r.commit.time * 1000),
-            Modifier.padding(start = 10.dp, end = 14.dp),
-            color = p.mute,
-            size = 12.sp,
-            lines = 1,
-        )
-    }
-}
-
-@Composable
-private fun RefBadges(r: GraphRow) {
-    val p = c
-    val here =
-        r.marks
-            .filter { it.type == RefLabel.Type.HERE || it.type == RefLabel.Type.LOCAL }
-            .mapTo(HashSet()) { it.name }
-    // a branch and its copy on the server on one commit are one thing to know
-    val shown =
-        r.marks.filter { it.type != RefLabel.Type.SERVER || it.name.substringAfter('/') !in here }
-    for (m in shown.take(3)) {
-        val same =
-            m.type != RefLabel.Type.TAG &&
-                r.marks.any {
-                    it.type == RefLabel.Type.SERVER && it.name.substringAfter('/') == m.name
-                }
-        val color = if (m.type == RefLabel.Type.TAG) p.ink else p.colorOfBranch(m.kind)
-        Tip(
-            when (m.type) {
-                RefLabel.Type.TAG -> tr("Tag ", "Метка ") + m.name
-                RefLabel.Type.SERVER -> tr("On the server: ", "На сервере: ") + m.name
-                else ->
-                    m.name +
-                        if (same) tr(", the same on the server", ", на сервере то же самое")
-                        else
-                            tr(
-                                ", only on this computer or different on the server",
-                                ", только здесь или на сервере другая",
-                            )
-            }
-        ) {
-            Row(
-                Modifier.padding(end = 6.dp)
-                    .then(
-                        if (m.type == RefLabel.Type.SERVER)
-                            Modifier.border(1.dp, color.copy(alpha = 0.5f), round(5))
-                        else
-                            Modifier.background(
-                                color.copy(
-                                    alpha = if (m.type == RefLabel.Type.HERE) 0.26f else 0.13f
-                                ),
-                                round(5),
-                            )
-                    )
-                    .padding(horizontal = 6.dp, vertical = 1.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Label(
-                    m.name,
-                    Modifier.widthIn(max = 150.dp),
-                    color = color,
-                    size = 11.5.sp,
-                    weight =
-                        if (m.type == RefLabel.Type.HERE) FontWeight.SemiBold
-                        else FontWeight.Normal,
-                    lines = 1,
-                )
-                if (same) {
-                    Spacer(Modifier.width(5.dp))
-                    Dot(color, 5)
-                }
-            }
-        }
-    }
-    if (shown.size > 3) Note("+${shown.size - 3}", Modifier.padding(end = 6.dp))
-}
-
-/** A commit from inside: its words, its files and what can be done with it. */
-@Composable
-private fun CommitDetails(
-    app: App,
-    w: Workspace,
-    r: GraphRow,
-    lanes: Int,
-    look: GitFlow.CommitDetails?,
-) {
-    app.live()
-    val p = c
-    val free = w.branches.doing == null
-    val room = LANE * minOf(lanes, LANES) + 12.dp
-    // the lines go on beside the opened commit
-    Row(
-        Modifier.fillMaxWidth().background(p.soft.copy(alpha = 0.35f)).drawBehind {
-            clipRect(right = room.toPx()) {
-                for (l in r.segments) if (l.way != GraphSegment.Way.TOP)
-                    (12.dp + LANE * l.to).toPx().let { x ->
-                        drawLine(
-                            p.colorOfBranch(l.role),
-                            Offset(x, 0f),
-                            Offset(x, size.height),
-                            2.dp.toPx(),
-                        )
-                    }
-            }
-        }
-    ) {
-        Spacer(Modifier.width(room))
-        Column(
-            Modifier.weight(1f).padding(end = 14.dp, top = 6.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Note(
-                "${r.commit.author} · ${day(r.commit.time * 1000, true)} · ${r.commit.hash.take(8)}"
-            )
-            if (look == null) Note(tr("Looking…", "Смотрю…"))
-            else {
-                val rest = look.text.substringAfter('\n', "").trim()
-                if (rest.isNotEmpty()) SelectionContainer { Label(rest.take(4000)) }
-                var all by remember(look) { mutableStateOf(false) }
-                Column {
-                    for (x in if (all) look.files else look.files.take(SHOWN_FILES)) Row(
-                        Modifier.fillMaxWidth()
-                            .press(round(6), Color.Transparent, p.raise) { w.compare(look, x) }
-                            .padding(horizontal = 5.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PathLabel(
-                            x.path,
-                            Modifier.weight(1f),
-                            if (x.isDeleted) p.mute else if (x.isNew) p.ok else p.ink,
-                        )
-                        Label(x.mark, Modifier.padding(start = 8.dp), color = p.mute)
-                    }
-                    if (!all && look.files.size > SHOWN_FILES)
-                        Action(
-                            tr(
-                                "Show ${look.files.size - SHOWN_FILES} more",
-                                "Показать ещё ${look.files.size - SHOWN_FILES}",
-                            ),
-                            Look.QUIET,
-                            small = true,
-                        ) {
-                            all = true
-                        }
-                    if (look.files.isEmpty())
-                        Note(tr("It has changed no files.", "Файлов он не менял."))
-                }
-            }
-            WrapRow {
-                val list = w.branches.list ?: emptyList()
-                for (m in
-                    r.marks
-                        .filter {
-                            it.type == RefLabel.Type.LOCAL || it.type == RefLabel.Type.SERVER
-                        }
-                        .distinctBy {
-                            if (it.type == RefLabel.Type.SERVER) it.name.substringAfter('/')
-                            else it.name
-                        }
-                        .take(3)) {
-                    val branch = list.firstOrNull { it.name == m.name }
-                    if (branch != null && !branch.current)
-                        Action(
-                            tr("Go to ", "Перейти в ") + branch.short,
-                            small = true,
-                            enabled = free,
-                        ) {
-                            w.branches.go(branch)
-                        }
-                }
-                Action(tr("Copy the hash", "Скопировать хеш"), Look.QUIET, small = true) {
-                    SystemClipboard.copy(r.commit.hash)
-                }
-            }
-        }
     }
 }

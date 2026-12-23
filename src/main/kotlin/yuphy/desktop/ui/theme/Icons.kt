@@ -86,6 +86,10 @@ object Icons {
             circle(12f, 5f, 1.8f),
             "M4 5v6M12 7c0 3-8 1.500-8 4",
         )
+    val overlap = Icon(18f, 1.5f, circle(6.5f, 9f, 5f), circle(11.5f, 9f, 5f))
+    val tag = Icon(16f, 1.5f, "M2 2h6l6 6-6 6-6-6z", circle(5f, 5f, 0.8f))
+    val expand = Icon(16f, 1.5f, "M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4")
+    val shrink = Icon(16f, 1.5f, "M2 6h4V2M10 2v4h4M14 10h-4v4M6 14v-4H2")
     val theme = Icon(16f, 1.5f, circle(8f, 8f, 5.5f), "M8 2.500v11", "M10.500 4v8")
     private const val panel =
         "M4 2.5h10a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 14V4A1.5 1.5 0 0 1 4 2.5z"
@@ -104,6 +108,7 @@ object Icons {
         )
     val close = Icon(16f, 1.5f, "M4 4l8 8M12 4l-8 8")
     val right = Icon(16f, 1.6f, "M6 3.500L10.500 8L6 12.500")
+    val left = Icon(16f, 1.6f, "M10 3.500L5.500 8L10 12.500")
     val down = Icon(16f, 1.6f, "M3.500 6L8 10.500L12.500 6")
     val attach =
         Icon(

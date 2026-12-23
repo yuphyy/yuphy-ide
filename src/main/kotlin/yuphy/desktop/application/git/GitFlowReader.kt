@@ -1,14 +1,17 @@
 package yuphy.desktop.application.git
 
 import com.google.gson.Gson
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.common.text
+import yuphy.desktop.common.tr
 import yuphy.desktop.domain.git.BranchKind
 import yuphy.desktop.domain.git.BranchingScheme
 import yuphy.desktop.domain.git.CommitGraph
 import yuphy.desktop.domain.git.FinishPlan
 import yuphy.desktop.domain.git.GitFlowState
+import yuphy.desktop.domain.git.HistoryPage
 import yuphy.desktop.domain.git.ReviewPage
 import yuphy.engine.common.Product
 import yuphy.engine.git.GitStyle
@@ -49,13 +52,18 @@ class GitFlowReader(private val commands: BranchCommands) {
         )
     }
 
-    fun names(): Set<String> =
-        commands.lines("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").mapTo(
-            HashSet()
-        ) {
-            if (it.startsWith("refs/heads/")) it.removePrefix("refs/heads/")
-            else it.removePrefix("refs/remotes/").substringAfter('/')
-        }
+    private fun references() =
+        commands
+            .lines("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes", "refs/tags")
+            .filterNot { it.startsWith("refs/remotes/") && it.endsWith("/HEAD") }
+
+    fun names(refs: List<String> = references()): Set<String> =
+        refs
+            .filterNot { it.startsWith("refs/tags/") }
+            .mapTo(HashSet()) {
+                if (it.startsWith("refs/heads/")) it.removePrefix("refs/heads/")
+                else it.removePrefix("refs/remotes/").substringAfter('/')
+            }
 
     private fun tags(): List<String> =
         commands
@@ -70,26 +78,60 @@ class GitFlowReader(private val commands: BranchCommands) {
 
     fun scheme(): BranchingScheme = scheme(names(), tags())
 
-    fun read(limit: Int): GitFlowState {
-        val tags = tags()
-        val names = names()
-        val s = scheme(names, tags)
-        val branch = GitStyle.currentBranch(commands.base)
+    /** Only a known full ref, HEAD or a hexadecimal object name can reach git. */
+    fun resolve(state: GitFlowState, target: String): String {
+        if (target == "HEAD" || target in state.references || HASH.matches(target)) {
+            val out =
+                commands.git(
+                    "rev-parse",
+                    "--verify",
+                    "--quiet",
+                    "--end-of-options",
+                    "$target^{commit}",
+                )
+            if (out.ok()) return out.text().trim()
+        }
+        throw IOException(
+            tr(
+                "No unique commit found. Check the name or enter a longer hash.",
+                "Не удалось найти один коммит. Проверьте имя или введите более длинный хеш.",
+            )
+        )
+    }
+
+    fun history(
+        s: BranchingScheme,
+        branch: String,
+        limit: Int,
+        start: String? = null,
+    ): HistoryPage {
+        require(start == null || HASH.matches(start))
+        val roots =
+            if (start == null) arrayOf("--branches", "--remotes", "--tags", "HEAD")
+            else arrayOf(start)
         val out =
             commands.git(
                 "log",
                 "--date-order",
-                "--branches",
-                "--remotes",
-                "--tags",
-                "HEAD",
+                "--no-show-signature",
                 "-${limit + 1}",
                 "--decorate=full",
                 "--format=%H%x00%P%x00%ct%x00%an%x00%D%x00%s",
+                *roots,
                 "--",
             )
+        if (!out.ok() && start != null) throw IOException(GitMessages.explain(out.text()))
         val all = if (out.ok()) CommitGraph.parse(out.text()) else emptyList()
         val (rows, lanes) = CommitGraph.build(all.take(limit), s, branch)
+        return HistoryPage(rows, lanes, all.size > limit)
+    }
+
+    fun read(limit: Int): GitFlowState {
+        val tags = tags()
+        val references = references()
+        val names = names(references)
+        val s = scheme(names, tags)
+        val branch = GitStyle.currentBranch(commands.base)
         val kind = s.kind(branch)
         val from = ref(s.base(kind ?: BranchKind.FEATURE))
         val own =
@@ -103,9 +145,8 @@ class GitFlowReader(private val commands: BranchCommands) {
             else ""
         return GitFlowState(
             s,
-            rows,
-            lanes,
-            all.size > limit,
+            history(s, branch, limit),
+            references,
             branch,
             kind,
             own?.first,
@@ -165,6 +206,7 @@ class GitFlowReader(private val commands: BranchCommands) {
             }
 
     companion object {
+        val HASH = Regex("[0-9a-fA-F]{4,64}")
         val VERSION = Regex("^([^0-9]*)(\\d+)\\.(\\d+)(?:\\.(\\d+))?$")
     }
 }
