@@ -36,11 +36,19 @@ Main.kt собирает всё вместе, и больше никто не з
 |---|---|
 | Запуск программы | `Main.kt`, затем `ui/window/MainWindow.kt` |
 | Состояние всей программы | `ui/state/App.kt` |
+| Левая и нижняя панели, видимость редактора и размеры панелей | `ui/state/Navigation.kt`, `application/editor/EditorTabs.kt`, `ui/frame/WorkArea.kt` |
+| Анимации при открытии, сворачивании и переключении панелей | `ui/kit/Transitions.kt` |
+| Встроенные темы, цвета Git Flow и контраст | `ui/theme/Palette.kt`, `ui/theme/Appearance.kt`, `ui/theme/CustomColors.kt` |
+| Предпросмотр своих цветов до сохранения | `ui/settings/CustomTheme.kt`, `ui/settings/SettingsDraft.kt`, `ui/frame/Root.kt` |
+| Значок окна в текущей палитре | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
+| Студия агентов и отдельный демонстрационный сценарий | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
 | Открытый проект и его части | `application/project/Workspace.kt` |
 | Отправка вопроса | `application/chat/Answers.kt` → `ModelAnswers` для моделей, `BbAnswers` для агентов bb |
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |
 | Копия проекта на сервере bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
 | Ветки и Git Flow | `application/git` |
+| Переходы по коммитам и история отдельной ветки | `ui/git/HistoryNavigation.kt`, `ui/git/HistoryState.kt`, `application/git/GitFlowReader.kt` |
+| Журнал коммитов, поиск и сравнение путей с правками из чатов | `ui/git/CommitHistory.kt`, `ui/git/HistoryRow.kt`, `ui/git/HistoryDetails.kt`, `application/git/CommitOverlaps.kt` |
 | Вход в движок | `AgentEngine.java` |
 | Один ответ модели, шаг за шагом | `engine/agent/Agent.java` |
 

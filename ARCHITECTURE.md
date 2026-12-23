@@ -36,11 +36,19 @@ Main.kt puts all of them together, and nobody else knows them all.
 |---|---|
 | Start of the program | `Main.kt`, then `ui/window/MainWindow.kt` |
 | State of the whole program | `ui/state/App.kt` |
+| Left and bottom panels, editor visibility and resizing | `ui/state/Navigation.kt`, `application/editor/EditorTabs.kt`, `ui/frame/WorkArea.kt` |
+| Transitions when opening, hiding or switching panels | `ui/kit/Transitions.kt` |
+| Theme presets, Git Flow colors and contrast | `ui/theme/Palette.kt`, `ui/theme/Appearance.kt`, `ui/theme/CustomColors.kt` |
+| Custom color preview before saving | `ui/settings/CustomTheme.kt`, `ui/settings/SettingsDraft.kt`, `ui/frame/Root.kt` |
+| Window icon in the active palette | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
+| Agent studio and standalone demo script | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
 | An open project and its parts | `application/project/Workspace.kt` |
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
 | A copy of a project on a server of bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
 | Branches and Git Flow | `application/git` |
+| Navigating revisions and reading one branch's history | `ui/git/HistoryNavigation.kt`, `ui/git/HistoryState.kt`, `application/git/GitFlowReader.kt` |
+| Commit history, search and paths shared with pending chat edits | `ui/git/CommitHistory.kt`, `ui/git/HistoryRow.kt`, `ui/git/HistoryDetails.kt`, `application/git/CommitOverlaps.kt` |
 | The way into the engine | `AgentEngine.java` |
 | One answer of a model, step by step | `engine/agent/Agent.java` |
 

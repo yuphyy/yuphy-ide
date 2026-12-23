@@ -2,15 +2,17 @@
 
 # yuphy IDE
 
-A coding agent for your computer: it reads, changes and runs the code of your project with the model **you** choose. Any OpenAI-compatible provider works: Z.ai (GLM), DeepSeek, OpenAI, OpenRouter, Yandex AI Studio, Ollama and LM Studio on your own machine. Free, without ads and accounts. Requests go only to the provider you have set up, and to your bb server if you connect one.
+[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout)
 
-Made by people for people. powered by Abibulla Akimov
+**Work on a project with one agent or a team.** Ask for a fix, watch the team hand it off for review, then inspect the changes and commit the files you choose. Chat, code, terminal and Git share one desktop window.
 
-Earlier it was called Digital Agent. Your chats and settings stay: [how to move](INSTALL.md#coming-from-digital-agent).
+Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, OpenAI, OpenRouter and Yandex AI Studio. Run a local model with Ollama or LM Studio, or connect your own [bb server](#bb-on-a-server). Free for Windows, macOS and Linux. No account, ads or telemetry.
 
-[По-русски](#по-русски)
+![In Midnight, four pixel agents review a file search fix below the chat and Kotlin editor](docs/window.png)
 
-![A change of the agent next to its answer](docs/window.png)
+**Try the team** · In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo. You can try it without a model key.
+
+Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [Release notes](CHANGELOG.md)
 
 ## Start
 
@@ -55,52 +57,81 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 ## What it can do
 
+#### Chats, models and tools
+
 - **Chat and Code.** The switch at the top left. “Chat” is for ordinary questions, texts, translations and ideas: no project is needed, the model sees only the files you attach and runs no commands. “Code” works with a project.
 - **Several models.** Add as many providers as you like in Settings → Models, each with its own address, key and model, and choose one under the text of a chat. The choice can be changed in the middle of a conversation. Any of them, an agent of bb too, can be the main one: new chats begin with it. Choose it at the top of Settings → Models, or press “Make it the main one” in the list under the text. Messages for commits are written by the main one or by another one from Settings → Commits.
 - **bb on a server.** If your team has a [bb](https://github.com/get-bb/bb) server, its agent stands among your models: the same project, the same chat. See [below](#bb-on-a-server).
 - **A team of agents.** One model leads and accepts the work, another one does it. See [below](#a-team-of-agents).
 - **Memory of the project.** After its work an agent may propose what to remember for other tasks. See [below](#memory-of-the-project).
 - **Documents.** Reads, makes and changes `.docx`, `.xlsx` and `.pptx`, no Office needed. A change keeps the look of the document. Reads and makes PDF, joins and splits its pages, fills in forms. Works both in “Chat” and in “Code”: just ask, for example, “make a Word report from this table”.
-- **Work with the project.** The agent searches, reads and edits files, runs commands, keeps a plan. Several chats can work at the same time.
-- **Access.** Use the menu under the message box to set permissions for this chat. In Code, the agent asks before each command by default. You can also choose “Read only”, “Edits, no commands” or “Full access”. In Chat, a regular model can read or work with chat files only. Changes apply to the next message. Choose “Use settings” to return to the default. New chats start with the default.
-- **Changes side by side.** Every edited file can be compared, accepted or reverted.
-- **Commit.** The list of changes, a message by the template of your team (`[{task}] {message}`), a check for secrets, conflict marks and debugging leftovers.
-- **Branches.** Press the name of the branch at the top, or Ctrl+B: find, switch, create, update, push, merge, rename, delete. See [below](#branches).
-- **Git Flow.** The icon with branches on the left: a picture of all the branches, and the way of a change step by step. See [below](#git-flow).
-- **Agents at work.** The robot at the bottom left, or Ctrl+G: who does what now, as a living picture.
-- **Terminal.** Runs commands in the folder of the project and shows what the agent runs. It is not a full terminal: programs that ask questions or draw on the whole screen will not work in it.
 - **Skills** from ZIP archives (`SKILL.md`) and **MCP servers** (local and HTTP).
 - **Commands** in the chat: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
-- **English and Russian**, dark and light themes.
 
-| Keys (on macOS ⌘ instead of Ctrl) | |
+#### Project files and permissions
+
+- **Work with the project.** The agent searches, reads and edits files, runs commands, keeps a plan. Several chats can work at the same time.
+- **Access.** Use the menu under the message box to set permissions for this chat. In Code, the agent asks before each command by default. You can also choose “Read only”, “Edits, no commands” or “Full access”. In Chat, a regular model can read or work with chat files only. Changes apply to the next message. Choose “Use settings” to return to the default. New chats start with the default.
+- **Full access for one message.** Choose this option in Access to let the agent run commands without prompts for one request. The menu returns to the previous setting as soon as you send or queue the message. The queued message keeps its own grant. Withdrawing or retrying the message does not reuse it. A regular Chat still cannot run commands. If bb cannot report a previous server default, the next request asks before commands.
+- **Where the agent works.** The badge beside the chat title shows where the lead agent uses tools for the next message. While a task runs, it shows the current task instead. Hover for details about the local folder, chat files, a copy on bb or bb’s own workspace.
+- **Changes side by side.** Every edited file can be compared, accepted or reverted.
+
+#### From edit to commit
+
+- **Commit.** Select files and click **Write it for me**. The draft appears in the editable message field with your team's template (`[{task}] {message}`). If a task number is missing, enter it or click again to skip it. When bb writes the draft, Git history stays on your computer. Review the message and click **Commit** to check for secrets, conflict markers and debugging leftovers.
+- **Branches.** Press the name of the branch at the top, or Ctrl+B: find, switch, create, update, push, merge, rename, delete. See [below](#branches).
+- **Git Flow.** The icon with branches on the left: a picture of all the branches, and the way of a change step by step. See [below](#git-flow).
+
+### Themes and layout
+
+- **Panels.** The three buttons at the top right show or hide the left sidebar, bottom panel and editor independently. Hiding the editor keeps your tabs open. Opening a file shows the editor again.
+- **Terminal.** Press Ctrl+J to toggle the terminal below the workspace. Drag its top edge to resize it. It runs commands in the project folder and shows the agent’s output. Interactive and full-screen programs are unsupported.
+- **Appearance.** Choose Dark, Light, Midnight or Paper from the theme menu at the top right. The window icon follows the theme’s accent and panel colors, including custom color previews. Settings → General has previews, a switch for animations and the English and Russian language options.
+- **Custom colors.** In Settings → General, check “Customize colors”. Pick an interface element or a Git Flow branch type and use the sliders or paste a hex color. The preview adjusts contrast for readability. Save keeps the colors for this theme. Uncheck the box to use the preset without losing your colors. “Reset colors” clears only the selected theme’s overrides.
+
+![Customize interface and Git Flow colors for the Midnight theme](docs/themes.png)
+
+### Keyboard shortcuts
+
+| Keys (on macOS ⌘ instead of Ctrl) | Action |
 |---|---|
 | Enter / Shift+Enter | send / new line |
 | `@`, `/` | add a file, choose a command |
 | Ctrl+P | files, chats, commands |
 | Ctrl+N, Ctrl+O | new chat, open a folder |
 | Ctrl+1, Ctrl+2 | Chat, Code |
+| Ctrl+Shift+L, Ctrl+Shift+R | toggle the left panel, toggle the right panel |
 | Ctrl+B | branches |
+| Ctrl+L in Git history | jump to a branch, tag or commit |
+| Alt+←, Alt+→ in Git history | go back or forward through visited commits |
 | Ctrl+G | agents at work |
 | Ctrl+J, Ctrl+W | terminal, close the tab |
 | Esc | stop the agent |
 
 ### A team of agents
 
-Works only in “Code” and is off until you turn it on in Settings → Team. There you add agents and give each a name, a model from your list or an agent of bb, and its own instructions, like an `AGENTS.md` for it alone. There are three kinds:
+![Spark hands the fix to Prism for review in Studio’s Paper theme](docs/studio.png)
+
+*In the demo, Mint reproduces the bug, Orbit assigns the fix and Spark sends it to Prism for review. In a live task, select a character to inspect its steps.*
+
+To work with a team in **Code**, enable it in **Settings → Team**. Give each agent a name, a model or bb agent, and individual instructions. Choose one of three roles.
 
 - **Writes code**: changes files and runs commands.
 - **Checks**: accepts the work or returns it for corrections, changes nothing. The program calls it by itself after every hand-over.
 - **Searches**: looks around the project and answers. A cheap fast model is enough.
 
-The model of the chat leads: it sets the tasks and gives the work to the agents, with conditions of acceptance. Itself it only answers questions and corrects a line or two. The task goes from one agent to another through `.digital-agent/<task>/CONTEXT.md` in the project: the task, the conditions, and for every round the report, the list of changed files and commands, and the remarks. The program writes the facts itself, so it is easy to see when a report says that tests passed and nobody ran them. You may edit the part above the rounds, and a new chat can go on with an unfinished task.
+The chat model leads the team. It answers questions, makes small edits and gives each agent a task with acceptance criteria. The team shares a file at `.digital-agent/<task>/CONTEXT.md`. For each round, the IDE records changed files and commands alongside the agent’s report and review comments. You can check which tests actually ran, edit the brief above the log and resume an unfinished task in a new chat.
 
 - The agents have no more rights than the chat: their commands wait for your permission too.
 - Only one agent works at a time.
 - A team takes more tokens than one model. It pays off on large tasks and when the model that writes code is much cheaper. For a small task choose “Alone” under the text of the chat.
 - `.digital-agent` has its own `.gitignore`, so git does not see these files. To share them with your team, remove that `.gitignore`.
 
-**The picture (Ctrl+G).** The agent of the chat stands first, behind it those it has given tasks to, and then those who check. Dots run where the work goes now: forward with a task, back when it was returned. Press an agent to see its steps and its answer. “By time” shows who worked when. Helpers of the agent of bb appear there too, if bb tells about them.
+**Studio (Ctrl+G).** In Code mode, open Agents to see the lead, helpers, developers and reviewers as pixel characters. Their status and the activity feed follow the current chat. Pick a character to see its steps and answers. The feed summarizes task handoffs and results, including helpers reported by bb.
+
+When no answer is running, **Watch demo** plays a short scripted exchange about a search bug. You can pause, step forward and replay it. With animations disabled it starts paused. The demo makes no model calls and writes nothing to your project or chats. A new task in this chat exits the demo.
+
+**Picture** shows how tasks move through the team and back for changes. **By time** shows when each agent worked once there are tasks to display.
 
 **With bb.** Models of your providers and agents of bb stand in one list, so any place in the team can go to any of them:
 
@@ -125,7 +156,15 @@ Git 2.23 or newer is needed, 2.27 or newer is better.
 
 ### Git Flow
 
-The tab has two parts. At the top is the way of your branch: branch → commits → server → develop, with a button for the next step. Below is the picture of all the branches; press a commit to see its words and files.
+![Two files selected for a commit alongside the branch graph, labels, authors, hashes and dates](docs/git-flow.png)
+
+The top of the tab shows the next step for your branch. Use the expand button beside the magnifying glass to give the history more room.
+
+- **History** keeps column headings visible as you scroll. Widen the panel to see branch labels, authors and short hashes in separate columns. The magnifying glass searches loaded commits by message, author, branch, tag or hash.
+- **Go to** (branch icon, `Ctrl+L` in the list) opens a branch tip, tag, HEAD or commit by hash. Type at least four characters of the hash. For older commits, the view starts at the requested revision. Click a branch badge to see its history, then **All branches** to return.
+- Use `↑` and `↓` to move through commits and `Alt+←` / `Alt+→` to go back or forward. Open a commit to follow its parents or loaded children and click a file to see its changes. Browsing leaves your files in place. **Switch to** explicitly changes the working branch.
+- **Overlaps** finds commits that touched files in your working changes or in agent edits awaiting review. Open a result to see matching files first and jump to the relevant chat. Choose **Same files** on any commit to compare it with other commits, even with a clean working tree.
+- The comparison runs locally and checks exact paths in the loaded history, including both names of a renamed file. Merges are compared with their first parent. A shared path alone does not mean a conflict. Load older commits to search further back.
 
 - **Begin** a feature, a fix, a release or a hotfix: the program takes fresh commits from the server and makes a branch from the right place. The next version is suggested by the last tag.
 - **Finish** shows the whole plan first. A feature goes to `develop`; a release goes to `main`, gets a tag and returns to `develop`; a hotfix goes to `main` and `develop`, or to the release that is being prepared.
@@ -133,6 +172,7 @@ The tab has two parts. At the top is the way of your branch: branch → commits 
 - **Nothing goes to the server by itself.** After the merge the program asks, and names what will be pushed.
 - **A conflict in the middle** is no trouble: resolve it, press “Finish”, then “Go on”, and the program continues from that place.
 - The names of branches are taken from the settings of `git flow`, if your team has them. Without `develop` everything goes from `main` and back; “Turn Git Flow on” makes that branch.
+- With the branch template `{type}/{task}`, enter `TASK-004` or `[TASK-004]` to preview `feature/TASK-004`. Even if your team captures the ID inside brackets, the brackets stay out of the branch name. “Begin” stays disabled until the ID matches.
 
 ### bb on a server
 
@@ -228,11 +268,17 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-Агент для работы с кодом: читает, меняет и запускает код вашего проекта на той модели, которую выбрали **вы**. Подходит любой OpenAI-совместимый провайдер: Z.ai (GLM), DeepSeek, OpenAI, OpenRouter, Yandex AI Studio, Ollama и LM Studio на своём компьютере. Бесплатно, без рекламы и регистрации. Запросы уходят только к провайдеру, которого вы настроили, и на ваш сервер bb, если вы его подключите.
+[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели)
 
-Раньше программа называлась «Цифровой агент». Чаты и настройки остаются: [как перейти](INSTALL.ru.md#переход-с-цифрового-агента).
+**Работайте над проектом с одним агентом или целой командой.** Попросите исправить ошибку, проследите, кто взял задачу и кому её передали на проверку. Сравните правки и выберите файлы для коммита. Чат, редактор, терминал и Git открываются в одном окне.
 
-![Git Flow рядом с чатом, светлая тема](docs/window.ru.png)
+Выбирайте любой OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Можно запустить модель на своём компьютере через Ollama или LM Studio либо подключить [сервер bb](#bb-на-сервере). Бесплатно для Windows, macOS и Linux. Без регистрации, рекламы и телеметрии.
+
+![Тема «Полночь». Под чатом и редактором четыре пиксельных агента проверяют исправление поиска](docs/window.ru.png)
+
+**Попробуйте Студию** · В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо. Для него не нужен ключ модели.
+
+[Переход с «Цифрового агента» с сохранением чатов и настроек](INSTALL.ru.md#переход-с-цифрового-агента) · [Что изменилось в версии](CHANGELOG.md)
 
 ### Запуск
 
@@ -273,39 +319,81 @@ yuphy .
 
 ### Что умеет
 
+#### Чаты, модели и инструменты
+
 - **Чат и Код.** Переключатель слева вверху. «Чат» для обычных вопросов, текстов, переводов и идей: проект не нужен, модель видит только прикреплённые файлы и не запускает команд. «Код» работает с проектом.
 - **Несколько моделей.** Добавьте в «Настройки → Модели» сколько угодно провайдеров, у каждого свой адрес, ключ и модель, и выбирайте нужную под полем ввода. Менять её можно и посреди разговора. Основной может быть любая, и агент bb тоже: с неё начинаются новые чаты. Выберите её вверху страницы «Настройки → Модели» или нажмите «Сделать основной» в списке под полем ввода. Сообщения коммитов пишет основная или та, которую вы выберете в «Настройки → Коммиты».
 - **bb на сервере.** Если у команды есть сервер [bb](https://github.com/get-bb/bb), его агент встаёт в ряд с вашими моделями: тот же проект, тот же чат. Подробнее [ниже](#bb-на-сервере).
 - **Команда агентов.** Одна модель ведёт задачу и принимает работу, другая её делает. Подробнее [ниже](#команда-агентов).
 - **Память проекта.** После работы агент может предложить, что запомнить для других задач. Подробнее [ниже](#память-проекта).
 - **Документы.** Читает, создаёт и правит `.docx`, `.xlsx` и `.pptx`, Office для этого не нужен. При правке оформление документа сохраняется. PDF читает и создаёт, соединяет и делит по страницам, заполняет в нём формы. Работает и в «Чате», и в «Коде»: просто попросите, например, «сделай отчёт в Word по этой таблице».
-- **Работа с проектом.** Агент ищет, читает и правит файлы, запускает команды, ведёт план. Несколько чатов могут работать одновременно.
-- **Доступ.** В меню под полем ввода выберите, что разрешено агенту в этом диалоге. В «Коде» по умолчанию агент спрашивает перед каждой командой. Ещё есть «Только чтение», «Правки без команд» и «Полный доступ». В «Чате» у обычной модели на выбор «Только чтение» и «Файлы чата». Выбор действует со следующего сообщения. Пункт «Как в настройках» возвращает общий режим. С него начинается каждый новый диалог.
-- **Изменения рядом.** Каждый изменённый файл можно сравнить, принять или откатить.
-- **Коммит.** Список изменений, сообщение по шаблону команды (`[{task}] {message}`), проверка на секреты, метки конфликтов и отладку.
-- **Ветки.** Нажмите на имя ветки вверху или Ctrl+B: найти, перейти, создать, обновить, отправить, влить, переименовать, удалить. Подробнее [ниже](#ветки).
-- **Git Flow.** Значок с ветками слева: схема всех веток и путь правки по шагам. Подробнее [ниже](#git-flow-1).
-- **Работа агентов.** Робот внизу слева или Ctrl+G: кто чем занят прямо сейчас, живой схемой.
-- **Терминал.** Запускает команды в папке проекта и показывает, что запускает агент. Это не полноценный терминал: программы, которые задают вопросы или рисуют на весь экран, в нём не работают.
 - **Навыки** из ZIP-архивов (`SKILL.md`) и **MCP-серверы** (локальные и HTTP).
 - **Команды** в чате: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
 
+#### Работа с файлами и доступ
+
+- **Работа с проектом.** Агент ищет, читает и правит файлы, запускает команды, ведёт план. Несколько чатов могут работать одновременно.
+- **Доступ.** В меню под полем ввода выберите, что разрешено агенту в этом диалоге. В «Коде» по умолчанию агент спрашивает перед каждой командой. Ещё есть «Только чтение», «Правки без команд» и «Полный доступ». В «Чате» у обычной модели на выбор «Только чтение» и «Файлы чата». Выбор действует со следующего сообщения. Пункт «Как в настройках» возвращает общий режим. С него начинается каждый новый диалог.
+- **Полный доступ на одно сообщение.** Выберите этот пункт в меню «Доступ», чтобы агент мог запускать команды без вопросов в рамках одного запроса. Сразу после отправки или добавления в очередь меню вернётся к прежнему режиму. Разрешение останется только у этого сообщения в очереди. Если вернуть его в поле ввода или повторить запрос, разрешение нужно выбрать заново. У обычной модели в «Чате» команды по-прежнему недоступны. Если bb не сообщает прежний режим сервера, со следующего запроса он спросит разрешение на команды.
+- **Где работает агент.** Метка возле заголовка чата показывает, где главный агент будет работать с файлами следующего сообщения. Пока идёт работа, метка показывает место выполнения текущей задачи. Наведите на неё курсор, чтобы узнать подробности об открытой папке, файлах чата, копии проекта или собственном окружении bb.
+- **Изменения рядом.** Каждый изменённый файл можно сравнить, принять или откатить.
+
+#### От правки до коммита
+
+- **Коммит.** Отметьте файлы и нажмите «Написать за меня». В поле сообщения появится черновик по шаблону команды (`[{task}] {message}`). Если номера задачи нет, введите его или нажмите кнопку ещё раз, чтобы пропустить. При подготовке черновика через bb история Git остаётся на компьютере. Текст можно поправить. По кнопке «Закоммитить» программа проверит изменения на секреты, метки конфликтов и отладочный код.
+- **Ветки.** Нажмите на имя ветки вверху или Ctrl+B: найти, перейти, создать, обновить, отправить, влить, переименовать, удалить. Подробнее [ниже](#ветки).
+- **Git Flow.** Значок с ветками слева: схема всех веток и путь правки по шагам. Подробнее [ниже](#git-flow-1).
+
+### Темы и панели
+
+- **Панели.** Три кнопки справа вверху независимо скрывают и возвращают левую панель (Ctrl+Shift+L), нижнюю панель и редактор (Ctrl+Shift+R). Вкладки остаются открытыми. При открытии файла редактор появляется снова. На macOS используйте ⌘ вместо Ctrl.
+- **Терминал.** Ctrl+J открывает и скрывает терминал под рабочей областью. Чтобы изменить высоту, потяните за верхнюю границу. Терминал запускает команды в папке проекта и показывает вывод команд агента. Программы, которые задают вопросы или рисуют на весь экран, в нём не работают.
+- **Оформление.** Справа вверху можно выбрать тему «Тёмная», «Светлая», «Полночь» или «Бумага». Значок окна берёт цвета акцента и панелей из темы, в том числе при предпросмотре своих цветов. В разделе «Настройки → Общие» есть образцы тем, переключатель анимаций и выбор языка.
+- **Свои цвета.** В разделе «Настройки → Общие» включите «Настроить цвета вручную». Выберите элемент окна или тип ветки Git Flow. Подберите цвет ползунками или вставьте HEX-код. При необходимости программа подправит контраст для читаемости. Нажмите «Сохранить». Если снять галочку, свои цвета останутся в памяти. «Сбросить цвета» очистит только правки выбранной темы.
+
+![Ручная настройка цветов интерфейса и Git Flow в теме «Полночь»](docs/themes.ru.png)
+
+### Горячие клавиши
+
+| Клавиши (в macOS ⌘ вместо Ctrl) | Действие |
+|---|---|
+| Enter / Shift+Enter | Отправить сообщение / начать новую строку |
+| `@`, `/` | Добавить файл, выбрать команду |
+| Ctrl+P | Найти файл, чат или команду |
+| Ctrl+N, Ctrl+O | Создать чат, открыть папку |
+| Ctrl+1, Ctrl+2 | Перейти в «Чат» или «Код» |
+| Ctrl+Shift+L, Ctrl+Shift+R | Скрыть или вернуть левую и правую панели |
+| Ctrl+B | Открыть список веток |
+| Ctrl+L в истории Git | Перейти к ветке, метке или коммиту |
+| Alt+←, Alt+→ в истории Git | Назад и вперёд по просмотренным коммитам |
+| Ctrl+G | Открыть панель агентов |
+| Ctrl+J, Ctrl+W | Показать или скрыть терминал, закрыть вкладку |
+| Esc | Остановить агента |
+
 ### Команда агентов
 
-Работает только в режиме «Код» и выключена, пока вы не включите её в «Настройки → Команда». Там добавляют агентов и дают каждому имя, модель из вашего списка или агента bb и собственные указания, как `AGENTS.md` для него одного. Агенты бывают трёх видов:
+![Студия в теме «Бумага». Искра передаёт исправление Призме на проверку](docs/studio.ru.png)
+
+*В демо Мята воспроизводит ошибку, Орбита поручает её исправить, а Искра передаёт результат Призме на проверку. Во время реальной задачи можно нажать на персонажа и просмотреть его шаги.*
+
+Чтобы работать с командой в режиме **«Код»**, включите её в разделе **«Настройки → Команда»**. Дайте каждому агенту имя и инструкции, выберите модель или агента bb. Доступны три роли.
 
 - **Пишет код**: меняет файлы и запускает команды.
 - **Проверяет**: принимает работу или возвращает на доработку, сам ничего не меняет. Программа зовёт его сама после каждой сдачи.
 - **Ищет**: смотрит проект и отвечает на вопросы. Хватит дешёвой быстрой модели.
 
-Главная – модель чата: она ставит задачи и раздаёт работу агентам вместе с условиями приёмки. Сама только отвечает на вопросы и правит строчку-другую. Задача переходит от агента к агенту через `.digital-agent/<задача>/CONTEXT.md` в папке проекта: там сама задача, условия и по каждому кругу отчёт, список изменённых файлов и команд, замечания. Факты записывает программа, поэтому сразу видно, если в отчёте тесты прошли, а на деле их никто не запускал. Часть до кругов можно править, а незаконченную задачу можно продолжить в новом чате.
+Модель чата руководит командой. Она отвечает на вопросы, вносит мелкие правки и раздаёт задачи с условиями приёмки. Агенты передают друг другу файл `.digital-agent/<задача>/CONTEXT.md`. В нём рядом с отчётом и замечаниями проверяющего IDE записывает, какие файлы менялись и какие команды запускались. Можно проверить, какие тесты действительно запускались, поправить задание в начале файла и продолжить работу в новом чате.
 
 - Прав у агентов не больше, чем у чата: их команды тоже ждут вашего разрешения.
 - Одновременно работает только один агент.
 - Команда тратит больше токенов, чем одна модель. Она окупается на крупных задачах и когда модель, которая пишет код, заметно дешевле. Для мелочи выберите под полем ввода «Без команды».
 - В `.digital-agent` лежит свой `.gitignore`, поэтому git эти файлы не видит. Чтобы делиться ими с командой, удалите этот `.gitignore`.
 
-**Схема (Ctrl+G).** Первым стоит агент чата, за ним те, кому он дал поручения, потом те, кто проверяет. Точки бегут туда, куда сейчас идёт работа: вперёд с поручением, назад, если её вернули. Нажмите на агента, чтобы увидеть его шаги и ответ. «По времени» показывает, кто когда работал. Помощники агента bb тоже появляются там, если bb о них рассказывает.
+**Студия (Ctrl+G).** В режиме «Код» откройте панель «Агенты». Пиксельные персонажи показывают, чем заняты главный агент, помощники, исполнители и проверяющие в текущем чате. Нажмите на персонажа, чтобы увидеть его шаги и ответы. Справа видны поручения и результаты работы, в том числе помощников bb, если сервер о них сообщает.
+
+Когда агент свободен, кнопка **«Смотреть демо»** запускает диалог по сценарию об ошибке в поиске. Его можно приостановить, пройти по шагам и повторить. Если анимации отключены, демо начинается на паузе. Оно не обращается к моделям, не меняет файлы проекта и не попадает в чаты. Начало реальной задачи в этом чате закрывает демо.
+
+**«Схема»** показывает, кому передали задачу и когда её вернули на доработку. Когда появятся поручения, откройте **«По времени»**, чтобы увидеть, кто когда работал.
 
 **Вместе с bb.** Модели ваших провайдеров и агенты bb стоят в одном списке, поэтому на любое место в команде можно поставить любого:
 
@@ -330,7 +418,15 @@ yuphy .
 
 ### Git Flow
 
-Во вкладке две части. Вверху путь вашей ветки: ветка → коммиты → сервер → develop, с кнопкой для следующего шага. Ниже схема всех веток, по щелчку на коммите видны его описание и файлы.
+![Слева черновик коммита для двух файлов, справа граф веток, сообщения, авторы, хеши и даты](docs/git-flow.ru.png)
+
+Вверху вкладки виден следующий шаг для вашей ветки. Чтобы дать истории больше места, нажмите кнопку разворачивания рядом с лупой.
+
+- **История** сохраняет заголовки колонок при прокрутке. Расширьте панель, чтобы увидеть ветки и метки, авторов и короткие хеши в отдельных колонках. Лупа ищет по сообщению, автору, ветке, метке и хешу в загруженной истории.
+- **Перейти** (значок ветки, `Ctrl+L` в списке) открывает последний коммит ветки, метку, HEAD или коммит по хешу. Введите хотя бы четыре символа хеша. Для старых коммитов история откроется с выбранной ревизии. Нажмите на плашку ветки, чтобы увидеть её историю. Кнопка «Все ветки» вернёт общий граф.
+- Клавиши `↑` и `↓` перемещают по коммитам, `Alt+←` и `Alt+→` возвращают к просмотренным коммитам. В карточке можно перейти к родителям и загруженным потомкам или нажать на файл, чтобы увидеть изменения. Во время просмотра файлы остаются на месте. Рабочую ветку меняет кнопка «Переключиться на».
+- **Пересечения** находят коммиты, в которых менялись те же файлы, что и в ваших текущих изменениях или правках агентов на проверке. Откройте результат, чтобы увидеть общие файлы в начале списка и перейти в связанный чат. Кнопка **«Те же файлы»** у любого коммита с изменениями позволяет сравнить его с остальными, даже когда своих правок нет.
+- Сравнение идёт на компьютере по точному совпадению путей. При переименовании учитываются оба имени, при слиянии — изменения относительно первого родителя. Совпадение путей ещё не означает конфликт. Чтобы искать глубже, загрузите более ранние коммиты.
 
 - **Начать** функцию, исправление, релиз или хотфикс: программа возьмёт свежие коммиты с сервера и создаст ветку от нужного места. Следующую версию предложит по последней метке.
 - **Завершить** сначала показывает весь план. Функция идёт в `develop`; релиз идёт в `main`, получает метку и возвращается в `develop`; хотфикс идёт в `main` и `develop` или в релиз, который готовится.
@@ -338,6 +434,7 @@ yuphy .
 - **Само на сервер ничего не уходит.** После слияния программа спросит и назовёт, что именно отправит.
 - **Конфликт посередине** не страшен: разрешите его, нажмите «Завершить», потом «Продолжить», и программа пойдёт с того же места.
 - Имена веток берутся из настроек `git flow`, если они есть у команды. Без `develop` всё идёт от `main` и обратно, а «Включить Git Flow» создаёт эту ветку.
+- Если шаблон ветки — `{type}/{task}`, введите `TASK-004` или `[TASK-004]`. Для функции получится `feature/TASK-004`. Даже если команда выделяет номер скобками в коммитах, в имя ветки скобки не попадут. Пока номер не подходит под шаблон, кнопка «Начать» недоступна.
 
 ### bb на сервере
 
