@@ -1,5 +1,7 @@
 package yuphy.desktop.domain.bb
 
+import yuphy.engine.api.Access
+
 /**
  * A bb server: an IDE for agents that usually stands on another computer,
  * https://github.com/get-bb/bb. The program talks to it only through its own command "bb", so
@@ -62,6 +64,18 @@ data class BbServer(
 
     val ready: Boolean
         get() = if (ssh) HOST.matches(host.trim()) else address.isBlank() || web != null
+
+    fun chatMode(overrides: Map<String, String>): String =
+        overrides[id]?.takeIf { it in MODES }.orEmpty()
+
+    /** Only a task in bb's own workspace can use the server's native modes. */
+    fun permissionMode(access: String, withProject: Boolean): String =
+        when {
+            access == Access.FULL.id() -> "full"
+            withProject -> "accept-edits"
+            access.isNotEmpty() && access in MODES -> access
+            else -> mode
+        }
 
     val empty: Boolean
         get() = host.isBlank() && address.isBlank() && name.isBlank()

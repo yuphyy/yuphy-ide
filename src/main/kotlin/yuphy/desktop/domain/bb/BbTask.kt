@@ -36,7 +36,7 @@ class BbTask {
      * written here.
      */
     var mirror = false
-    /** What the chat allows: "read", "ask" or "full". */
+    /** Access to the open project, or the native permission mode for bb's own workspace. */
     var access = ""
     /**
      * What the agent began with, the last commit of the user, the files there after the answer and

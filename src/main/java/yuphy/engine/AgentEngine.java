@@ -126,7 +126,8 @@ public final class AgentEngine implements AutoCloseable {
      * An ordinary conversation never runs commands, and a command like /review never changes files.
      */
     private Access access(ProjectInfo p, Question q) {
-        Access wanted = p.talk() ? Access.EDIT : q.access();
+        Access wanted = q.access();
+        if (p.talk() && wanted != Access.READ) wanted = Access.EDIT;
         Commands.Command command = Commands.find(q.skill());
         if (command == null || !command.readOnly()) return wanted;
         Access allowed =

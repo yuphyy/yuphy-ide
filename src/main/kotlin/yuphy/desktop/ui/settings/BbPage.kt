@@ -24,15 +24,6 @@ import yuphy.desktop.ui.theme.c
 
 // --------------------------------------------------------- in the settings --
 
-fun modeName(mode: String): String =
-    when (mode) {
-        "accept-edits" ->
-            tr("Edits files, asks about commands", "Правит файлы, о командах спрашивает")
-        "auto" -> tr("Asks only about risky things", "Спрашивает только о рискованном")
-        "full" -> tr("Asks nothing", "Ни о чём не спрашивает")
-        else -> tr("As set in bb", "Как настроено в bb")
-    }
-
 @Composable
 fun BbPage(app: App, s: Settings, change: (Settings) -> Unit) {
     var shown by remember { mutableStateOf(s.bb.firstOrNull()?.id ?: "") }

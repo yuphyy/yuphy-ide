@@ -17,7 +17,6 @@ import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Page
 import yuphy.desktop.ui.system.FileDialogs
 import yuphy.desktop.ui.theme.Icons
-import yuphy.engine.api.Access
 
 /** Models of the user first, then every server of bb with its agents. */
 fun choices(models: List<ModelChoice>, use: (ModelChoice) -> Unit): List<Choice> {
@@ -53,8 +52,6 @@ fun choices(models: List<ModelChoice>, use: (ModelChoice) -> Unit): List<Choice>
 internal fun ComposerBar(app: App, w: Workspace, ready: Boolean, submit: () -> Unit) {
     app.live()
     val server = w.selection.bb
-    // bb has its own helpers and tools; with its own project it has its own rights as well
-    val rights = server?.mirror != false
     Row(verticalAlignment = Alignment.CenterVertically) {
         // in a narrow chat the choices go to the second line
         FlowRow(Modifier.weight(1f), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -62,10 +59,10 @@ internal fun ComposerBar(app: App, w: Workspace, ready: Boolean, submit: () -> U
             AttachButton(app, w)
             if (w.selection.configured) {
                 ModelMenu(app, w)
-                ThinkingMenu(w)
+                ThinkingMenu(app, w)
             }
-            if (!w.talk && rights) AccessMenu(app, w)
-            if (w.selection.team.isNotEmpty() && rights) TeamMenu(app, w)
+            AccessMenu(app, w)
+            if (w.selection.team.isNotEmpty() && server?.mirror != false) TeamMenu(app, w)
             val servers = w.mcpServers ?: 0
             if (servers > 0 && server == null)
                 Action("$servers MCP", Look.QUIET, small = true) { app.settingsPage = Page.MCP }
@@ -94,6 +91,7 @@ private fun AttachButton(app: App, w: Workspace) =
 
 @Composable
 private fun ModelMenu(app: App, w: Workspace) {
+    app.live()
     val models = w.selection.models()
     Dropdown(
         (models.firstOrNull { it.chosen } ?: models.firstOrNull())?.label ?: "",
@@ -149,7 +147,8 @@ private fun modelCommands(app: App, w: Workspace, models: List<ModelChoice>): Li
     }
 
 @Composable
-private fun ThinkingMenu(w: Workspace) {
+private fun ThinkingMenu(app: App, w: Workspace) {
+    app.live()
     val levels = w.selection.efforts()
     if (levels.size < 2) return
     val now = levels.firstOrNull { it.value() == w.selection.effort } ?: levels[0]
@@ -166,24 +165,8 @@ private fun ThinkingMenu(w: Workspace) {
 }
 
 @Composable
-private fun AccessMenu(app: App, w: Workspace) {
-    val now = Access.of(w.selection.access) ?: app.settings.config().access()
-    Dropdown(
-        accessShort(now),
-        {
-            Access.entries.map { a ->
-                Choice(accessName(a), accessHint(a), a == now) {
-                    w.selection.choose(access = a.id())
-                }
-            }
-        },
-        above = true,
-        header = tr("What the agent may do", "Что можно агенту"),
-    )
-}
-
-@Composable
 private fun TeamMenu(app: App, w: Workspace) {
+    app.live()
     val team = w.selection.team
     Dropdown(
         if (w.selection.alone) tr("Alone", "Без команды") else tr("Team", "С командой"),

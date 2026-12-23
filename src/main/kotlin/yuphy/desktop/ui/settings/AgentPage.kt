@@ -24,8 +24,8 @@ internal fun AgentPage(s: Settings, change: (Settings) -> Unit) {
     Item(
         tr("What the agent may do", "Что можно агенту"),
         tr(
-            "For every chat where nothing else is chosen under its text.",
-            "Для каждого чата, где под полем ввода не выбрано другое.",
+            "Choose a different level under Access in each chat. Ordinary chats never run local commands.",
+            "В каждом чате уровень можно изменить в меню «Доступ». Обычный чат не запускает команды на компьютере.",
         ),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

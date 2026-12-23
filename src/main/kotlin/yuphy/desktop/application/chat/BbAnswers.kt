@@ -111,7 +111,10 @@ internal class BbAnswers(
         task.pick = chat.model
         task.effort = chat.effort
         task.mirror = mirror
-        task.access = (Access.of(chat.access) ?: app.settings.value.config().access()).id()
+        val default = app.settings.value.config().access()
+        task.access =
+            if (mirror) (Access.of(chat.access) ?: default).id()
+            else chosen.chatMode(chat.bbModes).ifEmpty { default.id() }
         return task
     }
 

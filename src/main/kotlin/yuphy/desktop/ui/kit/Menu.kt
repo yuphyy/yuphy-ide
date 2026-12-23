@@ -155,6 +155,7 @@ fun Dropdown(
     above: Boolean = false,
     framed: Boolean = false,
     header: String? = null,
+    color: Color? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     val p = c
@@ -179,7 +180,7 @@ fun Dropdown(
             Label(
                 text,
                 if (framed) Modifier.weight(1f) else Modifier.widthIn(max = 260.dp),
-                color = if (framed) p.ink else p.mute,
+                color = color ?: if (framed) p.ink else p.mute,
                 lines = 1,
             )
             Spacer(Modifier.width(5.dp))

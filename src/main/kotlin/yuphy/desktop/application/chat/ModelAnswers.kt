@@ -39,6 +39,7 @@ internal class ModelAnswers(
         chats.add(chat, question, answerOf(connection, chat))
 
         val request = commands.read(sent.text)
+        val access = Access.of(chat.access) ?: app.settings.value.config().access()
         val moved = branchNote(chat)
         val news = whatOthersSaid(chat)
         val run = running.begin(chat, chat.messages.last(), inBb = false)
@@ -50,7 +51,7 @@ internal class ModelAnswers(
                     if (sent.again != null) question.pre
                     else moved + attached.forModel(chat, sent.files)
                 scope.ui { question.pre = before }
-                ask(chat, run, request, news + before + request.words)
+                ask(chat, run, request, news + before + request.words, access)
             }
             scope.ui { ended(chat, problem) }
         }
@@ -88,8 +89,13 @@ internal class ModelAnswers(
         return missedMessages(before, known) { it.bbTask == null }
     }
 
-    private fun ask(chat: Chat, run: RunningAnswer, request: ChatCommands.Request, prompt: String) {
-        val access = Access.of(chat.access) ?: app.settings.value.config().access()
+    private fun ask(
+        chat: Chat,
+        run: RunningAnswer,
+        request: ChatCommands.Request,
+        prompt: String,
+        access: Access,
+    ) {
         val question =
             Question(
                 prompt,

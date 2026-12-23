@@ -175,10 +175,17 @@ internal fun bbTaskTests() {
             waitFor("the list") { w.branches.list?.any { it.name == "bb/cart" } == true }
 
             // the same task goes on, and the branch here only moves forward
-            onUi { w.answers.submit("Once more") }
+            onUi {
+                w.selection.chooseBbMode("accept-edits")
+                w.answers.submit("Once more")
+            }
             waitFor("bb") { !w.answers.busy }
             val next = onUi { w.chat!!.messages.last() }
             same("Once more.", next.plain)
+            yes(
+                "thread tell thr_1 --permission-mode accept-edits" in
+                    Files.readString(far.resolve("calls"))
+            )
             same(1, next.parts.count { it.type == "step" })
             same("bb/cart", next.bbTask!!.local)
             onUi { w.goToBranch("bb/cart") }

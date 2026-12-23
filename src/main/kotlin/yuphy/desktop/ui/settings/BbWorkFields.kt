@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.ui.chat.modeName
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Dropdown

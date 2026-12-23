@@ -85,6 +85,7 @@ BbTask.thread: String
 BbTask.tree: String
 Chat.access: String
 Chat.alone: boolean
+Chat.bbModes: Map<String, String>
 Chat.branch: String
 Chat.connection: String
 Chat.effort: String

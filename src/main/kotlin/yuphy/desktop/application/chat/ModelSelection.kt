@@ -31,6 +31,12 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     var access = ""
         private set
 
+    /** A server working outside the open project has its own permission modes. */
+    private var bbModes: Map<String, String> = emptyMap()
+
+    val bbMode: String
+        get() = bb?.chatMode(bbModes).orEmpty()
+
     /** This chat does without the team. */
     var alone = false
         private set
@@ -176,7 +182,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     fun use(choice: ModelChoice) {
         provider = choice.connection
         model = choice.model
-        choose()
+        choose(effort = effort)
     }
 
     /** The first choice for work that is only possible on this computer. */
@@ -188,14 +194,27 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     fun workAlone(on: Boolean) {
         alone = on
-        choose()
+        rememberChoice()
     }
 
-    fun choose(effort: String = this.effort, access: String = this.access) {
-        touched = true
-        val possible = if (bb != null) efforts() else Efforts.choices(modelId, "")
-        this.effort = if (possible.any { it.value() == effort }) effort else ""
+    fun choose(effort: String? = null, access: String = this.access) {
+        if (effort != null) {
+            val possible = if (bb != null) efforts() else Efforts.choices(modelId, "")
+            this.effort = if (possible.any { it.value() == effort }) effort else ""
+        }
         this.access = access
+        rememberChoice()
+    }
+
+    fun chooseBbMode(mode: String) {
+        val server = bb ?: return
+        if ((!scope.talk && server.mirror) || mode !in BbServer.MODES) return
+        bbModes = if (mode.isEmpty()) bbModes - server.id else bbModes + (server.id to mode)
+        rememberChoice()
+    }
+
+    private fun rememberChoice() {
+        touched = true
         conversations.current?.let {
             writeTo(it)
             conversations.save()
@@ -209,6 +228,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
         chat.model = model
         chat.effort = effort
         chat.access = access
+        chat.bbModes = bbModes
         chat.alone = alone
     }
 
@@ -216,12 +236,18 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     /** A new chat begins with the main model. */
     fun beginWithMain() {
+        access = ""
+        bbModes = emptyMap()
+        alone = false
+        touched = false
+        useMain()
+    }
+
+    private fun useMain() {
         val main = settings.main()
         provider = main.place
         model = main.model
         effort = main.effort
-        alone = false
-        touched = false
     }
 
     /** Takes the choices of the open chat. */
@@ -232,6 +258,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
         model = chat.model
         effort = chat.effort
         access = chat.access
+        bbModes = chat.bbModes
         alone = chat.alone
     }
 
@@ -248,7 +275,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     /** The settings are different now. */
     fun settingsChanged() {
         if (conversations.current != null) recall()
-        else if (!touched || !exists(provider)) beginWithMain()
+        else if (!touched || !exists(provider)) useMain()
         scope.changed()
     }
 }

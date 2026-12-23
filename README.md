@@ -62,7 +62,7 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 - **Memory of the project.** After its work an agent may propose what to remember for other tasks. See [below](#memory-of-the-project).
 - **Documents.** Reads, makes and changes `.docx`, `.xlsx` and `.pptx`, no Office needed. A change keeps the look of the document. Reads and makes PDF, joins and splits its pages, fills in forms. Works both in “Chat” and in “Code”: just ask, for example, “make a Word report from this table”.
 - **Work with the project.** The agent searches, reads and edits files, runs commands, keeps a plan. Several chats can work at the same time.
-- **Your permission.** By default every command waits for your answer. There are also “Read only”, “Edits, no commands” and “Full access”.
+- **Access.** Use the menu under the message box to set permissions for this chat. In Code, the agent asks before each command by default. You can also choose “Read only”, “Edits, no commands” or “Full access”. In Chat, a regular model can read or work with chat files only. Changes apply to the next message. Choose “Use settings” to return to the default. New chats start with the default.
 - **Changes side by side.** Every edited file can be compared, accepted or reverted.
 - **Commit.** The list of changes, a message by the template of your team (`[{task}] {message}`), a check for secrets, conflict marks and debugging leftovers.
 - **Branches.** Press the name of the branch at the top, or Ctrl+B: find, switch, create, update, push, merge, rename, delete. See [below](#branches).
@@ -145,7 +145,7 @@ bb is an IDE for agents that stands on a server. The program talks to it through
 - **Branches and commits.** Ask the agent for a branch or a commit, and the program makes the same ones in your repository: with your name and your hooks, and without the changes the agent did not commit. A branch that already exists here is left alone.
 - **You both change one file**: different places are joined; the same lines stay yours until you choose the version.
 - **“Chat” works too**: attached files go to the agent, files it makes come to you.
-- The choice “Asks first”, “Full access”, “Read only” under the text holds for bb as well. Its commands and questions come into the chat.
+- When bb works on the open project, it uses the same Access menu as other models. In Chat or with a project of its own, bb offers its own modes for approving commands. Your choice is saved for that server in this chat. It does not change access to the open project.
 - The work does not depend on this program: close it or lose the connection, and the chat will catch up later.
 - The commands `/plan`, `/review`, `/fix`, `/test`, `/init` and your skills work; what needs the history of git (`/commit`, `/pr`, `/why`, `/conflicts`) is left to a model.
 
@@ -280,7 +280,7 @@ yuphy .
 - **Память проекта.** После работы агент может предложить, что запомнить для других задач. Подробнее [ниже](#память-проекта).
 - **Документы.** Читает, создаёт и правит `.docx`, `.xlsx` и `.pptx`, Office для этого не нужен. При правке оформление документа сохраняется. PDF читает и создаёт, соединяет и делит по страницам, заполняет в нём формы. Работает и в «Чате», и в «Коде»: просто попросите, например, «сделай отчёт в Word по этой таблице».
 - **Работа с проектом.** Агент ищет, читает и правит файлы, запускает команды, ведёт план. Несколько чатов могут работать одновременно.
-- **Ваше разрешение.** По умолчанию каждая команда ждёт ответа. Есть режимы «Только чтение», «Правки без команд» и «Полный доступ».
+- **Доступ.** В меню под полем ввода выберите, что разрешено агенту в этом диалоге. В «Коде» по умолчанию агент спрашивает перед каждой командой. Ещё есть «Только чтение», «Правки без команд» и «Полный доступ». В «Чате» у обычной модели на выбор «Только чтение» и «Файлы чата». Выбор действует со следующего сообщения. Пункт «Как в настройках» возвращает общий режим. С него начинается каждый новый диалог.
 - **Изменения рядом.** Каждый изменённый файл можно сравнить, принять или откатить.
 - **Коммит.** Список изменений, сообщение по шаблону команды (`[{task}] {message}`), проверка на секреты, метки конфликтов и отладку.
 - **Ветки.** Нажмите на имя ветки вверху или Ctrl+B: найти, перейти, создать, обновить, отправить, влить, переименовать, удалить. Подробнее [ниже](#ветки).
@@ -350,7 +350,7 @@ bb – это IDE для агентов, которая стоит на серв
 - **Ветки и коммиты.** Попросите агента создать ветку или сделать коммит, и программа повторит то же самое в вашем репозитории: от вашего имени, с вашими хуками и без правок, которые агент не закоммитил. Ветку, которая у вас уже есть, она не тронет.
 - **Вы и агент правите один файл**: разные места соединяются, а в одних и тех же строках остаётся ваша версия, пока вы не выберете.
 - **«Чат» тоже работает**: прикреплённые файлы уходят агенту, сделанные им файлы приходят вам.
-- Выбор «С разрешения», «Полный доступ», «Только чтение» под полем ввода действует и на bb. Его команды и вопросы приходят в чат.
+- Для открытого проекта у bb те же уровни доступа, что и у других моделей. В «Чате» или при работе с собственным проектом bb в меню «Доступ» можно выбрать, когда сервер спрашивает разрешение на команды. Выбор сохраняется для этого сервера в этом диалоге. Права на открытый проект остаются прежними.
 - Работа не зависит от этой программы: закройте её или потеряйте связь, и чат потом догонит.
 - Работают команды `/plan`, `/review`, `/fix`, `/test`, `/init` и ваши навыки. То, чему нужна история git (`/commit`, `/pr`, `/why`, `/conflicts`), остаётся моделям.
 

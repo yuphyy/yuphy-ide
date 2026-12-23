@@ -5,6 +5,7 @@ import yuphy.desktop.application.bb.bbLogTests
 import yuphy.desktop.application.bb.bbMirrorTests
 import yuphy.desktop.application.bb.bbTaskTests
 import yuphy.desktop.application.bb.bbTeamTests
+import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.languageTests
 import yuphy.desktop.application.chat.teamTests
@@ -21,6 +22,7 @@ import yuphy.desktop.infrastructure.settings.settingsTests
 import yuphy.desktop.infrastructure.system.homeFolderTests
 import yuphy.desktop.infrastructure.system.systemTests
 import yuphy.desktop.testing.Bench
+import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
 import yuphy.engine.testing.TestRun
@@ -47,6 +49,8 @@ fun main() {
     bbMirrorTests()
 
     val bench = Bench(FakeProvider(0))
+    accessTests(bench)
+    accessMenuTests(bench)
     chatTests(bench)
     teamTests(bench)
     projectTests(bench)

@@ -10,7 +10,7 @@ import yuphy.engine.api.Host;
  * @param connection id for {@link Host#connection}
  * @param model one of its models, empty for the main one
  * @param effort level of thinking, empty for the one from the settings
- * @param access what the agent may do this time; more than the settings allow is ignored
+ * @param access the chat's choice for this message, subject to chat and command restrictions
  * @param team the agent may give tasks to others
  * @param title name of the chat, for the notification at the end
  */

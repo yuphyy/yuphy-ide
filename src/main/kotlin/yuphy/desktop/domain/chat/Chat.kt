@@ -71,6 +71,8 @@ class Chat {
     var model = ""
     var effort = ""
     var access = ""
+    /** Per-server overrides for conversations outside the open project. */
+    var bbModes: Map<String, String> = emptyMap()
     /** Works without the team from the settings. */
     var alone = false
     /** What servers of bb know about this chat, by their ids. */

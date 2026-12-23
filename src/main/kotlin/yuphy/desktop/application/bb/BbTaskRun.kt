@@ -17,7 +17,6 @@ import yuphy.desktop.domain.bb.ConnectionLostException
 import yuphy.desktop.domain.bb.GitAddress
 import yuphy.desktop.domain.bb.LocalProjectState
 import yuphy.desktop.domain.bb.RemoteFile
-import yuphy.engine.api.Access
 import yuphy.engine.common.Cancel
 
 /**
@@ -276,11 +275,9 @@ class BbTaskRun(
             if (server.effort.isBlank()) emptyList() else listOf("--reasoning-level", server.effort)
 
     private fun rights(): List<String> =
-        when {
-            task.access == Access.FULL.id() -> "full"
-            mirror == null -> server.mode
-            else -> "accept-edits"
-        }.let { if (it.isEmpty()) emptyList() else listOf("--permission-mode", it) }
+        server.permissionMode(task.access, mirror != null).let {
+            if (it.isEmpty()) emptyList() else listOf("--permission-mode", it)
+        }
 
     // ------------------------------------------------------------ the result --
 

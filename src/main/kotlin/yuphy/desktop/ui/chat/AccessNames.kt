@@ -1,7 +1,5 @@
 package yuphy.desktop.ui.chat
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
 import yuphy.desktop.common.tr
 import yuphy.engine.api.Access
 
@@ -33,9 +31,14 @@ fun accessHint(access: Access): String =
                 "Меняет файлы проекта, ничего не запускает",
             )
         Access.FULL -> tr("Runs commands without asking", "Запускает команды без вопросов")
-        Access.ASK ->
-            tr(
-                "Changes files; every command waits for you",
-                "Меняет файлы; каждая команда ждёт вас",
-            )
+        Access.ASK -> tr("Asks before running each command", "Спрашивает перед каждой командой")
+    }
+
+internal fun modeName(mode: String): String =
+    when (mode) {
+        "accept-edits" ->
+            tr("Edits files, asks about commands", "Правит файлы, о командах спрашивает")
+        "auto" -> tr("Asks only about risky things", "Спрашивает только о рискованном")
+        "full" -> tr("Asks nothing", "Ни о чём не спрашивает")
+        else -> tr("As set in bb", "Как настроено в bb")
     }
