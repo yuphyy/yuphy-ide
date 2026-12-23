@@ -10,6 +10,7 @@ import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.languageTests
 import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.teamTests
+import yuphy.desktop.application.editor.reviewLinesTests
 import yuphy.desktop.application.git.branchTests
 import yuphy.desktop.application.git.commitTests
 import yuphy.desktop.application.git.gitFlowTests
@@ -28,6 +29,7 @@ import yuphy.desktop.infrastructure.system.systemTests
 import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
+import yuphy.desktop.ui.editor.reviewTests
 import yuphy.desktop.ui.frame.panelTests
 import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
@@ -66,6 +68,8 @@ fun main() {
     legendTests()
     historyNavigationTests()
     commitPanelTests()
+    reviewLinesTests()
+    reviewTests()
     accessTests(bench)
     accessMenuTests(bench)
     chatTests(bench)

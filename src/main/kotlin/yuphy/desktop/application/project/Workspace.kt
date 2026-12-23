@@ -16,6 +16,7 @@ import yuphy.desktop.application.chat.ModelSelection
 import yuphy.desktop.application.chat.ProjectMemory
 import yuphy.desktop.application.editor.EditorTabs
 import yuphy.desktop.application.editor.ProjectFiles
+import yuphy.desktop.application.editor.ReviewLines
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.git.Branches
 import yuphy.desktop.application.git.CommitPanel
@@ -188,17 +189,28 @@ class Workspace(
     /** Opens a chat; null begins a new one. */
     fun openChat(chat: Chat?) {
         selection.takeGrant()
+        draft.switchChat(conversations.current?.id, chat?.id)
         conversations.open(chat)
         if (chat == null) selection.beginWithMain()
-        draft.forgetFiles()
         selection.recall()
         conversations.save()
         scope.changed()
     }
 
+    fun draftReview(tab: Tab.Compare, lines: ReviewLines, comment: String): Boolean {
+        if (comment.isBlank()) return false
+        val owner = changes.reviewChat(tab) ?: return false
+        if (owner !== chat) openChat(owner)
+        val message = lines.request(tab.name, comment.trim())
+        draft.replace(if (draft.text.isEmpty()) message else draft.text + "\n\n" + message)
+        return true
+    }
+
     fun deleteChat(chat: Chat) {
         answers.forget(chat)
         val wasOpen = chat === conversations.current
+        if (wasOpen) draft.switchChat(chat.id, null)
+        draft.forget(chat.id)
         conversations.remove(chat)
         if (wasOpen) selection.beginWithMain()
         conversations.save()

@@ -45,6 +45,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | An open project and its parts | `application/project/Workspace.kt` |
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
+| Comments on agent edits and drafts per chat | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |
 | A copy of a project on a server of bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
 | Branches and Git Flow | `application/git` |
 | Navigating revisions and reading one branch's history | `ui/git/HistoryNavigation.kt`, `ui/git/HistoryState.kt`, `application/git/GitFlowReader.kt` |

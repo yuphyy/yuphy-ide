@@ -48,7 +48,23 @@ class MessageDraft(private val scope: ProjectScope) {
         scope.changed()
     }
 
-    fun forgetFiles() = attached.clear()
+    // A review can take the user to another chat. Keep each draft locally, without any grant.
+    private data class Saved(val words: String, val files: List<Attachment>)
+
+    private val saved = mutableMapOf<String?, Saved>()
+
+    internal fun switchChat(from: String?, to: String?) {
+        if (from == to) return
+        if (text.isNotEmpty() || attached.isNotEmpty()) saved[from] = Saved(text, attached.toList())
+        val next = saved.remove(to)
+        attached.clear()
+        if (next != null) attached.addAll(next.files)
+        replace(next?.words.orEmpty())
+    }
+
+    internal fun forget(chat: String) {
+        saved.remove(chat)
+    }
 
     /** The message goes away with its files. */
     fun take(words: String, grant: AccessTarget? = null): PendingMessage {

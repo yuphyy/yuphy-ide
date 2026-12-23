@@ -22,6 +22,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.nio.file.Path
+import yuphy.desktop.application.editor.ReviewLines
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.TabContent
 import yuphy.desktop.application.git.GitFlow
@@ -57,18 +58,36 @@ internal fun ColumnScope.TabText(app: App, w: Workspace, tab: Tab) {
     content.note?.let { Note(it, Modifier.padding(14.dp)) }
     if (content.rows.isEmpty()) return
     val list = rememberLazyListState()
-    var marked by remember { mutableStateOf<IntRange?>(null) }
-    ShowPlace(tab, content, list) { marked = it }
-    val range = marked
+    var marked by remember(tab, content.text) { mutableStateOf<IntRange?>(null) }
+    var anchor by remember(tab, content.text) { mutableStateOf<Int?>(null) }
+    fun mark(index: Int, extend: Boolean) {
+        val start = if (extend && marked != null) anchor ?: index else index
+        anchor = start
+        marked = minOf(start, index)..maxOf(start, index)
+    }
+    ShowPlace(tab, content, list) { mark(it, false) }
+    val lines = remember(content, marked) { marked?.let { ReviewLines.selected(content.rows, it) } }
     val file = fileOf(tab)
-    if (range != null && file != null)
-        MarkedLines(range, { marked = null }) {
+    val owner = if (tab is Tab.Compare) w.changes.reviewChat(tab) else null
+    if (lines != null && file != null) {
+        val range = lines.after
+        fun attach() {
+            if (range == null) return
             w.draft.attach(listOf(file), range.first, range.last)
             marked = null
             app.focusComposer()
         }
+        if (owner != null && tab is Tab.Compare)
+            ReviewBar(lines, owner.title, { marked = null }, ::attach) { comment ->
+                if (w.draftReview(tab, lines, comment)) {
+                    marked = null
+                    app.focusComposer()
+                }
+            }
+        else if (range != null) MarkedLines(range, { marked = null }, ::attach)
+    }
     Box(Modifier.weight(1f).fillMaxWidth()) {
-        CodeRows(content, list, marked) { marked = it }
+        CodeRows(content, list, marked, owner != null, ::mark)
         Scroller(list)
     }
 }
@@ -84,18 +103,14 @@ private fun fileOf(tab: Tab): Path? =
 
 /** Scrolls to the line the tab was asked to show, and in a comparison to the first difference. */
 @Composable
-private fun ShowPlace(
-    tab: Tab,
-    content: TabContent,
-    list: LazyListState,
-    mark: (IntRange) -> Unit,
-) {
+private fun ShowPlace(tab: Tab, content: TabContent, list: LazyListState, mark: (Int) -> Unit) {
     val file = tab as? Tab.OpenFile
     val line = file?.line ?: 0
-    LaunchedEffect(file?.jump, line) {
+    LaunchedEffect(file?.jump, line, content.text) {
         if (line > 0) {
-            mark(line..line)
-            list.scrollToItem(maxOf(0, content.rows.indexOfFirst { it.after() == line } - 7))
+            val index = content.rows.indexOfFirst { it.after() == line }
+            if (index >= 0) mark(index)
+            list.scrollToItem(maxOf(0, index - 7))
         }
     }
     LaunchedEffect(tab) {
@@ -134,7 +149,8 @@ private fun CodeRows(
     content: TabContent,
     list: LazyListState,
     marked: IntRange?,
-    mark: (IntRange) -> Unit,
+    review: Boolean,
+    mark: (Int, Boolean) -> Unit,
 ) {
     val sideways = rememberScrollState()
     val measure = rememberTextMeasurer()
@@ -161,20 +177,15 @@ private fun CodeRows(
                 ) {
                     items(content.rows.size) { i ->
                         val r = content.rows[i]
+                        val number = if (review && r.kind() == '-') r.before() else r.after()
                         CodeRow(
                             r,
                             content.pieces.getOrNull(i) ?: emptyList(),
                             digits,
-                            marked != null && r.kind() != '-' && r.after() in marked,
+                            number,
+                            marked != null && i in marked && (review || r.kind() != '-'),
                         ) {
-                            val n = r.after()
-                            val from = marked?.first
-                            if (n > 0)
-                                mark(
-                                    if (keys.isShiftPressed && from != null)
-                                        minOf(from, n)..maxOf(from, n)
-                                    else n..n
-                                )
+                            mark(i, keys.isShiftPressed)
                         }
                     }
                 }
@@ -188,6 +199,7 @@ private fun CodeRow(
     r: Diff.Row,
     pieces: List<Piece>,
     digits: Int,
+    number: Int,
     marked: Boolean,
     onNumber: () -> Unit,
 ) {
@@ -204,9 +216,13 @@ private fun CodeRow(
     ) {
         DisableSelection {
             BasicText(
-                if (r.kind() == '-' || r.after() == 0) "" else r.after().toString(),
-                Modifier.width((digits * 8 + 20).dp).clickable(null, null) { press() },
-                mono(p.comment).copy(textAlign = TextAlign.End),
+                if (number == 0) "" else number.toString(),
+                Modifier.width((digits * 8 + 20).dp)
+                    .background(if (marked) p.accent else Color.Transparent)
+                    .clickable(null, null, enabled = number > 0) { press() }
+                    .padding(end = 5.dp),
+                mono(if (marked) p.on else if (r.kind() == '-') p.bad else p.comment)
+                    .copy(textAlign = TextAlign.End),
             )
             BasicText(
                 if (r.kind() == '+') "+" else if (r.kind() == '-') "−" else " ",

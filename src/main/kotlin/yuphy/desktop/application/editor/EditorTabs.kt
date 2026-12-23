@@ -36,7 +36,11 @@ class EditorTabs(
 
     fun show(tab: Tab) {
         val old = open.indexOfFirst { it.key == tab.key }
-        if (old >= 0) open[old] = tab else open.add(tab)
+        if (old >= 0) {
+            // Two chats can compare the same path against different originals.
+            if (open[old] !== tab) contents.remove(tab.key)
+            open[old] = tab
+        } else open.add(tab)
         activate(tab)
     }
 

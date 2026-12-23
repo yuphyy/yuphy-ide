@@ -42,6 +42,12 @@ class AnswerChanges(
             }
         }
 
+    fun reviewChat(tab: Tab.Compare): Chat? {
+        val change = tab.edited ?: return null
+        if (change.accepted || change.undone) return null
+        return chats.all.firstOrNull { it.id == tab.chat }
+    }
+
     fun accept(chat: Chat, change: EditedFile) {
         change.accepted = true
         chats.save()

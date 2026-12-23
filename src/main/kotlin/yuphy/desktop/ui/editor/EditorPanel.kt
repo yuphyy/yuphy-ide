@@ -50,8 +50,8 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             }
             if (tab is Tab.Compare) {
                 val e = tab.edited
-                val chat = w.conversations.all.firstOrNull { it.id == tab.chat }
-                if (e != null && chat != null && !e.undone && !e.accepted) {
+                val chat = w.changes.reviewChat(tab)
+                if (e != null && chat != null) {
                     Action(
                         tr("Revert", "Откатить"),
                         Look.RAISED,
