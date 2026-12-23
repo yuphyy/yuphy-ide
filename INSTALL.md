@@ -33,7 +33,7 @@ yuphy .
 
 If the program is already open, the command opens the project in the same window.
 
-The first start downloads the ready program and checks its checksum. Where there is none (macOS on Intel, arm64 Linux and Windows), the program is built on your computer: once, several minutes, about 1.5 GB of disk space.
+On Windows x64 and Linux x64, the first launch downloads the app and verifies its checksum. The Apple Silicon download for 1.2.1 will follow. Until then, the first launch builds the app locally on all Macs, as it does on Windows ARM64 and Linux ARM64. Allow several minutes and about 1.5 GB of disk space.
 
 ## 2. One exe for Windows
 

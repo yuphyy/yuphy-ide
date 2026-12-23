@@ -35,7 +35,9 @@ npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuph
 yuphy .
 ```
 
-`yuphy .` opens the current folder as a project, `yuphy` just opens the program. The first start downloads the ready program from the release and checks it. Where there is none (macOS on Intel, arm64 Linux and Windows), it is built on your computer: several minutes, once.
+`yuphy .` opens the current folder as a project. Run `yuphy` to launch the IDE. On Windows x64 and Linux x64, the first launch downloads the app and verifies its checksum.
+
+**macOS** · The Apple Silicon download for 1.2.1 will follow. Until then, the first launch builds the app locally on all Macs. Windows ARM64 and Linux ARM64 also build locally. Allow several minutes and about 1.5 GB of disk space.
 
 ### From the sources
 
@@ -313,7 +315,9 @@ npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuph
 yuphy .
 ```
 
-`yuphy .` открывает текущую папку как проект, `yuphy` просто открывает программу. Первый запуск скачивает готовую программу из выпуска и проверяет её. Где готовой нет (macOS на Intel, Linux и Windows на arm64), она соберётся на вашем компьютере: несколько минут, один раз.
+`yuphy .` открывает текущую папку как проект. Команда `yuphy` просто запускает IDE. На Windows x64 и Linux x64 при первом запуске программа скачивается из выпуска и проверяется по контрольной сумме.
+
+**macOS** · Готовая сборка 1.2.1 для Apple Silicon появится позже. Пока на всех Mac программа при первом запуске собирается на вашем компьютере. Так же работает установка на Windows ARM64 и Linux ARM64. Понадобится несколько минут и около 1,5 ГБ на диске.
 
 **Из исходников.** Программу собирает на вашем компьютере один скрипт. Первый запуск занимает несколько минут и требует интернета, следующие открывают программу сразу.
 

@@ -33,7 +33,7 @@ The section of a version becomes the description of its release.
 | Platform · Платформа | Install · Установка |
 |---|---|
 | Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-1.2.1-windows-x64.zip) |
-| macOS Apple Silicon | [yuphy-1.2.1-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-1.2.1-mac-arm64.tar.gz) |
+| macOS Apple Silicon | Coming later · Сборка появится позже |
 | Linux x64 | [yuphy-1.2.1-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-1.2.1-linux-x64.tar.gz) |
 | Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-ide-1.2.1.tgz` |
 
