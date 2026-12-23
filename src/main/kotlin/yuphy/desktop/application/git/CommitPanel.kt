@@ -130,7 +130,7 @@ class CommitPanel(
                 return fail(e.message)
             }
         val branch = tree?.branch ?: ""
-        val number = style.taskIn(branch).ifEmpty { taskNumber.trim() }
+        val number = style.taskInBranch(branch).ifEmpty { taskNumber.trim() }
         if (style.needsTask() && number.isEmpty() && !asksTaskNumber) {
             asksTaskNumber = true // the second press goes on without a number
             return scope.changed()

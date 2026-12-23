@@ -16,6 +16,30 @@ public final class GitInfoTest {
 
     public static void run() {
         test(
+                "git: branch IDs work with a bracketed commit pattern",
+                () -> {
+                    GitStyle style =
+                            new GitStyle(
+                                    "[{task}]: {message}",
+                                    "{type}/{task}",
+                                    "\\[(TASK-\\d+)\\]",
+                                    "",
+                                    false,
+                                    "");
+                    same(style.taskIn("TASK-004"), "");
+                    same(style.taskInBranch("feature/TASK-004-login"), "TASK-004");
+                    same(style.taskInBranch("feature/PAY-004"), "");
+                    same(style.taskInBranch("feature/NOTTASK-004"), "");
+                    same(style.taskInBranch("feature/TASK-004abc"), "");
+                    same(
+                            style.subject(style.taskInBranch("feature/TASK-004"), "feat", "login"),
+                            "[TASK-004]: login");
+                    String branch = style.forCommand("branch", "develop", "TASK-004 login");
+                    check(branch.contains("{type}/TASK-004"), branch);
+                    String commit = style.forCommand("commit", "feature/TASK-004", "");
+                    check(commit.contains("[TASK-004]: {message}"), commit);
+                });
+        test(
                 "git: why the code is like this, conflicts of merge and rebase",
                 () -> {
                     try (Lab l = new Lab()) {

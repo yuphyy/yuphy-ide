@@ -56,11 +56,15 @@ class GitFlow(private val scope: ProjectScope, private val branches: Branches) {
     fun name(k: BranchKind, text: String, style: GitStyle): String {
         val s = state?.scheme ?: return ""
         val prefix = s.prefixes.getValue(k)
-        val raw = text.trim().removePrefix(prefix)
+        val raw = text.trim().removePrefix(prefix).trim()
         if (raw.isEmpty()) return ""
-        if (k == BranchKind.RELEASE || k == BranchKind.HOTFIX && GitFlowReader.VERSION.matches(raw))
-            return prefix + BranchNames.nameFor(raw.removePrefix(s.tag), GitStyle.DEFAULT)
-        val made = BranchNames.nameFor(if (style.branch().isBlank()) raw else "${k.id} $raw", style)
+        val version =
+            k == BranchKind.RELEASE || k == BranchKind.HOTFIX && GitFlowReader.VERSION.matches(raw)
+        val made =
+            if (version) BranchNames.nameFor(raw.removePrefix(s.tag), GitStyle.DEFAULT)
+            else BranchNames.nameFor(raw, style, k)
+        if (made.isEmpty()) return ""
+        if (version) return prefix + made
         // the template of the team may have its own word before the slash
         return if (made.startsWith(prefix)) made
         else

@@ -60,7 +60,8 @@ internal fun BeginForm(
             BranchKind.RELEASE -> tr("Version, for example 1.4.0", "Версия, например 1.4.0")
             BranchKind.HOTFIX -> tr("Version or what is corrected", "Версия или что исправляем")
             else ->
-                if ("{task}" in style.branch())
+                if ("{task}" in style.branch() && "{slug}" !in style.branch()) "TASK-123"
+                else if ("{task}" in style.branch())
                     tr("TASK-123 what it is for", "TASK-123 для чего она")
                 else tr("What it is for", "Для чего она")
         },
@@ -73,13 +74,23 @@ internal fun BeginForm(
         if (
             k != BranchKind.RELEASE &&
                 k != BranchKind.HOTFIX &&
-                BranchNames.lacksTask(k.id + " " + text, style) &&
-                text.isNotBlank()
+                BranchNames.lacksTask(
+                    text.trim().removePrefix(s.scheme.prefixes.getValue(k)),
+                    style,
+                )
         )
             Note(
                 tr(
-                    "The template of your team has a number of the task, and you have not typed it.",
-                    "В шаблоне команды есть номер задачи, а вы его не указали.",
+                    "Enter a task ID that matches your team’s pattern.",
+                    "Укажите номер задачи по шаблону команды.",
+                ),
+                color = c.warn,
+            )
+        else if (text.isNotBlank() && name.isEmpty())
+            Note(
+                tr(
+                    "Enter a branch name with letters or digits.",
+                    "Укажите имя ветки с буквами или цифрами.",
                 ),
                 color = c.warn,
             )

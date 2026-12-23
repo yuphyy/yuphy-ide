@@ -54,6 +54,8 @@ public record GitStyle(
                     "revert");
 
     private static final Pattern HOLE = Pattern.compile("\\{([^{}]*)}");
+    private static final Pattern TICKET =
+            Pattern.compile("(?<![\\p{L}\\p{N}_])[\\p{L}\\p{N}_]+-\\d+(?![\\p{L}\\p{N}_])");
     private static final Set<String> COMMIT_HOLES = Set.of("task", "type", "message"),
             BRANCH_HOLES = Set.of("task", "type", "slug");
 
@@ -167,17 +169,29 @@ public record GitStyle(
 
     // ----------------------------------------------------------------- task --
 
-    /**
-     * The number of the task in a branch name or in a message of the user; empty when there is
-     * none.
-     */
+    /** The number of the task in a message of the user; empty when there is none. */
     public String taskIn(String text) {
+        return taskIn(text, false);
+    }
+
+    /** Git forbids '[' in a branch, even when the team captures IDs inside square brackets. */
+    public String taskInBranch(String text) {
+        return taskIn(text, true);
+    }
+
+    private String taskIn(String text, boolean branchName) {
         if (text == null) return "";
-        Matcher m =
-                Pattern.compile(task)
-                        .matcher(text.length() > 1000 ? text.substring(0, 1000) : text);
-        if (!m.find()) return "";
-        return m.groupCount() > 0 && m.group(1) != null ? m.group(1) : m.group();
+        String input = text.length() > 1000 ? text.substring(0, 1000) : text;
+        Matcher rule = Pattern.compile(task).matcher(input);
+        if (rule.find())
+            return rule.groupCount() > 0 && rule.group(1) != null ? rule.group(1) : rule.group();
+        if (!branchName || rule.groupCount() == 0) return "";
+        Matcher tickets = TICKET.matcher(input);
+        while (tickets.find()) {
+            String id = tickets.group();
+            if (rule.reset("[" + id + "]").matches() && id.equals(rule.group(1))) return id;
+        }
+        return "";
     }
 
     public boolean needsTask() {
@@ -262,17 +276,17 @@ public record GitStyle(
 
     /** What a chat command adds to its request. */
     public String forCommand(String command, String current, String request) {
-        String number = taskIn(request).isEmpty() ? taskIn(current) : taskIn(request);
         StringBuilder s = new StringBuilder();
         if (!current.isEmpty()) s.append("The current branch is ").append(current).append(". ");
         if (command.equals("branch")) {
+            String requested = taskInBranch(request);
             if (branch.isBlank())
                 s.append(
                         "There is no template for names: follow the names of the existing branches"
                                 + " (git branch -a). ");
             else
                 s.append("The name must follow this template exactly: ")
-                        .append(withTask(branch, taskIn(request)))
+                        .append(withTask(branch, requested))
                         .append(
                                 " . {slug} is a short description in English,"
                                         + " words-joined-with-hyphens. ")
@@ -280,13 +294,15 @@ public record GitStyle(
                                 "{type} is one of: feature, bugfix, hotfix, refactor, docs, test,"
                                         + " chore. ")
                         .append(
-                                branch.contains("{task}") && taskIn(request).isEmpty()
+                                branch.contains("{task}") && requested.isEmpty()
                                         ? "The user has not given the number of the task: ask for"
                                                 + " it and do nothing else. "
                                         : "");
             return s.toString();
         }
         if (!commit.isBlank()) {
+            String requested = taskIn(request);
+            String number = requested.isEmpty() ? taskInBranch(current) : requested;
             s.append("The ")
                     .append(command.equals("pr") ? "title" : "first line")
                     .append(

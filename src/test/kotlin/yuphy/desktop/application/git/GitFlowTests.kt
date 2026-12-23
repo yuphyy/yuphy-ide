@@ -199,6 +199,25 @@ internal fun gitFlowTests(b: Bench) {
         same("hotfix/1.0.1", f.name(BranchKind.HOTFIX, "v1.0.1", style))
         same("hotfix/PAY-9-padaet", f.name(BranchKind.HOTFIX, "PAY-9 падает", style))
         same("release/1.0.0", f.name(BranchKind.RELEASE, "1.0.0", style))
+        val tickets =
+            GitStyle("[{task}]: {message}", "{type}/{task}", """\[([A-Z]+-\d+)\]""", "", false, "")
+        for (input in
+            listOf(
+                "TASK-004",
+                "[TASK-004]",
+                "task-004",
+                "feature/TASK-004",
+                "TASK-004 details",
+            )) same("feature/TASK-004", f.name(BranchKind.FEATURE, input, tickets))
+        same("bugfix/TASK-004", f.name(BranchKind.BUGFIX, "TASK-004", tickets))
+        for (input in listOf("TASK-", "TASK-004abc", "feature/", "feature", "details")) same(
+            "",
+            f.name(BranchKind.FEATURE, input, tickets),
+        )
+        val fixed = GitStyle("", "feature/{task}", "^PAY-[0-9]+$", "", false, "")
+        same("bugfix/PAY-7", f.name(BranchKind.BUGFIX, "PAY-7", fixed))
+        same("", f.name(BranchKind.BUGFIX, "TASK-004", fixed))
+        same("feature/new-cart", f.name(BranchKind.FEATURE, "new cart", style))
         Files.writeString(d.resolve("draft.txt"), "mine\n") // uncommitted work goes along
         act("begin") { f.begin(BranchKind.FEATURE, "feature/PAY-7-card") }
         same("feature/PAY-7-card" to null, now() to br.problem)

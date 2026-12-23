@@ -17,6 +17,7 @@ import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
+import yuphy.desktop.domain.git.branchNameTests
 import yuphy.desktop.domain.text.textTests
 import yuphy.desktop.infrastructure.bb.bbConnectionsTests
 import yuphy.desktop.infrastructure.settings.settingsTests
@@ -45,6 +46,7 @@ fun main() {
     homeFolderTests()
     textTests()
     bbDomainTests()
+    branchNameTests()
     bbConnectionsTests()
     bbLogTests()
     bbTeamTests()

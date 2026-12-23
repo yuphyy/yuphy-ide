@@ -8,26 +8,26 @@ object BranchNames {
      * Turns "SHOP-7 оплата картой" into a name by the template of the team; a ready name stays as
      * it is.
      */
-    fun nameFor(text: String, style: GitStyle): String {
+    fun nameFor(text: String, style: GitStyle, kind: BranchKind? = null): String {
         val raw = text.trim()
         if (raw.isEmpty()) return ""
         val template = style.branch()
-        if (template.isBlank() || raw.none { it.isWhitespace() } && '/' in raw)
+        if (template.isBlank() || kind == null && readyName(raw))
             return clean(latin(raw).replace(Regex("\\s+"), "-"))
-        val task = style.taskIn(raw).ifEmpty { style.taskIn(raw.uppercase()) }
+        val usesTask = "{task}" in template
+        val usesSlug = "{slug}" in template
+        val task = if (usesTask) taskNumber(raw, style) else ""
         var rest =
             if (task.isEmpty()) raw
             else raw.replaceFirst(Regex(Regex.escape(task), RegexOption.IGNORE_CASE), " ").trim()
         val first = rest.substringBefore(' ').lowercase().trim(':')
-        val type = KINDS[first]
-        if (type != null && '{' + "type}" in template) rest = rest.substringAfter(' ', "")
-        val slug =
-            latin(rest)
-                .lowercase()
-                .replace(Regex("[^\\p{L}\\p{N}]+"), "-")
-                .trim('-')
-                .take(60)
-                .trimEnd('-')
+        val type = kind?.id ?: KINDS[first]
+        if (kind == null && type != null && "{type}" in template)
+            rest = rest.substringAfter(' ', "")
+        val slug = if (usesSlug) slug(rest) else ""
+        // A trailing slash would be cleaned away, turning the branch prefix into its name.
+        if ((usesTask || usesSlug) && task.isEmpty() && slug.isEmpty()) return ""
+        if (template.trimEnd('/') == "{type}") return ""
         return clean(
             template
                 .replace("{type}", type ?: "feature")
@@ -40,9 +40,21 @@ object BranchNames {
     fun lacksTask(text: String, style: GitStyle): Boolean =
         text.isNotBlank() &&
             "{task}" in style.branch() &&
-            !(text.trim().none { it.isWhitespace() } && '/' in text) &&
-            style.taskIn(text).isEmpty() &&
-            style.taskIn(text.uppercase()).isEmpty()
+            !readyName(text.trim()) &&
+            taskNumber(text.trim(), style).isEmpty()
+
+    private fun readyName(raw: String) = '/' in raw && raw.none { it.isWhitespace() }
+
+    private fun taskNumber(raw: String, style: GitStyle) =
+        style.taskInBranch(raw).ifEmpty { style.taskInBranch(raw.uppercase()) }
+
+    private fun slug(text: String) =
+        latin(text)
+            .lowercase()
+            .replace(Regex("[^\\p{L}\\p{N}]+"), "-")
+            .trim('-')
+            .take(60)
+            .trimEnd('-')
 
     private val KINDS =
         mapOf(

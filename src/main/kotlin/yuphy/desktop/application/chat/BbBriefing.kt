@@ -125,7 +125,7 @@ internal class BbBriefing(private val scope: ProjectScope) {
         val plain = chat.title.ifBlank { tr("Work of bb", "Работа bb") }.take(72)
         val style =
             runCatching { GitStyle.of(app.gitStyle(), scope.base) }.getOrNull() ?: return plain
-        val number = style.taskIn(branch)
+        val number = style.taskInBranch(branch)
         return if (style.commit().isBlank() || style.needsTask() && number.isEmpty()) plain
         else style.subject(number, "feat", plain)
     }
