@@ -13,6 +13,7 @@ The section of a version becomes the description of its release.
 - In **Agent Studio**, inspect each round’s commands, exit codes, timeouts and cancellations. **Open step** shows the recorded output. A reviewer’s decision leaves the command results intact.
 - The IDE masks recognized secrets in tool results, team reports, error messages, logs and commit drafts. Read and Grep hide the contents of files such as `.env`.
 - The automated tests for bb tasks, team reviews and project sync now run on Windows using a local JVM program. They require no bb server or credentials.
+- On Windows, launching the IDE from Git Bash no longer hides changes in a local bb working tree.
 
 **Upgrading from 1.1.0?** Try **Code → Agents → Watch demo** (`Ctrl+G` opens Studio). This release also includes Git history navigation, overlapping changes, custom themes and full access for one message.
 
@@ -23,6 +24,7 @@ The section of a version becomes the description of its release.
 - В **Студии агентов** видны команды каждого круга, коды завершения, отмены и превышения времени ожидания. Кнопка **«К шагу»** открывает сохранённый вывод. Если проверяющий принял работу, ошибка команды всё равно остаётся видна.
 - IDE скрывает распознанные секреты в результатах инструментов, отчётах команды, сообщениях об ошибках, журнале и черновиках коммитов. Read и Grep скрывают содержимое файлов вроде `.env`.
 - Тесты задач bb, работы команды и синхронизации проекта теперь запускаются и на Windows. Локальная программа на JVM имитирует bb без сервера и ключей.
+- При запуске IDE из Git Bash на Windows снова видны изменения в локальной рабочей копии bb.
 
 **Обновляетесь с 1.1.0?** В режиме **«Код»** откройте **«Агенты»** (`Ctrl+G`) и выберите **«Смотреть демо»**. В выпуск также вошли навигация по истории Git, поиск пересечений правок, настройка тем и полный доступ на одно сообщение.
 

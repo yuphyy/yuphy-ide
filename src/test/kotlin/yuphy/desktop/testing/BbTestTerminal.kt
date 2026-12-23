@@ -4,19 +4,13 @@ import com.google.gson.JsonPrimitive
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import yuphy.engine.process.ProgramFinder
+import yuphy.engine.process.Shell
 
 /** The IDE sends real shell commands to bb. Keep its HOME and its terminal inside the test. */
 internal class BbTestTerminal(private val root: Path) {
     val home: Path = Files.createDirectories(root.resolve("home"))
     private val gitHome by lazy {
-        // Git Bash puts ucrt64/bin or mingw64/bin ahead of Git's cmd directory.
-        val git = Path.of(checkNotNull(ProgramFinder.find("git", System.getenv(), root)))
-        generateSequence(git.parent) { it.parent }
-            .first {
-                Files.isRegularFile(it.resolve("usr/bin/cygpath.exe")) &&
-                    Files.isRegularFile(it.resolve("bin/sh.exe"))
-            }
+        Path.of(checkNotNull(Shell.gitBash(System.getenv()))).parent.parent
     }
 
     // Git Bash reports paths like /c/Users/... even though the JVM sees C:\Users\...

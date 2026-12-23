@@ -35,12 +35,14 @@ internal class FakeBb(private val processes: ProcessLauncher = UserProcesses()) 
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         val launch =
             listOf(java, "-Dstdout.encoding=UTF-8", "-cp", classpath, BbCli::class.java.name)
-        // The Windows Java launcher can lose non-ASCII arguments before main runs.
         val arguments = listOf(root.toString()) + command.drop(1)
-        return processes.startSeparate(
-            launch + arguments.map { URLEncoder.encode(it, Charsets.UTF_8) },
-            env,
-            root,
-        )
+        return processes.startSeparate(launch + arguments.map(::encode), env, root)
     }
+
+    // The Windows Java launcher loses non-ASCII text. Leave quotes and backslashes
+    // for the native argument parser so the test exercises LocalBbClient's quoting.
+    private val escaped = Regex("[^\\p{ASCII}]+|[%+]")
+
+    private fun encode(argument: String) =
+        escaped.replace(argument) { URLEncoder.encode(it.value, Charsets.UTF_8) }
 }

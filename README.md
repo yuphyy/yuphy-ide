@@ -190,6 +190,8 @@ The top of the tab shows the next step for your branch. Use the expand button be
 
 bb is an IDE for agents that stands on a server. The program talks to it through its own command `bb`, so the rights and limits of bb stay in force. Choose it under the text of a chat, where the models are, and change it back at any moment.
 
+**Windows.** Install Git for Windows to inspect changes in a local bb working tree. The IDE can also find Bash when you start it from Git Bash.
+
 - **The same project.** Before a question the files you have open go to a private folder on the server (`~/.yuphy`), after the answer the changes come right into your files, with “Accept” and “Revert”. Only what has changed travels. The program asks once for every project.
 - **What stays with you**: everything from `.gitignore`, files that look like secrets (`.env`, keys), files over 20 MB and the history of git. Nothing is sent to your git server.
 - **The same chat.** Models and bb may take turns: each is told what the others have said and changed.
@@ -463,6 +465,8 @@ yuphy .
 ### bb на сервере
 
 bb – это IDE для агентов, которая стоит на сервере. Программа говорит с ней через её же команду `bb`, поэтому права и ограничения bb остаются в силе. Выбирается bb под полем ввода, там же, где модели, и в любой момент меняется обратно.
+
+**Windows.** Чтобы смотреть изменения в локальной рабочей копии bb, установите Git for Windows. IDE найдёт Bash и при запуске из Git Bash.
 
 - **Тот же проект.** Перед вопросом открытые у вас файлы уходят в закрытую папку на сервере (`~/.yuphy`), после ответа правки приходят прямо в ваши файлы, с кнопками «Принять» и «Откатить». Передаётся только то, что изменилось. Программа спрашивает один раз на проект.
 - **Что остаётся у вас**: всё из `.gitignore`, файлы, похожие на секреты (`.env`, ключи), файлы больше 20 МБ и история git. На ваш сервер git ничего не отправляется.

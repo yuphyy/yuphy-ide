@@ -18,6 +18,7 @@ import yuphy.desktop.domain.bb.ConnectionLostException
 import yuphy.desktop.domain.git.GitSource
 import yuphy.engine.common.Product
 import yuphy.engine.process.ProgramFinder
+import yuphy.engine.process.Shell
 
 /**
  * "bb" and git of this computer. bb itself may be sent to a server elsewhere: it signs in there by
@@ -214,10 +215,7 @@ class LocalBbClient(
     private fun shell(): String {
         val env = app.environment()
         if (!WINDOWS) return ProgramFinder.find("sh", env, home) ?: "/bin/sh"
-        return ProgramFinder.find("git", env, home)
-            ?.let { Path.of(it).parent?.parent?.resolve("bin")?.resolve("bash.exe") }
-            ?.takeIf { Files.isRegularFile(it) }
-            ?.toString()
+        return Shell.gitBash(env)
             ?: throw BbException(
                 tr("Git for Windows was not found.", "Не нашёлся Git for Windows.")
             )
