@@ -2,6 +2,37 @@
 
 The section of a version becomes the description of its release.
 
+## 1.2.0
+
+### Agent Studio, Git history and custom themes
+
+![Orbit, Mint, Spark and Prism reviewing a search fix in Studio](https://github.com/yuphyy/yuphy-ide/blob/v1.2.0/docs/studio.png?raw=true)
+
+- Open **Code → Agents** (`Ctrl+G`) to see who is working, who is reviewing and why a task came back. Try **Watch demo** for a guided example that uses no model calls and leaves your files untouched.
+- In **Git Flow**, jump to a branch, tag or commit with `Ctrl+L` in the history list. Follow parents and children, then use `Alt+←` to go back. **Overlaps** finds commits that touched the same files as your edits or an agent’s pending changes.
+- Grant **Full access for one message**. The previous setting returns when you send or queue it. The badge next to the chat title shows where the agent works.
+- Choose among four themes or adjust the interface and Git graph colors yourself. The window icon follows your theme. Toggle each side panel independently. Press `Ctrl+J` to open the terminal below the editor and drag its top edge to resize it.
+- Fixed branch names for task IDs like `TASK-004`. **Write it for me** now puts the draft in the commit message field, ready to edit.
+
+### Студия агентов, история Git и свои темы
+
+![Орбита, Мята, Искра и Призма проверяют исправление поиска](https://github.com/yuphyy/yuphy-ide/blob/v1.2.0/docs/studio.ru.png?raw=true)
+
+- В режиме **«Код»** откройте **«Агенты»** (`Ctrl+G`). В Студии видно, кто выполняет задачу, кто проверяет результат и почему его вернули на доработку. Нажмите **«Смотреть демо»**, чтобы пройти пример по шагам без запросов к модели и изменений в проекте.
+- В истории **Git Flow** нажмите `Ctrl+L`, чтобы перейти к ветке, метке или коммиту. Из карточки можно перейти к родителям и потомкам, а по `Alt+←` вернуться назад. **«Пересечения»** найдут коммиты, где менялись те же файлы, что и в ваших правках или в работе агента на проверке.
+- Выдайте **полный доступ на одно сообщение**. Как только вы отправите запрос или поставите его в очередь, меню вернётся к прежнему режиму. Метка у заголовка чата показывает, где работает агент.
+- Выберите одну из четырёх тем или настройте цвета интерфейса и веток Git вручную. Значок окна подстроится под тему. Боковые панели сворачиваются независимо. Терминал открывается снизу по `Ctrl+J`, а его высоту можно менять мышью.
+- Исправили имена веток для номеров задач вроде `TASK-004`. Кнопка **«Написать за меня»** теперь подставляет черновик в поле сообщения коммита. Перед коммитом его можно отредактировать.
+
+### Download · Скачать
+
+| | |
+|---|---|
+| **Windows** | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.0/yuphy.exe) · Double-click to start · Запустите двойным щелчком |
+| **macOS, Linux, Windows** with Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.0/yuphy-ide-1.2.0.tgz`, then · потом `yuphy .` |
+
+The files are unsigned, so Windows may show a warning. · Файлы без цифровой подписи, поэтому Windows может показать предупреждение.
+
 ## 1.1.0
 
 ### Access in each chat

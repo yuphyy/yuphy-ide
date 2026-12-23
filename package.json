@@ -1,6 +1,6 @@
 {
   "name": "yuphy-ide",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A coding agent for your computer that works with any OpenAI-compatible model",
   "author": "Abibulla Akimov",
   "license": "GPL-3.0-only",
@@ -17,6 +17,7 @@
     "npm/",
     "src/main/",
     "icons/",
+    "docs/*.png",
     "gradle/",
     "gradlew",
     "gradlew.bat",

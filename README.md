@@ -10,7 +10,7 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![In Midnight, four pixel agents review a file search fix below the chat and Kotlin editor](docs/window.png)
 
-**Try the team** · In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo. You can try it without a model key.
+**Try the team in 1.2.0** · In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo. You can try it without a model key.
 
 Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [Release notes](CHANGELOG.md)
 
@@ -25,7 +25,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.1.0/yuphy-ide-1.1.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.0/yuphy-ide-1.2.0.tgz
 yuphy .
 ```
 
@@ -276,7 +276,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Под чатом и редактором четыре пиксельных агента проверяют исправление поиска](docs/window.ru.png)
 
-**Попробуйте Студию** · В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо. Для него не нужен ключ модели.
+**Попробуйте Студию в версии 1.2.0** · В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо. Для него не нужен ключ модели.
 
 [Переход с «Цифрового агента» с сохранением чатов и настроек](INSTALL.ru.md#переход-с-цифрового-агента) · [Что изменилось в версии](CHANGELOG.md)
 
@@ -289,7 +289,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.1.0/yuphy-ide-1.1.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.0/yuphy-ide-1.2.0.tgz
 yuphy .
 ```
 

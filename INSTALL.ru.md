@@ -1,6 +1,6 @@
 # Установка yuphy IDE
 
-Версия 1.1.0 для Windows 10 и 11, macOS 12+ и Linux. Java ставить не нужно. Права администратора не нужны.
+Версия 1.2.0 для Windows 10 и 11, macOS 12+ и Linux. Java ставить не нужно. Права администратора не нужны.
 
 | Способ | Кому подходит | Что понадобится |
 |---|---|---|
@@ -13,7 +13,7 @@
 ## 1. Через npm
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.1.0/yuphy-ide-1.1.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.0/yuphy-ide-1.2.0.tgz
 ```
 
 Потом перейдите в папку проекта и запустите:
