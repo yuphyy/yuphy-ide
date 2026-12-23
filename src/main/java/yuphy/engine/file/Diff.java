@@ -1,5 +1,6 @@
 package yuphy.engine.file;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +17,7 @@ public final class Diff {
     public record Row(char kind, int before, int after, String text) {}
 
     private static final int MAX_CELLS = 6_000_000;
+    private static final int MAX_SPARSE_EDITS = 256;
     private static final int CONTEXT = 2;
 
     /** {@code text} has "+", "-" and " " lines, with "…" between distant changes. */
@@ -38,8 +40,10 @@ public final class Diff {
         List<String> out = new ArrayList<>(); // the changed middle, every line with its mark
         int n = ea - start, m = eb - start;
         if ((long) n * m > MAX_CELLS) {
-            for (int i = start; i < ea; i++) out.add("-" + a.get(i));
-            for (int j = start; j < eb; j++) out.add("+" + b.get(j));
+            if (!sparse(a.subList(start, ea), b.subList(start, eb), out)) {
+                for (int i = start; i < ea; i++) out.add("-" + a.get(i));
+                for (int j = start; j < eb; j++) out.add("+" + b.get(j));
+            }
         } else {
             int[][] lcs = new int[n + 1][m + 1];
             for (int i = n - 1; i >= 0; i--) {
@@ -64,6 +68,61 @@ public final class Diff {
             }
         }
         return new Middle(a, start, ea, out);
+    }
+
+    private record Match(int before, int after, int length, Match previous) {}
+
+    /**
+     * Distant small edits can overflow the LCS budget. A bounded Myers search keeps their
+     * intervening context without allocating a matrix. Dense rewrites still use one block.
+     */
+    private static boolean sparse(List<String> before, List<String> after, List<String> out) {
+        if (Math.abs(before.size() - after.size()) > MAX_SPARSE_EDITS) return false;
+        int center = MAX_SPARSE_EDITS + 1;
+        int[] farthest = new int[2 * center + 1];
+        Match[] matches = new Match[farthest.length];
+        int budget = MAX_CELLS;
+        for (int edits = 0; edits <= MAX_SPARSE_EDITS; edits++) {
+            for (int diagonal = -edits; diagonal <= edits; diagonal += 2) {
+                int slot = center + diagonal;
+                boolean remove =
+                        diagonal != -edits
+                                && (diagonal == edits || farthest[slot - 1] >= farthest[slot + 1]);
+                int previous = remove ? slot - 1 : slot + 1;
+                int start = farthest[previous] + (remove ? 1 : 0);
+                int i = start, j = start - diagonal;
+                while (i < before.size() && j < after.size()) {
+                    if (--budget < 0) return false;
+                    if (!before.get(i).equals(after.get(j))) break;
+                    i++;
+                    j++;
+                }
+                farthest[slot] = i;
+                matches[slot] =
+                        i == start
+                                ? matches[previous]
+                                : new Match(start, start - diagonal, i - start, matches[previous]);
+                if (i == before.size() && j == after.size()) {
+                    emitMatches(before, after, matches[slot], out);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void emitMatches(
+            List<String> before, List<String> after, Match last, List<String> out) {
+        var runs = new ArrayDeque<Match>();
+        runs.push(new Match(before.size(), after.size(), 0, null));
+        for (Match run = last; run != null; run = run.previous()) runs.push(run);
+        int i = 0, j = 0;
+        for (Match run : runs) {
+            while (i < run.before()) out.add("-" + before.get(i++));
+            while (j < run.after()) out.add("+" + after.get(j++));
+            for (int line = 0; line < run.length(); line++) out.add(" " + before.get(i++));
+            j += run.length();
+        }
     }
 
     public static List<Diff.Row> rows(String before, String after) {

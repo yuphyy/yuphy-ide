@@ -109,6 +109,7 @@ object Icons {
     val close = Icon(16f, 1.5f, "M4 4l8 8M12 4l-8 8")
     val right = Icon(16f, 1.6f, "M6 3.500L10.500 8L6 12.500")
     val left = Icon(16f, 1.6f, "M10 3.500L5.500 8L10 12.500")
+    val up = Icon(16f, 1.6f, "M3.500 10L8 5.500L12.500 10")
     val down = Icon(16f, 1.6f, "M3.500 6L8 10.500L12.500 6")
     val attach =
         Icon(

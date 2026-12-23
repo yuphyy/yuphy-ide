@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
+import yuphy.desktop.domain.text.DiffBlock
 import yuphy.desktop.domain.text.DocumentRows
 import yuphy.desktop.domain.text.Highlight
 import yuphy.desktop.domain.text.Piece
@@ -17,6 +18,7 @@ class TabContent(
     val rows: List<Diff.Row>,
     val pieces: List<List<Piece>>,
     val note: String?,
+    val blocks: List<DiffBlock> = emptyList(),
 ) {
     companion object {
         /** Stands for a version that is not text. */
@@ -58,22 +60,25 @@ class TabContent(
             if (BINARY in before || BINARY in after) notText() else present(name, before, after)
 
         private fun present(name: String, before: String?, text: String): TabContent {
-            val rows = rows(name, before, text)
-            val same = before != null && rows.none { it.kind() != ' ' }
+            val now = text.replace("\r\n", "\n")
+            val source =
+                if (before == null)
+                    now.split('\n').mapIndexed { i, line -> Diff.Row(' ', i + 1, i + 1, line) }
+                else Diff.rows(before.replace("\r\n", "\n"), now)
+            val blocks = if (before == null) emptyList() else DiffBlock.group(source)
+            val rows = display(name, source)
+            val same = before != null && blocks.isEmpty()
             return TabContent(
                 text,
                 rows,
                 color(name, rows, compared = before != null),
                 if (same) tr("No differences.", "Отличий нет.") else null,
+                if (source.size == rows.size) blocks
+                else DocumentRows.wrappedBlocks(blocks, source.size, rows),
             )
         }
 
-        private fun rows(name: String, before: String?, text: String): List<Diff.Row> {
-            val now = text.replace("\r\n", "\n")
-            val plain =
-                if (before == null)
-                    now.split('\n').mapIndexed { i, line -> Diff.Row(' ', i + 1, i + 1, line) }
-                else Diff.rows(before.replace("\r\n", "\n"), now)
+        private fun display(name: String, plain: List<Diff.Row>): List<Diff.Row> {
             val lines = if (DocumentRows.isDocument(name)) DocumentRows.rows(name, plain) else plain
             return lines.map {
                 if ('\t' in it.text())

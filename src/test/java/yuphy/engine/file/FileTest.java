@@ -47,6 +47,22 @@ public final class FileTest {
                 });
 
         test(
+                "diff keeps sparse blocks apart beyond the matrix limit",
+                () -> {
+                    String middle = "same\n".repeat(3000);
+                    String before = "old\n" + middle + "last\n";
+                    String after = "first\nextra\n" + middle + "new\n";
+                    var rows = Diff.rows(before, after);
+                    same(rows.size(), 3005);
+                    same(rows.get(3), new Diff.Row(' ', 2, 3, "same"));
+                    same(rows.get(3002), new Diff.Row(' ', 3001, 3002, "same"));
+                    same(rows.get(3003), new Diff.Row('-', 3002, 0, "last"));
+                    same(rows.getLast(), new Diff.Row('+', 0, 3003, "new"));
+                    same(Diff.of(after, before, 20).added(), 2);
+                    same(Diff.of("a\n".repeat(2500), "b\n".repeat(2500), 10).removed(), 2500);
+                });
+
+        test(
                 "a folder is deleted with its read-only files",
                 () -> {
                     try (Lab l = new Lab()) {

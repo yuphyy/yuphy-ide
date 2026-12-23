@@ -15,6 +15,23 @@ object DocumentRows {
         if (name.endsWith(".xlsx", true) || name.endsWith(".xlsm", true)) columns(rows)
         else wrapped(rows)
 
+    fun wrappedBlocks(
+        blocks: List<DiffBlock>,
+        sourceSize: Int,
+        rows: List<Diff.Row>,
+    ): List<DiffBlock> {
+        if (blocks.isEmpty()) return blocks
+        val starts = IntArray(sourceSize + 1)
+        var source = 0
+        rows.forEachIndexed { index, row ->
+            if (row.before() != 0 || row.after() != 0) starts[source++] = index
+        }
+        starts[sourceSize] = rows.size
+        return blocks.map { block ->
+            block.copy(rows = starts[block.rows.first] until starts[block.rows.last + 1])
+        }
+    }
+
     /** Paragraphs are long: they go on in the next row, which has no number of its own. */
     private fun wrapped(rows: List<Diff.Row>): List<Diff.Row> =
         rows.flatMap { r ->
