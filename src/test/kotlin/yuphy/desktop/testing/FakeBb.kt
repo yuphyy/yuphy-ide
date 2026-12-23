@@ -2,6 +2,7 @@ package yuphy.desktop.testing
 
 import com.google.gson.JsonParser
 import java.io.File
+import java.net.URLEncoder
 import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.infrastructure.system.UserProcesses
@@ -33,14 +34,13 @@ internal class FakeBb(private val processes: ProcessLauncher = UserProcesses()) 
         if (command.first() != "fake-bb") return processes.startSeparate(command, env, workDir)
         val java = Path.of(System.getProperty("java.home"), "bin", "java").toString()
         val launch =
-            listOf(
-                java,
-                "-Dstdout.encoding=UTF-8",
-                "-cp",
-                classpath,
-                BbCli::class.java.name,
-                root.toString(),
-            )
-        return processes.startSeparate(launch + command.drop(1), env, root)
+            listOf(java, "-Dstdout.encoding=UTF-8", "-cp", classpath, BbCli::class.java.name)
+        // The Windows Java launcher can lose non-ASCII arguments before main runs.
+        val arguments = listOf(root.toString()) + command.drop(1)
+        return processes.startSeparate(
+            launch + arguments.map { URLEncoder.encode(it, Charsets.UTF_8) },
+            env,
+            root,
+        )
     }
 }

@@ -2,6 +2,7 @@ package yuphy.desktop.testing
 
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import java.net.URLDecoder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.APPEND
@@ -16,7 +17,8 @@ internal class BbCli(
 ) {
     companion object {
         @JvmStatic
-        fun main(args: Array<String>) {
+        fun main(encoded: Array<String>) {
+            val args = encoded.map { URLDecoder.decode(it, Charsets.UTF_8) }
             println(BbCli(Path.of(args[0]), args[1], args.drop(2)).answer())
         }
     }

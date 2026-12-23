@@ -10,7 +10,13 @@ import yuphy.engine.process.ProgramFinder
 internal class BbTestTerminal(private val root: Path) {
     val home: Path = Files.createDirectories(root.resolve("home"))
     private val gitHome by lazy {
-        Path.of(checkNotNull(ProgramFinder.find("git", System.getenv(), root))).parent.parent
+        // Git Bash puts ucrt64/bin or mingw64/bin ahead of Git's cmd directory.
+        val git = Path.of(checkNotNull(ProgramFinder.find("git", System.getenv(), root)))
+        generateSequence(git.parent) { it.parent }
+            .first {
+                Files.isRegularFile(it.resolve("usr/bin/cygpath.exe")) &&
+                    Files.isRegularFile(it.resolve("bin/sh.exe"))
+            }
     }
 
     // Git Bash reports paths like /c/Users/... even though the JVM sees C:\Users\...

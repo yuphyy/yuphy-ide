@@ -90,7 +90,7 @@ internal fun bbTaskTests() {
                 w.selection.efforts().isEmpty()
         )
         same(listOf("bb"), w.selection.models().map { it.label })
-        val words = "Change the cart: it's \"new\" & 100% \$HOME `x`\n--second line"
+        val words = "Change the cart (корзина + 商品): it's \"new\" & 100% \$HOME `x`\n--second line"
         onUi { w.answers.submit(words) }
         waitFor("bb") { !w.answers.busy }
         val m = onUi { w.chat!!.messages.last() }
