@@ -26,6 +26,7 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.team.AgentNode
 import yuphy.desktop.domain.team.TeamActivity
 import yuphy.desktop.ui.kit.Label
+import yuphy.desktop.ui.kit.LocalAnimations
 import yuphy.desktop.ui.kit.Tip
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
@@ -103,8 +104,9 @@ internal fun TeamPicture(
         val places = remember(shape, width, height) { layoutTeam(crew, width, height) }
         // only the drawing reads the phase, so the rest is not composed again for every frame
         var phase by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(crew.busy) {
-            while (crew.busy) {
+        val animate = crew.busy && LocalAnimations.current
+        LaunchedEffect(animate) {
+            while (animate) {
                 withFrameMillis { phase = (it % 1800) / 1800f }
                 delay(24)
             }

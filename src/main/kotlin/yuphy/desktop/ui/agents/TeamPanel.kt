@@ -31,6 +31,7 @@ import yuphy.desktop.ui.kit.Scroller
 import yuphy.desktop.ui.kit.Switch
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
 import yuphy.desktop.ui.system.SystemClipboard
 import yuphy.desktop.ui.text.MarkdownText
@@ -38,6 +39,12 @@ import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 
 private const val SHOWN = 40
+
+private enum class TeamView {
+    STUDIO,
+    GRAPH,
+    TIME,
+}
 
 /**
  * The work of all the agents of a chat as a picture: who has given a task to whom, who is busy, how
@@ -49,12 +56,19 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
         app.live()
         val p = c
         val crew = w.teamActivity()
-        var time by remember { mutableStateOf(false) }
+        var selected by remember { mutableStateOf(TeamView.STUDIO) }
+        val view =
+            if (selected == TeamView.TIME && crew.spans.isEmpty()) TeamView.GRAPH else selected
+        val visible = app.bottom == Bottom.AGENTS
+        var demo by
+            remember(crew.busy, w.chat?.id, visible, view) { mutableStateOf<Playback?>(null) }
+        val playback = demo
         var picked by remember(w.chat?.id) { mutableStateOf<String?>(null) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-        LaunchedEffect(crew.busy) {
+        val ticking = visible && crew.busy && view != TeamView.STUDIO
+        LaunchedEffect(ticking) {
             now = System.currentTimeMillis()
-            while (crew.busy) {
+            while (ticking) {
                 delay(1000)
                 now = System.currentTimeMillis()
             }
@@ -70,41 +84,76 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
             Label(tr("Agents", "Агенты"), weight = FontWeight.SemiBold)
             Spacer(Modifier.width(12.dp))
             val tokens = crew.members.sumOf { it.tokens }
-            Label(
-                listOfNotNull(
-                        if (crew.busy)
-                            count(
-                                busy,
-                                "is working",
-                                "are working",
-                                "работает",
-                                "работают",
-                                "работают",
-                            )
-                        else if (crew.spans.isEmpty()) null
-                        else tr("the last answer", "последний ответ"),
-                        if (tokens > 0) thousands(tokens) else null,
-                    )
-                    .joinToString(" · "),
-                Modifier.weight(1f),
-                color = p.mute,
-                size = 12.sp,
-                lines = 1,
-            )
-            if (crew.spans.isNotEmpty())
-                Switch(
-                    listOf(false to tr("Picture", "Схема"), true to tr("By time", "По времени")),
-                    time,
-                ) {
-                    time = it
+            if (playback != null) DemoControls(playback, Modifier.weight(1f)) { demo = null }
+            else {
+                Label(
+                    listOfNotNull(
+                            if (crew.busy)
+                                count(
+                                    busy,
+                                    "is working",
+                                    "are working",
+                                    "работает",
+                                    "работают",
+                                    "работают",
+                                )
+                            else if (crew.spans.isEmpty()) null
+                            else tr("the last answer", "последний ответ"),
+                            if (tokens > 0) thousands(tokens) else null,
+                        )
+                        .joinToString(" · "),
+                    Modifier.weight(1f),
+                    color = p.mute,
+                    size = 12.sp,
+                    lines = 1,
+                )
+                if (view == TeamView.STUDIO && !crew.busy) {
+                    Action(tr("Watch demo", "Смотреть демо"), Look.SOFT, small = true) {
+                        picked = null
+                        demo = Playback(app.settings.animations)
+                    }
+                    Spacer(Modifier.width(10.dp))
                 }
+            }
+            Switch(
+                buildList {
+                    add(TeamView.STUDIO to tr("Studio", "Студия"))
+                    add(TeamView.GRAPH to tr("Picture", "Схема"))
+                    if (crew.spans.isNotEmpty()) add(TeamView.TIME to tr("By time", "По времени"))
+                },
+                view,
+            ) {
+                selected = it
+            }
             IconButton(Icons.close, tr("Close", "Закрыть"), size = 28, glyph = 11) {
                 app.bottom = null
             }
         }
         Divider()
         val hand = crew.all.firstOrNull { it.id == picked }
-        if (time && crew.spans.isNotEmpty())
+        if (view == TeamView.STUDIO) {
+            val scene =
+                if (playback != null)
+                    remember(playback, playback.index) { playback.example.scene(playback.index) }
+                else studioScene(crew)
+            Studio(
+                scene,
+                playback,
+                visible,
+                hand?.id,
+                Modifier.weight(1f).fillMaxWidth(),
+                { picked = if (picked == it) null else it },
+            ) {
+                if (hand != null)
+                    AgentDetails(app, w, hand, Modifier.fillMaxSize()) { picked = null }
+                else
+                    StudioFeed(scene, playback != null) {
+                        if (crew.members.isEmpty()) TeamSetup(app, w)
+                    }
+            }
+            return@Column
+        }
+        if (view == TeamView.TIME)
             TeamTimeline(crew, now, picked, Modifier.weight(1f).fillMaxWidth()) {
                 picked = if (picked == it) null else it
             }
@@ -114,33 +163,36 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
             }
         if (hand != null)
             AgentDetails(app, w, hand, Modifier.weight(1f).fillMaxWidth()) { picked = null }
-        else if (crew.members.isEmpty())
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Note(
-                    if (w.selection.bb?.mirror == false)
-                        tr(
-                            "If the agent of bb calls helpers, they will appear here.",
-                            "Если агент bb позовёт помощников, они появятся здесь.",
-                        )
-                    else if (w.selection.alone)
-                        tr("This chat works without the team.", "Этот чат работает без команды.")
-                    else
-                        tr(
-                            "One agent works here. With a team it gives tasks to others, and you see all of them here.",
-                            "Здесь работает один агент. С командой он раздаёт поручения, и всех видно на этой схеме.",
-                        ),
-                    Modifier.weight(1f),
+        else if (crew.members.isEmpty()) TeamSetup(app, w)
+    }
+
+@Composable
+private fun TeamSetup(app: App, w: Workspace) =
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Note(
+            if (w.selection.bb?.mirror == false)
+                tr(
+                    "If the agent of bb calls helpers, they will appear here.",
+                    "Если агент bb позовёт помощников, они появятся здесь.",
                 )
-                if (w.selection.bb?.mirror != false && !w.selection.alone) {
-                    Spacer(Modifier.width(10.dp))
-                    Action(tr("Make a team", "Собрать команду"), Look.SOFT, small = true) {
-                        app.settingsPage = Page.TEAM
-                    }
-                }
+            else if (w.selection.alone)
+                tr("This chat works without the team.", "Этот чат работает без команды.")
+            else
+                tr(
+                    "One agent works here. Set up a team to let it delegate tasks.",
+                    "Здесь работает один агент. Соберите команду, чтобы он мог раздавать поручения.",
+                ),
+            Modifier.weight(1f),
+        )
+        if (w.selection.bb?.mirror != false && !w.selection.alone) {
+            Spacer(Modifier.width(10.dp))
+            Action(tr("Make a team", "Собрать команду"), Look.SOFT, small = true) {
+                app.settingsPage = Page.TEAM
             }
+        }
     }
 
 private fun thousands(n: Int): String =
@@ -192,7 +244,12 @@ private fun AgentDetails(
         ) {
             Dot(colorOf(h), 8)
             Spacer(Modifier.width(8.dp))
-            Label(h.name, weight = FontWeight.SemiBold, lines = 1)
+            Label(
+                h.name,
+                Modifier.weight(1f, fill = false),
+                weight = FontWeight.SemiBold,
+                lines = 1,
+            )
             Spacer(Modifier.width(10.dp))
             Label(
                 listOfNotNull(stateName(h), if (h.tokens > 0) thousands(h.tokens) else null)
