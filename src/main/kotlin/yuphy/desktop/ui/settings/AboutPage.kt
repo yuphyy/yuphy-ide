@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.sp
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Label
+import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.kit.WrapRow
 import yuphy.desktop.ui.state.AUTHOR
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.VERSION
@@ -35,7 +37,12 @@ internal fun AboutPage(app: App) {
         ),
         color = c.mute,
     )
-    Action(tr("Source code on GitHub", "Исходный код на GitHub")) { app.browse(Product.SOURCES) }
+    WrapRow {
+        Action(tr("Feedback", "Обратная связь"), Look.MAIN) { app.feedbackShown = true }
+        Action(tr("Source code on GitHub", "Исходный код на GitHub")) {
+            app.browse(Product.SOURCES)
+        }
+    }
     Item(tr("Chats, skills and settings are here", "Чаты, навыки и настройки лежат здесь")) {
         SelectionContainer { Label(app.services.home.toString(), color = c.mute) }
     }

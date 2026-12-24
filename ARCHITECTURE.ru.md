@@ -40,6 +40,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Анимации при открытии, сворачивании и переключении панелей | `ui/kit/Transitions.kt` |
 | Встроенные темы, цвета Git Flow и контраст | `ui/theme/Palette.kt`, `ui/theme/Appearance.kt`, `ui/theme/CustomColors.kt` |
 | Предпросмотр своих цветов до сохранения | `ui/settings/CustomTheme.kt`, `ui/settings/SettingsDraft.kt`, `ui/frame/Root.kt` |
+| Обратная связь и предпросмотр обращения на GitHub | `ui/settings/FeedbackWindow.kt`, `domain/settings/Feedback.kt` |
 | Значок окна в текущей палитре | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
 | Студия агентов и отдельный демонстрационный сценарий | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
 | Расход токенов за ответ и по участникам | `engine/agent/Usage.java`, `application/bb/BbTokenUsage.kt`, `application/chat/AnswerBuilder.kt`, `domain/team/TaskTokens.kt`, `ui/chat/TokenCard.kt` |

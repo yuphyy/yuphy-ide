@@ -184,6 +184,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         }
 
     var settingsPage by mutableStateOf<Page?>(null)
+    internal var feedbackShown by mutableStateOf(false)
 
     val workFocus = FocusRequester()
 

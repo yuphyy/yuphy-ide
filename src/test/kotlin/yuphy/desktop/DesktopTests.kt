@@ -26,6 +26,7 @@ import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
 import yuphy.desktop.domain.git.branchNameTests
+import yuphy.desktop.domain.settings.feedbackTests
 import yuphy.desktop.domain.team.taskTokensTests
 import yuphy.desktop.domain.text.fileMatchesTests
 import yuphy.desktop.domain.text.textTests
@@ -48,6 +49,7 @@ import yuphy.desktop.ui.frame.searchWindowTests
 import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
 import yuphy.desktop.ui.git.legendTests
+import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
@@ -61,6 +63,8 @@ fun main() {
     Lang.set("en")
     architectureTests()
     repositoryTests()
+    feedbackTests()
+    feedbackWindowTests()
     settingsTests()
     installedSkillsTests()
     systemTests()

@@ -24,6 +24,7 @@ import yuphy.desktop.ui.git.BranchWatch
 import yuphy.desktop.ui.git.BranchWindow
 import yuphy.desktop.ui.kit.LocalAnimations
 import yuphy.desktop.ui.kit.enterPanel
+import yuphy.desktop.ui.settings.FeedbackWindow
 import yuphy.desktop.ui.settings.SettingsDialog
 import yuphy.desktop.ui.settings.SettingsDraft
 import yuphy.desktop.ui.state.App
@@ -75,6 +76,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                 }
                 app.usageShown?.let { UsageWindow(app, it) }
                 if (page != null && draft != null) SettingsDialog(app, page, draft)
+                if (app.feedbackShown) FeedbackWindow(app)
                 UnsavedFiles(app.closing)
             }
         }
@@ -88,6 +90,12 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
     if (app.closing.pending != null) {
         if (e.key == Key.Escape) app.closing.cancel()
         return e.key == Key.Escape || command
+    }
+    if (app.feedbackShown) {
+        if (e.key != Key.Escape) return false
+        app.feedbackShown = false
+        if (app.settingsPage == null) app.focusComposer()
+        return true
     }
     if (e.key == Key.Escape) {
         if (app.searchShown) app.searchShown = false

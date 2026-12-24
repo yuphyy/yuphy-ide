@@ -255,6 +255,8 @@ All agents read the `AGENTS.md` of a project before every task. When the work ha
 
 ## If something goes wrong
 
+**Feedback.** Use **Feedback** at the bottom of the window or **Settings → About → Feedback**. Report a bug or suggest a feature. Review the text, remove private details and correct the version or OS if needed. **Open GitHub** passes the preview in the browser address, which can appear in its history. For a long report, copy the text and paste it into the empty form. You decide whether to publish on GitHub. The IDE attaches no files, chats or logs.
+
 **Proxy.** Add to `~/.gradle/gradle.properties` (on Windows `%USERPROFILE%\.gradle\gradle.properties`):
 
 ```
@@ -543,6 +545,8 @@ bb – это IDE для агентов, которая стоит на серв
 `~/.yuphy` (после перехода с «Цифрового агента» `~/.digital-agent`): настройки, чаты, навыки. Ключи и настройки MCP хранятся в защищённом хранилище системы: Keychain в macOS, шифрование под вашей учётной записью в Windows, Secret Service в Linux (`secret-tool`, пакет `libsecret-tools`). Если оно не отвечает, ключ попадёт в файл, доступный только вам, и программа об этом скажет.
 
 ### Если не получилось
+
+**Обратная связь.** Нажмите **Обратная связь** внизу окна или откройте **Настройки → О программе → Обратная связь**. Сообщите об ошибке или предложите функцию. Проверьте текст, уберите личные данные и при необходимости исправьте версию или ОС. Кнопка **Открыть GitHub** передаёт текст из предпросмотра в адресе страницы. Он может остаться в истории браузера. Длинный текст скопируйте и вставьте в пустую форму. Публикацию вы подтверждаете на GitHub. IDE не прикрепляет файлы, чаты или журналы.
 
 - **Прокси.** Добавьте в `~/.gradle/gradle.properties` (в Windows `%USERPROFILE%\.gradle\gradle.properties`) строки `systemProp.https.proxyHost=…` и `systemProp.https.proxyPort=…`.
 - **Сборка не достаёт до сети.** Нужны `services.gradle.org`, `plugins.gradle.org`, `repo.maven.apache.org`, `dl.google.com`, а для Java ещё `api.adoptium.net` и `github.com`.

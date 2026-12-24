@@ -40,6 +40,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Transitions when opening, hiding or switching panels | `ui/kit/Transitions.kt` |
 | Theme presets, Git Flow colors and contrast | `ui/theme/Palette.kt`, `ui/theme/Appearance.kt`, `ui/theme/CustomColors.kt` |
 | Custom color preview before saving | `ui/settings/CustomTheme.kt`, `ui/settings/SettingsDraft.kt`, `ui/frame/Root.kt` |
+| Feedback form and GitHub issue preview | `ui/settings/FeedbackWindow.kt`, `domain/settings/Feedback.kt` |
 | Window icon in the active palette | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
 | Agent studio and standalone demo script | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
 | Token counts per reply and participant | `engine/agent/Usage.java`, `application/bb/BbTokenUsage.kt`, `application/chat/AnswerBuilder.kt`, `domain/team/TaskTokens.kt`, `ui/chat/TokenCard.kt` |

@@ -19,9 +19,11 @@ import yuphy.desktop.ui.chat.ChatPanel
 import yuphy.desktop.ui.editor.ConsoleDraft
 import yuphy.desktop.ui.editor.ConsolePanel
 import yuphy.desktop.ui.editor.EditorPanel
+import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Dot
 import yuphy.desktop.ui.kit.Edge
 import yuphy.desktop.ui.kit.IconButton
+import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Note
 import yuphy.desktop.ui.kit.Splitter
 import yuphy.desktop.ui.kit.enterPanel
@@ -284,6 +286,9 @@ internal fun StatusBar(app: App, w: Workspace?) {
                 )
         }
         Spacer(Modifier.weight(1f))
+        Action(tr("Feedback", "Обратная связь"), Look.SOFT, small = true) {
+            app.feedbackShown = true
+        }
         Note("powered by $AUTHOR")
     }
 }
