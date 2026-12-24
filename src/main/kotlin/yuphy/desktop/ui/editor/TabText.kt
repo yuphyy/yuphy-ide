@@ -22,14 +22,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.nio.file.Path
 import yuphy.desktop.application.editor.ReviewLines
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.TabContent
-import yuphy.desktop.application.git.GitFlow
 import yuphy.desktop.application.project.Workspace
-import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.Piece
 import yuphy.desktop.ui.kit.Action
@@ -37,7 +36,6 @@ import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Note
 import yuphy.desktop.ui.kit.Scroller
-import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.text.colored
 import yuphy.desktop.ui.theme.Icons
@@ -59,6 +57,7 @@ internal fun ColumnScope.TabText(app: App, w: Workspace, tab: Tab) {
     }
     content.note?.let { Note(it, Modifier.padding(14.dp)) }
     if (content.rows.isEmpty()) return
+    val selection = if (w.editor.findRequest > 0) FileFind(app, w, content) else null
     val blocks = content.blocks
     val cursor = remember(tab, content.text) { if (blocks.isEmpty()) null else DiffCursor(blocks) }
     val list = key(cursor) { rememberLazyListState(cursor?.start ?: 0) }
@@ -96,6 +95,7 @@ internal fun ColumnScope.TabText(app: App, w: Workspace, tab: Tab) {
         CodeRows(
             content,
             list,
+            selection,
             marked,
             cursor?.let { blocks[it.active].rows },
             owner != null,
@@ -157,6 +157,7 @@ private fun MarkedLines(range: IntRange, cancel: () -> Unit, attach: () -> Unit)
 private fun CodeRows(
     content: TabContent,
     list: LazyListState,
+    selection: FindSelection?,
     marked: IntRange?,
     activeRows: IntRange?,
     review: Boolean,
@@ -170,14 +171,36 @@ private fun CodeRows(
         remember(style, density) {
             with(density) { (measure.measure("0".repeat(100), style).size.width / 100f).toDp() }
         }
-    val longest = remember(content) { content.rows.maxOf { r -> minOf(5000, r.text().length) } }
+    val longest =
+        remember(content) { content.rows.maxOf { r -> minOf(MAX_COLUMNS, r.text().length) } }
     val digits =
         remember(content) {
             content.rows.maxOf { maxOf(it.before(), it.after()) }.toString().length.coerceAtLeast(3)
         }
     val keys = LocalWindowInfo.current.keyboardModifiers
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = maxOf(maxWidth, letter * (digits + 6 + longest) + 24.dp)
+        val gutter = (digits * 8 + 20).dp
+        val margin = gutter + 26.dp
+        val width = maxOf(maxWidth, margin + letter * longest + 24.dp)
+        val viewport = maxWidth
+        LaunchedEffect(selection, viewport) {
+            val row = selection?.row ?: return@LaunchedEffect
+            list.revealMatch(row)
+            val line = content.rows[row].text()
+            val part = selection.window(line, row)
+            val layout = measure.measure(line.substring(part), style, softWrap = false)
+            val column = selection.matches.column(selection.index) - part.first
+            val end = minOf(part.count(), column + selection.matches.length)
+            val left = layout.getBoundingBox(column).left
+            val right = layout.getBoundingBox(end - 1).right
+            val start = with(density) { margin.toPx() }
+            val available = with(density) { (viewport - 12.dp).toPx() }
+            if (start + left < sideways.value || start + right > sideways.value + available) {
+                val context = (available - (right - left)).coerceIn(0f, available / 3)
+                val target = if (start + right <= available) 0 else (start + left - context).toInt()
+                sideways.scrollTo(target.coerceAtLeast(0))
+            }
+        }
         SelectionContainer {
             Box(Modifier.fillMaxSize().horizontalScroll(sideways)) {
                 LazyColumn(
@@ -191,7 +214,9 @@ private fun CodeRows(
                         CodeRow(
                             r,
                             content.pieces.getOrNull(i) ?: emptyList(),
-                            digits,
+                            gutter,
+                            selection,
+                            i,
                             number,
                             marked != null && i in marked && (review || r.kind() != '-'),
                             activeRows != null && i in activeRows,
@@ -209,7 +234,9 @@ private fun CodeRows(
 private fun CodeRow(
     r: Diff.Row,
     pieces: List<Piece>,
-    digits: Int,
+    gutter: Dp,
+    selection: FindSelection?,
+    row: Int,
     number: Int,
     marked: Boolean,
     active: Boolean,
@@ -217,7 +244,8 @@ private fun CodeRow(
 ) {
     val p = c
     val press by rememberUpdatedState(onNumber)
-    val text = remember(r, pieces, p) { colored(r.text(), pieces, p) }
+    val code = remember(r, pieces, p) { colored(r.text(), pieces, p) }
+    val text = remember(code, selection, row) { selection?.highlight(code, row, p) ?: code }
     Row(
         Modifier.fillMaxWidth()
             .background(
@@ -229,7 +257,7 @@ private fun CodeRow(
         DisableSelection {
             BasicText(
                 if (number == 0) "" else number.toString(),
-                Modifier.width((digits * 8 + 20).dp)
+                Modifier.width(gutter)
                     .background(if (marked) p.accent else Color.Transparent)
                     .drawBehind {
                         if (active) drawRect(p.accent, size = Size(3.dp.toPx(), size.height))

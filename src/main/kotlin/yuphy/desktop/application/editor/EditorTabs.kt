@@ -26,8 +26,28 @@ class EditorTabs(
     var visible = false
         private set
 
+    /** Zero hides the bar. Repeating Find puts the keyboard back in the same field. */
+    var findRequest = 0
+        private set
+
+    fun find(): Boolean {
+        val tab = current ?: return false
+        if (!visible || content(tab)?.rows.isNullOrEmpty()) return false
+        findRequest++
+        scope.changed()
+        return true
+    }
+
+    fun closeFind(): Boolean {
+        if (findRequest == 0) return false
+        findRequest = 0
+        scope.changed()
+        return true
+    }
+
     fun toggle() {
         visible = !visible
+        if (!visible) findRequest = 0
         scope.changed()
     }
 
@@ -46,6 +66,7 @@ class EditorTabs(
 
     fun activate(tab: Tab) {
         visible = true
+        if (current !== tab) findRequest = 0
         current = tab
         read(tab)
         scope.changed()
@@ -56,7 +77,10 @@ class EditorTabs(
         if (i < 0) return
         open.removeAt(i)
         contents.remove(tab.key)
-        if (current === tab) current = open.getOrNull(i) ?: open.lastOrNull()
+        if (current === tab) {
+            findRequest = 0
+            current = open.getOrNull(i) ?: open.lastOrNull()
+        }
         if (open.isEmpty()) visible = false
         scope.changed()
     }
@@ -80,6 +104,7 @@ class EditorTabs(
             scope.ui {
                 if (open.any { it === tab }) {
                     contents[tab.key] = content
+                    if (current === tab && content.rows.isEmpty()) findRequest = 0
                     scope.changed()
                 }
             }

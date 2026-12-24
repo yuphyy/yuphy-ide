@@ -1,12 +1,15 @@
 package yuphy.desktop.ui.frame
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
@@ -51,7 +54,13 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                 val w = app.workspace
                 Column(Modifier.fillMaxSize()) {
                     Header(app, w)
-                    Box(Modifier.weight(1f).fillMaxWidth().enterPanel(w, horizontal = true)) {
+                    Box(
+                        Modifier.weight(1f)
+                            .fillMaxWidth()
+                            .focusRequester(app.workFocus)
+                            .focusGroup()
+                            .enterPanel(w, horizontal = true)
+                    ) {
                         if (w == null) Welcome(app) else key(w.project.key()) { WorkArea(app, w) }
                     }
                     StatusBar(app, w)
@@ -76,13 +85,25 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
         if (app.searchShown) app.searchShown = false
         else if (app.usageShown != null) app.showUsage(null)
         else if (app.branchesShown) app.showBranches(false)
-        else if (app.settingsPage != null) app.settingsPage = null else return false
+        else if (app.settingsPage != null) app.settingsPage = null
+        else return app.workspace?.editor?.let(app::closeFind) == true
         app.focusComposer()
         return true
     }
     if (!command || app.settingsPage != null) return false
     val w = app.workspace
     when (e.key) {
+        Key.F -> {
+            if (
+                e.isShiftPressed ||
+                    e.isAltPressed ||
+                    app.searchShown ||
+                    app.branchesShown ||
+                    app.usageShown != null
+            )
+                return false
+            return w?.editor?.find() == true
+        }
         Key.P,
         Key.K ->
             if (w != null) {

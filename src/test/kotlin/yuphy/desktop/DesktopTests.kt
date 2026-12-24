@@ -22,6 +22,7 @@ import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
 import yuphy.desktop.domain.git.branchNameTests
+import yuphy.desktop.domain.text.fileMatchesTests
 import yuphy.desktop.domain.text.textTests
 import yuphy.desktop.infrastructure.bb.bbConnectionsTests
 import yuphy.desktop.infrastructure.settings.settingsTests
@@ -33,6 +34,7 @@ import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.desktop.ui.editor.diffNavigationTests
+import yuphy.desktop.ui.editor.fileFindTests
 import yuphy.desktop.ui.editor.reviewTests
 import yuphy.desktop.ui.frame.panelTests
 import yuphy.desktop.ui.git.commitPanelTests
@@ -57,6 +59,7 @@ fun main() {
     logFileTests()
     homeFolderTests()
     textTests()
+    fileMatchesTests()
     bbDomainTests()
     branchNameTests()
     bbConnectionsTests()
@@ -78,6 +81,7 @@ fun main() {
     reviewTests()
     diffBlockTests()
     diffNavigationTests()
+    fileFindTests()
     accessTests(bench)
     accessMenuTests(bench)
     chatTests(bench)

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import java.awt.Frame
 import java.nio.file.Path
 import java.util.concurrent.Executors
@@ -11,6 +12,7 @@ import javax.swing.SwingUtilities
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.bb.BbModelCatalog
 import yuphy.desktop.application.bb.BbUsageStore
+import yuphy.desktop.application.editor.EditorTabs
 import yuphy.desktop.application.port.ServiceEvents
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
@@ -173,6 +175,14 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     var searchShown by mutableStateOf(false)
     var settingsPage by mutableStateOf<Page?>(null)
+
+    val workFocus = FocusRequester()
+
+    fun closeFind(editor: EditorTabs): Boolean {
+        if (!editor.closeFind()) return false
+        if (!workFocus.restoreFocusedChild()) focusComposer()
+        return true
+    }
 
     /** The server of bb whose limits are on the screen. */
     var usageShown by mutableStateOf<BbServer?>(null)

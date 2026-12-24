@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.git.GitFlow
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.MAC
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.DocumentRows
 import yuphy.desktop.ui.git.GitFlowTab
@@ -47,6 +48,17 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
         ) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                 for (t in w.editor.tabs.toList()) key(t.key) { TabButton(w, t, t === tab) }
+            }
+            if (!w.editor.content(tab)?.rows.isNullOrEmpty()) {
+                val shortcut = if (MAC) "⌘F" else "Ctrl+F"
+                IconButton(
+                    Icons.search,
+                    tr("Find in file ($shortcut)", "Найти в файле ($shortcut)"),
+                    active = w.editor.findRequest > 0,
+                    size = 28,
+                ) {
+                    w.editor.find()
+                }
             }
             if (tab is Tab.Compare) {
                 val e = tab.edited

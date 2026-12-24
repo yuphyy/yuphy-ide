@@ -85,6 +85,7 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 - **Full access for one message.** Choose this option in Access to let the agent run commands without prompts for one request. The menu returns to the previous setting as soon as you send or queue the message. The queued message keeps its own grant. Withdrawing or retrying the message does not reuse it. A regular Chat still cannot run commands. If bb cannot report a previous server default, the next request asks before commands.
 - **Where the agent works.** The badge beside the chat title shows where the lead agent uses tools for the next message. While a task runs, it shows the current task instead. Hover for details about the local folder, chat files, a copy on bb or bb’s own workspace.
 - **Changes side by side.** Every edited file can be compared, accepted or reverted.
+- **Find in file.** Press `Ctrl+F` (`⌘F` on macOS) or click the magnifying glass above a file or comparison. Search matches literal text regardless of case. The counter shows your position. Press `Enter` for the next match or `Shift+Enter` for the previous one. The view scrolls to the match and wraps at either end. `Esc` closes the search and returns focus without stopping the agent. Switching tabs clears the search.
 - **Navigate changes.** Use the up and down arrows above a comparison to move between changes. Adjacent lines form one block, marked by a bar in the margin. The counter shows your position. **Before** and **After** show the original and new line numbers. A dash means that side has no lines. Moving between changes leaves the file and your selection intact.
 - **Request changes.** Open a pending agent edit and click a line number, including a deleted line. Shift+click another number to select a range. Choose **Request changes**, write your comment and click **Add to draft**. The original chat opens with the file path, line numbers before or after the edit and your note. Review the draft before sending. The edit stays pending. Each chat keeps its own unsent text and attachments while the project is open.
 
@@ -110,6 +111,7 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 | Enter / Shift+Enter | send / new line |
 | `@`, `/` | add a file, choose a command |
 | Ctrl+P | files, chats, commands |
+| Ctrl+F | find text in the open file or comparison |
 | Ctrl+N, Ctrl+O | new chat, open a folder |
 | Ctrl+1, Ctrl+2 | Chat, Code |
 | Ctrl+Shift+L, Ctrl+Shift+R | toggle the left panel, toggle the right panel |
@@ -363,6 +365,7 @@ yuphy .
 - **Полный доступ на одно сообщение.** Выберите этот пункт в меню «Доступ», чтобы агент мог запускать команды без вопросов в рамках одного запроса. Сразу после отправки или добавления в очередь меню вернётся к прежнему режиму. Разрешение останется только у этого сообщения в очереди. Если вернуть его в поле ввода или повторить запрос, разрешение нужно выбрать заново. У обычной модели в «Чате» команды по-прежнему недоступны. Если bb не сообщает прежний режим сервера, со следующего запроса он спросит разрешение на команды.
 - **Где работает агент.** Метка возле заголовка чата показывает, где главный агент будет работать с файлами следующего сообщения. Пока идёт работа, метка показывает место выполнения текущей задачи. Наведите на неё курсор, чтобы узнать подробности об открытой папке, файлах чата, копии проекта или собственном окружении bb.
 - **Изменения рядом.** Каждый изменённый файл можно сравнить, принять или откатить.
+- **Поиск в файле.** Нажмите `Ctrl+F` (`⌘F` на macOS) или лупу над файлом или сравнением версий. Регистр букв не важен. Счётчик показывает номер совпадения и общее количество. `Enter` переводит к следующему совпадению, `Shift+Enter` — к предыдущему. Редактор прокручивает текст до совпадения. Переходы работают по кругу. `Esc` закрывает поиск и возвращает фокус, агент продолжает работу. При смене вкладки поиск сбрасывается.
 - **Переходы между правками.** Стрелки вверх и вниз над сравнением переводят к предыдущему и следующему блоку. Соседние изменённые строки образуют один блок. Полоска на полях отмечает текущий блок, а счётчик показывает его номер. В полях **«До»** и **«После»** видны номера строк в обеих версиях. Прочерк означает, что с этой стороны строк нет. При переходе файл и выделение остаются без изменений.
 - **На доработку.** Откройте правку агента, которая ждёт проверки, и нажмите на номер строки, в том числе удалённой. Чтобы выделить диапазон, нажмите на второй номер с Shift. Выберите **«На доработку»**, напишите замечание и нажмите **«В черновик»**. В исходном чате к тексту сообщения добавятся путь к файлу, номера строк до или после правки и ваш комментарий. Отправляете сообщение вы. Правка остаётся на проверке. Пока проект открыт, каждый чат хранит свой черновик и вложения.
 
@@ -388,6 +391,7 @@ yuphy .
 | Enter / Shift+Enter | Отправить сообщение / начать новую строку |
 | `@`, `/` | Добавить файл, выбрать команду |
 | Ctrl+P | Найти файл, чат или команду |
+| Ctrl+F | Найти текст в открытом файле или сравнении версий |
 | Ctrl+N, Ctrl+O | Создать чат, открыть папку |
 | Ctrl+1, Ctrl+2 | Перейти в «Чат» или «Код» |
 | Ctrl+Shift+L, Ctrl+Shift+R | Скрыть или вернуть левую и правую панели |
