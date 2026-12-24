@@ -125,7 +125,7 @@ private fun WaitingMessage(message: PendingMessage, takeBack: () -> Unit) =
     }
 
 @Composable
-private fun AttachmentChip(a: Attachment, remove: () -> Unit) =
+internal fun AttachmentChip(a: Attachment, remove: () -> Unit) =
     Row(
         Modifier.background(c.panel, round(7)).border(1.dp, c.line, round(7)).padding(start = 9.dp),
         verticalAlignment = Alignment.CenterVertically,

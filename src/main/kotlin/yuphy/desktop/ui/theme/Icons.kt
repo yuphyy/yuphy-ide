@@ -107,6 +107,13 @@ object Icons {
             circle(12f, 12f, 3.5f),
         )
     val close = Icon(16f, 1.5f, "M4 4l8 8M12 4l-8 8")
+    val edit =
+        Icon(
+            16f,
+            1.4f,
+            "M2 14l.8-3.5L11.3 2a1 1 0 0 1 1.4 0L14 3.3a1 1 0 0 1 0 1.4l-8.5 8.5z",
+            "M9.5 3.8l2.7 2.7",
+        )
     val right = Icon(16f, 1.6f, "M6 3.500L10.500 8L6 12.500")
     val left = Icon(16f, 1.6f, "M10 3.500L5.500 8L10 12.500")
     val up = Icon(16f, 1.6f, "M3.500 10L8 5.500L12.500 10")

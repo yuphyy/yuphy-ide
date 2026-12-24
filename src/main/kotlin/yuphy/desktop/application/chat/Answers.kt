@@ -72,6 +72,33 @@ class Answers(
 
     // -------------------------------------------------------------- sending --
 
+    var editing: RequestEdit? = null
+        private set
+
+    fun edit(message: Message) {
+        val chat = chats.current ?: return
+        if (editing != null || message.role != Message.USER || message !in chat.messages) return
+        editing = RequestEdit(scope, message)
+        scope.changed()
+    }
+
+    fun cancelEdit() {
+        editing = null
+        scope.changed()
+    }
+
+    fun sendEdit(edit: RequestEdit): Boolean {
+        val chat = chats.current ?: return false
+        if (edit !== editing || !edit.ready || !selection.configured) return false
+        val fork = edit.fork(chat) ?: return false
+        editing = null
+        selection.takeGrant()
+        draft.switchChat(chat.id, fork.id)
+        chats.open(fork)
+        send(fork, edit.draft.take(edit.draft.text.trim()))
+        return true
+    }
+
     fun submit(text: String) {
         val words = text.trim()
         if (words.isEmpty() && draft.files.isEmpty()) return
@@ -223,6 +250,7 @@ class Answers(
 
     /** The chat is deleted. */
     fun forget(chat: Chat) {
+        if (chat === chats.current) editing = null
         stop(chat)
         waiting.remove(chat.id)
     }

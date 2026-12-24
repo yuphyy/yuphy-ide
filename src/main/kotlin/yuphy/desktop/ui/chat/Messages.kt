@@ -27,6 +27,7 @@ import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Card
 import yuphy.desktop.ui.kit.CopyButton
 import yuphy.desktop.ui.kit.Dot
+import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Note
@@ -36,15 +37,28 @@ import yuphy.desktop.ui.state.Page
 import yuphy.desktop.ui.system.SystemClipboard
 import yuphy.desktop.ui.text.MarkdownText
 import yuphy.desktop.ui.text.annotated
+import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 import yuphy.desktop.ui.theme.mono
 import yuphy.desktop.ui.theme.sans
 
 @Composable
-internal fun UserMessage(m: Message) =
+internal fun UserMessage(m: Message, edit: () -> Unit) =
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Spacer(Modifier.weight(0.14f))
-        Box(Modifier.weight(0.86f), contentAlignment = Alignment.CenterEnd) {
+        Row(
+            Modifier.weight(0.86f),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            IconButton(
+                Icons.edit,
+                tr("Edit request", "Изменить запрос"),
+                size = 28,
+                glyph = 14,
+                onClick = edit,
+            )
+            Spacer(Modifier.width(4.dp))
             Column(
                 Modifier.background(c.raise, round(10))
                     .padding(horizontal = 14.dp, vertical = 11.dp),

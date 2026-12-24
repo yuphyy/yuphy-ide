@@ -9,6 +9,8 @@ class Message {
     var text = ""
     var pre = ""
     var files: MutableList<String> = ArrayList()
+    // Keep the chosen paths only for the lifetime of this project. Saved names are display text.
+    @Transient internal var attachments: List<Attachment> = emptyList()
     var parts: MutableList<AnswerPart> = ArrayList()
     var model = ""
     /** Name of the connection, when there are several. */

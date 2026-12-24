@@ -36,6 +36,7 @@ class PendingMessage(
                 it.role = Message.USER
                 it.text = text
                 it.files = files.mapTo(ArrayList()) { f -> f.shown }
+                it.attachments = files
             }
 }
 

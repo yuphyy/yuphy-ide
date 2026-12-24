@@ -105,7 +105,8 @@ internal class ModelAnswers(
         val known =
             if (chat.seen >= 0) chat.seen
             else before.indexOfLast { it.byAgent && it.bbTask == null } + 1
-        return missedMessages(before, known) { it.bbTask == null }
+        // A fork has its own engine session. Even local replies in its prefix are new to it.
+        return missedMessages(before, known) { chat.seen != 0 && it.bbTask == null }
     }
 
     private fun ask(chatId: String, run: RunningAnswer, question: Question) {

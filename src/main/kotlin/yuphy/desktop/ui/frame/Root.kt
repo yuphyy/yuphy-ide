@@ -19,6 +19,7 @@ import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.MAC
 import yuphy.desktop.ui.bb.UsageWindow
+import yuphy.desktop.ui.chat.RequestEditor
 import yuphy.desktop.ui.editor.UnsavedFiles
 import yuphy.desktop.ui.git.BranchWatch
 import yuphy.desktop.ui.git.BranchWindow
@@ -71,6 +72,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                     StatusBar(app, w)
                 }
                 ProjectFileHint(app.fileDrag)
+                if (w != null) RequestEditor(app, w)
                 if (app.searchShown && w != null) SearchWindow(app, w)
                 if (w != null && !w.talk) {
                     BranchWatch(app, w)
@@ -101,6 +103,13 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
         if (e.key != Key.Escape) return false
         app.feedbackShown = false
         if (app.settingsPage == null) app.focusComposer()
+        return true
+    }
+    val answers = app.workspace?.answers
+    if (answers?.editing != null && app.settingsPage == null) {
+        if (e.key != Key.Escape) return false
+        answers.cancelEdit()
+        app.focusComposer()
         return true
     }
     if (e.key == Key.Escape) {

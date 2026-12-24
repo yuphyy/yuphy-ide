@@ -188,6 +188,7 @@ class Workspace(
 
     /** Opens a chat; null begins a new one. */
     fun openChat(chat: Chat?) {
+        if (chat !== conversations.current && answers.editing != null) answers.cancelEdit()
         selection.takeGrant()
         draft.switchChat(conversations.current?.id, chat?.id)
         conversations.open(chat)

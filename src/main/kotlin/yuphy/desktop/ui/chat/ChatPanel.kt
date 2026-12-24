@@ -119,7 +119,7 @@ private fun MessageList(app: App, w: Workspace, chat: Chat) =
                     app.live()
                     chat.messages.getOrNull(i)?.let { m ->
                         Reading {
-                            if (m.role == "user") UserMessage(m)
+                            if (m.role == "user") UserMessage(m) { w.answers.edit(m) }
                             else AgentMessage(app, w, chat, m, i, i == chat.messages.size - 1)
                         }
                     }
