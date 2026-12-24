@@ -46,10 +46,29 @@ final class AnswerAssembler {
     void usage(JsonObject o) {
         JsonElement u = o.get("usage");
         if (u == null || !u.isJsonObject()) return;
-        int p = Json.number(u.getAsJsonObject(), "prompt_tokens"),
-                c = Json.number(u.getAsJsonObject(), "completion_tokens");
-        if (p > 0) reply.promptTokens = p;
-        if (c > 0) reply.completionTokens = c;
+        JsonObject usage = u.getAsJsonObject();
+        int prompt = tokens(usage, "prompt_tokens");
+        int completion = tokens(usage, "completion_tokens");
+        if (prompt >= 0) {
+            reply.promptReported = true;
+            reply.promptTokens = Math.max(reply.promptTokens, prompt);
+        }
+        if (completion >= 0) {
+            reply.completionReported = true;
+            reply.completionTokens = Math.max(reply.completionTokens, completion);
+        }
+        reply.totalTokens = Math.max(reply.totalTokens, tokens(usage, "total_tokens"));
+    }
+
+    private static int tokens(JsonObject usage, String key) {
+        String value = Json.text(usage, key);
+        if (value == null) return -1;
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            // A malformed optional counter must not break an otherwise valid answer.
+            return -1;
+        }
     }
 
     void finish(JsonObject choice) {

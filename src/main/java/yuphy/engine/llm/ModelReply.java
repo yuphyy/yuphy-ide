@@ -20,6 +20,11 @@ public final class ModelReply {
     public String finish = "";
     public int promptTokens;
     public int completionTokens;
+    public boolean promptReported;
+    public boolean completionReported;
+
+    /** Some providers give only the combined number. */
+    public int totalTokens = -1;
 
     /** The answer has reached the limit of tokens. */
     public boolean cutOff() {

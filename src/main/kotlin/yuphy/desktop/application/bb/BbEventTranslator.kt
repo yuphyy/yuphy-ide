@@ -59,7 +59,8 @@ class BbEventTranslator(
     private val outputs = HashMap<String, StringBuilder>()
     private val open = LinkedHashMap<String, JsonObject>()
     private val helpers = HashMap<String, String>()
-    private var base: Pair<Int, Int>? = null
+    internal var continued = false
+    private val counters = HashMap<String, BbTokenUsage>()
     private var speaking = ""
     /** When bb has written the record. */
     private var at = 0L
@@ -147,7 +148,8 @@ class BbEventTranslator(
                             d.text("fallbackModel"),
                     )
                 }
-            "thread/tokenUsage/updated" -> (d.get("tokenUsage") as? JsonObject)?.let(::usage)
+            "thread/tokenUsage/updated" ->
+                (d.get("tokenUsage") as? JsonObject)?.let { usage(it, d.text("parentToolCallId")) }
         }
     }
 
@@ -185,23 +187,15 @@ class BbEventTranslator(
             text(kind, id, full.substring(shown.length))
     }
 
-    private fun usage(u: JsonObject) {
-        val total = u.getAsJsonObject("total") ?: return
-        val last = u.getAsJsonObject("last") ?: total
-        fun of(o: JsonObject, name: String) = o.get(name)?.asInt ?: 0
-        val from =
-            base
-                ?: (of(total, "inputTokens") - of(last, "inputTokens") to
-                        of(total, "outputTokens") - of(last, "outputTokens"))
-                    .also { base = it }
-        send("usage") {
-            addProperty("input", maxOf(0, of(total, "inputTokens") - from.first))
-            addProperty("output", maxOf(0, of(total, "outputTokens") - from.second))
-            addProperty("context", of(last, "totalTokens"))
-            addProperty(
-                "window",
-                u.get("modelContextWindow")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0,
-            )
+    private fun usage(usage: JsonObject, parent: String) {
+        val report =
+            counters.getOrPut(parent) { BbTokenUsage() }.read(usage, continued && parent.isEmpty())
+                ?: return
+        if (parent.isEmpty()) return emit(report)
+        val helper = open[parent]?.takeIf { it.text("tool") == "Agent" } ?: return
+        step(helper) {
+            add("tokens", report.get("reported"))
+            add("tokensPartial", report.get("partial"))
         }
     }
 
@@ -269,7 +263,11 @@ class BbEventTranslator(
                 "detail",
                 if (d.detail.length > MAX_DETAIL) d.detail.take(MAX_DETAIL) + "\n…" else d.detail,
             )
-        if (kind == "delegation") s.addProperty("role", HELPER)
+        if (kind == "delegation") {
+            s.addProperty("role", HELPER)
+            if (item.text("model").isNotEmpty()) s.addProperty("model", item.text("model"))
+            s.helperTokens(item)
+        }
         if (parent.isNotEmpty()) {
             s.addProperty("by", helpers[parent] ?: tr("helper", "помощник"))
             s.addProperty("parent", parent)
@@ -321,6 +319,12 @@ class BbEventTranslator(
                 else -> "run"
             }
 
+    private fun JsonObject.helperTokens(item: JsonObject) {
+        val tokens = item.text("tokens").toIntOrNull()?.takeIf { it >= 0 } ?: return
+        addProperty("tokens", tokens)
+        addProperty("tokensPartial", false)
+    }
+
     /** A workflow in the background has agents of its own. */
     private fun helpersOfWorkflow(task: String, item: JsonObject) {
         for (o in (item.get("workflow") as? JsonObject)?.get("agents")?.objects() ?: return) {
@@ -347,8 +351,8 @@ class BbEventTranslator(
                 if (state == "run") o.text("lastToolSummary").ifEmpty { o.text("lastToolName") }
                 else "",
             )
-            for ((from, to) in
-                listOf("startedAt" to "at", "durationMs" to "ms", "tokens" to "tokens")) o.get(from)
+            s.helperTokens(o)
+            for ((from, to) in listOf("startedAt" to "at", "durationMs" to "ms")) o.get(from)
                 ?.takeIf { it.isJsonPrimitive && it.asDouble > 0 && (to != "ms" || state != "run") }
                 ?.let { s.addProperty(to, it.asLong) }
             o.text("error")

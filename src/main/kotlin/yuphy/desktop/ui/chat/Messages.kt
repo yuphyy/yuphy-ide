@@ -20,6 +20,7 @@ import yuphy.desktop.domain.chat.AnswerPart
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.domain.chat.TodoItem
+import yuphy.desktop.domain.team.TaskTokens
 import yuphy.desktop.domain.text.Markdown
 import yuphy.desktop.ui.bb.BbResultCard
 import yuphy.desktop.ui.kit.Action
@@ -168,6 +169,7 @@ internal fun AgentMessage(
             if (m.edited.isNotEmpty()) ChangedFiles(app, w, chat, m)
             if (m.made.isNotEmpty()) MadeFiles(app, w, chat, m)
             if (m.memory.isNotEmpty()) MemoryCard(app, w, m)
+            key(m) { TokenCard(TaskTokens.of(m)) }
             AnswerFooter(app, m)
         }
     }
@@ -183,13 +185,6 @@ private fun AnswerFooter(app: App, m: Message) {
                 .joinToString(" · ")
                 .ifEmpty { null },
             if (m.took > 1000) seconds(m.took) else null,
-            m.usage?.let { u ->
-                tr(
-                    "tokens: ${u.input} in, ${u.output} out",
-                    "токены: ${u.input} отправлено, ${u.output} получено",
-                )
-            },
-            m.usage?.team?.takeIf { it > 0 }?.let { tr("team: $it", "команда: $it") },
         )
     Row(verticalAlignment = Alignment.CenterVertically) {
         Note(bits.joinToString(" · "), Modifier.weight(1f))

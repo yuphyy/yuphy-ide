@@ -42,6 +42,7 @@ final class TeamMember implements AgentEvents {
     private int round;
 
     private int tokens;
+    private Boolean tokensPartial;
 
     /**
      * @param memory where the agent keeps its conversation; null when it is asked only once
@@ -93,6 +94,7 @@ final class TeamMember implements AgentEvents {
             throws LlmException, IOException {
         run = team.nextRun();
         tokens = 0;
+        tokensPartial = null;
         long started = System.currentTimeMillis();
         CallView view =
                 new CallView(
@@ -118,7 +120,10 @@ final class TeamMember implements AgentEvents {
         } finally {
             team.spend(tokens);
             JsonObject o = described(Progress.step(run, view, state));
-            if (tokens > 0) o.addProperty("tokens", tokens);
+            if (tokensPartial != null) {
+                o.addProperty("tokens", tokens);
+                o.addProperty("tokensPartial", tokensPartial);
+            }
             if (outcome != null && outcome.id() != null) o.addProperty("outcome", outcome.id());
             o.addProperty("note", note(note, System.currentTimeMillis() - started));
             if (!said.isBlank()) o.addProperty("detail", Texts.cutMiddle(said, MAX_DETAIL));
@@ -141,6 +146,7 @@ final class TeamMember implements AgentEvents {
     private JsonObject described(JsonObject step) {
         step.addProperty("role", role.kind());
         step.addProperty("model", worker.label());
+        step.addProperty("outside", worker instanceof OutsideWorker);
         if (!taskId.isEmpty()) {
             step.addProperty("taskId", taskId);
             step.addProperty("round", round);
@@ -164,7 +170,14 @@ final class TeamMember implements AgentEvents {
                 o.addProperty("text", role.name() + ": " + Json.text(e, "text"));
                 progress.send(o);
             }
-            case "usage" -> tokens = e.get("input").getAsInt() + e.get("output").getAsInt();
+            case "usage" -> {
+                // Each event replaces the running total for this run.
+                tokens =
+                        e.has("reported")
+                                ? e.get("reported").getAsInt()
+                                : Json.number(e, "input") + Json.number(e, "output");
+                tokensPartial = e.has("partial") && e.get("partial").getAsBoolean();
+            }
             default -> {}
         }
     }

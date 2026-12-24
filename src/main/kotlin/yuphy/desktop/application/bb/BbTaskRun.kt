@@ -135,6 +135,7 @@ class BbTaskRun(
         events: (JsonObject) -> Unit,
     ) {
         listener = events
+        log.continued = task.thread.isNotEmpty() && (words != null || task.from > 0)
         try {
             var next = words
             var status: String

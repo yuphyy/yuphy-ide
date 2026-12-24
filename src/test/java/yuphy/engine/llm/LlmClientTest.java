@@ -178,6 +178,34 @@ public final class LlmClientTest {
                         l.ask("q");
                         same(l.shown(), "готово");
                         has(l.api.sent(1), "# demo");
+                        check(
+                                l.any(
+                                        "usage",
+                                        e ->
+                                                e.get("reported").getAsLong() == 5
+                                                        && e.get("partial").getAsBoolean()),
+                                "only prompt tokens reported");
+                    }
+                });
+
+        test(
+                "usage: a combined count without a breakdown is still available",
+                () -> {
+                    try (Lab l = new Lab()) {
+                        l.api.then((ex, r) ->
+                                status(
+                                        ex,
+                                        200,
+                                        "{\"choices\":[{\"message\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}],"
+                                            + "\"usage\":{\"total_tokens\":87,\"prompt_tokens\":null}}"));
+                        l.ask("q");
+                        check(
+                                l.any(
+                                        "usage",
+                                        e ->
+                                                e.get("reported").getAsLong() == 87
+                                                        && e.get("partial").getAsBoolean()),
+                                "reported total");
                     }
                 });
 

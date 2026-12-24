@@ -167,6 +167,8 @@ class AnswerBuilder(private val answer: Message) {
                 "model" to { p, v -> p.model = v.asString },
                 "outcome" to { p, v -> p.outcome = v.asString },
                 "tokens" to { p, v -> p.tokens = v.asInt },
+                "tokensPartial" to { p, v -> p.tokensPartial = v.asBoolean },
+                "outside" to { p, v -> p.outside = v.asBoolean },
                 "page" to { p, v -> p.page = v.asString },
                 "at" to { p, v -> p.at = v.asLong },
                 "ms" to { p, v -> p.ms = v.asLong },

@@ -246,15 +246,17 @@ class Workspace(
     // --------------------------------------------------------------- the team --
 
     /** Who works on the last answer, or on the last one that several agents have made. */
-    fun teamActivity(): TeamActivity {
-        val all = chat?.messages?.filter { it.byAgent } ?: emptyList()
-        fun byTeam(m: Message) = m.parts.any { it.tool == "Agent" }
-        val last = all.lastOrNull()
-        val answer =
-            if (last == null || !last.done || byTeam(last)) last
+    fun teamActivity(answer: Message? = teamAnswer): TeamActivity =
+        TeamActivity.of(answer, nameOf(answer), idleAgents())
+
+    internal val teamAnswer: Message?
+        get() {
+            val all = chat?.messages?.filter { it.byAgent } ?: emptyList()
+            fun byTeam(m: Message) = m.parts.any { it.tool == "Agent" }
+            val last = all.lastOrNull()
+            return if (last == null || !last.done || byTeam(last)) last
             else all.lastOrNull(::byTeam) ?: last
-        return TeamActivity.of(answer, nameOf(answer), idleAgents())
-    }
+        }
 
     private fun nameOf(answer: Message?): String {
         val task = answer?.bbTask

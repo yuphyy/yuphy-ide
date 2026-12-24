@@ -48,6 +48,10 @@ class AnswerPart {
     var model = ""
     var outcome = ""
     var tokens = 0
+    /** Null in earlier chats or when the worker sent no counters. */
+    var tokensPartial: Boolean? = null
+    /** Whether the team ran this agent outside the built-in model client. */
+    var outside: Boolean? = null
     /** The page of bb where its work can be seen. */
     var page = ""
 }
@@ -86,6 +90,9 @@ class GeneratedFile {
 
 /** What an answer has taken. */
 class TokenUsage {
+    /** Lead's cumulative count for this answer. Null for older chats or team-only data. */
+    var reported: Long? = null
+    var partial = false
     var input = 0
     var output = 0
     var context = 0

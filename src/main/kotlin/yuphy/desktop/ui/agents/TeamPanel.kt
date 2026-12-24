@@ -19,8 +19,11 @@ import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.team.AgentNode
 import yuphy.desktop.domain.team.CommandState
+import yuphy.desktop.domain.team.TaskTokens
 import yuphy.desktop.domain.team.TeamActivity
 import yuphy.desktop.ui.chat.Step
+import yuphy.desktop.ui.chat.TokenCard
+import yuphy.desktop.ui.chat.tokenSummary
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.Dot
@@ -45,6 +48,7 @@ private enum class TeamView {
     STUDIO,
     GRAPH,
     TIME,
+    TOKENS,
 }
 
 /**
@@ -56,10 +60,16 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
     Column(modifier.background(c.panel, round(11)).clip(round(11))) {
         app.live()
         val p = c
-        val crew = w.teamActivity()
+        val answer = w.teamAnswer
+        val crew = w.teamActivity(answer)
+        val tokens = answer?.let(TaskTokens::of)
         var selected by remember { mutableStateOf(TeamView.STUDIO) }
         val view =
-            if (selected == TeamView.TIME && crew.spans.isEmpty()) TeamView.GRAPH else selected
+            when {
+                selected == TeamView.TIME && crew.spans.isEmpty() -> TeamView.GRAPH
+                selected == TeamView.TOKENS && tokens == null -> TeamView.STUDIO
+                else -> selected
+            }
         val visible = app.bottom == Bottom.AGENTS
         var demo by
             remember(crew.busy, w.chat?.id, visible, view) { mutableStateOf<Playback?>(null) }
@@ -84,7 +94,6 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
             Spacer(Modifier.width(9.dp))
             Label(tr("Agents", "Агенты"), weight = FontWeight.SemiBold)
             Spacer(Modifier.width(12.dp))
-            val tokens = crew.members.sumOf { it.tokens }
             if (playback != null) DemoControls(playback, Modifier.weight(1f)) { demo = null }
             else {
                 Label(
@@ -99,8 +108,10 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                                     "работают",
                                 )
                             else if (crew.spans.isEmpty()) null
-                            else tr("the last answer", "последний ответ"),
-                            if (tokens > 0) thousands(tokens) else null,
+                            else tr("last team reply", "последний ответ команды"),
+                            if (view != TeamView.TOKENS && tokens?.total != null)
+                                tokenSummary(tokens)
+                            else null,
                         )
                         .joinToString(" · "),
                     Modifier.weight(1f),
@@ -121,6 +132,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                     add(TeamView.STUDIO to tr("Studio", "Студия"))
                     add(TeamView.GRAPH to tr("Picture", "Схема"))
                     if (crew.spans.isNotEmpty()) add(TeamView.TIME to tr("By time", "По времени"))
+                    if (tokens != null) add(TeamView.TOKENS to tr("Tokens", "Токены"))
                 },
                 view,
             ) {
@@ -131,6 +143,19 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
             }
         }
         Divider()
+        if (view == TeamView.TOKENS && tokens != null) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val scroll = rememberScrollState()
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(scroll).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.widthIn(max = 680.dp)) { TokenCard(tokens, alwaysOpen = true) }
+                }
+                Scroller(scroll)
+            }
+            return@Column
+        }
         val hand = crew.all.firstOrNull { it.id == picked }
         if (view == TeamView.STUDIO) {
             val scene =

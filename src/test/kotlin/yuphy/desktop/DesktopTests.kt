@@ -5,11 +5,13 @@ import yuphy.desktop.application.bb.bbLogTests
 import yuphy.desktop.application.bb.bbMirrorTests
 import yuphy.desktop.application.bb.bbTaskTests
 import yuphy.desktop.application.bb.bbTeamTests
+import yuphy.desktop.application.bb.bbTokenUsageTests
 import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.languageTests
 import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.teamTests
+import yuphy.desktop.application.chat.tokenHistoryTests
 import yuphy.desktop.application.editor.diffBlockTests
 import yuphy.desktop.application.editor.fileDraftTests
 import yuphy.desktop.application.editor.projectSearchTests
@@ -24,6 +26,7 @@ import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
 import yuphy.desktop.domain.git.branchNameTests
+import yuphy.desktop.domain.team.taskTokensTests
 import yuphy.desktop.domain.text.fileMatchesTests
 import yuphy.desktop.domain.text.textTests
 import yuphy.desktop.infrastructure.bb.bbConnectionsTests
@@ -35,6 +38,7 @@ import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
+import yuphy.desktop.ui.chat.tokenCardTests
 import yuphy.desktop.ui.editor.diffNavigationTests
 import yuphy.desktop.ui.editor.draftEditorTests
 import yuphy.desktop.ui.editor.fileFindTests
@@ -68,12 +72,16 @@ fun main() {
     branchNameTests()
     bbConnectionsTests()
     bbLogTests()
+    bbTokenUsageTests()
+    taskTokensTests()
+    tokenCardTests()
     bbTeamTests()
     bbTaskTests()
     bbGateTests()
     bbMirrorTests()
 
     val bench = Bench(FakeProvider(0))
+    tokenHistoryTests(bench)
     appearanceTests(bench)
     studioTests()
     roundPanelTests()

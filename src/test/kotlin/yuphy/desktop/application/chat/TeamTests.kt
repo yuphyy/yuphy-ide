@@ -8,7 +8,9 @@ import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.TeamMember
 import yuphy.desktop.domain.team.IdleAgent
+import yuphy.desktop.domain.team.TaskTokens
 import yuphy.desktop.domain.team.TeamActivity
+import yuphy.desktop.domain.team.TokenSource
 import yuphy.desktop.infrastructure.settings.SettingsFile
 import yuphy.desktop.testing.Bench
 import yuphy.desktop.testing.onUi
@@ -212,6 +214,11 @@ internal fun teamTests(b: Bench) {
                 given.detail,
             )
             yes(m.usage!!.team > 0)
+            val tokens = TaskTokens.of(m)
+            same(TokenSource.PROVIDER, tokens.lead.source)
+            yes(tokens.members.all { it.source == TokenSource.PROVIDER })
+            same(m.usage!!.team.toLong(), tokens.team)
+            same(m.usage!!.input.toLong() + m.usage!!.output + m.usage!!.team, tokens.total)
             same(listOf("notes.txt"), m.edited.map { it.path })
             // the files of the agents do not get into commits
             val copy = Files.createTempDirectory("ignored")

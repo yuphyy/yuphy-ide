@@ -4,6 +4,8 @@ import java.nio.file.Files
 import yuphy.desktop.domain.bb.BbServer
 import yuphy.desktop.domain.settings.ModelRef
 import yuphy.desktop.domain.settings.TeamMember
+import yuphy.desktop.domain.team.TaskTokens
+import yuphy.desktop.domain.team.TokenSource
 import yuphy.desktop.testing.BbPlay
 import yuphy.desktop.testing.Bench
 import yuphy.desktop.testing.FakeBb
@@ -141,6 +143,9 @@ internal fun bbTeamTests() {
         )
         same("accept", onUi { w.teamActivity().members[1].outcome })
         yes(m.usage!!.team >= 480, "${m.usage!!.team}")
+        val teamTokens = TaskTokens.of(m)
+        yes(teamTokens.members.all { it.source == TokenSource.BB && it.runs == 2 })
+        same(480L, teamTokens.team)
         yes(
             m.parts.first { it.tool == "Agent" }.page ==
                 "http://bb.test/projects/proj_9/threads/thr_1",
@@ -237,6 +242,10 @@ internal fun bbTeamTests() {
             words(7),
         )
         yes(m.usage!!.team > 0)
+        val mixed = TaskTokens.of(m)
+        same(TokenSource.BB, mixed.lead.source)
+        same(listOf(TokenSource.PROVIDER, TokenSource.BB), mixed.members.map { it.source })
+        same(m.usage!!.team.toLong() + 120L, mixed.total)
         onUi { w.changes.revert(w.chat!!, m.edited.toList()) }
         waitFor("the revert") { m.edited.all { it.undone } }
         yes(!Files.exists(d.resolve("numbers.txt")) && !Files.exists(d.resolve("plan.txt")))

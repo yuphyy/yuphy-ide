@@ -18,6 +18,7 @@ AnswerPart.model: String
 AnswerPart.ms: long
 AnswerPart.note: String
 AnswerPart.outcome: String
+AnswerPart.outside: Boolean
 AnswerPart.page: String
 AnswerPart.parent: String
 AnswerPart.role: String
@@ -28,6 +29,7 @@ AnswerPart.taskId: String
 AnswerPart.text: String
 AnswerPart.timedOut: boolean
 AnswerPart.tokens: int
+AnswerPart.tokensPartial: Boolean
 AnswerPart.tool: String
 BbAgent.id: String
 BbAgent.models: List<BbModel>
@@ -233,5 +235,7 @@ TodoItem.text: String
 TokenUsage.context: int
 TokenUsage.input: int
 TokenUsage.output: int
+TokenUsage.partial: boolean
+TokenUsage.reported: Long
 TokenUsage.team: int
 TokenUsage.window: int

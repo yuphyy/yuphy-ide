@@ -10,6 +10,9 @@ final class Usage {
     private int input;
     private int output;
     private int context;
+    private long total;
+    private boolean reported;
+    private boolean partial;
 
     Usage(int window) {
         this.window = window;
@@ -19,13 +22,18 @@ final class Usage {
         input += r.promptTokens;
         output += r.completionTokens;
         context = r.promptTokens;
+        reported |= r.promptReported || r.completionReported || r.totalTokens >= 0;
+        partial |= !r.promptReported || !r.completionReported;
+        total += Math.max(r.totalTokens, (long) r.promptTokens + r.completionTokens);
         return this;
     }
 
     /** Not every provider tells the numbers. */
     void show(Progress progress, int team) {
-        if (input + output == 0) return;
+        if (!reported) return;
         JsonObject o = Progress.event("usage");
+        o.addProperty("reported", total);
+        o.addProperty("partial", partial);
         o.addProperty("input", input);
         o.addProperty("output", output);
         o.addProperty("context", context);
