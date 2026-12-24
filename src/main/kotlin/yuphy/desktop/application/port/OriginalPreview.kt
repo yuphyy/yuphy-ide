@@ -14,7 +14,8 @@ sealed interface OriginalPreview {
         LIBRE_OFFICE,
     }
 
-    class Pages(val renderer: Renderer, val page: (Int) -> PreviewPage.Picture) : OriginalPreview
+    class Pages(val renderer: Renderer, val bytes: Int, val page: (Int) -> PreviewPage.Picture) :
+        OriginalPreview
 
     /** Runs on one background thread until the host goes away. */
     class Office(val show: (Long, PreviewHost) -> Unit) : OriginalPreview

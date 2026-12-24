@@ -15,7 +15,7 @@ import yuphy.engine.common.Product
 import yuphy.engine.document.office.OfficePackage
 import yuphy.engine.document.pdf.PdfDocuments
 
-/** One export per open view. Keep only the PDF bytes while flipping pages. */
+/** Export a private copy and release the original before Office starts. */
 internal class OfficeLayout(
     private val installed: () -> Path? = ::findProgram,
     private val convert: (List<String>, Path) -> Unit = ::runConversion,
@@ -65,7 +65,9 @@ internal class OfficeLayout(
         )
             throw IOException("No preview PDF")
         val pdf = Files.readAllBytes(result)
-        return OriginalPreview.Pages(renderer) { number -> PdfDocuments.preview(pdf, number) }
+        return OriginalPreview.Pages(renderer, pdf.size) { number ->
+            PdfDocuments.preview(pdf, number)
+        }
     }
 
     private fun exportOffice(folder: Path) {
@@ -79,7 +81,7 @@ internal class OfficeLayout(
         // PowerPoint may share one COM server across simultaneous requests.
         officeExport.acquire()
         try {
-            convert(
+            launch(
                 listOf(
                     shell.toString(),
                     "-NoProfile",
@@ -90,6 +92,7 @@ internal class OfficeLayout(
                     script,
                 ),
                 folder,
+                folder.resolve("document.pdf"),
             )
         } finally {
             officeExport.release()
@@ -119,10 +122,11 @@ internal class OfficeLayout(
         )
     }
 
-    private companion object {
-        val officeExport = Semaphore(1, true)
-        const val TIMEOUT_SECONDS = 45L
-        const val SETTINGS =
+    companion object {
+        private val officeExport = Semaphore(1, true)
+        private const val TIMEOUT_SECONDS = 45L
+        private const val CHECK_OUTPUT_MS = 50L
+        private const val SETTINGS =
             """<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="http://openoffice.org/2001/registry">
   <item oor:path="/org.openoffice.Office.Common/Security/Scripting">
@@ -131,7 +135,7 @@ internal class OfficeLayout(
   </item>
 </oor:items>"""
 
-        fun findProgram(): Path? {
+        private fun findProgram(): Path? {
             val configured = System.getenv(Product.ID.uppercase() + "_LIBREOFFICE")
             val candidates =
                 when {
@@ -164,7 +168,33 @@ internal class OfficeLayout(
             }
         }
 
-        fun runConversion(command: List<String>, folder: Path) {
+        private fun runConversion(command: List<String>, folder: Path) {
+            launch(command, folder, null)
+        }
+
+        /**
+         * True when the exporter has exited, false when it has released the files but is still
+         * quitting.
+         */
+        internal fun waitForExport(
+            published: Path?,
+            waitForExit: (Long, TimeUnit) -> Boolean,
+        ): Boolean {
+            if (published == null) {
+                if (!waitForExit(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                    throw IOException("Office conversion timed out")
+                return true
+            }
+            val start = System.nanoTime()
+            while (!waitForExit(CHECK_OUTPUT_MS, TimeUnit.MILLISECONDS)) {
+                if (Files.isRegularFile(published, NOFOLLOW_LINKS)) return false
+                if (System.nanoTime() - start >= TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS))
+                    throw IOException("Office conversion timed out")
+            }
+            return true
+        }
+
+        private fun launch(command: List<String>, folder: Path, published: Path?) {
             val process =
                 ProcessBuilder(command)
                     .directory(folder.toFile())
@@ -173,16 +203,27 @@ internal class OfficeLayout(
                     .start()
             try {
                 process.outputStream.close()
-                if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS) || process.exitValue() != 0)
-                    throw IOException("Office conversion failed")
-            } finally {
-                if (process.isAlive) {
-                    process.descendants().use { children ->
-                        children.forEach { it.destroyForcibly() }
-                    }
-                    process.destroyForcibly()
-                    process.waitFor(3, TimeUnit.SECONDS)
-                }
+                PdfDocuments.preparePreview()
+                if (!waitForExport(published, process::waitFor)) {
+                    process
+                        .onExit()
+                        .orTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                        .exceptionallyAsync {
+                            stop(process)
+                            process
+                        }
+                } else if (process.exitValue() != 0) throw IOException("Office conversion failed")
+            } catch (error: Exception) {
+                stop(process)
+                throw error
+            }
+        }
+
+        private fun stop(process: Process) {
+            if (process.isAlive) {
+                process.descendants().use { children -> children.forEach { it.destroyForcibly() } }
+                process.destroyForcibly()
+                process.waitFor(3, TimeUnit.SECONDS)
             }
         }
     }

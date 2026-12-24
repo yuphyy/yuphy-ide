@@ -4,6 +4,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.port.PreviewVersion
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.DiffBlock
@@ -25,6 +26,8 @@ class TabContent(
     internal var editSource: EditSource? = null
         private set
 
+    private var version: PreviewVersion? = null
+
     companion object {
         /** Stands for a version that is not text. */
         const val BINARY = "\u0000"
@@ -40,6 +43,14 @@ class TabContent(
                     "Это не текстовый файл. Предпросмотр недоступен.",
                 )
             )
+
+        /** The preview and its scroll state belong to this particular content object. */
+        internal fun refresh(file: Path, project: ProjectScope, previous: TabContent?): TabContent {
+            if (!DocumentRows.hasPreview(file.fileName.toString())) return read(file, null, project)
+            val version = project.services.editorStorage.previewVersion(file)
+            if (version != null && previous != null && version == previous.version) return previous
+            return read(file, null, project).also { it.version = version }
+        }
 
         /** Reads a file; with [before] it is compared with this version. Slow. */
         fun read(file: Path, before: String?, project: ProjectScope? = null): TabContent {

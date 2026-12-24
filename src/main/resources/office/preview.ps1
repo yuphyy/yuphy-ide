@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $folder = [Environment]::CurrentDirectory
-$outputFile = [IO.Path]::Combine($folder, 'document.pdf')
+$outputFile = [IO.Path]::Combine($folder, 'exporting.pdf')
 $wordFile = [IO.Path]::Combine($folder, 'document.docx')
 $slidesFile = [IO.Path]::Combine($folder, 'document.pptx')
 $word = [IO.File]::Exists($wordFile)
@@ -8,6 +8,7 @@ $application = $null
 $collection = $null
 $document = $null
 $owned = $false
+$exported = $false
 $noSave = 0
 try {
     if ($word) {
@@ -36,10 +37,16 @@ try {
     } else {
         $document.SaveCopyAs($outputFile, 32)
     }
+    $exported = $true
 } finally {
     try {
         if ($null -ne $document) {
             if ($word) { $document.Close([ref]$noSave) } else { $document.Close() }
+        }
+        if ($exported) {
+            # Release the private folder before publishing. Quitting Office can take seconds.
+            [Environment]::CurrentDirectory = [IO.Path]::GetDirectoryName($folder)
+            [IO.File]::Move($outputFile, [IO.Path]::Combine($folder, 'document.pdf'))
         }
     } finally {
         # PowerPoint can share the user's running instance.

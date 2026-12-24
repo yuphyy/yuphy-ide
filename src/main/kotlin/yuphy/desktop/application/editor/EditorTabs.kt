@@ -127,15 +127,17 @@ class EditorTabs(
     private fun read(tab: Tab) {
         if (tab is Tab.OpenFile && tab.draft != null) return
         val revision = if (tab is Tab.OpenFile) ++tab.revision else 0
+        val previous = content(tab)
         val load: () -> TabContent =
             when (tab) {
                 is Tab.GitFlow -> return onShown(tab)
-                is Tab.OpenFile -> ({ TabContent.read(tab.file, null, scope) })
+                is Tab.OpenFile -> ({ TabContent.refresh(tab.file, scope, previous) })
                 is Tab.Compare -> ({ TabContent.read(tab.file, tab.before) })
                 is Tab.Versions -> ({ TabContent.compare(tab.name, tab.before, tab.after) })
             }
         scope.background {
             val content = load()
+            if (content === previous) return@background
             scope.ui {
                 if (tab is Tab.OpenFile && (revision != tab.revision || tab.draft != null))
                     return@ui

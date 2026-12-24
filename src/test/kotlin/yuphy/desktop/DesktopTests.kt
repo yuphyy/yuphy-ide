@@ -17,6 +17,7 @@ import yuphy.desktop.application.chat.requestEditTests
 import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.chat.tokenHistoryTests
 import yuphy.desktop.application.editor.diffBlockTests
+import yuphy.desktop.application.editor.documentRefreshTests
 import yuphy.desktop.application.editor.fileDraftTests
 import yuphy.desktop.application.editor.projectSearchTests
 import yuphy.desktop.application.editor.reviewLinesTests
@@ -121,6 +122,7 @@ fun main() {
     diffNavigationTests()
     fileFindTests()
     documentViewTests()
+    documentRefreshTests()
     draftEditorTests()
     accessTests(bench)
     accessMenuTests(bench)

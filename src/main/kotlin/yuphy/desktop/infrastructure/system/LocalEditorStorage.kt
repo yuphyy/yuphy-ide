@@ -6,12 +6,15 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.UserDefinedFileAttributeView
 import yuphy.desktop.application.editor.TabContent
 import yuphy.desktop.application.port.DiskChange
 import yuphy.desktop.application.port.EditorStorage
 import yuphy.desktop.application.port.OriginalPreview
+import yuphy.desktop.application.port.PreviewVersion
 import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.domain.text.DocumentRows
 import yuphy.engine.change.FileJournal
@@ -25,29 +28,66 @@ import yuphy.engine.file.TextFile
 
 internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayout()) :
     EditorStorage {
+    private val previews = PreviewCache()
+
+    private data class Version(
+        val path: Path,
+        val key: Any?,
+        val created: FileTime,
+        val modified: FileTime,
+        val size: Long,
+        val marked: Boolean,
+    ) : PreviewVersion
+
+    override fun previewVersion(file: Path): PreviewVersion? = version(file)
+
+    private fun version(file: Path): Version? =
+        try {
+            val attributes =
+                Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+            if (!attributes.isRegularFile) null
+            else
+                Version(
+                    file,
+                    attributes.fileKey(),
+                    attributes.creationTime(),
+                    attributes.lastModifiedTime(),
+                    attributes.size(),
+                    marked(file),
+                )
+        } catch (error: IOException) {
+            // Missing or unreadable files cannot reuse an old preview.
+            null
+        }
+
+    private fun marked(file: Path): Boolean =
+        WINDOWS &&
+            DocumentRows.office(file.fileName.toString()) &&
+            Files.getFileAttributeView(
+                    file,
+                    UserDefinedFileAttributeView::class.java,
+                    NOFOLLOW_LINKS,
+                )
+                ?.list()
+                ?.any { it.equals("Zone.Identifier", true) } == true
+
     override fun original(file: Path, withWindow: Boolean): OriginalPreview {
-        if (
-            !Files.isRegularFile(file, NOFOLLOW_LINKS) || Files.size(file) > TabContent.MAX_DOCUMENT
-        )
+        val version = version(file)
+        if (version == null || version.size > TabContent.MAX_DOCUMENT)
             throw IOException("Document unavailable for preview")
         val extension = Documents.extension(file.fileName.toString())
         // Do not pass an Internet-marked download to an exporter as an unmarked local copy.
-        if (
-            WINDOWS &&
-                Files.getFileAttributeView(
-                        file,
-                        UserDefinedFileAttributeView::class.java,
-                        NOFOLLOW_LINKS,
-                    )
-                    ?.list()
-                    ?.any { it.equals("Zone.Identifier", true) } == true
-        )
-            return OriginalPreview.Restricted
+        if (version.marked) return OriginalPreview.Restricted
         if (WINDOWS && withWindow && extension in setOf("xlsx", "ods")) {
             if (!OfficePackage.canPreview(file, extension)) return OriginalPreview.Restricted
             return WindowsOffice.preview(file)
         }
-        return office.preview(file, extension, WINDOWS && withWindow)
+        val microsoft = WINDOWS && withWindow
+        return previews.load(version, microsoft) {
+            val result = office.preview(file, extension, microsoft)
+            if (version != version(file)) throw IOException("Document changed during preview")
+            result
+        }
     }
 
     override fun preview(file: Path, number: Int): PreviewPage {

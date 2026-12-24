@@ -3,6 +3,7 @@ package yuphy.engine.document.pdf;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 
@@ -47,6 +48,11 @@ public final class PdfDocuments {
     private PdfDocuments() {}
 
     private static final int LONG_EDGE = 1800;
+
+    /** Let PDFBox build its system font index while Office is still exporting the first file. */
+    public static void preparePreview() {
+        PDType1Font.HELVETICA.getName();
+    }
 
     public static PreviewPage.Picture preview(Path file, int requested) throws IOException {
         try (PDDocument document = open(file)) {

@@ -6,7 +6,12 @@ import yuphy.engine.document.preview.PreviewPage
 /** Null text means the new version cannot be shown in a text comparison. */
 class DiskChange(val text: String?)
 
+/** An opaque identity for an on-disk document, including changes to its preview permissions. */
+interface PreviewVersion
+
 interface EditorStorage {
+    fun previewVersion(file: Path): PreviewVersion?
+
     fun original(file: Path, withWindow: Boolean): OriginalPreview
 
     fun preview(file: Path, number: Int): PreviewPage
