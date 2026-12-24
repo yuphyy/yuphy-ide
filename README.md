@@ -10,11 +10,12 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![In Midnight, four pixel agents review a file search fix below the chat and Kotlin editor](docs/window.png)
 
-### What's new in [1.2.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.2.1)
+### What's new in [1.3.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.3.0)
 
-- **Review a change line by line.** Use the arrows above a comparison to jump between edits. Click a line number, even on a deleted line, then choose **Request changes**. Your note goes into the original chat’s draft for you to send.
-- **Check what ran.** Pick an agent in [Studio](#a-team-of-agents) and choose **All commands → Open step**. See the exit code and saved output. A failed command stays visible after a reviewer accepts the work.
-- **Keep secrets out of reports.** The IDE masks recognized keys and passwords in tool results, team reports, diagnostics and generated commit messages. [How permissions work](#project-files-and-permissions)
+- **Find and edit code.** Press `Ctrl+Shift+F` to search the project, open a match and choose **Edit**. If another editor or an agent changes the file, compare your draft with the version on disk.
+- **Drag a file into chat.** Drop a file from the **Project** tree onto the chat to attach it to your draft. Press `Esc` to cancel.
+- **See where tokens went.** Open **Task tokens** under a reply to see the team’s usage by participant.
+- **Send feedback.** Choose **Feedback** at the bottom of the window to preview a bug report or feature request before opening GitHub.
 
 **Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo.
 
@@ -31,13 +32,13 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-ide-1.2.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-ide-1.3.0.tgz
 yuphy .
 ```
 
-`yuphy .` opens the current folder as a project. Run `yuphy` to launch the IDE. On Windows x64 and Linux x64, the first launch downloads the app and verifies its checksum.
+`yuphy .` opens the current folder as a project. Run `yuphy` to launch the IDE. On Windows x64, Linux x64 and Macs with Apple silicon, the first launch downloads the app and verifies its checksum.
 
-**macOS** · The Apple Silicon download for 1.2.1 will follow. Until then, the first launch builds the app locally on all Macs. Windows ARM64 and Linux ARM64 also build locally. Allow several minutes and about 1.5 GB of disk space.
+On Intel Macs, Windows ARM64 and Linux ARM64, the first launch builds the app locally. Allow several minutes and about 1.5 GB of disk space.
 
 ### From the sources
 
@@ -309,11 +310,12 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Под чатом и редактором четыре пиксельных агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.2.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.2.1)
+### Что нового в [1.3.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.3.0)
 
-- **Проверяйте правки по строкам.** Стрелками над сравнением переходите между блоками изменений. Нажмите на номер строки, даже удалённой, и выберите **«На доработку»**. Замечание попадёт в черновик исходного чата. Вы сами решаете, когда его отправить.
-- **Смотрите, что запускал агент.** Выберите агента в [Студии](#команда-агентов) и нажмите **«Все команды» → «К шагу»**. Откроется сохранённый вывод команды. Код завершения виден, если команда его вернула. Ошибка остаётся на виду и после приёмки.
-- **Секреты в отчётах.** IDE скрывает распознанные ключи и пароли в результатах инструментов, отчётах команды, журнале и черновиках коммитов. [Как работает доступ к файлам](#работа-с-файлами-и-доступ)
+- **Ищите и правьте код.** Нажмите `Ctrl+Shift+F` для поиска по проекту, откройте найденную строку и выберите **Изменить**. Если файл поменял агент или другой редактор, сравните черновик с версией на диске.
+- **Перетаскивайте файлы в чат.** Перетащите файл из дерева **Проект** в чат, чтобы прикрепить его к черновику. Для отмены нажмите `Esc`.
+- **Смотрите расход токенов.** Откройте **Токены за задачу** под ответом, чтобы увидеть вклад каждого агента на диаграмме.
+- **Делитесь идеями.** Нажмите **Обратная связь** внизу окна, чтобы описать ошибку или предложить функцию. Проверьте текст перед переходом на GitHub.
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо.
 
@@ -328,13 +330,13 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-ide-1.2.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-ide-1.3.0.tgz
 yuphy .
 ```
 
-`yuphy .` открывает текущую папку как проект. Команда `yuphy` просто запускает IDE. На Windows x64 и Linux x64 при первом запуске программа скачивается из выпуска и проверяется по контрольной сумме.
+`yuphy .` открывает текущую папку как проект. Команда `yuphy` просто запускает IDE. На Windows x64, Linux x64 и Mac с чипом Apple при первом запуске программа скачивается из выпуска и проверяется по контрольной сумме.
 
-**macOS** · Готовая сборка 1.2.1 для Apple Silicon появится позже. Пока на всех Mac программа при первом запуске собирается на вашем компьютере. Так же работает установка на Windows ARM64 и Linux ARM64. Понадобится несколько минут и около 1,5 ГБ на диске.
+На Mac с процессором Intel, Windows ARM64 и Linux ARM64 программа при первом запуске собирается на вашем компьютере. Понадобится несколько минут и около 1,5 ГБ на диске.
 
 **Из исходников.** Программу собирает на вашем компьютере один скрипт. Первый запуск занимает несколько минут и требует интернета, следующие открывают программу сразу.
 

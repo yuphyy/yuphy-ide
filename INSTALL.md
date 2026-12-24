@@ -1,6 +1,6 @@
 # Installing yuphy IDE
 
-Version 1.2.1 for Windows 10 and 11, macOS 12+ and Linux. You do not need to install Java or have administrator rights. [По-русски](INSTALL.ru.md)
+Version 1.3.0 for Windows 10 and 11, macOS 12+ and Linux. You do not need to install Java or have administrator rights. [По-русски](INSTALL.ru.md)
 
 | Way | Good for | What you need |
 |---|---|---|
@@ -13,7 +13,7 @@ Everything is on the page of [the latest release](https://github.com/yuphyy/yuph
 ## 1. With npm
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.2.1/yuphy-ide-1.2.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-ide-1.3.0.tgz
 ```
 
 Then go to the folder of your project and run:
@@ -33,7 +33,7 @@ yuphy .
 
 If the program is already open, the command opens the project in the same window.
 
-On Windows x64 and Linux x64, the first launch downloads the app and verifies its checksum. The Apple Silicon download for 1.2.1 will follow. Until then, the first launch builds the app locally on all Macs, as it does on Windows ARM64 and Linux ARM64. Allow several minutes and about 1.5 GB of disk space.
+On Windows x64, Linux x64 and Macs with Apple silicon, the first launch downloads the app and verifies its checksum. On Intel Macs, Windows ARM64 and Linux ARM64, the first launch builds the app locally. Allow several minutes and about 1.5 GB of disk space.
 
 ## 2. One exe for Windows
 

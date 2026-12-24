@@ -2,6 +2,37 @@
 
 The section of a version becomes the description of its release.
 
+## 1.3.0
+
+### Search the project, edit files and bring them into chat
+
+- Press `Ctrl+F` to search an open file or comparison. Use `Ctrl+Shift+F` to search across the project and open a matching line. Project search runs locally and skips secrets and ignored files.
+- Choose **Edit** and save with `Ctrl+S`. If another editor or an agent changed the file, **Compare** shows your draft beside the version on disk. **Undo save** restores the previous version.
+- Drag a file from **Project** into the highlighted chat area. The file joins your draft without replacing the text. Press `Esc` to cancel the drag.
+- Open **Task tokens** under a reply or choose **Agents → Tokens**. A ring chart shows each participant’s share, or input and output for a solo reply when both are known. The card flags partial counts and lists bb helpers separately to avoid counting them twice.
+- Choose **Feedback** at the bottom of the window or in **Settings → About**. Review your bug report or idea and remove private details. **Open GitHub** can put the text in your browser history. You decide whether to publish on GitHub.
+- The [contributing guide](https://github.com/yuphyy/yuphy-ide/blob/v1.3.0/CONTRIBUTING.md) and GitHub templates cover bug reports, feature requests and pull requests in English and Russian.
+
+### Поиск по проекту, правка файлов и вложения в чате
+
+- Нажмите `Ctrl+F` для поиска в открытом файле или сравнении версий. С помощью `Ctrl+Shift+F` найдите текст во всём проекте и откройте нужную строку. Поиск идёт на компьютере и пропускает секреты и исключённые файлы.
+- Нажмите **Изменить** и сохраните правки сочетанием `Ctrl+S`. Если файл изменил агент или другой редактор, кнопка **Сравнить** покажет черновик рядом с версией на диске. Кнопка **Откатить** вернёт предыдущую версию.
+- Перетащите файл из дерева **Проект** в подсвеченную область чата. Файл прикрепится к черновику, а набранный текст останется на месте. Для отмены нажмите `Esc`.
+- Откройте **Токены за задачу** под ответом или выберите **Агенты → Токены**. Кольцевая диаграмма покажет вклад каждого участника. Если модель работала одна и сообщила полную разбивку, видны входящие и исходящие токены. Карточка отмечает неполные данные и показывает помощников bb отдельно, чтобы не считать их расход дважды.
+- Нажмите **Обратная связь** внизу окна или в разделе **Настройки → О программе**. Опишите ошибку или идею и уберите личные данные при просмотре. После нажатия **Открыть GitHub** текст может остаться в истории браузера. Решение о публикации вы принимаете на GitHub.
+- В [руководстве для участников](https://github.com/yuphyy/yuphy-ide/blob/v1.3.0/CONTRIBUTING.md#как-помочь-проекту) и шаблонах GitHub на двух языках описано, как сообщить об ошибке, предложить функцию или отправить правки.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-1.3.0-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.3.0-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-1.3.0-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.3.0-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-1.3.0-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-ide-1.3.0.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.2.1
 
 ### Review agent edits and check command results
