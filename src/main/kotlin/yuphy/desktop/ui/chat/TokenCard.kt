@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,7 +19,7 @@ import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 
-private fun Number.grouped() = toString().reversed().chunked(3).joinToString(" ").reversed()
+internal fun Number.grouped() = toString().reversed().chunked(3).joinToString(" ").reversed()
 
 internal fun tokenSummary(report: TaskTokens): String {
     val amount = report.total?.grouped() ?: return ""
@@ -34,6 +35,7 @@ internal fun TokenCard(report: TaskTokens, alwaysOpen: Boolean = false) {
     val open = alwaysOpen || expanded
     val total = report.total
     val lead = report.lead
+    val chart = if (open) TokenChart.of(report) else null
     Column(Modifier.fillMaxWidth().border(1.dp, c.line, round(10))) {
         val toggle =
             if (alwaysOpen) Modifier
@@ -50,7 +52,7 @@ internal fun TokenCard(report: TaskTokens, alwaysOpen: Boolean = false) {
                 else if (!open && report.team == null && report.helpers.isEmpty())
                     Note(split(report))
             }
-            if (total != null)
+            if (total != null && chart == null)
                 Label(
                     total.grouped(),
                     Modifier.background(c.soft, round(6))
@@ -67,21 +69,7 @@ internal fun TokenCard(report: TaskTokens, alwaysOpen: Boolean = false) {
                 Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
-                Participant(lead, tr("Lead", "Главная модель"), split(report))
-                if (report.team != null || report.members.isNotEmpty()) {
-                    Group(tr("Team", "Команда"), report.team)
-                    for (member in report.members) Participant(member)
-                    if (
-                        report.team != null &&
-                            report.team != report.members.sumOf { it.amount ?: 0L }
-                    )
-                        Note(
-                            tr(
-                                "Only part of the team breakdown is available.",
-                                "Расход известен не по всем участникам команды.",
-                            )
-                        )
-                }
+                TokenBreakdown(chart, report.partial) { Participants(report, chart) }
                 if (report.helpers.isNotEmpty()) {
                     Group(tr("bb helpers", "Помощники bb"), null)
                     for (helper in report.helpers) Participant(helper)
@@ -94,6 +82,48 @@ internal fun TokenCard(report: TaskTokens, alwaysOpen: Boolean = false) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Participants(report: TaskTokens, chart: TokenChart?) {
+    val splitLead = chart?.splitLead == true
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Participant(
+            report.lead,
+            tr("Lead", "Главная модель"),
+            if (splitLead) "" else split(report),
+            if (splitLead) null else chart?.color(0, c),
+        )
+        if (chart != null && splitLead) {
+            Share(tr("Input", "Вход"), chart, 0)
+            Share(tr("Output", "Выход"), chart, 1)
+        }
+        if (report.team != null || report.members.isNotEmpty()) {
+            Group(tr("Team", "Команда"), report.team)
+            report.members.forEachIndexed { index, member ->
+                Participant(member, color = chart?.color(index + 1, c))
+            }
+            if (chart != null && chart.amounts.last() > 0)
+                Share(
+                    tr("Team without a breakdown", "Команда без разбивки"),
+                    chart,
+                    chart.amounts.lastIndex,
+                )
+        }
+    }
+}
+
+@Composable
+private fun Share(name: String, chart: TokenChart, index: Int) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        chart.color(index, c)?.let { Dot(it) }
+        Label(name, Modifier.weight(1f))
+        Label(chart.amounts[index].grouped())
     }
 }
 
@@ -125,6 +155,7 @@ private fun Participant(
     person: ParticipantTokens,
     title: String = person.name,
     details: String = "",
+    color: Color? = null,
 ) {
     val source =
         when (person.source) {
@@ -146,6 +177,7 @@ private fun Participant(
             .distinct()
             .joinToString(" · ")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        color?.let { Dot(it, modifier = Modifier.padding(top = 5.dp)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Label(title.ifBlank { tr("Assistant", "Помощник") }, weight = FontWeight.Medium)
             Note(info)
