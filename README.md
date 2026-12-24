@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout)
+[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout) · [Contribute](CONTRIBUTING.md)
 
 **Work on a project with one agent or a team.** Ask for a fix, watch the team hand it off for review, then inspect the changes and commit the files you choose. Chat, code, terminal and Git share one desktop window.
 
@@ -270,6 +270,8 @@ systemProp.https.proxyPort=8080
 
 ## For developers
 
+[Contributing to yuphy IDE](CONTRIBUTING.md) explains how to report a bug, suggest a feature, run the program locally and add a test.
+
 The engine is Java 21 (`src/main/java/yuphy/engine`), the program is Kotlin and Compose Desktop (`src/main/kotlin/yuphy/desktop`) in layers: `domain`, `application`, `infrastructure`, `ui`. What goes where and how to add a tool, a provider or a page of settings is in [ARCHITECTURE.md](ARCHITECTURE.md). Before a change read the rules in [AGENTS.md](AGENTS.md) and the reasons behind them in [CONTEXT.md](CONTEXT.md), both in Russian: agents read them too, and the tests hold what a program can check.
 
 ```
@@ -281,7 +283,7 @@ npm install && npm run format  # lays out the sources, format:check only looks
 
 `.github/workflows/build.yml` builds the program on all three systems and checks that its window opens.
 
-**A release.** Change the version in `package.json` and in the texts, describe it in [CHANGELOG.md](CHANGELOG.md), commit and push the tag `v<version>`. GitHub builds the program for all the systems, checks that its window opens and publishes the release with that description.
+**A release.** The owner updates the version in `package.json` and the texts, describes the release in [CHANGELOG.md](CHANGELOG.md), commits the changes and pushes the tag `v<version>`. GitHub builds the program for all the systems, checks that its window opens and publishes the release with that description.
 
 ## License
 
@@ -293,7 +295,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели)
+[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
 
 **Работайте над проектом с одним агентом или целой командой.** Попросите исправить ошибку, проследите, кто взял задачу и кому её передали на проверку. Сравните правки и выберите файлы для коммита. Чат, редактор, терминал и Git открываются в одном окне.
 
@@ -546,6 +548,10 @@ bb – это IDE для агентов, которая стоит на серв
 - **Сборка не достаёт до сети.** Нужны `services.gradle.org`, `plugins.gradle.org`, `repo.maven.apache.org`, `dl.google.com`, а для Java ещё `api.adoptium.net` и `github.com`.
 - **В пути к папке есть русские буквы** и сборка падает: перенесите папку, например, в `C:\yuphy`.
 - **Окно не открывается.** Посмотрите `~/.yuphy/log.txt`. На старой видеокарте или в виртуальной машине задайте переменную `SKIKO_RENDER_API=SOFTWARE`.
+
+### Для разработчиков
+
+В [руководстве для участников](CONTRIBUTING.md#как-помочь-проекту) описано, как сообщить об ошибке, предложить функцию, запустить программу у себя и подключить тест.
 
 ### Лицензия
 
