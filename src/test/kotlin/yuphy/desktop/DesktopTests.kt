@@ -10,6 +10,7 @@ import yuphy.desktop.application.bb.bbTokenUsageTests
 import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.languageTests
+import yuphy.desktop.application.chat.messageDraftTests
 import yuphy.desktop.application.chat.messageQueueTests
 import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.requestEditTests
@@ -42,6 +43,7 @@ import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
+import yuphy.desktop.ui.chat.answerSelectionTests
 import yuphy.desktop.ui.chat.queuePanelTests
 import yuphy.desktop.ui.chat.requestEditorTests
 import yuphy.desktop.ui.chat.tokenCardTests
@@ -96,6 +98,8 @@ fun main() {
     val bench = Bench(FakeProvider(0))
     tokenHistoryTests(bench)
     requestEditTests(bench)
+    messageDraftTests(bench)
+    answerSelectionTests()
     requestEditorTests(bench)
     queuePanelTests(bench)
     appearanceTests(bench)

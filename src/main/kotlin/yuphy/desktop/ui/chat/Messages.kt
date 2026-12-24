@@ -135,11 +135,20 @@ internal fun AgentMessage(
                     SelectionContainer { UserText(b.text) }
                 }
             else if (b is AnswerPart)
-                key("t$i") {
+                key(m, "t$i") {
                     // tasks for the team are shown as steps, not as blocks
                     val text = DelegationProtocol.hide(b.text).trim()
                     if (text.isNotEmpty())
-                        SelectionContainer {
+                        AnswerSelection({ fragment ->
+                            if (
+                                w === app.workspace &&
+                                    w.chat === chat &&
+                                    chat.messages.getOrNull(index) === m
+                            ) {
+                                w.draft.quote(fragment)
+                                app.focusComposer()
+                            }
+                        }) {
                             MarkdownText(text, w.editor::open, app::browse, SystemClipboard::copy)
                         }
                 }

@@ -50,6 +50,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
 | Comments on agent edits and drafts per chat | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |
 | Edit a request in the same chat | `ui/chat/RequestEditor.kt`, `application/chat/RequestEdit.kt`, `application/chat/Answers.kt` |
+| Quote selected answer text in a chat draft | `ui/chat/Messages.kt`, `ui/chat/AnswerSelection.kt`, `application/chat/MessageDraft.kt` |
 | Per-chat queue and steering the active answer | `ui/chat/QueuePanel.kt`, `application/chat/MessageQueue.kt`, `application/chat/Guidance.kt`, `application/chat/Answers.kt`, `engine/agent/Agent.java`, `application/bb/BbTaskWatcher.kt` |
 | Drag a file from the project tree into a chat draft | `ui/side/FilesTree.kt`, `ui/side/ProjectFileDrag.kt`, `ui/state/ProjectFileDrag.kt`, `ui/chat/ChatPanel.kt`, `application/chat/MessageDraft.kt` |
 | Change blocks and navigation in a comparison | `engine/file/Diff.java`, `domain/text/DiffBlock.kt`, `application/editor/TabContent.kt`, `ui/editor/DiffNavigation.kt`, `ui/editor/TabText.kt` |

@@ -26,6 +26,13 @@ class MessageDraft(private val scope: ProjectScope) {
         scope.changed()
     }
 
+    fun quote(fragment: String) {
+        if (fragment.isBlank()) return
+        val lines = fragment.lineSequence().joinToString("\n") { "> $it" }
+        val before = if (text.isEmpty() || text.endsWith("\n\n")) text else text + "\n\n"
+        replace(before + lines + "\n\n")
+    }
+
     fun attach(paths: List<Path>, from: Int = 0, to: Int = 0) {
         val offers = Attachments.offer(scope.project, paths)
         if (offers.isEmpty() && paths.isNotEmpty())

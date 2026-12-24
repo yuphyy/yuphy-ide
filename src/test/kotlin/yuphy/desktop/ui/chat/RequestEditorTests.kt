@@ -67,7 +67,7 @@ internal fun requestEditorTests(bench: Bench) {
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
-private fun ImageComposeScene.chatNodes(): List<SemanticsNode> {
+internal fun ImageComposeScene.chatNodes(): List<SemanticsNode> {
     Snapshot.sendApplyNotifications()
     render().close()
     fun SemanticsNode.flatten(): List<SemanticsNode> =
