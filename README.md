@@ -80,7 +80,7 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 #### Project files and permissions
 
 - **Attach a project file.** In Code, open **Project** and drag a file from the tree into the chat. Release it inside the highlighted area to add it to your draft. Press Esc or release outside the chat to cancel. Your text stays in place. Dropping the same file twice adds it once. Send the message when you are ready.
-- **Edit a sent request.** Click the pencil beside your message. Change the text or attachments, then choose **Send in new chat** or press `Ctrl+Enter` (`⌘Enter` on macOS). `Esc` cancels. The new chat starts with the preceding conversation and the revised request, using the selected model and default permissions. The original chat, its draft and changes on disk stay in place. After reopening the project, choose the attachments again.
+- **Edit a sent request.** Click the pencil beside a message. Change its text or attachments and choose **Send** or press `Ctrl+Enter` (`⌘Enter` on macOS). The revised request continues the same chat. If the agent is busy, it joins the queue. Earlier messages and the current draft stay in place. `Esc` cancels. After reopening the project, choose the attachments again.
 
 - **Secrets.** Read and Grep hide the contents of secret files such as `.env`. The IDE masks lines it recognizes as containing keys or passwords in tool results, team reports, provider errors, the diagnostic log and generated commit messages. A command can still read files within its permissions. Review it before approving.
 
@@ -377,7 +377,7 @@ yuphy .
 #### Работа с файлами и доступ
 
 - **Вложение из проекта.** В режиме «Код» откройте панель **Проект** и перетащите файл из дерева в чат. Отпустите его в подсвеченной области, чтобы добавить в черновик. Для отмены нажмите Esc или отпустите файл за пределами чата. Набранный текст сохранится. Если перетащить тот же файл ещё раз, второй копии не появится. Сообщение отправляете вы.
-- **Изменить отправленный запрос.** Нажмите карандаш рядом со своим сообщением. Поправьте текст или вложения и нажмите **Отправить в новый чат** или `Ctrl+Enter` (`⌘Enter` на macOS). `Esc` отменяет правку. Новый чат начнётся с предыдущей переписки и исправленного запроса. Ответит выбранная модель с правами по умолчанию. Исходный чат и его черновик сохранятся. Изменения файлов на диске останутся в силе. После повторного открытия проекта вложения нужно выбрать заново.
+- **Изменить отправленный запрос.** Нажмите карандаш рядом со своим сообщением. Поправьте текст или вложения и нажмите **Отправить** или `Ctrl+Enter` (`⌘Enter` на macOS). Исправленный запрос продолжит тот же чат. Если агент занят, запрос попадёт в очередь. Предыдущие сообщения и текущий черновик сохранятся. `Esc` отменяет правку. После повторного открытия проекта вложения нужно выбрать заново.
 
 - **Секреты.** Инструменты Read и Grep скрывают содержимое секретных файлов, например `.env`. В результатах инструментов, отчётах команды, ошибках провайдера, журнале диагностики и черновиках коммитов IDE скрывает строки, в которых распознала ключи или пароли. Команда по-прежнему может читать доступные ей файлы. Проверяйте её перед запуском.
 

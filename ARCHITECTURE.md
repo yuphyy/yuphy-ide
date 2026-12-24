@@ -49,7 +49,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
 | Comments on agent edits and drafts per chat | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |
-| Edit a request and continue in a new chat | `ui/chat/RequestEditor.kt`, `application/chat/RequestEdit.kt`, `application/chat/Answers.kt`, `application/chat/ModelAnswers.kt` |
+| Edit a request in the same chat | `ui/chat/RequestEditor.kt`, `application/chat/RequestEdit.kt`, `application/chat/Answers.kt` |
 | Drag a file from the project tree into a chat draft | `ui/side/FilesTree.kt`, `ui/side/ProjectFileDrag.kt`, `ui/state/ProjectFileDrag.kt`, `ui/chat/ChatPanel.kt`, `application/chat/MessageDraft.kt` |
 | Change blocks and navigation in a comparison | `engine/file/Diff.java`, `domain/text/DiffBlock.kt`, `application/editor/TabContent.kt`, `ui/editor/DiffNavigation.kt`, `ui/editor/TabText.kt` |
 | Find text in a file or comparison | `domain/text/FileMatches.kt`, `application/editor/EditorTabs.kt`, `ui/editor/FileFind.kt`, `ui/editor/TabText.kt` |

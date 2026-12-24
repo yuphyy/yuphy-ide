@@ -32,6 +32,7 @@ internal fun RequestEditor(app: App, w: Workspace) {
         RequestForm(
             edit,
             edit.draft.files.toList(),
+            busy = w.answers.busy,
             attach = {
                 val files = FileDialogs(app.window).files(tr("Attach files", "Прикрепить файлы"))
                 if (files.isNotEmpty()) edit.draft.attach(files)
@@ -52,6 +53,7 @@ internal fun RequestEditor(app: App, w: Workspace) {
 internal fun RequestForm(
     edit: RequestEdit,
     files: List<Attachment>,
+    busy: Boolean,
     attach: () -> Unit,
     cancel: () -> Unit,
     send: () -> Unit,
@@ -83,8 +85,8 @@ internal fun RequestForm(
                 }
                 Note(
                     tr(
-                        "The new chat will include earlier messages. The original chat and project files stay as they are.",
-                        "В новый чат попадёт переписка до этого запроса. Исходный чат сохранится. Изменения файлов не откатятся.",
+                        "The revised request continues this chat. Earlier messages stay in the conversation.",
+                        "Исправленный запрос продолжит этот чат. Предыдущие сообщения останутся в переписке.",
                     )
                 )
                 Field(
@@ -128,7 +130,7 @@ internal fun RequestForm(
                     Spacer(Modifier.weight(1f))
                     Action(tr("Cancel", "Отмена"), Look.QUIET, onClick = cancel)
                     Action(
-                        tr("Send in new chat", "Отправить в новый чат"),
+                        if (busy) tr("Queue", "В очередь") else tr("Send", "Отправить"),
                         Look.MAIN,
                         enabled = words.isNotBlank() || files.isNotEmpty(),
                         onClick = send,

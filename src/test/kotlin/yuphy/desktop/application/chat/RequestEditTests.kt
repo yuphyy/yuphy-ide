@@ -9,7 +9,7 @@ import yuphy.desktop.testing.*
 import yuphy.engine.testing.FakeProvider
 
 internal fun requestEditTests(bench: Bench) {
-    test("edit: an independent transcript up to the question, files and no grant or bb thread") {
+    test("edit: continue in the same chat with files, keep the draft and its grant separate") {
         val dir = Files.createTempDirectory("edited request ").toRealPath()
         val file = Files.writeString(dir.resolve("Май.txt"), "one\ntwo")
         val w = onUi { bench.workspace(dir).apply { load() } }
@@ -18,7 +18,7 @@ internal fun requestEditTests(bench: Bench) {
                 Chat().apply {
                     id = "original"
                     connection = "main"
-                    access = "full"
+                    access = "read"
                 }
             val original = onUi { checkCancel(w, chat, file) }
             bench.provider.then(FakeProvider.text("new-answer"))
@@ -28,32 +28,29 @@ internal fun requestEditTests(bench: Bench) {
                 edit.draft.replace("  revised-question  ")
                 yes(w.answers.sendEdit(edit))
                 yes(!w.answers.sendEdit(edit))
-                yes(!w.selection.fullOnce && !w.answers.activeFullOnce)
-                same("", w.chat!!.access)
-                yes(w.draft.files.isEmpty() && w.draft.text.isEmpty())
+                yes(w.selection.fullOnce && !w.answers.activeFullOnce)
+                same("read", w.chat!!.access)
+                same("in progress", w.draft.text)
             }
             waitFor("edited answer") { !w.answers.busy }
             val sent = bench.provider.last().toString()
-            yes("first-question" in sent && "first-answer" in sent && "revised-question" in sent)
-            yes("original-question" !in sent && "later-answer" !in sent)
+            yes("original-question" in sent && "later-answer" in sent && "revised-question" in sent)
             yes("Май.txt" in sent && "lines 1–2" in sent)
             onUi {
-                val fork = w.chat!!
-                yes(fork.id != chat.id && fork.messages[0] !== chat.messages[0])
-                same("revised-question", fork.title)
-                same(4, fork.messages.size)
-                same("new-answer", fork.messages.last().plain)
-                yes(fork.messages[1].edited.isEmpty() && fork.bbTasks.isEmpty())
-                same(2, w.conversations.all.size)
-                w.openChat(chat)
+                yes(w.chat === chat)
+                same(6, chat.messages.size)
+                same("revised-question", chat.messages[4].text)
+                same("new-answer", chat.messages.last().plain)
+                same("original-change", chat.messages[1].edited.single().run)
+                same(1, w.conversations.all.size)
                 same("in progress", w.draft.text)
                 same(file, w.draft.files.single().path)
                 same("original-question", original.text)
-                same("later-answer", chat.messages.last().plain)
-                same("original-thread", chat.messages.last().bbTask!!.thread)
+                same("later-answer", chat.messages[3].plain)
+                same("original-thread", chat.messages[3].bbTask!!.thread)
                 checkReload(w, chat)
                 w.answers.edit(original)
-                w.openChat(fork)
+                w.openChat(null)
                 same(null, w.answers.editing)
             }
         } finally {

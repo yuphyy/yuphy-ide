@@ -90,19 +90,19 @@ class Answers(
     fun sendEdit(edit: RequestEdit): Boolean {
         val chat = chats.current ?: return false
         if (edit !== editing || !edit.ready || !selection.configured) return false
-        val fork = edit.fork(chat) ?: return false
+        if (edit.source !in chat.messages) return false
         editing = null
-        selection.takeGrant()
-        draft.switchChat(chat.id, fork.id)
-        chats.open(fork)
-        send(fork, edit.draft.take(edit.draft.text.trim()))
+        submit(edit.draft.take(edit.draft.text.trim()))
         return true
     }
 
     fun submit(text: String) {
         val words = text.trim()
         if (words.isEmpty() && draft.files.isEmpty()) return
-        val message = draft.take(words, selection.takeGrant())
+        submit(draft.take(words, selection.takeGrant()))
+    }
+
+    private fun submit(message: PendingMessage) {
         val chat = chats.current
         if (chat != null && busy(chat)) {
             waiting.getOrPut(chat.id) { ArrayDeque() }.add(message)

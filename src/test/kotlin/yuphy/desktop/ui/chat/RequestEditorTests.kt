@@ -37,7 +37,7 @@ internal fun requestEditorTests(bench: Bench) {
                                     edit = RequestEdit(bench.ws.scope, original)
                                 }
                                 edit?.let { form ->
-                                    RequestForm(form, emptyList(), {}, { edit = null }) {
+                                    RequestForm(form, emptyList(), false, {}, { edit = null }) {
                                         sent = form.draft.text
                                     }
                                 }
@@ -52,9 +52,7 @@ internal fun requestEditorTests(bench: Bench) {
                         scene.clickChatControl(pencil)
                         same("Original", edit!!.draft.text)
                         scene.changeRequest("New\nrequest")
-                        scene.clickChatControl(
-                            if (ru) "Отправить в новый чат" else "Send in new chat"
-                        )
+                        scene.clickChatControl(if (ru) "Отправить" else "Send")
                         same("New\nrequest", sent)
                         same("Original", original.text)
                     } finally {
