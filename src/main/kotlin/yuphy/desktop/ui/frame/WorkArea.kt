@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.ui.frame
 
 import androidx.compose.foundation.clickable
@@ -29,7 +30,7 @@ import yuphy.desktop.ui.kit.Splitter
 import yuphy.desktop.ui.kit.enterPanel
 import yuphy.desktop.ui.kit.revealPanel
 import yuphy.desktop.ui.side.SidePanel
-import yuphy.desktop.ui.state.AUTHOR
+import yuphy.desktop.ui.state.ATTRIBUTION
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
@@ -289,6 +290,6 @@ internal fun StatusBar(app: App, w: Workspace?) {
         Action(tr("Feedback", "Обратная связь"), Look.SOFT, small = true) {
             app.feedbackShown = true
         }
-        Note("powered by $AUTHOR")
+        Note(ATTRIBUTION)
     }
 }

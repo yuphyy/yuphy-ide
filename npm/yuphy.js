@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 'use strict';
 // The command "yuphy". The first start gets the program: a ready one from the releases on GitHub, or, when
 // there is none for this computer, built from the sources in this package. The next starts open it at once.

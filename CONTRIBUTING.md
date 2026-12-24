@@ -28,6 +28,8 @@ Close the window to finish the command. In the examples below, keep using `npm.c
 
 ## Make a change
 
+Keep the [author attribution](NOTICE.md) when reusing project code. If you split a file, keep its notice in the files that contain the original material. You can credit your own contributions separately.
+
 Read [the project context](CONTEXT.md) and [the repository rules](AGENTS.md) first. Both are in Russian. [Architecture](ARCHITECTURE.md) maps features to packages and explains where to add code. Use one branch per task. Keep refactoring and new behavior in separate commits.
 
 - **Strings.** Put both languages together in `tr("Save", "Сохранить")` in Kotlin or `Lang.t("Save", "Сохранить")` in Java. For counts use `count(n, "file", "files", "файл", "файла", "файлов")`.
@@ -92,6 +94,8 @@ npm install
 Закройте окно, чтобы команда завершилась. В следующих примерах для PowerShell тоже используйте `npm.cmd` и `.\gradlew.bat`. Если не удаётся загрузить зависимость, загляните в раздел [«Если не получилось»](README.md#если-не-получилось).
 
 ### Как внести изменение
+
+Сохраняйте [указание автора](NOTICE.md) при заимствовании кода проекта. При разделении файла перенесите ссылку на уведомление в файлы, где остался исходный код. Свой вклад можно подписать отдельно.
 
 Сначала прочитайте [о проекте](CONTEXT.md) и [правила репозитория](AGENTS.md). В [описании архитектуры](ARCHITECTURE.ru.md) найдите нужный пакет и примеры похожих изменений. Для каждой задачи создайте отдельную ветку. Разделите перестройку кода и новую функцию на разные коммиты.
 

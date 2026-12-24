@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -32,6 +33,11 @@ kotlin {
 tasks.withType<JavaCompile>().configureEach {
     options.release = 21
     options.encoding = "UTF-8"
+}
+
+// The standalone Windows launcher only carries the application directory.
+tasks.processResources {
+    from(listOf("LICENSE", "NOTICE.md", "THIRD-PARTY.md")) { into("META-INF/yuphy") }
 }
 
 compose.desktop {

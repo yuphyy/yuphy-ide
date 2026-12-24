@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 # yuphy IDE for macOS and Linux: the first start builds the program, the next ones just open it.
 #
 #   ./start.sh [folder]      open the program (and a project)

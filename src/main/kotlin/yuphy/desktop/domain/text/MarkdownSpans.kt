@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.domain.text
 
 /** Reads marks inside a line: code, links, bold, italic, strikethrough. */

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 $ErrorActionPreference = 'Stop'
 $folder = [Environment]::CurrentDirectory
 $outputFile = [IO.Path]::Combine($folder, 'exporting.pdf')

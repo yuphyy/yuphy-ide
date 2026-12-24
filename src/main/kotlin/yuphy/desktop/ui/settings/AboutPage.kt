@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.ui.settings
 
 import androidx.compose.foundation.layout.*
@@ -11,7 +12,7 @@ import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.WrapRow
-import yuphy.desktop.ui.state.AUTHOR
+import yuphy.desktop.ui.state.ATTRIBUTION
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.VERSION
 import yuphy.desktop.ui.theme.Icons
@@ -29,11 +30,11 @@ internal fun AboutPage(app: App) {
         ),
         color = c.mute,
     )
-    Label("powered by $AUTHOR", color = c.mute)
+    Label(ATTRIBUTION, color = c.mute)
     Label(
         tr(
-            "Free software under the GNU GPL 3 license, without a warranty. You may use, study, change and share it.",
-            "Свободная программа под лицензией GNU GPL 3, без гарантий. Её можно использовать, изучать, менять и передавать другим.",
+            "Free software under GNU GPL version 3 only, without warranty. You may use, study, modify and share it. When sharing the code or a build, keep the credit above as described in NOTICE.md (section 7(b)).",
+            "Свободная программа под GNU GPL версии 3, без гарантий. Её можно использовать, изучать, менять и передавать другим. При распространении кода или сборки сохраните подпись выше по условиям NOTICE.md (пункт 7(b)).",
         ),
         color = c.mute,
     )

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 # yuphy IDE for Windows: the first start builds the program, the next ones just open it.
 #
 #   start.bat [folder]      open the program (and a project)

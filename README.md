@@ -347,7 +347,11 @@ npm install && npm run format  # lays out the sources, format:check only looks
 
 ## License
 
-yuphy IDE is free software under the [GNU General Public License, version 3](LICENSE): use it, study it, change it and share it. Whoever shares a changed version shares its source code too, under the same license. There is no warranty.
+yuphy IDE is free software under the [GNU General Public License, version 3 only](LICENSE). You may use, study, modify and share it. When you distribute a modified version, provide the corresponding source under the same license as required by the GPL. There is no warranty.
+
+**Credit the original author.** When you distribute code covered by [NOTICE.md](NOTICE.md) or a build containing it, including a modified version, preserve **yuphy IDE — Abibulla Akimov** in that material or in the work’s legal notices (GPL section 7(b)). You can add your own credits. Simply using the IDE to create a file does not require a credit.
+
+This additional term does not change the terms of copies already distributed, including version 1.4.0.
 
 Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PARTY.md](THIRD-PARTY.md).
 
@@ -675,6 +679,10 @@ bb – это IDE для агентов, которая стоит на серв
 
 ### Лицензия
 
-yuphy IDE – свободная программа под лицензией [GNU GPL версии 3](LICENSE): пользуйтесь, изучайте, меняйте и делитесь. Кто распространяет изменённую версию, открывает и её исходный код под той же лицензией. Гарантий нет.
+yuphy IDE — свободная программа под лицензией [GNU GPL только версии 3](LICENSE). Её можно использовать, изучать, менять и передавать другим. При распространении изменённой версии предоставьте соответствующий исходный код на условиях той же лицензии в порядке, предусмотренном GPL. Гарантий нет.
+
+**Укажите автора.** При распространении кода, на который действует [NOTICE.md](NOTICE.md), или сборки с таким кодом, в том числе с изменениями, сохраните подпись **yuphy IDE — Abibulla Akimov** в самих материалах или в правовых уведомлениях программы (пункт 7(b) GPL). Можно добавить своё имя. Если вы просто создали файл в IDE, подпись не нужна.
+
+Для ранее распространённых копий, включая версию 1.4.0, условия остаются прежними.
 
 © 2026 Абибулла Акимов. Чужие библиотеки и шрифты перечислены в [THIRD-PARTY.md](THIRD-PARTY.md).

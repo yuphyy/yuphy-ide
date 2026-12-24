@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 // yuphy.exe as one file. The program with its Java lies inside as an archive: the first start unpacks it
 // into %LOCALAPPDATA%\yuphy, the next ones open it at once. Nothing is installed, nothing goes to the registry.
 // start.ps1 compiles this with the C# compiler that every Windows has, so only C# 5 is used here.

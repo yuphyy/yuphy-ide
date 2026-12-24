@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop
 
 import com.google.gson.annotations.SerializedName
@@ -26,6 +27,7 @@ import yuphy.desktop.domain.settings.TeamMember
 import yuphy.desktop.testing.same
 import yuphy.desktop.testing.test
 import yuphy.desktop.testing.yes
+import yuphy.desktop.ui.state.ATTRIBUTION
 
 /** Holds the rules of AGENTS.md that a program can check. The tests run in the project folder. */
 internal fun repositoryTests() {
@@ -95,6 +97,14 @@ internal fun repositoryTests() {
                 !Regex("(?i)digital[ ._-]?agent|цифров\\S* агент").containsMatchIn(read(file)),
                 "$file has the old name, take it from Product",
             )
+    }
+
+    test("repository: the application carries the license and the same credit as the source") {
+        for (name in listOf("LICENSE", "NOTICE.md", "THIRD-PARTY.md")) {
+            val copy = checkNotNull(Chat::class.java.getResource("/META-INF/yuphy/$name")) { name }
+            same(read(Path.of(name)), copy.openStream().bufferedReader().use { it.readText() })
+        }
+        yes("> $ATTRIBUTION" in read(Path.of("NOTICE.md")).lines(), "check the author credit")
     }
 
     test("repository: one version everywhere") {

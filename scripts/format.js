@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 'use strict';
 // "npm run format" lays out all the sources, "npm run format:check" only names the files that are laid out in another way.
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.application.port
 
 /** The protected storage of the system: API keys, sign-ins, settings of MCP servers. */
