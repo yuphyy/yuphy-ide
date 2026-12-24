@@ -2,6 +2,37 @@
 
 The section of a version becomes the description of its release.
 
+## 1.4.0
+
+### Edit requests, queue messages and preview documents
+
+- Use the pencil beside a sent message to change its text or attachments and send it again in the same chat. Earlier replies and your current draft stay in place.
+- Queue requests, rearrange them or send one when the agent is free. **Pause** lets the current answer finish. Use **Steer** to clarify a task in progress when the agent supports it. Each chat keeps its own queue until you close the project.
+- Select text or code in a reply and choose **Ask about this**. The IDE adds an editable quote to your draft and keeps your attachments.
+- Preview PDFs and images directly in the IDE. On Windows, Word and PowerPoint prepare pages for DOCX and PPTX, and the Excel preview pane shows worksheets. Without Microsoft Office, you can install LibreOffice for a local print preview. **Simplified** and **Text** are separate views.
+- Return to an unchanged document without losing your page, zoom or scroll position. The IDE keeps recent Office exports in memory to speed up reopening.
+- In saved and new bb replies, **Download** lets you save a copy of a file from **Files for you**. Other links to these files open them in the IDE.
+
+### Правка запросов, очередь сообщений и предпросмотр документов
+
+- Нажмите карандаш рядом с отправленным сообщением, измените текст или вложения и отправьте запрос в том же чате. Предыдущие ответы и текущий черновик сохранятся.
+- Добавляйте запросы в очередь, меняйте их порядок или отправляйте по одному, когда агент свободен. Кнопка **Пауза** даёт закончить текущий ответ. Если агент поддерживает уточнения, нажмите **Уточнить**, чтобы дополнить задачу во время работы. У каждого чата своя очередь до закрытия проекта.
+- Выделите текст или код в ответе и нажмите **Спросить об этом**. В черновике появится редактируемая цитата. Вложения останутся на месте.
+- Просматривайте PDF и изображения прямо в IDE. В Windows Word и PowerPoint готовят страницы DOCX и PPTX, а панель Excel показывает листы таблиц. Если Microsoft Office нет, для просмотра печатной разметки можно установить LibreOffice. **Упрощённый** вид и **Текст** выбираются отдельно.
+- При возврате к неизменённому документу сохраняются страница, масштаб и прокрутка. IDE держит в памяти последние результаты экспорта из Office, чтобы быстрее открывать файлы повторно.
+- В новых и сохранённых ответах bb ссылка **Скачать** позволяет сохранить копию файла из списка **Файлы для вас**. Остальные ссылки на эти файлы открывают их в IDE.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-1.4.0-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.4.0-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-1.4.0-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.4.0-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-1.4.0-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-ide-1.4.0.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.3.0
 
 ### Search the project, edit files and bring them into chat

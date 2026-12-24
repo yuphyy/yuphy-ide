@@ -10,12 +10,12 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![In Midnight, four pixel agents review a file search fix below the chat and Kotlin editor](docs/window.png)
 
-### What's new in [1.3.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.3.0)
+### What's new in [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
-- **Find and edit code.** Press `Ctrl+Shift+F` to search the project, open a match and choose **Edit**. If another editor or an agent changes the file, compare your draft with the version on disk.
-- **Drag a file into chat.** Drop a file from the **Project** tree onto the chat to attach it to your draft. Press `Esc` to cancel.
-- **See where tokens went.** Open **Task tokens** under a reply to see the team’s usage by participant.
-- **Send feedback.** Choose **Feedback** at the bottom of the window to preview a bug report or feature request before opening GitHub.
+- **Edit a sent request.** Click the pencil to update the text or attachments and continue in the same chat.
+- **Manage your queue.** Reorder requests, pause the queue or use **Steer** to clarify the current task.
+- **Ask about a passage.** Select text or code in a reply and click **Ask about this** to quote it in your draft.
+- **Preview documents and save copies.** Inspect PDFs, images, presentations, documents and spreadsheets in the IDE. Use **Download** in a bb reply to save a local copy.
 
 **Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo.
 
@@ -32,7 +32,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-ide-1.3.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-ide-1.4.0.tgz
 yuphy .
 ```
 
@@ -318,12 +318,12 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Под чатом и редактором четыре пиксельных агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.3.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.3.0)
+### Что нового в [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
-- **Ищите и правьте код.** Нажмите `Ctrl+Shift+F` для поиска по проекту, откройте найденную строку и выберите **Изменить**. Если файл поменял агент или другой редактор, сравните черновик с версией на диске.
-- **Перетаскивайте файлы в чат.** Перетащите файл из дерева **Проект** в чат, чтобы прикрепить его к черновику. Для отмены нажмите `Esc`.
-- **Смотрите расход токенов.** Откройте **Токены за задачу** под ответом, чтобы увидеть вклад каждого агента на диаграмме.
-- **Делитесь идеями.** Нажмите **Обратная связь** внизу окна, чтобы описать ошибку или предложить функцию. Проверьте текст перед переходом на GitHub.
+- **Правьте отправленные запросы.** Нажмите карандаш, измените текст или вложения и продолжите разговор в том же чате.
+- **Управляйте очередью.** Меняйте порядок запросов, ставьте очередь на паузу или нажимайте **Уточнить**, чтобы дополнить текущую задачу.
+- **Задавайте вопросы о фрагментах ответа.** Выделите текст или код и нажмите **Спросить об этом**, чтобы добавить цитату в черновик.
+- **Смотрите документы и сохраняйте копии.** Открывайте PDF, изображения, презентации, документы и таблицы в IDE. Нажмите **Скачать** в ответе bb, чтобы сохранить копию файла.
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо.
 
@@ -338,7 +338,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.3.0/yuphy-ide-1.3.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-ide-1.4.0.tgz
 yuphy .
 ```
 
