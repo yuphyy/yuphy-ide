@@ -75,7 +75,7 @@ internal fun ColumnScope.FilesTree(app: App, w: Workspace) {
         ) {
             items(rows.size, { rows[it].path.toString() }) { i ->
                 val n = rows[i]
-                FileRow(w, n, n.path in open, n.path in touched, n.path == shown) {
+                FileRow(app, w, n, n.path in open, n.path in touched, n.path == shown) {
                     if (!n.folder) w.editor.open(n.path)
                     else if (n.path in open) open.remove(n.path) else read(n.path)
                 }
@@ -87,6 +87,7 @@ internal fun ColumnScope.FilesTree(app: App, w: Workspace) {
 
 @Composable
 private fun FileRow(
+    app: App,
     w: Workspace,
     n: TreeNode,
     open: Boolean,
@@ -100,6 +101,7 @@ private fun FileRow(
     Row(
         Modifier.fillMaxWidth()
             .height(26.dp)
+            .then(if (n.folder) Modifier else Modifier.projectFileSource(app, w, n.path))
             .hoverable(source)
             .press(
                 round(6),

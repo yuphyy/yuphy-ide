@@ -159,6 +159,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     // ------------------------------------------------------- what is on the screen --
 
     internal val panels = Panels()
+    internal val fileDrag = ProjectFileDrag()
     var side: Side?
         get() = panels.left
         set(value) {

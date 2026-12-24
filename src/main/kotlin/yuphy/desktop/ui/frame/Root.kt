@@ -27,6 +27,7 @@ import yuphy.desktop.ui.kit.enterPanel
 import yuphy.desktop.ui.settings.FeedbackWindow
 import yuphy.desktop.ui.settings.SettingsDialog
 import yuphy.desktop.ui.settings.SettingsDraft
+import yuphy.desktop.ui.side.ProjectFileHint
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
@@ -69,6 +70,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                     }
                     StatusBar(app, w)
                 }
+                ProjectFileHint(app.fileDrag)
                 if (app.searchShown && w != null) SearchWindow(app, w)
                 if (w != null && !w.talk) {
                     BranchWatch(app, w)
@@ -87,6 +89,10 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
 fun globalKey(app: App, e: KeyEvent): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     val command = if (MAC) e.isMetaPressed else e.isCtrlPressed
+    if (app.fileDrag.file != null) {
+        if (e.key == Key.Escape) app.fileDrag.cancel()
+        return e.key == Key.Escape || command
+    }
     if (app.closing.pending != null) {
         if (e.key == Key.Escape) app.closing.cancel()
         return e.key == Key.Escape || command

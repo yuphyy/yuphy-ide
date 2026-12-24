@@ -50,6 +50,7 @@ import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
 import yuphy.desktop.ui.git.legendTests
 import yuphy.desktop.ui.settings.feedbackWindowTests
+import yuphy.desktop.ui.side.projectFileDragTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
@@ -65,6 +66,7 @@ fun main() {
     repositoryTests()
     feedbackTests()
     feedbackWindowTests()
+    projectFileDragTests()
     settingsTests()
     installedSkillsTests()
     systemTests()

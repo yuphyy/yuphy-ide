@@ -1,6 +1,7 @@
 package yuphy.desktop.ui.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -8,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,8 +35,16 @@ fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
     val chat = w.chat
     val place = rememberWorkPlace(app, w)
     var over by remember { mutableStateOf(false) }
+    val highlight = over || app.fileDrag.overChat
     Column(
-        modifier.background(c.panel, round(11)).clip(round(11)).takesFiles(app, w) { over = it }
+        modifier
+            .background(c.panel, round(11))
+            .clip(round(11))
+            .onGloballyPositioned { app.fileDrag.chatBounds = it.boundsInRoot() }
+            .then(
+                if (app.fileDrag.overChat) Modifier.border(1.dp, c.accent, round(11)) else Modifier
+            )
+            .takesFiles(app, w) { over = it }
     ) {
         Row(
             Modifier.fillMaxWidth()
@@ -79,7 +90,7 @@ fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
             if (chat == null || chat.messages.isEmpty()) EmptyChat(app, w, place)
             else MessageList(app, w, chat)
         }
-        Reading(848) { Composer(app, w, over) }
+        Reading(848) { Composer(app, w, highlight) }
     }
 }
 
