@@ -8,6 +8,8 @@ import yuphy.engine.agent.SecretFlowTest;
 import yuphy.engine.agent.TeamTest;
 import yuphy.engine.commit.CommitSecretsTest;
 import yuphy.engine.commit.CommitTest;
+import yuphy.engine.document.office.OfficePreviewTest;
+import yuphy.engine.document.pdf.PdfPreviewTest;
 import yuphy.engine.file.FileTest;
 import yuphy.engine.file.Folders;
 import yuphy.engine.git.GitInfoTest;
@@ -36,6 +38,8 @@ public final class EngineTests {
         FileTest.run();
         ToolsTest.run();
         DocumentsTest.run();
+        OfficePreviewTest.run();
+        PdfPreviewTest.run();
         TeamTest.run();
         CommandRoundTest.run();
         MemoryTest.run();

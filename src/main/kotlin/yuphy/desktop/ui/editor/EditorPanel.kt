@@ -84,8 +84,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             } else if (tab is Tab.OpenFile && w.editor.content(tab)?.editSource != null) {
                 EditButtons(app, w, tab)
             } else if (tab is Tab.OpenFile && DocumentRows.isDocument(tab.title)) {
-                // here is only its text; Word, Excel or a viewer of PDF shows the document itself
-                Action(tr("Open the document", "Открыть документ"), Look.RAISED, small = true) {
+                Action(tr("Open externally", "Открыть отдельно"), Look.RAISED, small = true) {
                     app.services.system.open(tab.file)?.let(w.scope::flash)
                 }
             }
@@ -95,7 +94,14 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
         else
             key(tab.key) {
                 val draft = (tab as? Tab.OpenFile)?.draft
+                val content = w.editor.content(tab)
                 if (tab is Tab.OpenFile && draft != null) DraftEditor(app, w, tab, draft)
+                else if (
+                    tab is Tab.OpenFile &&
+                        DocumentRows.isDocument(tab.title) &&
+                        content?.text != null
+                )
+                    DocumentView(app, w, tab, content)
                 else {
                     if (tab is Tab.Versions && tab.draftFile != null)
                         DraftComparison(w, tab.draftFile)

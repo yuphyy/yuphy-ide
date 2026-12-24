@@ -34,4 +34,8 @@ final class PartLinks {
     Collection<String> all() {
         return names.values();
     }
+
+    String target(String id) {
+        return names.get(id);
+    }
 }

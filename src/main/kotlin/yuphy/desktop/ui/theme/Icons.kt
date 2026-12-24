@@ -126,6 +126,8 @@ object Icons {
         )
     val more = Icon(16f, 1.8f, "M3.500 8h.01M8 8h.01M12.500 8h.01")
     val search = Icon(16f, 1.5f, circle(7f, 7f, 4.2f), "M10.200 10.200L13.500 13.500")
+    val zoomIn = Icon(16f, 1.6f, "M3 8h10M8 3v10")
+    val zoomOut = Icon(16f, 1.6f, "M3 8h10")
     val refresh = Icon(16f, 1.5f, "M13 8a5 5 0 1 1-1.600-3.700", "M13.200 2v3h-3")
     val check = Icon(16f, 2f, "M3.500 8.500l3 3 6-7")
 }

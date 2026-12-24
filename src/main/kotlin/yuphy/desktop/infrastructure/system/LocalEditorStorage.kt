@@ -1,5 +1,6 @@
 package yuphy.desktop.infrastructure.system
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -11,9 +12,21 @@ import yuphy.desktop.application.port.DiskChange
 import yuphy.desktop.application.port.EditorStorage
 import yuphy.engine.change.FileJournal
 import yuphy.engine.common.Secrecy
+import yuphy.engine.document.Documents
+import yuphy.engine.document.office.OfficePreview
+import yuphy.engine.document.pdf.PdfDocuments
+import yuphy.engine.document.preview.PreviewPage
 import yuphy.engine.file.TextFile
 
 internal class LocalEditorStorage : EditorStorage {
+    override fun preview(file: Path, number: Int): PreviewPage {
+        if (!Files.isRegularFile(file) || Files.size(file) > TabContent.MAX_DOCUMENT)
+            throw IOException("Document unavailable for preview")
+        val extension = Documents.extension(file.fileName.toString())
+        return if (extension == "pdf") PdfDocuments.preview(file, number)
+        else OfficePreview.read(file, extension, number)
+    }
+
     override fun writable(base: Path, file: Path): Boolean {
         if (
             !file.startsWith(base) ||

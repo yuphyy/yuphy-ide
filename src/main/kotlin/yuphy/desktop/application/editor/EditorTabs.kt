@@ -50,6 +50,7 @@ class EditorTabs(
     fun find(): Boolean {
         val tab = current ?: return false
         if (!visible || content(tab)?.rows.isNullOrEmpty()) return false
+        if (tab is Tab.OpenFile) tab.preview = false
         findRequest++
         scope.changed()
         return true
@@ -60,6 +61,13 @@ class EditorTabs(
         findRequest = 0
         scope.changed()
         return true
+    }
+
+    internal fun preview(tab: Tab.OpenFile, show: Boolean) {
+        if (tab !== current) return
+        if (show) findRequest = 0
+        tab.preview = show
+        scope.changed()
     }
 
     fun toggle() {
@@ -183,6 +191,7 @@ class EditorTabs(
             open.firstOrNull { it.key == key } as Tab.OpenFile?
                 ?: Tab.OpenFile(path, files.relative(path))
         tab.line = line
+        tab.preview = line == 0 && (tab !== current || findRequest == 0)
         tab.selectLine = selectLine
         if (findStart != null) findRequest = 0
         tab.jump++

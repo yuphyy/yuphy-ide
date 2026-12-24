@@ -40,7 +40,7 @@ final class SlidesText {
     /**
      * Slides in the order of the show; the numbers of their files tell only when they were made.
      */
-    private static List<String> slides(ZipFile zip) throws IOException {
+    static List<String> slides(ZipFile zip) throws IOException {
         List<String> all =
                 zip.stream()
                         .map(ZipEntry::getName)

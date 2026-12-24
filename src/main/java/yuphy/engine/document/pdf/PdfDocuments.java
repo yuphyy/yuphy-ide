@@ -3,10 +3,12 @@ package yuphy.engine.document.pdf;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 
 import yuphy.engine.document.content.Markdown.Block;
 import yuphy.engine.document.content.Pictures;
+import yuphy.engine.document.preview.PreviewPage;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -43,6 +45,26 @@ public final class PdfDocuments {
     public record Part(Path file, List<Integer> pages, int rotate) {}
 
     private PdfDocuments() {}
+
+    private static final int LONG_EDGE = 1800;
+
+    public static PreviewPage.Picture preview(Path file, int requested) throws IOException {
+        try (PDDocument document = open(file)) {
+            int count = document.getNumberOfPages();
+            if (count == 0) throw new IOException("empty PDF");
+            int number = Math.clamp(requested, 1, count);
+            var box = document.getPage(number - 1).getCropBox();
+            float edge = Math.max(box.getWidth(), box.getHeight());
+            if (!(box.getWidth() > 0 && box.getHeight() > 0 && Float.isFinite(edge)))
+                throw new IOException("invalid page dimensions");
+            PDFRenderer renderer = new PDFRenderer(document);
+            renderer.setSubsamplingAllowed(true);
+            return new PreviewPage.Picture(
+                    number,
+                    count,
+                    renderer.renderImage(number - 1, Math.min(4f, LONG_EDGE / edge)));
+        }
+    }
 
     private static PDDocument open(Path file) throws IOException {
         try {

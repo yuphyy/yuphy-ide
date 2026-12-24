@@ -46,6 +46,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Расход токенов за ответ и по участникам | `engine/agent/Usage.java`, `application/bb/BbTokenUsage.kt`, `application/chat/AnswerBuilder.kt`, `domain/team/TaskTokens.kt`, `ui/chat/TokenCard.kt`, `ui/chat/TokenChart.kt` |
 | Результаты команд и решения проверяющих по кругам задачи | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | Открытый проект и его части | `application/project/Workspace.kt` |
+| Предпросмотр документов в редакторе | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
 | Отправка вопроса | `application/chat/Answers.kt` → `ModelAnswers` для моделей, `BbAnswers` для агентов bb |
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |
 | Комментарии к правкам агента и черновики по чатам | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |

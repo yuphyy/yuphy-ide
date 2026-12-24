@@ -1,5 +1,6 @@
 package yuphy.desktop.ui.kit
 
+import androidx.compose.foundation.HorizontalScrollbar
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.VerticalScrollbar
@@ -67,6 +68,14 @@ fun BoxScope.Scroller(state: ScrollState) =
     VerticalScrollbar(
         rememberScrollbarAdapter(state),
         Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(2.dp),
+        style = scrollStyle(),
+    )
+
+@Composable
+fun BoxScope.HorizontalScroller(state: ScrollState) =
+    HorizontalScrollbar(
+        rememberScrollbarAdapter(state),
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(2.dp),
         style = scrollStyle(),
     )
 

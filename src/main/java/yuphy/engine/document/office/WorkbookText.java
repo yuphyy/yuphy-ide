@@ -1,5 +1,7 @@
 package yuphy.engine.document.office;
 
+import yuphy.engine.document.preview.PreviewPage;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,6 +19,37 @@ final class WorkbookText {
     private static final int MAX_LETTERS = 200;
 
     private WorkbookText() {}
+
+    private static final int MAX_ROWS = 10_000;
+    private static final int MAX_COLUMNS = 100;
+
+    static PreviewPage.Grid preview(ZipFile zip, int requested) throws IOException {
+        List<Place> tabs = sheets(zip);
+        if (tabs.isEmpty()) throw new IOException("empty workbook");
+        int number = Math.clamp(requested, 1, tabs.size());
+        Place sheet = tabs.get(number - 1);
+        if (zip.getEntry(sheet.part) == null) throw new IOException("missing worksheet");
+        SharedStrings strings = new SharedStrings();
+        strings.scan(zip, "xl/sharedStrings.xml");
+        DateStyles dates = new DateStyles();
+        dates.scan(zip, "xl/styles.xml");
+        SheetText text = new SheetText(strings.all, dates.styles, OfficeText.MAX_TEXT);
+        text.scan(zip, sheet.part);
+        List<String> columns = new ArrayList<>();
+        columns.add("");
+        for (int i = 1; i <= Math.min(text.width(), MAX_COLUMNS); i++) columns.add(Columns.name(i));
+        List<List<String>> rows = new ArrayList<>();
+        boolean shortened = text.enough() || text.width() > MAX_COLUMNS;
+        for (var lines = text.rows().toString().lines().iterator(); lines.hasNext(); ) {
+            if (rows.size() == MAX_ROWS) {
+                shortened = true;
+                break;
+            }
+            String[] cells = lines.next().split("\\t", MAX_COLUMNS + 2);
+            rows.add(List.of(cells).subList(0, Math.min(cells.length, columns.size())));
+        }
+        return new PreviewPage.Grid(number, tabs.size(), sheet.name, columns, rows, shortened);
+    }
 
     static String of(ZipFile zip) throws IOException {
         SharedStrings strings = new SharedStrings();
