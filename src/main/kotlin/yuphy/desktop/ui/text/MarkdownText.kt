@@ -34,6 +34,8 @@ import yuphy.desktop.ui.theme.sans
 private val PATH =
     Regex("""(?:[\w.@~+-]+[/\\])*[\w.@+-]+\.[A-Za-z][A-Za-z0-9]{0,9}(?::\d+(?:[-–]\d+)?)?""")
 
+private typealias FileLink = (target: String, label: String) -> Unit
+
 /** An answer of the model. [open] shows a file it mentions, [browse] opens a link. */
 @Composable
 fun MarkdownText(
@@ -43,13 +45,23 @@ fun MarkdownText(
     copy: (String) -> Unit,
 ) {
     val blocks = remember(text) { Markdown.parse(text) }
+    MarkdownText(blocks, { target, _ -> open(target) }, browse, copy)
+}
+
+@Composable
+internal fun MarkdownText(
+    blocks: List<Block>,
+    open: FileLink,
+    browse: (String) -> Unit,
+    copy: (String) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) { Blocks(blocks, open, browse, copy) }
 }
 
 @Composable
 private fun Blocks(
     blocks: List<Block>,
-    open: (String) -> Unit,
+    open: FileLink,
     browse: (String) -> Unit,
     copy: (String) -> Unit,
 ) {
@@ -89,7 +101,7 @@ private fun Blocks(
 @Composable
 private fun Inline(
     spans: List<Span>,
-    open: (String) -> Unit,
+    open: FileLink,
     browse: (String) -> Unit,
     modifier: Modifier = Modifier,
     size: Int = 14,
@@ -98,7 +110,10 @@ private fun Inline(
     val p = c
     val openNow by rememberUpdatedState(open)
     val browseNow by rememberUpdatedState(browse)
-    val text = remember(spans, p) { annotated(spans, p, { openNow(it) }, { browseNow(it) }) }
+    val text =
+        remember(spans, p) {
+            annotated(spans, p, { target, label -> openNow(target, label) }, { browseNow(it) })
+        }
     BasicText(
         text,
         modifier,
@@ -109,10 +124,10 @@ private fun Inline(
 fun annotated(
     spans: List<Span>,
     p: Palette,
-    open: (String) -> Unit,
+    open: FileLink,
     browse: (String) -> Unit,
 ): AnnotatedString = buildAnnotatedString {
-    for (s in spans) {
+    for ((index, s) in spans.withIndex()) {
         val style =
             SpanStyle(
                 fontWeight = if (s.bold) FontWeight.SemiBold else null,
@@ -132,7 +147,10 @@ fun annotated(
             path || link != null ->
                 withLink(
                     LinkAnnotation.Clickable("file", linkStyles(p)) {
-                        open(if (path) s.text else link!!)
+                        // A bold word in a link must have the same action as the rest of its label.
+                        var first = index
+                        if (link != null) while (first > 0 && spans[first - 1].link == link) first--
+                        open(link ?: s.text, spans[first].text)
                     }
                 ) {
                     withStyle(style) { append(s.text) }
@@ -149,7 +167,7 @@ private fun linkStyles(p: Palette) =
     )
 
 @Composable
-private fun Table(t: Block.Table, open: (String) -> Unit, browse: (String) -> Unit) {
+private fun Table(t: Block.Table, open: FileLink, browse: (String) -> Unit) {
     val p = c
     val columns = t.rows.firstOrNull()?.size ?: return
     // a wide column gets more room, but a narrow one stays readable

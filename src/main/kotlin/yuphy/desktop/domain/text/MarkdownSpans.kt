@@ -55,16 +55,33 @@ internal class MarkdownSpans {
         private fun link(): Boolean {
             if (s[i] != '[') return false
             val close = s.indexOf("](", i)
-            val end = if (close > 0) s.indexOf(')', close) else -1
+            val end = if (close > 0) linkEnd(close + 2) else -1
             if (end <= 0 || s.substring(i + 1, close).contains('[')) return false
+            val destination = s.substring(close + 2, end).trim()
+            val target =
+                when {
+                    destination.startsWith('<') -> destination.substring(1).substringBefore('>')
+                    destination.startsWith("https://") || destination.startsWith("http://") ->
+                        destination.substringBefore(' ')
+                    else -> destination.substringBefore(" \"").substringBefore(" '")
+                }
             endPlain()
-            Reader(
-                    s.substring(i + 1, close),
-                    style.copy(link = s.substring(close + 2, end).trim().substringBefore(' ')),
-                )
-                .read()
+            Reader(s.substring(i + 1, close), style.copy(link = target)).read()
             i = end + 1
             return true
+        }
+
+        /** Local filenames often include a version in parentheses. */
+        private fun linkEnd(from: Int): Int {
+            var depth = 0
+            for (position in from until s.length) {
+                when (s[position]) {
+                    '(' -> depth++
+                    ')' -> if (depth-- == 0) return position
+                    '\n' -> return -1
+                }
+            }
+            return -1
         }
 
         /** An address without any marks becomes a link too. */

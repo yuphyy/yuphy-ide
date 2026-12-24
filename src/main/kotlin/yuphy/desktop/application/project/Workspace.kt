@@ -7,6 +7,7 @@ import yuphy.desktop.application.bb.BbTeamMember
 import yuphy.desktop.application.bb.ProjectMirror
 import yuphy.desktop.application.bb.bbModelName
 import yuphy.desktop.application.chat.AnswerChanges
+import yuphy.desktop.application.chat.AnswerFiles
 import yuphy.desktop.application.chat.Answers
 import yuphy.desktop.application.chat.BbResults
 import yuphy.desktop.application.chat.ChatCommands
@@ -81,6 +82,7 @@ class Workspace(
             { commits.tree?.branch ?: "" },
             ::filesChanged,
         )
+    internal val answerFiles = AnswerFiles(scope, editor)
     val changes = AnswerChanges(scope, conversations, editor, engine, ::filesChanged)
     val memory = ProjectMemory(scope, conversations, ::filesChanged)
     val bbResults = BbResults(scope, conversations, branches, editor, ::filesChanged)

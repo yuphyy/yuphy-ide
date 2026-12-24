@@ -41,6 +41,16 @@ class FileDialogs(private val window: Frame?) {
         return show(dialog)
     }
 
+    fun saveCopy(name: String): Path? {
+        val dialog = FileDialog(window, tr("Save a copy", "Сохранить копию"), FileDialog.SAVE)
+        dialog.file = name
+        return try {
+            show(dialog).firstOrNull()
+        } finally {
+            dialog.dispose()
+        }
+    }
+
     private fun show(dialog: FileDialog): List<Path> {
         dialog.isVisible = true
         return dialog.files.map { it.toPath() }

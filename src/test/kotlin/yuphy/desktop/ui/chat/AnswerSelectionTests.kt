@@ -112,7 +112,7 @@ private fun checkSelection(ru: Boolean) {
     }
 }
 
-private fun ImageComposeScene.cursor(line: String, index: Int): Offset {
+internal fun ImageComposeScene.cursor(line: String, index: Int): Offset {
     val node =
         chatNodes().single {
             it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text ->
@@ -126,7 +126,7 @@ private fun ImageComposeScene.cursor(line: String, index: Int): Offset {
         layouts.single().getCursorRect(index).center
 }
 
-private fun ImageComposeScene.mouse(type: PointerEventType, at: Offset) {
+internal fun ImageComposeScene.mouse(type: PointerEventType, at: Offset) {
     sendPointerEvent(
         type,
         at,

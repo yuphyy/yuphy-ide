@@ -53,6 +53,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |
 | Комментарии к правкам агента и черновики по чатам | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |
 | Правка запроса в том же чате | `ui/chat/RequestEditor.kt`, `application/chat/RequestEdit.kt`, `application/chat/Answers.kt` |
+| Ссылки на файлы в ответах и сохранение копии | `ui/chat/AnswerFiles.kt`, `application/chat/AnswerFiles.kt`, `ui/system/FileDialogs.kt`, `infrastructure/system/LocalEditorStorage.kt` |
 | Цитата из выделенного фрагмента ответа в черновике чата | `ui/chat/Messages.kt`, `ui/chat/AnswerSelection.kt`, `application/chat/MessageDraft.kt` |
 | Очередь чата и уточнения во время ответа | `ui/chat/QueuePanel.kt`, `application/chat/MessageQueue.kt`, `application/chat/Guidance.kt`, `application/chat/Answers.kt`, `engine/agent/Agent.java`, `application/bb/BbTaskWatcher.kt` |
 | Перетаскивание файла из дерева проекта в черновик чата | `ui/side/FilesTree.kt`, `ui/side/ProjectFileDrag.kt`, `ui/state/ProjectFileDrag.kt`, `ui/chat/ChatPanel.kt`, `application/chat/MessageDraft.kt` |

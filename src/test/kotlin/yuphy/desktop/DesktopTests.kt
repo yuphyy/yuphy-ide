@@ -45,6 +45,7 @@ import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
+import yuphy.desktop.ui.chat.answerFileTests
 import yuphy.desktop.ui.chat.answerSelectionTests
 import yuphy.desktop.ui.chat.queuePanelTests
 import yuphy.desktop.ui.chat.requestEditorTests
@@ -104,6 +105,7 @@ fun main() {
     requestEditTests(bench)
     messageDraftTests(bench)
     answerSelectionTests()
+    answerFileTests()
     requestEditorTests(bench)
     queuePanelTests(bench)
     appearanceTests(bench)

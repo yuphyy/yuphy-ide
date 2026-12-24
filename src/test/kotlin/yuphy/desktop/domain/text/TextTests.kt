@@ -46,6 +46,8 @@ internal fun textTests() {
             one("**a *b***"),
         )
         same(listOf(Span("site", link = "https://a.b/c"), Span(".")), one("[site](https://a.b/c)."))
+        same(listOf(Span("PDF", link = "Отчёт (2).pdf")), one("[PDF](Отчёт (2).pdf)"))
+        same(listOf(Span("PDF", link = "A B.pdf")), one("[PDF](<A B.pdf> \"title\")"))
         same(
             listOf(Span("see "), Span("https://a.b/c", link = "https://a.b/c"), Span(").")),
             one("see https://a.b/c)."),

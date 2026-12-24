@@ -28,6 +28,15 @@ public final class Lang {
         return en + BOTH + ru;
     }
 
+    /** A saved reply can be in either language, independent of the current interface. */
+    public static boolean matches(String pair, String word) {
+        int i = pair.indexOf(BOTH);
+        return i < 0
+                ? pair.equalsIgnoreCase(word)
+                : pair.substring(0, i).equalsIgnoreCase(word)
+                        || pair.substring(i + 1).equalsIgnoreCase(word);
+    }
+
     public static String pick(String s) {
         int i = s.indexOf(BOTH);
         return i < 0 ? s : russian ? s.substring(i + 1) : s.substring(0, i);

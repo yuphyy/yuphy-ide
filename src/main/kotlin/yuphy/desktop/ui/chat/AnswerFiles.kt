@@ -16,7 +16,10 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.chat.EditedFile
 import yuphy.desktop.domain.chat.Message
+import yuphy.desktop.domain.text.Block
 import yuphy.desktop.domain.text.DocumentRows
+import yuphy.desktop.domain.text.Markdown
+import yuphy.desktop.domain.text.Span
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
@@ -26,6 +29,9 @@ import yuphy.desktop.ui.kit.Sizes
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.system.FileDialogs
+import yuphy.desktop.ui.system.SystemClipboard
+import yuphy.desktop.ui.text.MarkdownText
 import yuphy.desktop.ui.theme.c
 import yuphy.desktop.ui.theme.mono
 import yuphy.engine.file.TextFile
@@ -95,6 +101,48 @@ private fun ChangedFile(app: App, w: Workspace, chat: Chat, e: EditedFile, free:
 }
 
 @Composable
+internal fun AnswerText(
+    app: App,
+    w: Workspace,
+    chat: Chat,
+    answer: Message,
+    text: String,
+    saveAs: (String) -> Path? = FileDialogs(app.window)::saveCopy,
+) {
+    val deck =
+        if (answer.bbTask == null) null
+        else answer.made.singleOrNull { it.name.endsWith(".pptx", true) }?.name
+    val title = tr("Preview presentation", "Предпросмотр презентации")
+    val blocks =
+        remember(text, deck, title) {
+            val parsed = Markdown.parse(text)
+            if (deck == null) parsed
+            else
+                parsed.map { block ->
+                    // The gallery images stay on bb. Use the local deck without running remote UI
+                    // code.
+                    if (block is Block.Code && block.language == "ui" && isSlideGallery(block.text))
+                        Block.Paragraph(listOf(Span(title, link = deck)))
+                    else block
+                }
+        }
+    MarkdownText(
+        blocks,
+        { target, label -> w.answerFiles.follow(chat, answer, target, label, saveAs) },
+        app::browse,
+        SystemClipboard::copy,
+    )
+}
+
+private fun isSlideGallery(code: String): Boolean {
+    val card = code.trim()
+    return card.startsWith("Card(") &&
+        card.contains("Gallery([\"\$BB_THREAD_STORAGE/") &&
+        card.contains("/slide-") &&
+        card.endsWith(")])")
+}
+
+@Composable
 internal fun MadeFiles(app: App, w: Workspace, chat: Chat, m: Message) =
     Column(Modifier.fillMaxWidth().background(c.raise, round(10)).padding(6.dp)) {
         Label(
@@ -103,13 +151,7 @@ internal fun MadeFiles(app: App, w: Workspace, chat: Chat, m: Message) =
             weight = FontWeight.SemiBold,
         )
         for (f in m.made) {
-            val file =
-                app.services
-                    .dataDir()
-                    .resolve(w.project.key())
-                    .resolve("chats")
-                    .resolve(chat.id)
-                    .resolve(f.name)
+            val file = w.answerFiles.path(chat, f) ?: continue
             Row(
                 Modifier.fillMaxWidth().padding(start = 8.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,

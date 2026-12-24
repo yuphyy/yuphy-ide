@@ -35,7 +35,6 @@ import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Page
 import yuphy.desktop.ui.system.SystemClipboard
-import yuphy.desktop.ui.text.MarkdownText
 import yuphy.desktop.ui.text.annotated
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
@@ -84,7 +83,7 @@ private fun UserText(text: String) {
                         )
                         .map { it.copy(link = null) },
                     p,
-                    {},
+                    { _, _ -> },
                     {},
                 )
         }
@@ -149,7 +148,7 @@ internal fun AgentMessage(
                                 app.focusComposer()
                             }
                         }) {
-                            MarkdownText(text, w.editor::open, app::browse, SystemClipboard::copy)
+                            AnswerText(app, w, chat, m, text)
                         }
                 }
         }

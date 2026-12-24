@@ -1,6 +1,7 @@
 package yuphy.desktop.infrastructure.system
 
 import java.io.IOException
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -16,6 +17,7 @@ import yuphy.desktop.application.port.EditorStorage
 import yuphy.desktop.application.port.OriginalPreview
 import yuphy.desktop.application.port.PreviewVersion
 import yuphy.desktop.common.WINDOWS
+import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.DocumentRows
 import yuphy.engine.change.FileJournal
 import yuphy.engine.common.Secrecy
@@ -29,6 +31,46 @@ import yuphy.engine.file.TextFile
 internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayout()) :
     EditorStorage {
     private val previews = PreviewCache()
+
+    override fun saveCopy(folder: Path, source: Path, destination: Path) {
+        try {
+            if (
+                !Files.isRegularFile(source, NOFOLLOW_LINKS) ||
+                    !source.toRealPath().startsWith(folder.toRealPath())
+            )
+                throw IOException("Missing chat file")
+            val temporary =
+                Files.createTempFile(
+                    destination.toAbsolutePath().parent,
+                    Secrecy.EDIT_TEMP_PREFIX,
+                    ".tmp",
+                )
+            try {
+                Files.newInputStream(source, NOFOLLOW_LINKS).use {
+                    Files.copy(it, temporary, REPLACE_EXISTING)
+                }
+                Files.move(temporary, destination)
+            } finally {
+                Files.deleteIfExists(temporary)
+            }
+        } catch (error: FileAlreadyExistsException) {
+            throw IOException(
+                tr(
+                    "That file already exists. Choose another name.",
+                    "Такой файл уже есть. Выберите другое имя.",
+                ),
+                error,
+            )
+        } catch (error: IOException) {
+            throw IOException(
+                tr(
+                    "Could not save a copy. Check the file and the destination folder.",
+                    "Не удалось сохранить копию. Проверьте файл и папку для сохранения.",
+                ),
+                error,
+            )
+        }
+    }
 
     private data class Version(
         val path: Path,
