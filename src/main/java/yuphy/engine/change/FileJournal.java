@@ -12,10 +12,13 @@ import yuphy.engine.document.FileText;
 import yuphy.engine.file.Diff;
 import yuphy.engine.file.Folders;
 
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -165,6 +168,45 @@ public final class FileJournal {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    // Manual saves belong to the project, never to a chat or its notes for the model.
+    private static Path editBackup(Path projectData, Path file) {
+        String name = hash(file.toString().getBytes(StandardCharsets.UTF_8));
+        return projectData.resolve("editor-undo").resolve(name);
+    }
+
+    /** Keep one complete, verified previous version per file, even across restarts. */
+    public static void rememberEdit(Path projectData, Path file, byte[] before, byte[] after)
+            throws IOException {
+        Path backup = editBackup(projectData, file);
+        Files.createDirectories(backup.getParent());
+        Path pending = Files.createTempFile(backup.getParent(), "edit-", ".tmp");
+        try {
+            try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(pending))) {
+                out.writeUTF(hash(after));
+                out.writeUTF(hash(before));
+                out.write(before);
+            }
+            Files.move(pending, backup, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(pending);
+        }
+    }
+
+    /** A different on-disk version must never be replaced by an old undo. */
+    public static byte[] previousEdit(Path projectData, Path file, byte[] current, int limit) {
+        Path backup = editBackup(projectData, file);
+        if (!Files.isRegularFile(backup)) return null;
+        try (DataInputStream in = new DataInputStream(Files.newInputStream(backup))) {
+            if (!in.readUTF().equals(hash(current))) return null;
+            String expected = in.readUTF();
+            byte[] before = in.readNBytes(limit + 1);
+            return before.length <= limit && expected.equals(hash(before)) ? before : null;
+        } catch (IOException e) {
+            // An unreadable or truncated backup disables undo, not opening the current file.
+            return null;
         }
     }
 

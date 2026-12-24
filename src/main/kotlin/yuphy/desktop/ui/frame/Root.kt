@@ -15,9 +15,11 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.MAC
 import yuphy.desktop.ui.bb.UsageWindow
+import yuphy.desktop.ui.editor.UnsavedFiles
 import yuphy.desktop.ui.git.BranchWatch
 import yuphy.desktop.ui.git.BranchWindow
 import yuphy.desktop.ui.kit.LocalAnimations
@@ -73,6 +75,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                 }
                 app.usageShown?.let { UsageWindow(app, it) }
                 if (page != null && draft != null) SettingsDialog(app, page, draft)
+                UnsavedFiles(app.closing)
             }
         }
     }
@@ -82,6 +85,10 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
 fun globalKey(app: App, e: KeyEvent): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     val command = if (MAC) e.isMetaPressed else e.isCtrlPressed
+    if (app.closing.pending != null) {
+        if (e.key == Key.Escape) app.closing.cancel()
+        return e.key == Key.Escape || command
+    }
     if (e.key == Key.Escape) {
         if (app.searchShown) app.searchShown = false
         else if (app.usageShown != null) app.showUsage(null)
@@ -117,9 +124,23 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
             }
         Key.O -> app.ui { app.chooseProject() }
         Key.Comma -> app.settingsPage = Page.GENERAL
+        Key.S -> {
+            if (
+                e.isAltPressed ||
+                    e.isShiftPressed ||
+                    app.searchShown ||
+                    app.branchesShown ||
+                    app.usageShown != null
+            )
+                return false
+            val editor = w?.editor?.takeIf { it.visible } ?: return false
+            val tab = editor.current as? Tab.OpenFile ?: return false
+            if (tab.draft == null) return false
+            editor.save(tab)
+        }
         Key.W -> {
             val editor = w?.editor?.takeIf { it.visible } ?: return false
-            editor.close(editor.current ?: return false)
+            app.closing.tab(w, editor.current ?: return false)
         }
         Key.L -> if (w != null && e.isShiftPressed) app.toggleLeftPanel() else return false
         Key.R -> if (w != null && e.isShiftPressed) app.toggleRightPanel(w) else return false

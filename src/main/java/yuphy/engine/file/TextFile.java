@@ -69,6 +69,11 @@ public record TextFile(String text, Charset charset, boolean bom, boolean crlf) 
      * into UTF-8.
      */
     public void write(Path f, String newText) throws IOException {
+        Files.write(f, encode(newText));
+    }
+
+    /** The bytes can also be staged for a checked replacement by the editor. */
+    public byte[] encode(String newText) {
         String t = newText.replace("\r\n", "\n");
         if (crlf) t = t.replace("\n", "\r\n");
         Charset cs = charset.newEncoder().canEncode(t) ? charset : StandardCharsets.UTF_8;
@@ -79,7 +84,7 @@ public record TextFile(String text, Charset charset, boolean bom, boolean crlf) 
             System.arraycopy(body, 0, all, 3, body.length);
             body = all;
         }
-        Files.write(f, body);
+        return body;
     }
 
     /** False for a binary file and for one that cannot be read. */

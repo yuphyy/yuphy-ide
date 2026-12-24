@@ -3,6 +3,7 @@ package yuphy.desktop.application.editor
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.DiffBlock
@@ -11,6 +12,7 @@ import yuphy.desktop.domain.text.Highlight
 import yuphy.desktop.domain.text.Piece
 import yuphy.engine.document.FileText
 import yuphy.engine.file.Diff
+import yuphy.engine.file.TextFile
 
 /** What a file looks like: lines with their colored pieces, or a [note] instead of them. */
 class TabContent(
@@ -20,6 +22,9 @@ class TabContent(
     val note: String?,
     val blocks: List<DiffBlock> = emptyList(),
 ) {
+    internal var editSource: EditSource? = null
+        private set
+
     companion object {
         /** Stands for a version that is not text. */
         const val BINARY = "\u0000"
@@ -31,7 +36,7 @@ class TabContent(
         private fun notText() = note(tr("This is not a text file.", "Это не текстовый файл."))
 
         /** Reads a file; with [before] it is compared with this version. Slow. */
-        fun read(file: Path, before: String?): TabContent {
+        fun read(file: Path, before: String?, project: ProjectScope? = null): TabContent {
             val exists = Files.isRegularFile(file)
             if (!exists && before == null)
                 return note(tr("There is no such file any more.", "Этого файла больше нет."))
@@ -44,6 +49,13 @@ class TabContent(
                         "Файл слишком большой, чтобы показать его здесь.",
                     )
                 )
+            if (exists && !document && before == null && project != null && !project.talk) {
+                val bytes = Files.readAllBytes(file)
+                val format = TextFile.decode(bytes) ?: return notText()
+                return present(name, null, format.text()).also {
+                    it.editSource = EditSource.read(project, file, bytes, format)
+                }
+            }
             val text =
                 try {
                     if (exists) FileText.read(file) else ""

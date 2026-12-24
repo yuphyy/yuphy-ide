@@ -9,6 +9,9 @@ import java.util.regex.Pattern;
  * Tells keys and passwords from ordinary text: they must not go to a provider or into a repository.
  */
 public final class Secrecy {
+    /** Staging a save next to an ignored file must not expose it under a different name. */
+    public static final String EDIT_TEMP_PREFIX = "." + Product.ID + "-edit-";
+
     /** Files that usually hold secrets: the model gets only their names. */
     private static final Pattern SECRET_FILE =
             Pattern.compile(
@@ -42,6 +45,8 @@ public final class Secrecy {
     /** True for files that are better kept out of a repository. */
     public static boolean isSecretFile(String path) {
         String p = path.replace('\\', '/');
+        String name = p.substring(p.lastIndexOf('/') + 1);
+        if (name.startsWith(EDIT_TEMP_PREFIX) && name.endsWith(".tmp")) return true;
         return SECRET_FILE.matcher(p).matches()
                 && !p.toLowerCase(Locale.ROOT).matches(".*\\.(example|sample|template|dist)");
     }

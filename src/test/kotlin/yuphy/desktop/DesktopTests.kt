@@ -11,6 +11,7 @@ import yuphy.desktop.application.chat.languageTests
 import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.editor.diffBlockTests
+import yuphy.desktop.application.editor.fileDraftTests
 import yuphy.desktop.application.editor.projectSearchTests
 import yuphy.desktop.application.editor.reviewLinesTests
 import yuphy.desktop.application.git.branchTests
@@ -35,6 +36,7 @@ import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.desktop.ui.editor.diffNavigationTests
+import yuphy.desktop.ui.editor.draftEditorTests
 import yuphy.desktop.ui.editor.fileFindTests
 import yuphy.desktop.ui.editor.reviewTests
 import yuphy.desktop.ui.frame.panelTests
@@ -77,6 +79,7 @@ fun main() {
     roundPanelTests()
     panelTests(bench)
     projectSearchTests(bench)
+    fileDraftTests(bench)
     searchWindowTests()
     legendTests()
     historyNavigationTests()
@@ -86,6 +89,7 @@ fun main() {
     diffBlockTests()
     diffNavigationTests()
     fileFindTests()
+    draftEditorTests()
     accessTests(bench)
     accessMenuTests(bench)
     chatTests(bench)

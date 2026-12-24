@@ -13,6 +13,7 @@ import yuphy.desktop.common.tr
 class EditorTabs(
     private val scope: ProjectScope,
     private val files: ProjectFiles,
+    private val onSaved: () -> Unit = {},
     private val onShown: (Tab) -> Unit,
 ) {
     private val open = ArrayList<Tab>()
@@ -40,7 +41,8 @@ class EditorTabs(
 
     internal fun openMatch(match: ProjectMatch, query: String) {
         open(scope.base.resolve(match.path), match.line, selectLine = false)
-        findStart = FindStart(query.replace("\t", "    "), match.line)
+        val editing = (current as? Tab.OpenFile)?.draft != null
+        findStart = FindStart(if (editing) query else query.replace("\t", "    "), match.line)
         findRequest = 1
         scope.changed()
     }
@@ -88,6 +90,8 @@ class EditorTabs(
     }
 
     fun close(tab: Tab) {
+        if (tab is Tab.OpenFile && tab.draft?.let { it.dirty || it.saving } == true) return
+        if (tab is Tab.OpenFile) closeDraftComparison(tab)
         val i = open.indexOf(tab)
         if (i < 0) return
         open.removeAt(i)
@@ -107,16 +111,20 @@ class EditorTabs(
     fun reload() = open.toList().forEach(::read)
 
     private fun read(tab: Tab) {
+        if (tab is Tab.OpenFile && tab.draft != null) return
+        val revision = if (tab is Tab.OpenFile) ++tab.revision else 0
         val load: () -> TabContent =
             when (tab) {
                 is Tab.GitFlow -> return onShown(tab)
-                is Tab.OpenFile -> ({ TabContent.read(tab.file, null) })
+                is Tab.OpenFile -> ({ TabContent.read(tab.file, null, scope) })
                 is Tab.Compare -> ({ TabContent.read(tab.file, tab.before) })
                 is Tab.Versions -> ({ TabContent.compare(tab.name, tab.before, tab.after) })
             }
         scope.background {
             val content = load()
             scope.ui {
+                if (tab is Tab.OpenFile && (revision != tab.revision || tab.draft != null))
+                    return@ui
                 if (open.any { it === tab }) {
                     contents[tab.key] = content
                     if (current === tab && content.rows.isEmpty()) findRequest = 0
@@ -124,6 +132,46 @@ class EditorTabs(
                 }
             }
         }
+    }
+
+    internal fun edit(tab: Tab.OpenFile) {
+        val source = content(tab)?.editSource ?: return
+        if (tab !== current || tab.draft != null) return
+        tab.draft = FileDraft(source)
+        findRequest = 0
+        scope.changed()
+    }
+
+    internal fun finishEditing(tab: Tab.OpenFile) {
+        if (tab.draft?.saving == true) return
+        closeDraftComparison(tab)
+        tab.draft = null
+        if (current === tab) findRequest = 0
+        contents.remove(tab.key)
+        read(tab)
+        scope.changed()
+    }
+
+    internal fun save(tab: Tab.OpenFile, undo: Boolean = false, done: (Boolean) -> Unit = {}) {
+        val draft = tab.draft ?: return
+        if (tab !in open || !undo && !draft.dirty) return
+        draft.save(scope, tab.file, undo) { success ->
+            if (success) {
+                closeDraftComparison(tab)
+                onSaved()
+            }
+            done(success)
+        }
+    }
+
+    internal fun compareDraft(tab: Tab.OpenFile) {
+        val draft = tab.draft ?: return
+        val disk = draft.conflict?.text ?: return
+        show(Tab.Versions(tab.name, "", disk, draft.text, tab))
+    }
+
+    private fun closeDraftComparison(tab: Tab.OpenFile) {
+        open.firstOrNull { it is Tab.Versions && it.draftFile === tab }?.let(::close)
     }
 
     // ---------------------------------------------------------------- files --

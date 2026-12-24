@@ -54,15 +54,17 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
             )
         Window(
             onCloseRequest = {
-                if (state.placement == WindowPlacement.Floating)
-                    app.update {
-                        it.copy(
-                            width = state.size.width.value.toInt(),
-                            height = state.size.height.value.toInt(),
-                        )
-                    }
-                app.stop()
-                exitApplication()
+                app.closing.request(app.projects) {
+                    if (state.placement == WindowPlacement.Floating)
+                        app.update {
+                            it.copy(
+                                width = state.size.width.value.toInt(),
+                                height = state.size.height.value.toInt(),
+                            )
+                        }
+                    app.stop()
+                    exitApplication()
+                }
             },
             state = state,
             title = titleFor(app),

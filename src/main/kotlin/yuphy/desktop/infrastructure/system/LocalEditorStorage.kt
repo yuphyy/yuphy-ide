@@ -1,0 +1,78 @@
+package yuphy.desktop.infrastructure.system
+
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.attribute.PosixFileAttributeView
+import yuphy.desktop.application.editor.TabContent
+import yuphy.desktop.application.port.DiskChange
+import yuphy.desktop.application.port.EditorStorage
+import yuphy.engine.change.FileJournal
+import yuphy.engine.common.Secrecy
+import yuphy.engine.file.TextFile
+
+internal class LocalEditorStorage : EditorStorage {
+    override fun writable(base: Path, file: Path): Boolean {
+        if (
+            !file.startsWith(base) ||
+                file != file.normalize() ||
+                !Files.isRegularFile(file, NOFOLLOW_LINKS)
+        )
+            return false
+        val relative = base.relativize(file)
+        if (
+            relative.any { it.toString().equals(".git", true) } ||
+                Secrecy.isSecretFile(file.fileName.toString())
+        )
+            return false
+        // A directory on the way to the file may itself be a link out of the project.
+        return file.toRealPath() == base.toRealPath().resolve(relative) && Files.isWritable(file)
+    }
+
+    @Synchronized
+    override fun replace(
+        base: Path,
+        projectData: Path,
+        file: Path,
+        original: ByteArray,
+        replacement: ByteArray,
+    ): DiskChange? {
+        changed(base, file, original)?.let {
+            return it
+        }
+        if (original.contentEquals(replacement)) return null
+        val temporary = Files.createTempFile(file.parent, Secrecy.EDIT_TEMP_PREFIX, ".tmp")
+        try {
+            Files.write(temporary, replacement)
+            if (Files.getFileAttributeView(file, PosixFileAttributeView::class.java) != null)
+                Files.setPosixFilePermissions(
+                    temporary,
+                    Files.getPosixFilePermissions(file, NOFOLLOW_LINKS),
+                )
+            FileJournal.rememberEdit(projectData, file, original, replacement)
+            // Preparing the new file and the backup can take time. Check again immediately before
+            // the rename.
+            changed(base, file, original)?.let {
+                return it
+            }
+            Files.move(temporary, file, ATOMIC_MOVE, REPLACE_EXISTING)
+            return null
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
+    }
+
+    private fun changed(base: Path, file: Path, original: ByteArray): DiskChange? {
+        if (Files.notExists(file, NOFOLLOW_LINKS)) return DiskChange("")
+        if (!writable(base, file)) return DiskChange(null)
+        val bytes =
+            Files.newInputStream(file, NOFOLLOW_LINKS).use {
+                it.readNBytes(TabContent.MAX_TEXT.toInt() + 1)
+            }
+        if (bytes.contentEquals(original)) return null
+        if (bytes.size > TabContent.MAX_TEXT || bytes.contains(0)) return DiskChange(null)
+        return DiskChange(TextFile.decode(bytes)?.text())
+    }
+}

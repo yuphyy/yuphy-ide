@@ -3,6 +3,7 @@ package yuphy.desktop.application
 import java.nio.file.Path
 import yuphy.desktop.application.port.BbConnector
 import yuphy.desktop.application.port.BbModels
+import yuphy.desktop.application.port.EditorStorage
 import yuphy.desktop.application.port.KeyStore
 import yuphy.desktop.application.port.ProjectRegistry
 import yuphy.desktop.application.port.ServiceEvents
@@ -25,6 +26,7 @@ interface AppServices : Host {
     val system: SystemShell
     val bb: BbConnector
     val projects: ProjectRegistry
+    val editorStorage: EditorStorage
     /** What servers of bb can offer; null until the window is there. */
     var bbModels: BbModels?
     /** The window listens here. */

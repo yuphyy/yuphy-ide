@@ -8,6 +8,7 @@ import yuphy.desktop.application.bb.BbTeamMember
 import yuphy.desktop.application.bb.bbModelName
 import yuphy.desktop.application.port.BbConnector
 import yuphy.desktop.application.port.BbModels
+import yuphy.desktop.application.port.EditorStorage
 import yuphy.desktop.application.port.KeyStore
 import yuphy.desktop.application.port.ProjectRegistry
 import yuphy.desktop.application.port.ServiceEvents
@@ -20,6 +21,7 @@ import yuphy.desktop.infrastructure.bb.BbCredentials
 import yuphy.desktop.infrastructure.settings.ProtectedKeyStore
 import yuphy.desktop.infrastructure.settings.SettingsFile
 import yuphy.desktop.infrastructure.system.DesktopShell
+import yuphy.desktop.infrastructure.system.LocalEditorStorage
 import yuphy.desktop.infrastructure.system.LogFile
 import yuphy.desktop.infrastructure.system.SystemTrust
 import yuphy.desktop.infrastructure.system.UserProcesses
@@ -42,6 +44,7 @@ class DesktopServices(override val home: Path, processes: ProcessLauncher = User
     override val system: SystemShell = DesktopShell()
     override val bb: BbConnector = BbConnections(this, BbCredentials(keys, ::httpClient))
     override val projects: ProjectRegistry = OpenProjects(dataDir())
+    override val editorStorage: EditorStorage = LocalEditorStorage()
     private val log = LogFile(home)
     private val http: HttpClient by lazy {
         LlmClient.clientBuilder()

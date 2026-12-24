@@ -14,6 +14,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import yuphy.desktop.application.editor.EditorTabs
 import yuphy.desktop.application.editor.TabContent
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
@@ -80,28 +81,40 @@ internal fun LazyListState.revealMatch(row: Int) {
 }
 
 @Composable
-internal fun FileFind(app: App, w: Workspace, content: TabContent): FindSelection? {
+internal fun FileFind(app: App, w: Workspace, content: TabContent): FindSelection? =
+    FindInText(app, w, content.text) { input, start ->
+        val result = FileMatches(content.rows, input)
+        val index =
+            if (start != null && start.line in 1..content.rows.size)
+                result.indices(start.line - 1).firstOrNull() ?: 0
+            else 0
+        FindSelection(result, index)
+    }
+
+@Composable
+internal fun FindInText(
+    app: App,
+    w: Workspace,
+    text: String?,
+    search: (String, EditorTabs.FindStart?) -> FindSelection,
+): FindSelection? {
     app.live()
     val keyboard = remember { FocusRequester() }
     val start = w.editor.findStart
     var query by remember { mutableStateOf(start?.query.orEmpty()) }
     // Each request owns its result. A late answer cannot replace a newer query or another file.
-    var selection by remember(content.text, query) { mutableStateOf<FindSelection?>(null) }
+    var selection by remember(text, query) { mutableStateOf<FindSelection?>(null) }
     LaunchedEffect(w.editor.findRequest) {
         if (w.editor.findRequest == 1) app.workFocus.saveFocusedChild()
         keyboard.requestFocus()
     }
-    LaunchedEffect(content.text, query) {
+    LaunchedEffect(text, query) {
         val input = query
         if (input.isEmpty()) return@LaunchedEffect
         delay(FIND_DELAY_MS)
         w.scope.background {
-            val result = FileMatches(content.rows, input)
-            val index =
-                if (start != null && start.query == input && start.line in 1..content.rows.size)
-                    result.indices(start.line - 1).firstOrNull() ?: 0
-                else 0
-            w.scope.ui { selection = FindSelection(result, index) }
+            val result = search(input, start?.takeIf { it.query == input })
+            w.scope.ui { selection = result }
         }
     }
     FindBar(

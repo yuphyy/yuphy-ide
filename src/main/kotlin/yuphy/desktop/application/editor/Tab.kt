@@ -10,6 +10,8 @@ sealed class Tab(val title: String) {
 
     class OpenFile(val file: Path, val name: String) : Tab(file.fileName.toString()) {
         override val key = keyOf(file)
+        internal var draft: FileDraft? = null
+        internal var revision = 0
         var line = 0
         /** A project search highlights text without selecting a whole line for the chat. */
         var selectLine = true
@@ -35,10 +37,15 @@ sealed class Tab(val title: String) {
         override val key = "diff:$file"
     }
 
-    /** Two versions of a file that are not on the disk here: of a commit or of a computer of bb. */
-    class Versions(val name: String, val commit: String, val before: String, val after: String) :
-        Tab(name.substringAfterLast('/')) {
-        override val key = "far:$name"
+    /** Read-only snapshots from a commit, bb or a comparison with an unsaved draft. */
+    class Versions(
+        val name: String,
+        val commit: String,
+        val before: String,
+        val after: String,
+        val draftFile: OpenFile? = null,
+    ) : Tab(name.substringAfterLast('/')) {
+        override val key = if (draftFile == null) "far:$name" else "draft:$name"
     }
 
     /** The picture of branches and the way of a change through them. */

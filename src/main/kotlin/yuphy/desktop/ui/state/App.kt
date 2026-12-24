@@ -133,11 +133,14 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         FileDialogs(window).folder(project?.base?.parent)?.let { openProject(it) }
     }
 
-    fun closeProject(workspace: Workspace) {
-        workspace.dispose()
-        open.values.remove(workspace)
-        if (project === workspace) project = projects.lastOrNull()
-    }
+    internal val closing = CloseEdits(this)
+
+    fun closeProject(workspace: Workspace) =
+        closing.request(listOf(workspace)) {
+            workspace.dispose()
+            open.values.remove(workspace)
+            if (project === workspace) project = projects.lastOrNull()
+        }
 
     /** MCP servers were changed in the settings. */
     fun mcpServersChanged() = open.values.forEach { it.countMcpServers() }

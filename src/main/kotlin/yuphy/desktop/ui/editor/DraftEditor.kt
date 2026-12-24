@@ -1,0 +1,228 @@
+package yuphy.desktop.ui.editor
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import yuphy.desktop.application.editor.FileDraft
+import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.MAC
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.text.FileMatches
+import yuphy.desktop.ui.kit.*
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.theme.c
+import yuphy.desktop.ui.theme.mono
+import yuphy.engine.file.Diff
+
+@Composable
+internal fun EditButtons(app: App, w: Workspace, tab: Tab.OpenFile) {
+    app.live()
+    val draft = tab.draft
+    if (draft == null) {
+        Action(tr("Edit", "Изменить"), Look.SOFT, small = true) { w.editor.edit(tab) }
+        return
+    }
+    Action(tr("View", "Просмотр"), Look.QUIET, small = true, enabled = !draft.saving) {
+        app.closing.view(w, tab)
+    }
+    Tip(if (MAC) "⌘S" else "Ctrl+S") {
+        Action(
+            tr("Save", "Сохранить"),
+            Look.MAIN,
+            small = true,
+            enabled = draft.dirty && !draft.saving,
+        ) {
+            w.editor.save(tab)
+        }
+    }
+}
+
+@Composable
+internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, draft: FileDraft) {
+    app.live()
+    val keyboard = remember { FocusRequester() }
+    val start = w.editor.findStart
+    val source = draft.source
+    var value by
+        remember(draft, source) {
+            mutableStateOf(
+                TextFieldValue(draft.text, TextRange(draft.caret.coerceIn(0, draft.text.length)))
+            )
+        }
+    fun update(next: TextFieldValue) {
+        if (draft.saving) return
+        if (value.text != next.text) {
+            // A delayed search must not select another match while the user is typing.
+            w.editor.closeFind()
+            draft.change(next.text)
+            w.scope.changed()
+        }
+        draft.caret = next.selection.end
+        value = next
+    }
+    val text = value.text
+    val selection =
+        if (w.editor.findRequest > 0)
+            key(start) {
+                FindInText(app, w, text) { input, place ->
+                    val matches = FileMatches(listOf(Diff.Row(' ', 1, 1, text)), input)
+                    val from = place?.let { lineStart(text, it.line) } ?: 0
+                    FindSelection(matches, matches.indices(0, from).firstOrNull() ?: 0)
+                }
+            }
+        else null
+    LaunchedEffect(draft, tab.jump, w.editor.findRequest, app.closing.pending) {
+        if (w.editor.findRequest == 0 && app.closing.pending == null) keyboard.requestFocus()
+    }
+    LaunchedEffect(draft, tab.jump) {
+        if (tab.line > 0 && draft.caret == 0)
+            update(value.copy(selection = TextRange(lineStart(text, tab.line))))
+    }
+    draft.problem?.let { Note(it, Modifier.padding(8.dp), c.bad) }
+    draft.conflict?.let { ConflictNotice(app, w, tab, it.text != null) }
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        val scroll = rememberScrollState()
+        var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+        LaunchedEffect(selection, layout) {
+            if (selection?.row == null) return@LaunchedEffect
+            val current =
+                layout?.takeIf { it.layoutInput.text.text == text } ?: return@LaunchedEffect
+            val column = selection.matches.column(selection.index)
+            val range = TextRange(column, column + selection.matches.length)
+            if (range != value.selection) update(value.copy(selection = range))
+            val top = current.getCursorRect(column).top.toInt()
+            scroll.scrollTo((top - scroll.viewportSize / 3).coerceAtLeast(0))
+        }
+        BasicTextField(
+            value,
+            ::update,
+            Modifier.fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .verticalScroll(scroll)
+                .focusRequester(keyboard)
+                .onPreviewKeyEvent { event ->
+                    if (
+                        event.key != Key.Tab ||
+                            event.type != KeyEventType.KeyDown ||
+                            event.isShiftPressed ||
+                            event.isCtrlPressed ||
+                            event.isMetaPressed ||
+                            draft.saving
+                    )
+                        return@onPreviewKeyEvent false
+                    val range = value.selection
+                    update(
+                        TextFieldValue(
+                            text.replaceRange(range.min, range.max, "\t"),
+                            TextRange(range.min + 1),
+                        )
+                    )
+                    true
+                },
+            readOnly = draft.saving,
+            textStyle = mono(c.ink),
+            cursorBrush = SolidColor(c.accent),
+            onTextLayout = { layout = it },
+        )
+        Scroller(scroll)
+    }
+    Divider()
+    DraftStatus(app, w, tab, draft)
+}
+
+private fun lineStart(text: String, line: Int): Int {
+    var offset = 0
+    repeat(line - 1) {
+        val end = text.indexOf('\n', offset)
+        if (end < 0) return text.length
+        offset = end + 1
+    }
+    return offset
+}
+
+@Composable
+private fun DraftStatus(app: App, w: Workspace, tab: Tab.OpenFile, draft: FileDraft) {
+    app.live()
+    val source = draft.source
+    val format = source.format
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 34.dp).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Note(
+            when {
+                draft.saving -> tr("Saving…", "Сохранение…")
+                draft.dirty -> tr("Unsaved", "Не сохранено")
+                else -> tr("Saved", "Сохранено")
+            },
+            color = if (draft.dirty) c.warn else c.mute,
+        )
+        Spacer(Modifier.weight(1f))
+        if (source.previous != null && !draft.dirty && !draft.saving)
+            Action(tr("Undo save", "Откатить"), Look.SOFT, small = true) {
+                w.editor.save(tab, undo = true)
+            }
+        Note(
+            (if (format.bom()) "UTF-8 BOM" else "UTF-8") +
+                " · " +
+                if (format.crlf()) "CRLF" else "LF",
+            Modifier.padding(start = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun ConflictNotice(app: App, w: Workspace, tab: Tab.OpenFile, comparable: Boolean) {
+    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Note(
+            if (comparable)
+                tr(
+                    "The file changed on disk. Your draft is still here.",
+                    "Файл изменился на диске. Ваш черновик сохранён в окне.",
+                )
+            else
+                tr(
+                    "The file can no longer be edited. Copy your draft before closing.",
+                    "Файл больше нельзя изменить. Скопируйте черновик перед закрытием.",
+                ),
+            color = c.warn,
+        )
+        Row {
+            if (comparable)
+                Action(tr("Compare", "Сравнить"), Look.SOFT, small = true) {
+                    w.editor.compareDraft(tab)
+                }
+            Action(tr("Reload from disk", "Перечитать с диска"), Look.QUIET, small = true) {
+                app.closing.view(w, tab)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DraftComparison(w: Workspace, file: Tab.OpenFile) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Note(tr("On disk → Draft", "На диске → Черновик"), Modifier.weight(1f))
+        if (file in w.editor.tabs)
+            Action(tr("Back to file", "К файлу"), Look.SOFT, small = true) {
+                w.editor.activate(file)
+            }
+    }
+    Divider()
+}

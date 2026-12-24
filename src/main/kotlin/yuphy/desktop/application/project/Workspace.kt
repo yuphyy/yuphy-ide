@@ -55,7 +55,7 @@ class Workspace(
 
     // files
     val files = ProjectFiles(scope)
-    val editor: EditorTabs = EditorTabs(scope, files) { gitFlow.refresh() }
+    val editor: EditorTabs = EditorTabs(scope, files, ::filesChanged) { gitFlow.refresh() }
     val console = Console(scope, ::filesChanged)
 
     // git

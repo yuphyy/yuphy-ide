@@ -47,7 +47,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                for (t in w.editor.tabs.toList()) key(t.key) { TabButton(w, t, t === tab) }
+                for (t in w.editor.tabs.toList()) key(t.key) { TabButton(app, w, t, t === tab) }
             }
             if (!w.editor.content(tab)?.rows.isNullOrEmpty()) {
                 val shortcut = if (MAC) "⌘F" else "Ctrl+F"
@@ -81,6 +81,8 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
                         w.editor.open(tab.file)
                     }
                 }
+            } else if (tab is Tab.OpenFile && w.editor.content(tab)?.editSource != null) {
+                EditButtons(app, w, tab)
             } else if (tab is Tab.OpenFile && DocumentRows.isDocument(tab.title)) {
                 // here is only its text; Word, Excel or a viewer of PDF shows the document itself
                 Action(tr("Open the document", "Открыть документ"), Look.RAISED, small = true) {
@@ -90,7 +92,16 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
         }
         Divider()
         if (tab is Tab.GitFlow) GitFlowTab(app, w, history)
-        else key(tab.key) { TabText(app, w, tab) }
+        else
+            key(tab.key) {
+                val draft = (tab as? Tab.OpenFile)?.draft
+                if (tab is Tab.OpenFile && draft != null) DraftEditor(app, w, tab, draft)
+                else {
+                    if (tab is Tab.Versions && tab.draftFile != null)
+                        DraftComparison(w, tab.draftFile)
+                    TabText(app, w, tab)
+                }
+            }
     }
 
 @Composable
@@ -109,7 +120,8 @@ private fun EmptyEditor(app: App, w: Workspace) {
 }
 
 @Composable
-private fun TabButton(w: Workspace, t: Tab, active: Boolean) {
+private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean) {
+    app.live()
     val p = c
     Tip(
         when (t) {
@@ -131,7 +143,11 @@ private fun TabButton(w: Workspace, t: Tab, active: Boolean) {
             ) {
                 Spacer(Modifier.height(4.dp))
                 Label(
-                    (if (t is Tab.Compare || t is Tab.Versions) "± " else "") + t.title,
+                    (when {
+                        t is Tab.OpenFile && t.draft?.dirty == true -> "● "
+                        t is Tab.Compare || t is Tab.Versions -> "± "
+                        else -> ""
+                    }) + t.title,
                     color = if (active) p.ink else p.mute,
                     lines = 1,
                 )
@@ -142,7 +158,7 @@ private fun TabButton(w: Workspace, t: Tab, active: Boolean) {
                 )
             }
             IconButton(Icons.close, tr("Close", "Закрыть"), size = 22, glyph = 9) {
-                w.editor.close(t)
+                app.closing.tab(w, t)
             }
         }
     }

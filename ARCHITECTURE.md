@@ -50,6 +50,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Change blocks and navigation in a comparison | `engine/file/Diff.java`, `domain/text/DiffBlock.kt`, `application/editor/TabContent.kt`, `ui/editor/DiffNavigation.kt`, `ui/editor/TabText.kt` |
 | Find text in a file or comparison | `domain/text/FileMatches.kt`, `application/editor/EditorTabs.kt`, `ui/editor/FileFind.kt`, `ui/editor/TabText.kt` |
 | Local project search and Git ignore rules | `ui/frame/SearchWindow.kt`, `ui/frame/SearchState.kt`, `application/editor/ProjectFiles.kt`, `application/editor/SearchPaths.kt`, `application/editor/ProjectSearch.kt` |
+| File drafts, conflict checks, saving and undo | `application/editor/FileDraft.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/change/FileJournal.java`, `ui/editor/DraftEditor.kt`, `ui/state/CloseEdits.kt` |
 | A copy of a project on a server of bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
 | Branches and Git Flow | `application/git` |
 | Navigating revisions and reading one branch's history | `ui/git/HistoryNavigation.kt`, `ui/git/HistoryState.kt`, `application/git/GitFlowReader.kt` |
