@@ -3,6 +3,7 @@ package yuphy.desktop.application.chat
 import java.io.IOException
 import yuphy.desktop.application.Abortable
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.chat.AccessTarget
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.chat.Message
 
@@ -35,6 +36,10 @@ class RunningAnswer(val message: Message, val place: WorkPlace, val fullOnce: Bo
         get() = message.bbTask != null
 
     val builder = AnswerBuilder(message)
+    internal val guidance = Guidance()
+    internal var target: AccessTarget? = null
+    internal var access = ""
+    internal var bbModes: Map<String, String> = emptyMap()
 
     /** What is waited for; null while the question is being prepared. */
     @Volatile var question: Abortable? = null

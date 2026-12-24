@@ -20,6 +20,7 @@ internal class BbTaskWatcher(
     private val task: BbTask,
     private val log: BbEventTranslator,
     private val cancel: Cancel,
+    private val whileRunning: () -> Unit = {},
 ) {
     /** The branch the work will be compared with. */
     var mergeBase = ""
@@ -102,6 +103,12 @@ internal class BbTaskWatcher(
             }
         }
         pace.idle = 0
+        if (
+            status in listOf("running", "active", "busy") &&
+                log.outcome == null &&
+                log.waits.isEmpty()
+        )
+            whileRunning()
         if (status == "pending")
             log.status(tr("Waits for its turn in bb…", "Ждёт своей очереди в bb…"))
         if (status == RETRY)

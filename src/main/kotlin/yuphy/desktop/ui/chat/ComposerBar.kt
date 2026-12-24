@@ -49,7 +49,15 @@ fun choices(models: List<ModelChoice>, use: (ModelChoice) -> Unit): List<Choice>
 /** What goes under the text: who answers, what it may do, and the button that sends. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ComposerBar(app: App, w: Workspace, ready: Boolean, submit: () -> Unit) {
+internal fun ComposerBar(
+    app: App,
+    w: Workspace,
+    ready: Boolean,
+    canSteer: Boolean,
+    submit: () -> Unit,
+    queue: () -> Unit,
+    steer: () -> Unit,
+) {
     app.live()
     val server = w.selection.bb
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,7 +75,15 @@ internal fun ComposerBar(app: App, w: Workspace, ready: Boolean, submit: () -> U
             if (servers > 0 && server == null)
                 Action("$servers MCP", Look.QUIET, small = true) { app.settingsPage = Page.MCP }
         }
+        if (!w.answers.busy && ready) {
+            Action(tr("Queue", "В очередь"), Look.QUIET, onClick = queue)
+            Spacer(Modifier.width(4.dp))
+        }
         if (w.answers.busy) {
+            if (canSteer) {
+                Action(tr("Steer", "Уточнить"), Look.SOFT, onClick = steer)
+                Spacer(Modifier.width(6.dp))
+            }
             Action(tr("Stop", "Остановить"), Look.OUTLINE) { w.answers.stop() }
             Spacer(Modifier.width(6.dp))
         }

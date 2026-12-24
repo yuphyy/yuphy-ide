@@ -1,6 +1,7 @@
 package yuphy.desktop
 
 import yuphy.desktop.application.bb.bbGateTests
+import yuphy.desktop.application.bb.bbGuidanceTests
 import yuphy.desktop.application.bb.bbLogTests
 import yuphy.desktop.application.bb.bbMirrorTests
 import yuphy.desktop.application.bb.bbTaskTests
@@ -9,6 +10,7 @@ import yuphy.desktop.application.bb.bbTokenUsageTests
 import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.languageTests
+import yuphy.desktop.application.chat.messageQueueTests
 import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.requestEditTests
 import yuphy.desktop.application.chat.teamTests
@@ -40,6 +42,7 @@ import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
+import yuphy.desktop.ui.chat.queuePanelTests
 import yuphy.desktop.ui.chat.requestEditorTests
 import yuphy.desktop.ui.chat.tokenCardTests
 import yuphy.desktop.ui.editor.diffNavigationTests
@@ -69,6 +72,8 @@ fun main() {
     feedbackTests()
     feedbackWindowTests()
     projectFileDragTests()
+    messageQueueTests()
+    bbGuidanceTests()
     settingsTests()
     installedSkillsTests()
     systemTests()
@@ -92,6 +97,7 @@ fun main() {
     tokenHistoryTests(bench)
     requestEditTests(bench)
     requestEditorTests(bench)
+    queuePanelTests(bench)
     appearanceTests(bench)
     studioTests()
     roundPanelTests()

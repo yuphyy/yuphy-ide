@@ -5,7 +5,12 @@ import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.domain.chat.PendingMessage
 
 /** A separate draft so that opening or cancelling an edit never replaces the composer. */
-class RequestEdit internal constructor(scope: ProjectScope, internal val source: Message) {
+class RequestEdit
+internal constructor(
+    scope: ProjectScope,
+    internal val source: Message,
+    val queued: PendingMessage? = null,
+) {
     val draft =
         MessageDraft(scope).apply {
             putBack(listOf(PendingMessage(source.text, source.attachments)))

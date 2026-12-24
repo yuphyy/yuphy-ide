@@ -42,7 +42,7 @@ internal fun RequestEditor(app: App, w: Workspace) {
                 app.focusComposer()
             },
             send = {
-                if (!w.selection.configured) app.settingsPage = Page.MODEL
+                if (!w.selection.configured && edit.queued == null) app.settingsPage = Page.MODEL
                 else if (w.answers.sendEdit(edit)) app.focusComposer()
             },
         )
@@ -70,7 +70,9 @@ internal fun RequestForm(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(
-                        tr("Edit request", "Изменить запрос"),
+                        if (edit.queued != null)
+                            tr("Edit queued message", "Изменить сообщение в очереди")
+                        else tr("Edit request", "Изменить запрос"),
                         Modifier.weight(1f),
                         size = 18.sp,
                         weight = FontWeight.SemiBold,
@@ -84,10 +86,16 @@ internal fun RequestForm(
                     )
                 }
                 Note(
-                    tr(
-                        "The revised request continues this chat. Earlier messages stay in the conversation.",
-                        "Исправленный запрос продолжит этот чат. Предыдущие сообщения останутся в переписке.",
-                    )
+                    if (edit.queued != null)
+                        tr(
+                            "Your message keeps its position. Saving clears one-time access.",
+                            "Место в очереди сохранится. При сохранении разовый доступ сбросится.",
+                        )
+                    else
+                        tr(
+                            "The revised request continues this chat. Earlier messages stay in the conversation.",
+                            "Исправленный запрос продолжит этот чат. Предыдущие сообщения останутся в переписке.",
+                        )
                 )
                 Field(
                     words,
@@ -130,7 +138,8 @@ internal fun RequestForm(
                     Spacer(Modifier.weight(1f))
                     Action(tr("Cancel", "Отмена"), Look.QUIET, onClick = cancel)
                     Action(
-                        if (busy) tr("Queue", "В очередь") else tr("Send", "Отправить"),
+                        if (edit.queued != null) tr("Save", "Сохранить")
+                        else if (busy) tr("Queue", "В очередь") else tr("Send", "Отправить"),
                         Look.MAIN,
                         enabled = words.isNotBlank() || files.isNotEmpty(),
                         onClick = send,

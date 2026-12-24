@@ -29,7 +29,7 @@ class Answers(
     private val filesChanged: () -> Unit,
 ) {
     private val running = RunningAnswers()
-    private val waiting = LinkedHashMap<String, ArrayDeque<PendingMessage>>()
+    val outbox = MessageQueue(scope, chats, draft, selection, ::busy, ::send)
     private val models = ModelAnswers(scope, chats, commands, running, engine, branch, ::ended)
     private val bb =
         BbAnswers(scope, chats, selection, commands, running, engine, filesChanged, ::ended)
@@ -57,7 +57,56 @@ class Answers(
 
     /** Messages of the open chat that wait for the end of the answer. */
     val queue: List<PendingMessage>
-        get() = chats.current?.let { waiting[it.id] } ?: emptyList()
+        get() = outbox.messages
+
+    val pendingGuidance: PendingMessage?
+        get() = running[chats.current]?.guidance?.pending
+
+    fun canSteer(message: PendingMessage? = null): Boolean {
+        val chat = chats.current ?: return false
+        val run = running[chat] ?: return false
+        if (
+            run.stopping ||
+                run.fullOnce ||
+                run.target != selection.target(chat) ||
+                run.access != chat.access.ifEmpty { scope.services.settings.value.access } ||
+                run.bbModes != chat.bbModes ||
+                run.guidance.pending != null ||
+                needsUser(chat) ||
+                editing != null
+        )
+            return false
+        if (message == null && selection.fullOnce || message?.fullOnce != null) return false
+        val words = (message?.text ?: draft.text).trim()
+        return words.isNotEmpty() &&
+            !words.startsWith("/") &&
+            (message?.files ?: draft.files).isEmpty()
+    }
+
+    fun steer(message: PendingMessage? = null): Boolean {
+        val chat = chats.current ?: return false
+        val run = running[chat] ?: return false
+        if (!canSteer(message)) return false
+        if (message != null && !outbox.remove(message)) return false
+        val note = message ?: draft.take(draft.text.trim())
+        run.guidance.offer(note) {
+            scope.ui {
+                if (running[chat] !== run) return@ui
+                run.guidance.acknowledge()
+                run.message.parts.add(
+                    AnswerPart().apply {
+                        type = "guidance"
+                        text = note.text
+                        at = System.currentTimeMillis()
+                    }
+                )
+                chats.save()
+                scope.changed()
+            }
+        }
+        scope.changed()
+        return true
+    }
 
     /** How many agents besides the one of a chat work now. */
     val helpers: Int
@@ -82,34 +131,44 @@ class Answers(
         scope.changed()
     }
 
+    fun edit(message: PendingMessage) {
+        if (editing != null || !outbox.beginEdit(message)) return
+        editing = RequestEdit(scope, message.toMessage(), message)
+        scope.changed()
+    }
+
     fun cancelEdit() {
+        editing?.queued?.let { outbox.finishEdit(it) }
         editing = null
         scope.changed()
     }
 
     fun sendEdit(edit: RequestEdit): Boolean {
+        if (edit !== editing || !edit.ready) return false
+        if (edit.queued != null) {
+            outbox.finishEdit(edit.queued, edit.draft.take(edit.draft.text.trim()))
+            editing = null
+            scope.changed()
+            return true
+        }
         val chat = chats.current ?: return false
-        if (edit !== editing || !edit.ready || !selection.configured) return false
+        if (!selection.configured) return false
         if (edit.source !in chat.messages) return false
         editing = null
         submit(edit.draft.take(edit.draft.text.trim()))
         return true
     }
 
-    fun submit(text: String) {
+    fun submit(text: String, queueOnly: Boolean = false) {
         val words = text.trim()
         if (words.isEmpty() && draft.files.isEmpty()) return
-        submit(draft.take(words, selection.takeGrant()))
+        val message = draft.take(words, selection.takeGrant())
+        if (queueOnly) outbox.add(message) else submit(message)
     }
 
     private fun submit(message: PendingMessage) {
         val chat = chats.current
-        if (chat != null && busy(chat)) {
-            waiting.getOrPut(chat.id) { ArrayDeque() }.add(message)
-            scope.changed()
-        } else {
-            send(chat, message)
-        }
+        if (busy(chat)) outbox.add(message) else send(chat, message)
     }
 
     /** Work that needs git of this computer: an agent of bb has only a copy of the files. */
@@ -126,6 +185,7 @@ class Answers(
                     it.id = Conversations.newId()
                     selection.writeTo(it)
                     chats.open(it)
+                    outbox.began(it)
                 }
         // a chat stays with its provider, whatever becomes the main one later
         selection.settle(chat)
@@ -141,17 +201,16 @@ class Answers(
                 message.withoutGrant()
             } else message
         if (server != null) bb.send(chat, sent, server) else models.send(chat, sent)
+        running[chat]?.let {
+            it.target = selection.target(chat)
+            it.access = chat.access.ifEmpty { scope.services.settings.value.access }
+            it.bbModes = chat.bbModes
+        }
         selection.recall()
     }
 
     /** Takes a waiting message back into the composer. */
-    fun unqueue(message: PendingMessage) {
-        val chat = chats.current ?: return
-        if (waiting[chat.id]?.remove(message) == true) {
-            selection.takeGrant()
-            draft.putBack(listOf(message))
-        }
-    }
+    fun unqueue(message: PendingMessage) = outbox.takeBack(message)
 
     /** Continues the last answer, or asks for it once more when it has not even begun. */
     fun retry() {
@@ -202,30 +261,20 @@ class Answers(
         chat.updated = System.currentTimeMillis()
         answer.took = chat.updated - answer.started
         chats.save(true)
-        sendNext(chat, well = answer.error == null && !answer.stopped)
+        outbox.ended(
+            chat,
+            answer.error == null && !answer.stopped && !run.stopping,
+            run.guidance.close(),
+        )
         filesChanged()
         scope.changed()
-    }
-
-    private fun sendNext(chat: Chat, well: Boolean) {
-        val messages = waiting.remove(chat.id) ?: return
-        if (messages.isEmpty() || chat !in chats.all) return
-        if (well) {
-            val first = messages.removeFirst()
-            if (messages.isNotEmpty()) waiting[chat.id] = messages
-            send(chat, first)
-        } else if (chat === chats.current) {
-            selection.takeGrant()
-            draft.putBack(messages)
-        } else {
-            waiting[chat.id] = messages.mapTo(ArrayDeque()) { it.withoutGrant() }
-        }
     }
 
     fun stop(chat: Chat? = chats.current) {
         val run = running[chat] ?: return
         if (chat == null || run.stopping) return
         run.stopping = true
+        run.guidance.close()
         run.message.status = tr("Stopping…", "Останавливаю…")
         scope.changed()
         val question = run.question ?: return // the files are still being attached
@@ -252,7 +301,7 @@ class Answers(
     fun forget(chat: Chat) {
         if (chat === chats.current) editing = null
         stop(chat)
-        waiting.remove(chat.id)
+        outbox.forget(chat)
     }
 
     // ------------------------------------------------------ questions of agents --

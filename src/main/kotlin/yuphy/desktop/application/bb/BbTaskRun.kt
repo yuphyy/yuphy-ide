@@ -47,7 +47,36 @@ class BbTaskRun(
         }) {
             listener(it)
         }
-    private val watcher = BbTaskWatcher(client, task, log, cancel)
+    internal var takeGuidance: (((String) -> Boolean) -> Unit)? = null
+    private val watcher =
+        BbTaskWatcher(client, task, log, cancel) {
+            takeGuidance?.invoke { words ->
+                try {
+                    val reply =
+                        client.ask(
+                            "thread",
+                            "tell",
+                            task.thread,
+                            "--mode",
+                            "steer-if-supported",
+                            "--message-file",
+                            "-",
+                            input = words,
+                        )
+                    reply is JsonObject && reply.get("ok")?.toString() != "false"
+                } catch (e: BbException) {
+                    // Delivery may have succeeded. Keep the draft for manual review without
+                    // retrying it.
+                    log.status(
+                        tr(
+                            "bb did not confirm the clarification.",
+                            "bb не подтвердил получение уточнения.",
+                        )
+                    )
+                    false
+                }
+            }
+        }
     private val files = folder?.let { ChatFiles(client, task, it) }
     private val exchange =
         mirror?.let {

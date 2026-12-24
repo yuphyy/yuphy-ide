@@ -27,6 +27,7 @@ internal class BbCli(
 
     private fun answer(): String =
         when (scenario) {
+            "steer" -> steering()
             "task",
             "blind" -> task()
             "team",
@@ -36,6 +37,27 @@ internal class BbCli(
 
     private fun call() {
         Files.writeString(root.resolve("calls"), args.joinToString(" ") + "\n", CREATE, APPEND)
+    }
+
+    private fun steering(): String {
+        call()
+        val sent = root.resolve("sent")
+        return when (command) {
+            "thread spawn" -> """{"id":"thr_live","status":"starting"}"""
+            "thread show" -> {
+                val status = if (Files.exists(sent)) "idle" else "running"
+                """{"thread":{"id":"thr_live","status":"$status"}}"""
+            }
+            "thread tell" -> {
+                check(args[2] == "thr_live" && option("--mode") == "steer-if-supported")
+                Files.writeString(sent, words())
+                """{"ok":true,"delivery":"sent"}"""
+            }
+            "thread log" ->
+                if (!Files.exists(sent) || option("--after-seq") != "0") "[]"
+                else """[{"seq":1,"type":"turn/completed","data":{"status":"completed"}}]"""
+            else -> fail("unknown_command", "unexpected command")
+        }
     }
 
     private fun option(name: String): String {

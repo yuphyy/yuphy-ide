@@ -109,7 +109,9 @@ internal class ModelAnswers(
     }
 
     private fun ask(chatId: String, run: RunningAnswer, question: Question) {
-        val call = EngineCall { events -> engine.ask(scope.project, chatId, question, events) }
+        val call = EngineCall { events ->
+            engine.ask(scope.project, chatId, question, { run.guidance.take() }, events)
+        }
         run.question = call
         run.checkStopped()
         call.run { event ->

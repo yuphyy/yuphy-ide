@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** The agent: asks the model, carries out its calls and asks again until the work is done. */
 public final class Agent {
@@ -51,6 +52,11 @@ public final class Agent {
     private final OpenedSkills openedSkills;
     private final MemoryProposals proposals;
     private Team team;
+    private Supplier<String> guidance = () -> null;
+
+    public void steerFrom(Supplier<String> guidance) {
+        this.guidance = guidance;
+    }
 
     /** The model has said something to this question. */
     private boolean answered;
@@ -216,6 +222,7 @@ public final class Agent {
         Usage usage = new Usage(window());
         int empty = 0;
         for (int step = 0; step < context.config().maxSteps(); step++) {
+            if (step > 0) takeGuidance(List.of(), 0);
             progress.status(Lang.t("Thinking…", "Думает…"));
             ModelReply r =
                     conversation.ask(
@@ -231,11 +238,13 @@ public final class Agent {
             empty = 0;
             answered = true;
             List<JsonObject> arguments = history.answer(r, context.endpoint());
+            boolean canContinue = step + 1 < context.config().maxSteps();
             if (r.calls.isEmpty()) {
+                if (canContinue && takeGuidance(r.calls, 0)) continue;
                 explainEnd(r);
                 return;
             }
-            carryOut(r, arguments);
+            carryOut(r, arguments, canContinue);
             save();
         }
         progress.notice(
@@ -322,12 +331,27 @@ public final class Agent {
 
     // ------------------------------------------------------------ the calls --
 
-    private void carryOut(ModelReply r, List<JsonObject> arguments) throws IOException {
+    /** A provider needs a result for every proposed call before the next user message. */
+    private boolean takeGuidance(List<ToolCall> pending, int from) {
+        context.cancel().check();
+        String text = guidance.get();
+        if (text == null) return false;
+        for (int i = from; i < pending.size(); i++) {
+            history.toolResult(
+                    pending.get(i).id(), "Skipped because the user redirected the task.");
+        }
+        history.user(text);
+        return true;
+    }
+
+    private void carryOut(ModelReply r, List<JsonObject> arguments, boolean canContinue)
+            throws IOException {
         List<Path> images = new ArrayList<>();
         for (int i = 0; i < r.calls.size(); i++) {
             ToolCall call = r.calls.get(i);
             JsonObject json = arguments.get(i);
             context.cancel().check();
+            if (canContinue && takeGuidance(r.calls, i)) break;
             ToolResult result =
                     json == null
                             ? calls.refuseBroken(call.name(), r.cutOff())

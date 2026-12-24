@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.sp
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Attachment
-import yuphy.desktop.domain.chat.PendingMessage
 import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.PathLabel
@@ -46,7 +45,7 @@ fun Composer(app: App, w: Workspace, over: Boolean) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         w.scope.flash?.let { Label(it, Modifier.padding(horizontal = 4.dp), color = c.warn) }
-        for (message in w.answers.queue) WaitingMessage(message) { w.answers.unqueue(message) }
+        QueuePanel(app, w)
         val files = w.draft.files.toList()
         Box {
             Column(
@@ -73,7 +72,10 @@ fun Composer(app: App, w: Workspace, over: Boolean) {
                     app,
                     w,
                     state.value.text.isNotBlank() || files.isNotEmpty(),
-                    state::submit,
+                    w.answers.canSteer(),
+                    { state.submit() },
+                    { state.submit(queueOnly = true) },
+                    { if (w.answers.steer()) state.showDraft() },
                 )
             }
             if (state.listed) Hints(state.hints, state.index, state::dismiss, state::choose)
@@ -96,32 +98,6 @@ private fun MessageField(state: ComposerState, keyboard: FocusRequester, hint: S
             textStyle = sans(c.ink, 14.sp),
             cursorBrush = SolidColor(c.accent),
         )
-    }
-
-@Composable
-private fun WaitingMessage(message: PendingMessage, takeBack: () -> Unit) =
-    Row(
-        Modifier.fillMaxWidth().background(c.raise, round(8)).padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (message.fullOnce != null)
-            Label(
-                onceLabel(),
-                Modifier.padding(end = 8.dp),
-                color = c.warn,
-                size = 12.sp,
-                lines = 1,
-            )
-        Label(
-            tr("Next: ", "Дальше: ") +
-                message.text.ifEmpty { message.files.joinToString { it.shown } }.replace('\n', ' '),
-            Modifier.weight(1f),
-            color = c.mute,
-            lines = 1,
-        )
-        IconButton(Icons.close, tr("Take back", "Вернуть в поле"), size = 26, glyph = 12) {
-            takeBack()
-        }
     }
 
 @Composable

@@ -36,6 +36,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -80,6 +81,19 @@ public final class AgentEngine implements AutoCloseable {
      */
     public void ask(ProjectInfo p, String chat, Question q, Consumer<JsonObject> events)
             throws IOException {
+        ask(p, chat, q, () -> null, events);
+    }
+
+    /**
+     * Only the lead agent reads follow-ups. They belong to this run, even if the chat is reused.
+     */
+    public void ask(
+            ProjectInfo p,
+            String chat,
+            Question q,
+            Supplier<String> guidance,
+            Consumer<JsonObject> events)
+            throws IOException {
         if (q.prompt().isBlank()) throw new EngineException("empty prompt");
         ModelConnection connection = host.connection(q.connection());
         AgentConfig settings = connection.config();
@@ -110,6 +124,7 @@ public final class AgentEngine implements AutoCloseable {
                                             run,
                                             run.cancel()));
                     if (q.team()) agent.lead(host.team());
+                    agent.steerFrom(guidance);
                     run.watch(agent.work(), new FolderState(dir));
                     agent.run(q.prompt(), q.skill());
                 });

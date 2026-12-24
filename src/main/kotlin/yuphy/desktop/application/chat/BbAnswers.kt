@@ -214,6 +214,7 @@ internal class BbAnswers(
                     recorder,
                     team?.let { it::next },
                 )
+            question.takeGuidance = { deliver -> run.guidance.take(deliver) }
             val problem = problemOf {
                 run.question = question
                 run.checkStopped()

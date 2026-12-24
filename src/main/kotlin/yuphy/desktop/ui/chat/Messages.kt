@@ -106,6 +106,7 @@ internal fun AgentMessage(
         val blocks = ArrayList<Any>()
         m.parts.forEachIndexed { i, p ->
             when {
+                p.type == "guidance" -> blocks.add(p)
                 p.type == "text" -> if (p.text.isNotBlank()) blocks.add(p)
                 p.type == "step" || p.text.isNotBlank() ->
                     ((blocks.lastOrNull() as? StepRun) ?: StepRun(i).also { blocks.add(it) })
@@ -127,6 +128,11 @@ internal fun AgentMessage(
                         !m.done && i == blocks.size - 1,
                         if (single && b === lastGroup) m.took else 0,
                     )
+                }
+            else if (b is AnswerPart && b.type == "guidance")
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    Note(tr("Your clarification", "Ваше уточнение"), color = c.accent)
+                    SelectionContainer { UserText(b.text) }
                 }
             else if (b is AnswerPart)
                 key("t$i") {

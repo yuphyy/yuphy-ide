@@ -40,7 +40,7 @@ class Message {
         get() = role == ASSISTANT
 
     val worked
-        get() = parts.any { it.type == "step" }
+        get() = parts.any { it.type == "step" || it.type == "guidance" }
 
     val plain
         get() =

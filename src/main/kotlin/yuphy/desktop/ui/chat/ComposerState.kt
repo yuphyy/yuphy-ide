@@ -42,13 +42,13 @@ internal class ComposerState(private val app: App, private val w: Workspace) {
             TextFieldValue(value.text.replaceRange(from, to, words), TextRange(from + words.length))
         )
 
-    fun submit() {
+    fun submit(queueOnly: Boolean = false) {
         if (value.text.isBlank() && w.draft.files.isEmpty()) return
-        if (!w.selection.configured) {
+        if (!queueOnly && !w.selection.configured) {
             app.settingsPage = Page.MODEL
             return
         }
-        w.answers.submit(value.text)
+        w.answers.submit(value.text, queueOnly)
         value = TextFieldValue("")
     }
 
