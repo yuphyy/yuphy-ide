@@ -70,6 +70,15 @@ public final class OfficePreviewTest {
                     check(hasColor(picture(file, 1).image(), Color.MAGENTA), "slide order");
                 });
         test(
+                "preview: nested slide groups map their own coordinates and preserve curves",
+                OfficePreviewTest::nestedDrawing);
+        test(
+                "preview: open paths have an outline without a rectangular fill",
+                OfficePreviewTest::openCurve);
+        test(
+                "preview: line breaks, spacing, run colors and vertical centering",
+                OfficePreviewTest::slideLines);
+        test(
                 "preview: worksheets by name, cell coordinates and inert formulas",
                 () -> {
                     Path file =
@@ -93,6 +102,110 @@ public final class OfficePreviewTest {
                     same(last.title(), "Stock");
                     same(last.rows().get(1).get(1), "Box");
                 });
+    }
+
+    private static BufferedImage slide(String shapes) throws IOException {
+        Path file = document("Drawing.pptx", "# Drawing");
+        var archive = OfficeFile.of(Files.readAllBytes(file));
+        archive.put(
+                "ppt/slides/slide1.xml",
+                """
+                <p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+                       xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                  <p:cSld>
+                    <p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></p:bgPr></p:bg>
+                    <p:spTree>%s</p:spTree>
+                  </p:cSld>
+                </p:sld>
+                """
+                        .formatted(shapes));
+        Files.write(file, archive.zip());
+        return picture(file, 1).image();
+    }
+
+    private static void nestedDrawing() throws IOException {
+        // At the preview scale, 7620 EMU is one pixel. The outer group doubles the inner one.
+        var image =
+                slide(
+                        """
+                        <p:grpSp>
+                          <p:grpSpPr><a:xfrm>
+                            <a:off x="762000" y="1143000"/><a:ext cx="1524000" cy="1524000"/>
+                            <a:chOff x="76200" y="76200"/><a:chExt cx="762000" cy="762000"/>
+                          </a:xfrm></p:grpSpPr>
+                          <p:grpSp>
+                            <p:grpSpPr><a:xfrm flipH="1">
+                              <a:off x="76200" y="76200"/><a:ext cx="762000" cy="762000"/>
+                              <a:chOff x="0" y="0"/><a:chExt cx="762000" cy="762000"/>
+                            </a:xfrm></p:grpSpPr>
+                            <p:sp><p:spPr>
+                              <a:xfrm><a:off x="0" y="0"/><a:ext cx="381000" cy="762000"/></a:xfrm>
+                              <a:custGeom><a:pathLst><a:path w="100" h="100">
+                                <a:moveTo><a:pt x="0" y="100"/></a:moveTo>
+                                <a:quadBezTo><a:pt x="0" y="0"/><a:pt x="100" y="0"/></a:quadBezTo>
+                                <a:lnTo><a:pt x="100" y="100"/></a:lnTo><a:close/>
+                              </a:path></a:pathLst></a:custGeom>
+                              <a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>
+                            </p:spPr></p:sp>
+                          </p:grpSp>
+                        </p:grpSp>
+                        """);
+        same(image.getRGB(250, 200), Color.RED.getRGB());
+        same(image.getRGB(205, 345), Color.RED.getRGB());
+        same(image.getRGB(150, 250), Color.WHITE.getRGB());
+        same(image.getRGB(290, 160), Color.WHITE.getRGB());
+    }
+
+    private static void openCurve() throws IOException {
+        var image =
+                slide(
+                        """
+                        <p:sp><p:spPr>
+                          <a:xfrm><a:off x="762000" y="762000"/><a:ext cx="762000" cy="762000"/></a:xfrm>
+                          <a:custGeom><a:pathLst><a:path w="100" h="100" fill="none">
+                            <a:moveTo><a:pt x="0" y="100"/></a:moveTo>
+                            <a:cubicBezTo>
+                              <a:pt x="0" y="0"/><a:pt x="100" y="0"/><a:pt x="100" y="100"/>
+                            </a:cubicBezTo>
+                          </a:path></a:pathLst></a:custGeom>
+                          <a:noFill/>
+                          <a:ln w="60960" cap="rnd"><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:ln>
+                        </p:spPr></p:sp>
+                        """);
+        same(image.getRGB(150, 125), Color.BLUE.getRGB());
+        same(image.getRGB(100, 202), Color.BLUE.getRGB());
+        same(image.getRGB(150, 180), Color.WHITE.getRGB());
+        same(image.getRGB(150, 199), Color.WHITE.getRGB());
+    }
+
+    private static void slideLines() throws IOException {
+        var image =
+                slide(
+                        """
+                        <p:sp>
+                          <p:spPr>
+                            <a:xfrm><a:off x="762000" y="1143000"/><a:ext cx="1524000" cy="762000"/></a:xfrm>
+                          </p:spPr>
+                          <p:txBody>
+                            <a:bodyPr anchor="ctr" wrap="none" tIns="0" bIns="0"/>
+                            <a:p>
+                              <a:pPr algn="ctr">
+                                <a:lnSpc><a:spcPts val="3000"/></a:lnSpc>
+                                <a:defRPr sz="1800"><a:solidFill><a:srgbClr val="0000FF"/></a:solidFill></a:defRPr>
+                              </a:pPr>
+                              <a:r><a:t>HH</a:t></a:r><a:br/>
+                              <a:r><a:t>H</a:t></a:r>
+                              <a:r><a:rPr><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:rPr><a:t>H</a:t></a:r>
+                              <a:br/><a:r><a:t>HH</a:t></a:r>
+                            </a:p>
+                          </p:txBody>
+                        </p:sp>
+                        """);
+        check(hasColor(image.getSubimage(170, 135, 60, 15), Color.BLUE), "missing first line");
+        check(hasColor(image.getSubimage(170, 185, 30, 30), Color.BLUE), "missing left run");
+        check(hasColor(image.getSubimage(200, 185, 30, 30), Color.RED), "missing right run");
+        check(hasColor(image.getSubimage(170, 250, 60, 15), Color.BLUE), "last line clipped");
+        check(!hasColor(image.getSubimage(100, 218, 200, 14), Color.BLUE), "line spacing ignored");
     }
 
     private static PreviewPage.Picture picture(Path file, int number) throws IOException {
