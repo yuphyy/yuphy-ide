@@ -12,8 +12,12 @@ sealed class Tab(val title: String) {
         override val key = keyOf(file)
         internal var draft: FileDraft? = null
         internal var revision = 0
-        internal var preview = true
+        internal var view = DocumentViewMode.ORIGINAL
+        internal val preview
+            get() = view != DocumentViewMode.TEXT
+
         internal var page = 1
+        internal var originalPage = 1
         internal var zoom = 100
         var line = 0
         /** A project search highlights text without selecting a whole line for the chat. */

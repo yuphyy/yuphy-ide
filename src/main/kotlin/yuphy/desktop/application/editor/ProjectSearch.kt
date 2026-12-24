@@ -46,7 +46,7 @@ internal class ProjectSearch(private val scope: ProjectScope, private val cancel
 
     private fun read(file: Path, root: Path): String? {
         val name = file.fileName.toString()
-        if (Secrecy.isSecretFile(name) || DocumentRows.isDocument(name)) return null
+        if (Secrecy.isSecretFile(name) || DocumentRows.hasPreview(name)) return null
         return try {
             if (
                 !Files.isRegularFile(file, NOFOLLOW_LINKS) ||

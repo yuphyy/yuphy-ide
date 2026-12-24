@@ -25,6 +25,9 @@ public final class OfficePreviewTest {
 
     public static void run() {
         test(
+                "preview: only local, passive Office packages go to external renderers",
+                OfficePreviewTest::externalPreview);
+        test(
                 "preview: Word pages, inline image, table, no changes on disk",
                 () -> {
                     String table = "| City | Count |\n| --- | --- |\n| Kazan | 7 |";
@@ -102,6 +105,38 @@ public final class OfficePreviewTest {
                     same(last.title(), "Stock");
                     same(last.rows().get(1).get(1), "Box");
                 });
+    }
+
+    private static void externalPreview() throws IOException {
+        Path file = document("Office.docx", "# Preview");
+        byte[] original = Files.readAllBytes(file);
+        check(OfficePackage.canPreview(file, "docx"), "ordinary document blocked");
+        check(!OfficePackage.canPreview(file, "xlsx"), "mismatched document");
+        var archive = OfficeFile.of(original);
+        archive.put("word/vbaProject.bin", new byte[] {1});
+        Files.write(file, archive.zip());
+        check(!OfficePackage.canPreview(file, "docx"), "VBA project passed through");
+        archive = OfficeFile.of(original);
+        archive.put(
+                "word/_rels/document.xml.rels",
+                """
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                  <Relationship Id="rId1" Type="image" TargetMode="External" Target="file:///picture.png"/>
+                </Relationships>
+                """);
+        Files.write(file, archive.zip());
+        check(!OfficePackage.canPreview(file, "docx"), "linked picture passed through");
+        archive = OfficeFile.of(original);
+        archive.put(
+                "word/document.xml",
+                """
+                <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                  <w:body><w:p><w:r><w:instrText>INCLUDE</w:instrText></w:r>
+                    <w:r><w:instrText>TEXT</w:instrText></w:r></w:p></w:body>
+                </w:document>
+                """);
+        Files.write(file, archive.zip());
+        check(!OfficePackage.canPreview(file, "docx"), "split field passed through");
     }
 
     private static BufferedImage slide(String shapes) throws IOException {

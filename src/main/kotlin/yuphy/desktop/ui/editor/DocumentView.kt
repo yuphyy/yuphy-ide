@@ -13,10 +13,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
+import yuphy.desktop.application.editor.DocumentViewMode
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.TabContent
+import yuphy.desktop.application.port.OriginalPreview
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
+import yuphy.desktop.domain.text.DocumentRows
 import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.Icons
@@ -41,6 +44,7 @@ private fun shown(page: PreviewPage) =
         is PreviewPage.Grid -> ShownPage(page.number(), page.count(), sheet = page)
     }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.DocumentView(
     app: App,
@@ -49,37 +53,106 @@ internal fun ColumnScope.DocumentView(
     content: TabContent,
 ) {
     app.live()
-    val preview = tab.preview
+    val office = DocumentRows.office(tab.title)
+    val kind = Documents.extension(tab.title).uppercase()
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Action(tr("Preview", "Просмотр"), if (preview) Look.SOFT else Look.QUIET, small = true) {
-            w.editor.preview(tab, true)
-        }
-        Action(tr("Text", "Текст"), if (!preview) Look.SOFT else Look.QUIET, small = true) {
-            w.editor.preview(tab, false)
-        }
-        Spacer(Modifier.weight(1f))
-        val kind = Documents.extension(tab.title).uppercase()
-        if (preview && kind != "PDF")
-            Tip(
-                tr(
-                    "Simplified layout. Open externally to check the original.",
-                    "Упрощённое оформление. Откройте отдельно, чтобы проверить оригинал.",
-                )
-            ) {
-                Note("≈ $kind", Modifier.padding(end = 6.dp))
+        FlowRow(Modifier.weight(1f)) {
+            @Composable
+            fun choice(mode: DocumentViewMode, label: String) {
+                Action(label, if (tab.view == mode) Look.SOFT else Look.QUIET, small = true) {
+                    w.editor.preview(tab, mode)
+                }
             }
-        else Note(kind, Modifier.padding(end = 6.dp))
+            choice(DocumentViewMode.ORIGINAL, tr("Preview", "Просмотр"))
+            if (office && DocumentRows.isDocument(tab.title))
+                choice(DocumentViewMode.SIMPLIFIED, tr("Simplified", "Упрощённый"))
+            if (DocumentRows.isDocument(tab.title))
+                choice(DocumentViewMode.TEXT, tr("Text", "Текст"))
+        }
+        Note(
+            if (tab.view == DocumentViewMode.SIMPLIFIED) "≈ $kind" else kind,
+            Modifier.padding(end = 6.dp),
+        )
     }
     Divider()
-    if (preview) key(content) { Preview(w, tab) } else TabText(app, w, tab)
+    key(content, tab.view) {
+        when {
+            !tab.preview -> TabText(app, w, tab)
+            office && tab.view == DocumentViewMode.ORIGINAL -> Original(app, w, tab)
+            else -> Preview(w, tab)
+        }
+    }
 }
 
 @Composable
-private fun ColumnScope.Preview(w: Workspace, tab: Tab.OpenFile) {
-    var number by remember { mutableIntStateOf(tab.page) }
+private fun ColumnScope.Original(app: App, w: Workspace, tab: Tab.OpenFile) {
+    var withWindow by remember { mutableStateOf(app.window != null) }
+    var source by remember(withWindow) { mutableStateOf<OriginalPreview?>(null) }
+    var failed by remember(withWindow) { mutableStateOf(false) }
+    val scope = w.scope
+    DisposableEffect(withWindow) {
+        var open = true
+        val desktop = withWindow
+        scope.background({ if (open) failed = true }) {
+            val loaded = scope.services.editorStorage.original(tab.file, desktop)
+            scope.ui { if (open) source = loaded }
+        }
+        onDispose { open = false }
+    }
+    when (val current = source) {
+        is OriginalPreview.Office -> {
+            val covered =
+                app.settingsPage != null ||
+                    app.feedbackShown ||
+                    app.branchesShown ||
+                    app.searchShown ||
+                    app.usageShown != null ||
+                    app.closing.pending != null ||
+                    w.answers.editing != null
+            OfficePanel(scope, current, covered) { withWindow = false }
+        }
+        is OriginalPreview.Pages -> Preview(w, tab, current)
+        else ->
+            Box(
+                Modifier.weight(1f).fillMaxWidth().padding(20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Note(
+                    when {
+                        failed ->
+                            tr(
+                                "Preview unavailable. Open the file externally.",
+                                "Предпросмотр недоступен. Откройте файл отдельно.",
+                            )
+                        current == OriginalPreview.Restricted ->
+                            tr(
+                                "Automatic preview is off for this file. It may be a download or contain macros or linked content.",
+                                "Автоматический просмотр отключён. Возможно, файл скачан из интернета или содержит макросы либо внешние данные.",
+                            )
+                        current == OriginalPreview.Unavailable ->
+                            tr(
+                                "Could not get the document layout. Open externally or install LibreOffice if you have no viewer.",
+                                "Не удалось получить разметку документа. Откройте его отдельно. Если нет офисного пакета, можно установить LibreOffice.",
+                            )
+                        else -> tr("Preparing preview…", "Готовлю предпросмотр…")
+                    }
+                )
+            }
+    }
+}
+
+@Composable
+private fun ColumnScope.Preview(
+    w: Workspace,
+    tab: Tab.OpenFile,
+    original: OriginalPreview.Pages? = null,
+) {
+    var number by remember {
+        mutableIntStateOf(if (original != null) tab.originalPage else tab.page)
+    }
     var page by remember(number) { mutableStateOf<ShownPage?>(null) }
     var failed by remember(number) { mutableStateOf(false) }
     var zoom by remember { mutableIntStateOf(tab.zoom) }
@@ -88,11 +161,16 @@ private fun ColumnScope.Preview(w: Workspace, tab: Tab.OpenFile) {
         var open = true
         val requested = number
         scope.background({ if (open) failed = true }) {
-            val loaded = shown(scope.services.editorStorage.preview(tab.file, requested))
+            val loaded =
+                shown(
+                    original?.page?.invoke(requested)
+                        ?: scope.services.editorStorage.preview(tab.file, requested)
+                )
             scope.ui {
                 // A newer read, tab or mode can have replaced this view.
                 if (open) {
-                    tab.page = loaded.number
+                    if (original == null) tab.page = loaded.number
+                    else tab.originalPage = loaded.number
                     page = loaded
                 }
             }
@@ -106,7 +184,12 @@ private fun ColumnScope.Preview(w: Workspace, tab: Tab.OpenFile) {
             contentAlignment = Alignment.Center,
         ) {
             Note(
-                if (failed)
+                if (failed && !DocumentRows.isDocument(tab.title))
+                    tr(
+                        "Preview unavailable. Open the file externally.",
+                        "Предпросмотр недоступен. Откройте файл отдельно.",
+                    )
+                else if (failed)
                     tr(
                         "Preview unavailable. Try Text or open the original file.",
                         "Предпросмотр недоступен. Выберите «Текст» или откройте файл отдельно.",
@@ -117,12 +200,19 @@ private fun ColumnScope.Preview(w: Workspace, tab: Tab.OpenFile) {
         return
     }
     val label =
-        when (Documents.extension(tab.title)) {
-            "pptx",
-            "pptm" -> tr("Slide", "Слайд")
-            "xlsx",
-            "xlsm" -> tr("Sheet", "Лист")
-            else -> tr("Page", "Страница")
+        when (original?.renderer) {
+            OriginalPreview.Renderer.WORD -> tr("Word · Page", "Word · Страница")
+            OriginalPreview.Renderer.POWER_POINT -> tr("PowerPoint · Slide", "PowerPoint · Слайд")
+            OriginalPreview.Renderer.LIBRE_OFFICE ->
+                tr("LibreOffice · Page", "LibreOffice · Страница")
+            null ->
+                when (Documents.extension(tab.title)) {
+                    "pptx",
+                    "pptm" -> tr("Slide", "Слайд")
+                    "xlsx",
+                    "xlsm" -> tr("Sheet", "Лист")
+                    else -> tr("Page", "Страница")
+                }
         }
     val position = "$label ${current.number} / ${current.count}"
     key(current) {

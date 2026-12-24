@@ -7,23 +7,55 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.PosixFileAttributeView
+import java.nio.file.attribute.UserDefinedFileAttributeView
 import yuphy.desktop.application.editor.TabContent
 import yuphy.desktop.application.port.DiskChange
 import yuphy.desktop.application.port.EditorStorage
+import yuphy.desktop.application.port.OriginalPreview
+import yuphy.desktop.common.WINDOWS
+import yuphy.desktop.domain.text.DocumentRows
 import yuphy.engine.change.FileJournal
 import yuphy.engine.common.Secrecy
 import yuphy.engine.document.Documents
+import yuphy.engine.document.office.OfficePackage
 import yuphy.engine.document.office.OfficePreview
 import yuphy.engine.document.pdf.PdfDocuments
 import yuphy.engine.document.preview.PreviewPage
 import yuphy.engine.file.TextFile
 
-internal class LocalEditorStorage : EditorStorage {
+internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayout()) :
+    EditorStorage {
+    override fun original(file: Path, withWindow: Boolean): OriginalPreview {
+        if (
+            !Files.isRegularFile(file, NOFOLLOW_LINKS) || Files.size(file) > TabContent.MAX_DOCUMENT
+        )
+            throw IOException("Document unavailable for preview")
+        val extension = Documents.extension(file.fileName.toString())
+        // Do not pass an Internet-marked download to an exporter as an unmarked local copy.
+        if (
+            WINDOWS &&
+                Files.getFileAttributeView(
+                        file,
+                        UserDefinedFileAttributeView::class.java,
+                        NOFOLLOW_LINKS,
+                    )
+                    ?.list()
+                    ?.any { it.equals("Zone.Identifier", true) } == true
+        )
+            return OriginalPreview.Restricted
+        if (WINDOWS && withWindow && extension in setOf("xlsx", "ods")) {
+            if (!OfficePackage.canPreview(file, extension)) return OriginalPreview.Restricted
+            return WindowsOffice.preview(file)
+        }
+        return office.preview(file, extension, WINDOWS && withWindow)
+    }
+
     override fun preview(file: Path, number: Int): PreviewPage {
         if (!Files.isRegularFile(file) || Files.size(file) > TabContent.MAX_DOCUMENT)
             throw IOException("Document unavailable for preview")
         val extension = Documents.extension(file.fileName.toString())
         return if (extension == "pdf") PdfDocuments.preview(file, number)
+        else if (DocumentRows.image(file.fileName.toString())) PicturePreview.read(file, number)
         else OfficePreview.read(file, extension, number)
     }
 

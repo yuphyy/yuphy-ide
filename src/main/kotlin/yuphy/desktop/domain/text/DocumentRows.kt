@@ -11,6 +11,15 @@ object DocumentRows {
 
     fun isDocument(name: String): Boolean = Documents.canRead(name)
 
+    fun image(name: String): Boolean =
+        Documents.extension(name) in setOf("png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff")
+
+    fun office(name: String): Boolean =
+        Documents.extension(name) in
+            setOf("docx", "docm", "pptx", "pptm", "xlsx", "xlsm", "odt", "ods", "odp")
+
+    fun hasPreview(name: String) = isDocument(name) || image(name) || office(name)
+
     fun rows(name: String, rows: List<Diff.Row>): List<Diff.Row> =
         if (name.endsWith(".xlsx", true) || name.endsWith(".xlsm", true)) columns(rows)
         else wrapped(rows)

@@ -47,6 +47,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Результаты команд и решения проверяющих по кругам задачи | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | Открытый проект и его части | `application/project/Workspace.kt` |
 | Предпросмотр документов в редакторе | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
+| Локальные движки документов, панель Excel в Windows и просмотр изображений | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
 | Разметка слайда, группы фигур и текст | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |
 | Отправка вопроса | `application/chat/Answers.kt` → `ModelAnswers` для моделей, `BbAnswers` для агентов bb |
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |

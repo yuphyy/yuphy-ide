@@ -33,7 +33,13 @@ class TabContent(
 
         private fun note(text: String) = TabContent(null, emptyList(), emptyList(), text)
 
-        private fun notText() = note(tr("This is not a text file.", "Это не текстовый файл."))
+        private fun notText() =
+            note(
+                tr(
+                    "This is not a text file. No preview is available.",
+                    "Это не текстовый файл. Предпросмотр недоступен.",
+                )
+            )
 
         /** Reads a file; with [before] it is compared with this version. Slow. */
         fun read(file: Path, before: String?, project: ProjectScope? = null): TabContent {
@@ -42,6 +48,8 @@ class TabContent(
                 return note(tr("There is no such file any more.", "Этого файла больше нет."))
             val name = file.fileName.toString()
             val document = DocumentRows.isDocument(name)
+            if (exists && before == null && !document && DocumentRows.hasPreview(name))
+                return notText()
             if (exists && Files.size(file) > if (document) MAX_DOCUMENT else MAX_TEXT)
                 return note(
                     tr(

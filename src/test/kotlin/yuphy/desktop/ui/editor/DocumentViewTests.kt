@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.*
 import java.nio.file.Files
 import java.util.concurrent.FutureTask
 import javax.swing.SwingUtilities
+import yuphy.desktop.application.editor.DocumentViewMode
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.testing.*
 import yuphy.desktop.ui.chat.chatNodes
@@ -58,7 +59,19 @@ internal fun documentViewTests() {
                 }
             }
         fun click(label: String) = window { scene.clickChatControl(label) }
+        fun chooseSimplified() {
+            expect(
+                "Preview",
+                "Simplified",
+                "Text",
+                window { editor.current!!.title.substringAfterLast('.').uppercase() },
+            )
+            window { same(DocumentViewMode.ORIGINAL, (editor.current as Tab.OpenFile).view) }
+            click("Simplified")
+            window { same(DocumentViewMode.SIMPLIFIED, (editor.current as Tab.OpenFile).view) }
+        }
         try {
+            chooseSimplified()
             expect("Slide 1 / 2", "100%")
             val slides = window { editor.current as Tab.OpenFile }
             click("Next")
@@ -66,6 +79,7 @@ internal fun documentViewTests() {
             click("Zoom in")
             expect("125%")
             window { editor.open(book) }
+            chooseSimplified()
             expect("Sheet 1 / 2", "Spring", "100%")
             click("Next")
             expect("Sheet 2 / 2", "Winter")
@@ -76,6 +90,7 @@ internal fun documentViewTests() {
                 window { scene.chatNodes().any { SemanticsActions.SetText in it.config } }
             }
             click("Preview")
+            chooseSimplified()
             expect("Slide 2 / 2", "125%")
             window { same(0, editor.findRequest) }
             click("125%")
@@ -87,6 +102,8 @@ internal fun documentViewTests() {
             window { yes(!slides.preview) }
             Files.delete(deck)
             click("Preview")
+            expect("Preview unavailable. Open the file externally.")
+            chooseSimplified()
             expect("Preview unavailable. Try Text or open the original file.")
             click("Text")
             expect("Results")

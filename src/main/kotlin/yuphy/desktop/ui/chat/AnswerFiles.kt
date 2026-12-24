@@ -76,7 +76,7 @@ private fun ChangedFile(app: App, w: Workspace, chat: Chat, e: EditedFile, free:
             Sizes(e.added, e.removed)
         }
         Spacer(Modifier.width(6.dp))
-        if (!e.undone && !e.deleted && DocumentRows.isDocument(e.path))
+        if (!e.undone && !e.deleted && DocumentRows.hasPreview(e.path))
             Action(tr("Open", "Открыть"), Look.QUIET, small = true) {
                 app.services.system.open(Path.of(e.abs))?.let(w.scope::flash)
             }
@@ -115,7 +115,7 @@ internal fun MadeFiles(app: App, w: Workspace, chat: Chat, m: Message) =
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(f.name, Modifier.weight(1f), mono(c.ink, 12.sp), maxLines = 1)
-                if (remember(f) { DocumentRows.isDocument(f.name) || TextFile.isText(file) })
+                if (remember(f) { DocumentRows.hasPreview(f.name) || TextFile.isText(file) })
                     Action(tr("View", "Посмотреть"), Look.QUIET, small = true) {
                         w.editor.open(file)
                     }

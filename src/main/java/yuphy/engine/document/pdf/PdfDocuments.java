@@ -50,20 +50,29 @@ public final class PdfDocuments {
 
     public static PreviewPage.Picture preview(Path file, int requested) throws IOException {
         try (PDDocument document = open(file)) {
-            int count = document.getNumberOfPages();
-            if (count == 0) throw new IOException("empty PDF");
-            int number = Math.clamp(requested, 1, count);
-            var box = document.getPage(number - 1).getCropBox();
-            float edge = Math.max(box.getWidth(), box.getHeight());
-            if (!(box.getWidth() > 0 && box.getHeight() > 0 && Float.isFinite(edge)))
-                throw new IOException("invalid page dimensions");
-            PDFRenderer renderer = new PDFRenderer(document);
-            renderer.setSubsamplingAllowed(true);
-            return new PreviewPage.Picture(
-                    number,
-                    count,
-                    renderer.renderImage(number - 1, Math.min(4f, LONG_EDGE / edge)));
+            return preview(document, requested);
         }
+    }
+
+    public static PreviewPage.Picture preview(byte[] data, int requested) throws IOException {
+        try (PDDocument document = PDDocument.load(data)) {
+            return preview(document, requested);
+        }
+    }
+
+    private static PreviewPage.Picture preview(PDDocument document, int requested)
+            throws IOException {
+        int count = document.getNumberOfPages();
+        if (count == 0) throw new IOException("empty PDF");
+        int number = Math.clamp(requested, 1, count);
+        var box = document.getPage(number - 1).getCropBox();
+        float edge = Math.max(box.getWidth(), box.getHeight());
+        if (!(box.getWidth() > 0 && box.getHeight() > 0 && Float.isFinite(edge)))
+            throw new IOException("invalid page dimensions");
+        PDFRenderer renderer = new PDFRenderer(document);
+        renderer.setSubsamplingAllowed(true);
+        return new PreviewPage.Picture(
+                number, count, renderer.renderImage(number - 1, Math.min(4f, LONG_EDGE / edge)));
     }
 
     private static PDDocument open(Path file) throws IOException {

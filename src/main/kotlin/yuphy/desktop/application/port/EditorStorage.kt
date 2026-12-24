@@ -7,6 +7,8 @@ import yuphy.engine.document.preview.PreviewPage
 class DiskChange(val text: String?)
 
 interface EditorStorage {
+    fun original(file: Path, withWindow: Boolean): OriginalPreview
+
     fun preview(file: Path, number: Int): PreviewPage
 
     fun writable(base: Path, file: Path): Boolean

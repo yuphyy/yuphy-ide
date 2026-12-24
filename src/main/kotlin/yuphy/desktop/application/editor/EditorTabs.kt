@@ -5,6 +5,12 @@ import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.git.GitFlow
 import yuphy.desktop.common.tr
 
+internal enum class DocumentViewMode {
+    ORIGINAL,
+    SIMPLIFIED,
+    TEXT,
+}
+
 /**
  * Open files and comparisons.
  *
@@ -50,7 +56,7 @@ class EditorTabs(
     fun find(): Boolean {
         val tab = current ?: return false
         if (!visible || content(tab)?.rows.isNullOrEmpty()) return false
-        if (tab is Tab.OpenFile) tab.preview = false
+        if (tab is Tab.OpenFile) tab.view = DocumentViewMode.TEXT
         findRequest++
         scope.changed()
         return true
@@ -63,10 +69,10 @@ class EditorTabs(
         return true
     }
 
-    internal fun preview(tab: Tab.OpenFile, show: Boolean) {
+    internal fun preview(tab: Tab.OpenFile, view: DocumentViewMode) {
         if (tab !== current) return
-        if (show) findRequest = 0
-        tab.preview = show
+        if (view != DocumentViewMode.TEXT) findRequest = 0
+        tab.view = view
         scope.changed()
     }
 
@@ -191,7 +197,9 @@ class EditorTabs(
             open.firstOrNull { it.key == key } as Tab.OpenFile?
                 ?: Tab.OpenFile(path, files.relative(path))
         tab.line = line
-        tab.preview = line == 0 && (tab !== current || findRequest == 0)
+        tab.view =
+            if (line == 0 && (tab !== current || findRequest == 0)) DocumentViewMode.ORIGINAL
+            else DocumentViewMode.TEXT
         tab.selectLine = selectLine
         if (findStart != null) findRequest = 0
         tab.jump++

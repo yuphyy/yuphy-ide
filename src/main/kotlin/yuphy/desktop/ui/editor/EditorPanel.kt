@@ -83,7 +83,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
                 }
             } else if (tab is Tab.OpenFile && w.editor.content(tab)?.editSource != null) {
                 EditButtons(app, w, tab)
-            } else if (tab is Tab.OpenFile && DocumentRows.isDocument(tab.title)) {
+            } else if (tab is Tab.OpenFile && DocumentRows.hasPreview(tab.title)) {
                 Action(tr("Open externally", "Открыть отдельно"), Look.RAISED, small = true) {
                     app.services.system.open(tab.file)?.let(w.scope::flash)
                 }
@@ -97,9 +97,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
                 val content = w.editor.content(tab)
                 if (tab is Tab.OpenFile && draft != null) DraftEditor(app, w, tab, draft)
                 else if (
-                    tab is Tab.OpenFile &&
-                        DocumentRows.isDocument(tab.title) &&
-                        content?.text != null
+                    tab is Tab.OpenFile && DocumentRows.hasPreview(tab.title) && content != null
                 )
                     DocumentView(app, w, tab, content)
                 else {
