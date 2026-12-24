@@ -2,9 +2,9 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout) · [Contribute](CONTRIBUTING.md)
+[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Documents](#working-with-documents) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout) · [Contribute](CONTRIBUTING.md)
 
-**Work on a project with one agent or a team.** Ask for a fix, watch the team hand it off for review, then inspect the changes and commit the files you choose. Chat, code, terminal and Git share one desktop window.
+**Work on a project with one agent or a team.** Ask for a fix, watch the team hand it off for review, then inspect the changes and commit the files you choose. You can also turn a spreadsheet into a report or presentation and review it beside the chat.
 
 Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, OpenAI, OpenRouter and Yandex AI Studio. Run a local model with Ollama or LM Studio, or connect your own [bb server](#bb-on-a-server). Free for Windows, macOS and Linux. No account, ads or telemetry.
 
@@ -12,10 +12,12 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ### What's new in [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
-- **Edit a sent request.** Click the pencil to update the text or attachments and continue in the same chat.
-- **Manage your queue.** Reorder requests, pause the queue or use **Steer** to clarify the current task.
-- **Ask about a passage.** Select text or code in a reply and click **Ask about this** to quote it in your draft.
-- **Preview documents and save copies.** Inspect PDFs, images, presentations, documents and spreadsheets in the IDE. Use **Download** in a bb reply to save a local copy.
+- **Edit a sent request.** Change text or attachments with the pencil. Continue in the same chat and keep your draft and earlier replies.
+- **Manage the [message queue](#requests-and-the-queue).** Prepare several requests, edit or reorder them, send one next, pause or resume.
+- **Steer the current task.** Send a clarification from your draft or the queue while the agent is working.
+- **Ask about this.** Select text or code in a reply to quote it in a follow-up.
+- **[Preview documents](#working-with-documents).** View PDFs, images, presentations, reports and spreadsheets beside the chat. Browse pages, zoom, switch to text or choose a simplified view. Switching windows keeps your place.
+- **Save files from replies.** Download a copy or open the file in the IDE, including from older bb chats.
 
 **Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo.
 
@@ -73,21 +75,33 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 - **bb on a server.** If your team has a [bb](https://github.com/get-bb/bb) server, its agent stands among your models: the same project, the same chat. See [below](#bb-on-a-server).
 - **A team of agents.** One model leads and accepts the work, another one does it. See [below](#a-team-of-agents).
 - **Memory of the project.** After its work an agent may propose what to remember for other tasks. See [below](#memory-of-the-project).
-- **Documents.** Reads, makes and changes `.docx`, `.xlsx` and `.pptx`, no Office needed. A change keeps the look of the document. Reads and makes PDF, joins and splits its pages, fills in forms. Works both in “Chat” and in “Code”: just ask, for example, “make a Word report from this table”.
-- **Files in replies.** A **Download** link to a file in **Files for you** lets you save a copy under a new name or in another folder. Other links to these files open them in the IDE. This also works in saved bb chats.
-- **Preview documents.** Open a file from the project tree or choose **View** in **Files for you**. **Preview** opens PDF and common images (PNG, JPEG, BMP, TIFF, static GIF) directly. On Windows, installed Word and PowerPoint lay out local copies of DOCX and PPTX as PDF pages. The Excel preview pane shows XLSX sheets. The source file is unchanged. Use the arrows to flip pages, `−` and `+` to zoom, and the percentage to reset. Excel has its own controls. Switching back to the IDE keeps your place if the file is unchanged. The IDE keeps recent Office exports in memory for faster reopening.
-- **Without Microsoft Office.** An optional local LibreOffice installation on Windows, macOS or Linux can render Office and OpenDocument files (ODT, ODS, ODP). Set `YUPHY_LIBREOFFICE` to the absolute path of the `soffice` executable for a custom installation. LibreOffice shows the print layout. Fonts, pagination and spreadsheet print areas can differ from Microsoft Office.
-- **Other views.** **Simplified** uses the built-in renderer for DOCX, PPTX, XLSX and their macro-enabled variants. It can omit styling, charts and other objects. It is always an explicit choice. **Text** and `Ctrl+F` (`⌘F` on macOS) show searchable text when available. If no renderer is available or automatic preview is blocked for a marked download, macros or external content, use **Open externally** for files you trust.
+- **[Working with documents](#working-with-documents).** Ask the agent to turn a spreadsheet into a Word report, build slides or assemble a PDF. Preview the result beside the chat.
+
 - **Skills** from ZIP archives (`SKILL.md`) and **MCP servers** (local and HTTP).
 - **Commands** in the chat: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
+
+#### Requests and the queue
+
+**Edit a sent request.** Click the pencil beside your message, change the text or attachments and press **Send**. The new request continues the same chat. If the agent is busy, it joins the queue. Earlier messages and your current draft stay in place. After reopening the project, select any attachments again.
+
+**Ask about part of an answer.** Select text or code in a reply and click **Ask about this**. An editable quote appears at the end of your draft, with attachments intact. Write your question below it. Press `Esc` to dismiss the selection button.
+
+**Queue messages.** Choose **Queue** to line up requests even in a new chat. While the agent is busy, `Enter` adds a message to the queue. Each chat keeps its own queue in memory until you close the project.
+
+| What you want to do | Control |
+|---|---|
+| Send just one queued request while the agent is idle | **Send now** |
+| Make a request the next one after this answer, then continue the queue | **… → Send next** |
+| Run requests in order or pause after the current answer | **Start queue** or **Pause** |
+| Reorder a message or edit it in place | Arrows or pencil. Saving an edit clears one-time access. |
+| Move a request back into the composer or discard it | **… → Take back** or **Remove from queue** |
+| Clarify the current task | **Steer** beside a text draft or a queued message |
+
+A running command finishes before the agent receives your clarification. Attachments, slash commands and one-time access require a separate message. On bb, live steering requires a compatible agent. If the IDE cannot confirm delivery, it pauses the queue and puts the clarification first. Check the conversation before resuming.
 
 #### Project files and permissions
 
 - **Attach a project file.** In Code, open **Project** and drag a file from the tree into the chat. Release it inside the highlighted area to add it to your draft. Press Esc or release outside the chat to cancel. Your text stays in place. Dropping the same file twice adds it once. Send the message when you are ready.
-- **Edit a sent request.** Click the pencil beside a message. Change its text or attachments and choose **Send** or press `Ctrl+Enter` (`⌘Enter` on macOS). The revised request continues the same chat. If the agent is busy, it joins the queue. Earlier messages and the current draft stay in place. `Esc` cancels. After reopening the project, choose the attachments again.
-- **Queue messages.** Press **Queue** to prepare a message, even before starting a chat. While the agent works, `Enter` adds to the queue. When idle, **Send now** sends just the chosen item. **Start queue** processes the list in order. **Pause** leaves the current answer running. Use the arrows to reorder, the pencil to edit, or **…** to send next, return to the composer or remove. Editing clears one-time access. The queue stays in memory per chat until you close the project.
-- **Steer a task.** Choose **Steer** beside a text draft or a queued message. The lead agent gets the clarification at the next opportunity. A running tool finishes first. Files, slash commands and one-time access need a separate message. On bb, live steering requires a compatible agent. If the IDE cannot confirm delivery, it pauses the queue and puts the clarification first. Check the conversation before resuming.
-- **Ask about part of an answer.** Select text or code in an answer and click **Ask about this**. The IDE adds an editable quote to the end of your draft and keeps your attachments. Type a question or correction below it. You can send it, queue it or use **Steer** while the agent is working. Press `Esc` to dismiss the button.
 
 - **Secrets.** Read and Grep hide the contents of secret files such as `.env`. The IDE masks lines it recognizes as containing keys or passwords in tool results, team reports, provider errors, the diagnostic log and generated commit messages. A command can still read files within its permissions. Review it before approving.
 
@@ -109,6 +123,43 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 - **Branches.** Press the name of the branch at the top, or Ctrl+B: find, switch, create, update, push, merge, rename, delete. See [below](#branches).
 - **Git Flow.** The icon with branches on the left: a picture of all the branches, and the way of a change step by step. See [below](#git-flow).
 
+### Working with documents
+
+In **Chat**, attach a file using the paperclip. In **Code**, you can also drag it from the **Project** tree. Name the output format in your request, for example “Make a one-page Word report from Signups.xlsx”. To keep the original, ask for a new filename.
+
+Choose a model that supports tool calls. Give the agent write access to create or edit documents. Microsoft Office is optional for these operations. With bb, the available tools depend on the agent on your server.
+
+| Format | What you can ask the agent to do |
+|---|---|
+| Word (`.docx`) | Read the text, create a report with headings, tables and pictures, or replace passages while keeping the surrounding formatting. |
+| Excel (`.xlsx`) | Read rows, make a workbook with several sheets, append rows, update cells and add formulas such as `=SUM(B2:B9)`. |
+| PowerPoint (`.pptx`) | Read slide text, build a deck with tables or pictures, or correct text on existing slides. |
+| PDF (`.pdf`) | Extract text, create a PDF, merge files, split, reorder or rotate pages, and fill in form fields. To rewrite the text, ask for a new PDF. |
+
+#### Try it with one spreadsheet
+
+These screenshots use a sample conversation and fictional workshop signups. The IDE created the documents with its built-in tools and previewed them on Windows.
+
+**1. Check a Word report.** Ask “How many places are left in each workshop? Give me a one-page Word report with a table and next steps.” Click **View** under **Files for you**. Select a sentence in the answer and choose **Ask about this** to put that quote in your draft.
+
+![A Word report with workshop bookings beside the chat, with a question about the 12 available astronomy places in the draft](docs/report.png)
+
+**2. Make a presentation.** Attach the chart as a PNG and ask “Make three PowerPoint slides from the spreadsheet. Put the attached chart on slide 2.” Check the slide beside the answer. Add the invitation and flyer to the queue as separate requests.
+
+![Slide 2 in PowerPoint preview with the supplied chart and two follow-up requests in the paused queue](docs/slides.png)
+
+#### Open, inspect and save a file
+
+- **Files for you** lists the files in the reply. **View** opens one in the IDE, **Open** uses its desktop application, and **Show in folder** reveals the local copy.
+- **Download** in a reply opens a save dialog for the corresponding file. Pick a new name or a different folder. Other links to these files open them in the IDE. Saved bb replies use the same local files. When a bb slide gallery refers to server-only images and the reply contains one PPTX, **Preview presentation** opens that deck.
+- **Preview** shows PDF, PNG, JPEG, BMP, TIFF and static GIF directly. On Windows, Word and PowerPoint prepare pages from private copies of DOCX and PPTX files. The Excel preview pane shows worksheets and has its own controls.
+- Use the arrows to change pages or slides, `−` and `+` to zoom and the percentage to reset. Switching windows preserves the page, zoom and scroll position if the file is unchanged. Recent Office exports are reused in memory. A changed file refreshes when you return.
+- **Without Microsoft Office**, you can install LibreOffice locally on Windows, macOS or Linux for Office and OpenDocument previews (ODT, ODS, ODP). For a custom installation, set `YUPHY_LIBREOFFICE` to the absolute path of `soffice`. Print layout, fonts and page breaks can differ.
+- Choose **Simplified** for DOCX, XLSX, PPTX or their macro-enabled variants. You can switch sheets and browse slides. PowerPoint slides show grouped vector drawings and keep manual line breaks using fonts installed on your computer. Some formatting, charts and objects may be missing.
+- In **Text**, press `Ctrl+F` (`⌘F` on macOS) to search the extracted text. If a renderer is missing or the file is blocked because of a download mark, macros or external content, use **Open externally** only for files you trust.
+
+**Format limits.** The built-in tools do not recognize text in scans or images. Convert old `.doc`, `.xls` and `.ppt` files first. Macro-enabled files (`.docm`, `.xlsm`, `.pptm`) are read-only. The agent can preserve existing charts and pivot tables when editing a workbook. It cannot create new ones with the built-in tools. The chart above is an attached image.
+
 ### Themes and layout
 
 - **Panels.** The three buttons at the top right show or hide the left sidebar, bottom panel and editor independently. Hiding the editor keeps your tabs open. Opening a file shows the editor again.
@@ -122,7 +173,9 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 | Keys (on macOS ⌘ instead of Ctrl) | Action |
 |---|---|
-| Enter / Shift+Enter | send / new line |
+| Enter / Shift+Enter | send or queue while busy / new line |
+| Ctrl+Enter in the request editor | send the revised request or save a queued edit |
+| Esc in the request editor | cancel the edit |
 | `@`, `/` | add a file, choose a command |
 | Ctrl+P | files, chats, commands |
 | Ctrl+F | find text in the open file or comparison |
@@ -254,14 +307,6 @@ All agents read the `AGENTS.md` of a project before every task. When the work ha
 - If a project has only `CLAUDE.md`, the notes go there.
 - `/init` writes the first `AGENTS.md` for a project. The proposals can be turned off in Settings → Agent.
 
-### Documents: what does not work
-
-- The text inside a finished PDF cannot be changed. The agent can make a new PDF from its text.
-- Text on scanned pages and pictures inside documents is not recognized.
-- The old formats `.doc`, `.xls` and `.ppt` do not open: save the file as `.docx`, `.xlsx` or `.pptx` first.
-- New charts and pivot tables are not made. The ones already in a file stay there when it is changed.
-- Files with macros (`.docm`, `.xlsm`, `.pptm`) can only be read.
-
 ## Where things are kept
 
 `~/.yuphy` (`~/.digital-agent` if you came from Digital Agent): settings, chats, skills. Keys and MCP settings are in the protected storage of the system: Keychain on macOS, encryption for your account on Windows, Secret Service on Linux (`secret-tool`, package `libsecret-tools`). If it does not answer, the key goes to a file only you can read, and the program says so.
@@ -310,9 +355,9 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
+[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Документы](#работа-с-документами) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
 
-**Работайте над проектом с одним агентом или целой командой.** Попросите исправить ошибку, проследите, кто взял задачу и кому её передали на проверку. Сравните правки и выберите файлы для коммита. Чат, редактор, терминал и Git открываются в одном окне.
+**Работайте над проектом с одним агентом или целой командой.** Попросите исправить ошибку, проследите, кто взял задачу и кому её передали на проверку. Сравните правки и выберите файлы для коммита. А ещё можно подготовить по таблице отчёт или презентацию и проверить результат рядом с чатом.
 
 Выбирайте любой OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Можно запустить модель на своём компьютере через Ollama или LM Studio либо подключить [сервер bb](#bb-на-сервере). Бесплатно для Windows, macOS и Linux. Без регистрации, рекламы и телеметрии.
 
@@ -320,10 +365,12 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ### Что нового в [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
-- **Правьте отправленные запросы.** Нажмите карандаш, измените текст или вложения и продолжите разговор в том же чате.
-- **Управляйте очередью.** Меняйте порядок запросов, ставьте очередь на паузу или нажимайте **Уточнить**, чтобы дополнить текущую задачу.
-- **Задавайте вопросы о фрагментах ответа.** Выделите текст или код и нажмите **Спросить об этом**, чтобы добавить цитату в черновик.
-- **Смотрите документы и сохраняйте копии.** Открывайте PDF, изображения, презентации, документы и таблицы в IDE. Нажмите **Скачать** в ответе bb, чтобы сохранить копию файла.
+- **Правьте отправленные запросы.** Карандаш позволяет изменить текст и вложения. Разговор продолжится в том же чате, предыдущие ответы и черновик сохранятся.
+- **Управляйте [очередью сообщений](#запросы-и-очередь).** Подготовьте несколько запросов, меняйте текст и порядок, выбирайте следующий запрос, ставьте очередь на паузу и запускайте снова.
+- **Уточняйте текущую задачу.** Передайте поправку из черновика или очереди, пока агент работает.
+- **Спрашивайте о фрагменте ответа.** Выделите текст или код и нажмите **Спросить об этом**, чтобы вставить цитату в черновик.
+- **[Смотрите документы](#работа-с-документами) рядом с чатом.** Открывайте PDF, изображения, презентации, отчёты и таблицы. Листайте страницы, меняйте масштаб, переключайтесь на текст или упрощённый вид. При смене окна место чтения сохраняется.
+- **Сохраняйте файлы из ответов.** Скачайте копию или откройте документ в IDE. Ссылки работают и в старых чатах bb.
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо.
 
@@ -377,21 +424,33 @@ yuphy .
 - **bb на сервере.** Если у команды есть сервер [bb](https://github.com/get-bb/bb), его агент встаёт в ряд с вашими моделями: тот же проект, тот же чат. Подробнее [ниже](#bb-на-сервере).
 - **Команда агентов.** Одна модель ведёт задачу и принимает работу, другая её делает. Подробнее [ниже](#команда-агентов).
 - **Память проекта.** После работы агент может предложить, что запомнить для других задач. Подробнее [ниже](#память-проекта).
-- **Документы.** Читает, создаёт и правит `.docx`, `.xlsx` и `.pptx`, Office для этого не нужен. При правке оформление документа сохраняется. PDF читает и создаёт, соединяет и делит по страницам, заполняет в нём формы. Работает и в «Чате», и в «Коде»: просто попросите, например, «сделай отчёт в Word по этой таблице».
-- **Файлы в ответах.** Ссылка **Скачать** для файла из списка **Файлы для вас** позволяет сохранить копию под новым именем или в другой папке. Остальные ссылки на эти файлы открывают их в IDE. Это работает и в сохранённых чатах bb.
-- **Предпросмотр документов.** Откройте файл в дереве проекта или нажмите **Посмотреть** в разделе **Файлы для вас**. В режиме **Просмотр** PDF и изображения (PNG, JPEG, BMP, TIFF, статичный GIF) открываются напрямую. В Windows установленные Word и PowerPoint готовят страницы PDF по локальным копиям DOCX и PPTX. Листы XLSX показывает системная панель Excel. Исходный файл остаётся без изменений. Стрелки переключают страницы, кнопки `−` и `+` меняют масштаб, нажатие на проценты сбрасывает его. У Excel свои элементы управления. Когда вы возвращаетесь в IDE, неизменённый файл остаётся на той же странице с прежним масштабом и прокруткой. IDE хранит в памяти последние результаты экспорта из Office, чтобы быстрее открывать документы повторно.
-- **Без Microsoft Office.** В Windows, macOS и Linux можно отдельно установить LibreOffice для просмотра документов Office и OpenDocument (ODT, ODS, ODP). Если установили его в другую папку, укажите абсолютный путь к программе `soffice` в переменной `YUPHY_LIBREOFFICE`. LibreOffice показывает печатную версию. Шрифты, разбивка на страницы и области печати таблиц могут отличаться от Microsoft Office.
-- **Другие режимы.** Кнопка **Упрощённый** включает встроенный просмотр DOCX, PPTX, XLSX и их вариантов с поддержкой макросов. В нём могут пропадать оформление, диаграммы и другие объекты. Он включается только вручную. **Текст** и `Ctrl+F` (`⌘F` на macOS) открывают текст с поиском, если он доступен. Если нет движка или автоматический просмотр отключён из-за метки загрузки из интернета, макросов или внешних данных, для доверенного файла можно выбрать **Открыть отдельно**.
+- **[Работа с документами](#работа-с-документами).** Попросите агента подготовить отчёт Word по таблице, собрать презентацию или объединить PDF. Проверьте результат рядом с чатом.
+
 - **Навыки** из ZIP-архивов (`SKILL.md`) и **MCP-серверы** (локальные и HTTP).
 - **Команды** в чате: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
+
+#### Запросы и очередь
+
+**Правка отправленного запроса.** Нажмите карандаш рядом со своим сообщением, измените текст или вложения и нажмите **Отправить**. Разговор продолжится в том же чате. Если агент занят, запрос попадёт в очередь. Предыдущие ответы и текущий черновик сохранятся. После повторного открытия проекта вложения нужно выбрать заново.
+
+**Вопрос о фрагменте ответа.** Выделите текст или код в ответе и нажмите **Спросить об этом**. IDE добавит редактируемую цитату в конец черновика и сохранит вложения. Под цитатой напишите вопрос или поправку. Чтобы скрыть кнопку у выделения, нажмите `Esc`.
+
+**Очередь сообщений.** Кнопкой **В очередь** можно заранее собрать список запросов даже в новом чате. Пока агент работает, `Enter` добавляет сообщение в очередь. У каждого чата своя очередь в памяти до закрытия проекта.
+
+| Что вы хотите сделать | Что нажать |
+|---|---|
+| Отправить один запрос из очереди, пока агент свободен | **Отправить сейчас** |
+| Отправить запрос сразу после текущего ответа и продолжить очередь | **… → Отправить следующим** |
+| Запустить запросы по порядку или остановить очередь после текущего ответа | **Запустить очередь** или **Пауза** |
+| Поменять порядок или отредактировать сообщение на месте | Стрелки или карандаш. При сохранении правки разовый доступ сбрасывается. |
+| Перенести запрос обратно в черновик или удалить его | **… → Вернуть в поле** или **Удалить из очереди** |
+| Уточнить текущую задачу | **Уточнить** рядом с черновиком или сообщением в очереди |
+
+Агент получит уточнение после завершения уже запущенной команды. Вложения, команды с `/` и разовый доступ требуют отдельного сообщения. В bb уточнения зависят от поддержки агента. Если IDE не получила подтверждение доставки, она поставит очередь на паузу и вернёт уточнение в начало списка. Проверьте переписку перед запуском очереди.
 
 #### Работа с файлами и доступ
 
 - **Вложение из проекта.** В режиме «Код» откройте панель **Проект** и перетащите файл из дерева в чат. Отпустите его в подсвеченной области, чтобы добавить в черновик. Для отмены нажмите Esc или отпустите файл за пределами чата. Набранный текст сохранится. Если перетащить тот же файл ещё раз, второй копии не появится. Сообщение отправляете вы.
-- **Изменить отправленный запрос.** Нажмите карандаш рядом со своим сообщением. Поправьте текст или вложения и нажмите **Отправить** или `Ctrl+Enter` (`⌘Enter` на macOS). Исправленный запрос продолжит тот же чат. Если агент занят, запрос попадёт в очередь. Предыдущие сообщения и текущий черновик сохранятся. `Esc` отменяет правку. После повторного открытия проекта вложения нужно выбрать заново.
-- **Очередь сообщений.** Кнопкой **В очередь** можно заранее собрать список задач даже в новом чате. Пока агент работает, `Enter` добавляет сообщение в очередь. Когда агент свободен, **Отправить сейчас** отправляет только выбранное сообщение. **Запустить очередь** отправляет запросы по порядку. **Пауза** даёт закончить текущий ответ. Стрелки меняют порядок, карандаш открывает правку. В меню **…** можно выбрать следующее сообщение, вернуть его в поле ввода или удалить. При правке разовый доступ сбрасывается. У каждого чата своя очередь в памяти до закрытия проекта.
-- **Уточнение задачи.** Нажмите **Уточнить** рядом с текстом в поле ввода или в очереди. Главный агент получит поправку при первой возможности. Уже запущенная команда завершится. Вложения, команды с `/` и разовый доступ требуют отдельного сообщения. В bb уточнения зависят от поддержки агента. Если IDE не получила подтверждение доставки, она поставит очередь на паузу и вернёт уточнение в начало списка. Проверьте переписку перед запуском очереди.
-- **Вопрос о фрагменте ответа.** Выделите текст или код в ответе и нажмите **Спросить об этом**. IDE добавит редактируемую цитату в конец черновика и сохранит вложения. Под цитатой напишите вопрос или поправку. Сообщение можно отправить, поставить в очередь или передать работающему агенту кнопкой **Уточнить**. Чтобы закрыть кнопку у выделения, нажмите `Esc`.
 
 - **Секреты.** Инструменты Read и Grep скрывают содержимое секретных файлов, например `.env`. В результатах инструментов, отчётах команды, ошибках провайдера, журнале диагностики и черновиках коммитов IDE скрывает строки, в которых распознала ключи или пароли. Команда по-прежнему может читать доступные ей файлы. Проверяйте её перед запуском.
 
@@ -413,6 +472,43 @@ yuphy .
 - **Ветки.** Нажмите на имя ветки вверху или Ctrl+B: найти, перейти, создать, обновить, отправить, влить, переименовать, удалить. Подробнее [ниже](#ветки).
 - **Git Flow.** Значок с ветками слева: схема всех веток и путь правки по шагам. Подробнее [ниже](#git-flow-1).
 
+### Работа с документами
+
+В **Чате** прикрепите файл скрепкой. В режиме **Код** его можно перетащить из дерева **Проект**. Назовите нужный формат в запросе, например «Сделай в Word отчёт на одну страницу по таблице Заявки.xlsx». Чтобы сохранить исходник, укажите новое имя для результата.
+
+Выберите модель с поддержкой вызова инструментов. Для создания и правки файлов дайте агенту доступ на запись. Устанавливать Microsoft Office для этих операций не нужно. При работе через bb набор инструментов зависит от агента на сервере.
+
+| Формат | Что можно поручить агенту |
+|---|---|
+| Word (`.docx`) | Прочитать текст, подготовить отчёт с заголовками, таблицами и картинками, заменить фрагмент с сохранением оформления. |
+| Excel (`.xlsx`) | Прочитать строки, создать книгу с несколькими листами, добавить строки, изменить ячейки и добавить формулы, например `=SUM(B2:B9)`. |
+| PowerPoint (`.pptx`) | Прочитать текст слайдов, собрать презентацию с таблицами и иллюстрациями, исправить подписи на готовых слайдах. |
+| PDF (`.pdf`) | Извлечь текст, создать PDF, объединить файлы, разделить, переставить или повернуть страницы, заполнить поля формы. Для правки текста попросите создать новый PDF. |
+
+#### Одна таблица, два документа
+
+На снимках показан учебный чат с вымышленными данными о записи в летние мастерские. Документы созданы встроенными средствами IDE и открыты в Windows.
+
+**1. Проверьте отчёт в Word.** Введите запрос «Посчитай свободные места по каждой мастерской. Сделай в Word отчёт на одну страницу с таблицей и планом действий». Нажмите **Посмотреть** в разделе **Файлы для вас**. Чтобы уточнить цифру, выделите фразу в ответе и нажмите **Спросить об этом**. Цитата появится в черновике.
+
+![Рядом с чатом открыт отчёт Word о записи в мастерские. В черновике вопрос о 12 свободных местах на астрономии](docs/report.ru.png)
+
+**2. Подготовьте презентацию.** Приложите диаграмму в формате PNG и попросите «Сделай по таблице три слайда PowerPoint. На второй слайд добавь приложенную диаграмму». Проверьте слайд рядом с ответом. В очередь можно отдельно добавить приглашение для школ и листовку для родителей.
+
+![Второй слайд PowerPoint с приложенной диаграммой и два запроса в очереди на паузе](docs/slides.ru.png)
+
+#### Как открыть, проверить и сохранить файл
+
+- В разделе **Файлы для вас** нажмите **Посмотреть**, чтобы открыть документ в IDE. Кнопка **Открыть** запустит приложение для этого формата, а **Показать в папке** покажет локальную копию.
+- Ссылка **Скачать** в ответе открывает окно сохранения копии. Выберите новое имя или другую папку. Остальные ссылки на эти файлы открывают их в IDE. Это работает и в сохранённых ответах bb. Если картинки для галереи остались на сервере, а в ответе одна презентация PPTX, ссылка **Предпросмотр презентации** откроет её в IDE.
+- В режиме **Просмотр** PDF и изображения (PNG, JPEG, BMP, TIFF, статичный GIF) открываются напрямую. В Windows Word и PowerPoint готовят страницы по локальным копиям DOCX и PPTX. Листы таблиц показывает панель Excel со своими элементами управления.
+- Стрелки переключают страницы и слайды, `−` и `+` меняют масштаб, нажатие на проценты сбрасывает его. При переключении окон сохраняются страница, масштаб и прокрутка. IDE хранит последние результаты экспорта из Office в памяти и быстрее открывает их повторно. Если файл изменился, при возврате в IDE вы увидите новую версию.
+- **Без Microsoft Office** для просмотра файлов Office и OpenDocument (ODT, ODS, ODP) можно установить LibreOffice на Windows, macOS или Linux. Если программа установлена в нестандартную папку, укажите полный путь к `soffice` в переменной `YUPHY_LIBREOFFICE`. Печатная разметка, шрифты и разбивка на страницы могут отличаться.
+- Режим **Упрощённый** включается вручную для DOCX, XLSX, PPTX и их вариантов с поддержкой макросов. Можно переключать листы и листать слайды. На слайдах PowerPoint видны сгруппированные векторные рисунки и сохраняются ручные переносы строк. Шрифты берутся с компьютера. Часть оформления, диаграмм и объектов может пропасть.
+- В режиме **Текст** нажмите `Ctrl+F` (`⌘F` на macOS) для поиска по извлечённому тексту. Если нет движка или автоматический просмотр отключён из-за метки загрузки из интернета, макросов или внешних данных, нажимайте **Открыть отдельно** только для файлов, которым доверяете.
+
+**Ограничения форматов.** Встроенные инструменты не распознают текст на сканах и картинках. Старые `.doc`, `.xls` и `.ppt` нужно сначала преобразовать в современные форматы. Файлы с макросами (`.docm`, `.xlsm`, `.pptm`) доступны только для чтения. При правке книги встроенные инструменты сохраняют готовые диаграммы и сводные таблицы. Создание новых пока не поддерживается. На слайде выше использована готовая картинка.
+
 ### Темы и панели
 
 - **Панели.** Три кнопки справа вверху независимо скрывают и возвращают левую панель (Ctrl+Shift+L), нижнюю панель и редактор (Ctrl+Shift+R). Вкладки остаются открытыми. При открытии файла редактор появляется снова. На macOS используйте ⌘ вместо Ctrl.
@@ -426,7 +522,9 @@ yuphy .
 
 | Клавиши (в macOS ⌘ вместо Ctrl) | Действие |
 |---|---|
-| Enter / Shift+Enter | Отправить сообщение / начать новую строку |
+| Enter / Shift+Enter | Отправить сообщение или поставить в очередь, если агент занят / начать новую строку |
+| Ctrl+Enter при правке запроса | Отправить исправленный запрос или сохранить правку в очереди |
+| Esc при правке запроса | Отменить правку |
 | `@`, `/` | Добавить файл, выбрать команду |
 | Ctrl+P | Найти файл, чат или команду |
 | Ctrl+F | Найти текст в открытом файле или сравнении версий |
@@ -557,14 +655,6 @@ bb – это IDE для агентов, которая стоит на серв
 - В команде предлагают исполнитель и ревьюер, но только по работе, которую приняли.
 - Если в проекте есть только `CLAUDE.md`, записи попадут в него.
 - Первый `AGENTS.md` для проекта напишет команда `/init`. Выключить предложения можно в «Настройки → Агент».
-
-### Документы: что не получится
-
-- Текст внутри готового PDF поменять нельзя. Агент может сделать из него новый PDF.
-- Текст на сканах и картинках внутри документов не распознаётся.
-- Старые форматы `.doc`, `.xls` и `.ppt` не открываются: сначала сохраните файл как `.docx`, `.xlsx` или `.pptx`.
-- Новые диаграммы и сводные таблицы не создаются. Те, что уже есть в файле, при правке остаются.
-- Файлы с макросами (`.docm`, `.xlsm`, `.pptm`) можно только читать.
 
 ### Где что лежит
 
