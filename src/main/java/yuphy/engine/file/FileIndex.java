@@ -1,5 +1,6 @@
 package yuphy.engine.file;
 
+import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Texts;
 
 import java.io.IOException;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 /** Finds project files by a part of the name, for "@" in the chat. */
 public final class FileIndex {
@@ -69,35 +71,47 @@ public final class FileIndex {
     private static List<String> list(Path root) {
         List<String> out = new ArrayList<>();
         try {
-            Files.walkFileTree(
+            walk(
                     root,
-                    new SimpleFileVisitor<>() {
-                        @Override
-                        public FileVisitResult preVisitDirectory(
-                                Path dir, BasicFileAttributes attrs) {
-                            return !dir.equals(root)
-                                            && SkippedFolders.NAMES.contains(
-                                                    dir.getFileName().toString())
-                                    ? FileVisitResult.SKIP_SUBTREE
-                                    : FileVisitResult.CONTINUE;
-                        }
-
-                        @Override
-                        public FileVisitResult visitFile(Path f, BasicFileAttributes attrs) {
-                            if (attrs.isRegularFile()) out.add(Texts.slashes(root.relativize(f)));
-                            return out.size() < MAX_FILES
-                                    ? FileVisitResult.CONTINUE
-                                    : FileVisitResult.TERMINATE;
-                        }
-
-                        @Override
-                        public FileVisitResult visitFileFailed(Path f, IOException e) {
-                            return FileVisitResult.CONTINUE;
-                        }
+                    new Cancel(),
+                    path -> {
+                        out.add(Texts.slashes(root.relativize(path)));
+                        return out.size() < MAX_FILES;
                     });
         } catch (IOException ignored) {
             // what was found so far is better than nothing
         }
         return out;
+    }
+
+    /** Fresh paths for searches that cannot rely on the name cache. False ends the walk. */
+    public static void walk(Path root, Cancel cancel, Predicate<Path> visit) throws IOException {
+        Files.walkFileTree(
+                root,
+                new SimpleFileVisitor<>() {
+                    @Override
+                    public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                        cancel.check();
+                        return !dir.equals(root)
+                                        && (attrs.isOther()
+                                                || SkippedFolders.NAMES.contains(
+                                                        dir.getFileName().toString()))
+                                ? FileVisitResult.SKIP_SUBTREE
+                                : FileVisitResult.CONTINUE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFile(Path f, BasicFileAttributes attrs) {
+                        cancel.check();
+                        return !attrs.isRegularFile() || visit.test(f)
+                                ? FileVisitResult.CONTINUE
+                                : FileVisitResult.TERMINATE;
+                    }
+
+                    @Override
+                    public FileVisitResult visitFileFailed(Path f, IOException e) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                });
     }
 }

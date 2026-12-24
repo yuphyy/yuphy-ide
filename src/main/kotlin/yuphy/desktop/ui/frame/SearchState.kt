@@ -1,41 +1,121 @@
 package yuphy.desktop.ui.frame
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import yuphy.desktop.application.editor.ProjectMatch
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
+import yuphy.desktop.ui.state.SearchMode
 import yuphy.desktop.ui.state.Side
 import yuphy.desktop.ui.theme.Appearance
+import yuphy.engine.common.Cancel
 
-internal class SearchHit(val title: String, val note: String, val go: () -> Unit)
+internal class SearchHit(
+    val title: String,
+    val note: String,
+    val match: ProjectMatch? = null,
+    val go: () -> Unit,
+)
 
-/** Finds files, chats and commands of the program by one field. */
+private const val SEARCH_DELAY_MS = 250L
+
+/** One open search window. Each edit retires both the worker and any queued UI callbacks. */
 @Stable
 internal class SearchState(private val app: App, private val w: Workspace) {
+    private var request = Cancel()
     var text by mutableStateOf("")
+        private set
+
     var hits by mutableStateOf<List<SearchHit>>(emptyList())
         private set
 
     var index by mutableIntStateOf(0)
         private set
 
-    fun find() {
+    var busy by mutableStateOf(false)
+        private set
+
+    var notice by mutableStateOf("")
+        private set
+
+    var retry by mutableStateOf(false)
+        private set
+
+    fun stop() {
+        request.cancel()
+        busy = false
+        retry = true
+        notice = tr("Search stopped.", "Поиск остановлен.")
+    }
+
+    fun find(input: String, mode: SearchMode) {
+        request.cancel()
+        val task = Cancel()
+        request = task
+        text = input
+        hits = emptyList()
+        index = 0
+        notice = ""
+        retry = false
+        busy = false
+        if (mode == SearchMode.CONTENT) {
+            if (w.talk || input.isBlank()) return
+            busy = true
+            w.scope.later(SEARCH_DELAY_MS) { if (!task.isCancelled) content(input, task) }
+            return
+        }
         val words = text.trim()
         val commands = commands().filter { it.title.contains(words, true) }
         w.files.find(words) { found ->
+            if (task.isCancelled) return@find
             // without words the commands are the most useful, with them the files
             hits =
                 if (words.isEmpty()) commands + found.take(6).map(::fileHit)
                 else found.take(14).map(::fileHit) + chats(words) + commands
-            index = 0
+        }
+    }
+
+    private fun content(input: String, task: Cancel) {
+        w.files.search(
+            input,
+            task,
+            {
+                busy = false
+                notice = it
+                retry = true
+            },
+        ) { result ->
+            busy = false
+            hits =
+                result.lines.map { match ->
+                    SearchHit(match.path, match.preview, match) { w.editor.openMatch(match, input) }
+                }
+            notice =
+                when {
+                    result.more ->
+                        tr(
+                            "Showing the first ${hits.size} lines. Refine your search to see more.",
+                            "Показаны первые ${hits.size} строк. Уточните запрос, чтобы увидеть остальные.",
+                        )
+                    hits.isEmpty() -> tr("Nothing found.", "Ничего не нашлось.")
+                    else ->
+                        count(
+                            hits.size,
+                            "matching line",
+                            "matching lines",
+                            "строка",
+                            "строки",
+                            "строк",
+                        )
+                }
         }
     }
 
@@ -135,7 +215,8 @@ internal class SearchState(private val app: App, private val w: Workspace) {
             Key.DirectionDown -> index = (index + 1) % n
             Key.DirectionUp -> index = (index + n - 1) % n
             Key.Enter,
-            Key.NumPadEnter -> hits.getOrNull(index)?.let(::go)
+            Key.NumPadEnter ->
+                if (retry) find(text, SearchMode.CONTENT) else hits.getOrNull(index)?.let(::go)
             else -> return false
         }
         return true

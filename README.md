@@ -86,6 +86,7 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 - **Where the agent works.** The badge beside the chat title shows where the lead agent uses tools for the next message. While a task runs, it shows the current task instead. Hover for details about the local folder, chat files, a copy on bb or bb’s own workspace.
 - **Changes side by side.** Every edited file can be compared, accepted or reverted.
 - **Find in file.** Press `Ctrl+F` (`⌘F` on macOS) or click the magnifying glass above a file or comparison. Search matches literal text regardless of case. The counter shows your position. Press `Enter` for the next match or `Shift+Enter` for the previous one. The view scrolls to the match and wraps at either end. `Esc` closes the search and returns focus without stopping the agent. Switching tabs clears the search.
+- **Find in files.** Press `Ctrl+Shift+F` (`⌘⇧F` on macOS) or choose **Find in files** in quick search. Type literal text in any letter case. Use ↑ and ↓ to choose a line, then press `Enter` or click the preview to open the highlighted match. **Stop** cancels the search and keeps the query. `Esc` closes the window. Search runs locally without bb or a model. It shows up to 200 matching lines in text files up to 4 MB, skipping binary files, secrets, build folders and ignored paths. Git checks ignore rules, including `.gitignore` in folders without a repository.
 - **Navigate changes.** Use the up and down arrows above a comparison to move between changes. Adjacent lines form one block, marked by a bar in the margin. The counter shows your position. **Before** and **After** show the original and new line numbers. A dash means that side has no lines. Moving between changes leaves the file and your selection intact.
 - **Request changes.** Open a pending agent edit and click a line number, including a deleted line. Shift+click another number to select a range. Choose **Request changes**, write your comment and click **Add to draft**. The original chat opens with the file path, line numbers before or after the edit and your note. Review the draft before sending. The edit stays pending. Each chat keeps its own unsent text and attachments while the project is open.
 
@@ -112,6 +113,7 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 | `@`, `/` | add a file, choose a command |
 | Ctrl+P | files, chats, commands |
 | Ctrl+F | find text in the open file or comparison |
+| Ctrl+Shift+F | find text across project files |
 | Ctrl+N, Ctrl+O | new chat, open a folder |
 | Ctrl+1, Ctrl+2 | Chat, Code |
 | Ctrl+Shift+L, Ctrl+Shift+R | toggle the left panel, toggle the right panel |
@@ -366,6 +368,7 @@ yuphy .
 - **Где работает агент.** Метка возле заголовка чата показывает, где главный агент будет работать с файлами следующего сообщения. Пока идёт работа, метка показывает место выполнения текущей задачи. Наведите на неё курсор, чтобы узнать подробности об открытой папке, файлах чата, копии проекта или собственном окружении bb.
 - **Изменения рядом.** Каждый изменённый файл можно сравнить, принять или откатить.
 - **Поиск в файле.** Нажмите `Ctrl+F` (`⌘F` на macOS) или лупу над файлом или сравнением версий. Регистр букв не важен. Счётчик показывает номер совпадения и общее количество. `Enter` переводит к следующему совпадению, `Shift+Enter` — к предыдущему. Редактор прокручивает текст до совпадения. Переходы работают по кругу. `Esc` закрывает поиск и возвращает фокус, агент продолжает работу. При смене вкладки поиск сбрасывается.
+- **Поиск по проекту.** Нажмите `Ctrl+Shift+F` (`⌘⇧F` на macOS) или выберите **Текст в файлах** в окне быстрого поиска. Введите текст, регистр букв не важен. Выберите строку стрелками ↑ и ↓ и нажмите `Enter` или щёлкните по фрагменту. Редактор откроет файл и подсветит совпадение. Кнопка **Остановить** прерывает поиск и оставляет запрос в поле. `Esc` закрывает окно. Поиск идёт на компьютере без обращения к bb и модели. В выдаче до 200 строк из текстовых файлов до 4 МБ. Поиск пропускает двоичные файлы, секреты, папки сборки и исключённые пути. Правила исключений проверяет Git, в том числе для `.gitignore` в папке без репозитория.
 - **Переходы между правками.** Стрелки вверх и вниз над сравнением переводят к предыдущему и следующему блоку. Соседние изменённые строки образуют один блок. Полоска на полях отмечает текущий блок, а счётчик показывает его номер. В полях **«До»** и **«После»** видны номера строк в обеих версиях. Прочерк означает, что с этой стороны строк нет. При переходе файл и выделение остаются без изменений.
 - **На доработку.** Откройте правку агента, которая ждёт проверки, и нажмите на номер строки, в том числе удалённой. Чтобы выделить диапазон, нажмите на второй номер с Shift. Выберите **«На доработку»**, напишите замечание и нажмите **«В черновик»**. В исходном чате к тексту сообщения добавятся путь к файлу, номера строк до или после правки и ваш комментарий. Отправляете сообщение вы. Правка остаётся на проверке. Пока проект открыт, каждый чат хранит свой черновик и вложения.
 
@@ -392,6 +395,7 @@ yuphy .
 | `@`, `/` | Добавить файл, выбрать команду |
 | Ctrl+P | Найти файл, чат или команду |
 | Ctrl+F | Найти текст в открытом файле или сравнении версий |
+| Ctrl+Shift+F | Найти текст в файлах проекта |
 | Ctrl+N, Ctrl+O | Создать чат, открыть папку |
 | Ctrl+1, Ctrl+2 | Перейти в «Чат» или «Код» |
 | Ctrl+Shift+L, Ctrl+Shift+R | Скрыть или вернуть левую и правую панели |

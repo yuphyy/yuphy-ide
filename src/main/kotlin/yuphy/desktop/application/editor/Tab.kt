@@ -11,6 +11,8 @@ sealed class Tab(val title: String) {
     class OpenFile(val file: Path, val name: String) : Tab(file.fileName.toString()) {
         override val key = keyOf(file)
         var line = 0
+        /** A project search highlights text without selecting a whole line for the chat. */
+        var selectLine = true
         /** Grows when the tab is asked to show a line again. */
         var jump = 0
 

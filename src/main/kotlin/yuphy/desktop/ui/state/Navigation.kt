@@ -33,6 +33,11 @@ internal class Panels {
     }
 }
 
+internal enum class SearchMode {
+    QUICK,
+    CONTENT,
+}
+
 /** What stands on the left side of the window. */
 enum class Side {
     CHATS,

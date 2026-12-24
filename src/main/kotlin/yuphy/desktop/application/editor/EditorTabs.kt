@@ -28,7 +28,22 @@ class EditorTabs(
 
     /** Zero hides the bar. Repeating Find puts the keyboard back in the same field. */
     var findRequest = 0
+        private set(value) {
+            field = value
+            if (value == 0) findStart = null
+        }
+
+    internal class FindStart(val query: String, val line: Int)
+
+    internal var findStart: FindStart? = null
         private set
+
+    internal fun openMatch(match: ProjectMatch, query: String) {
+        open(scope.base.resolve(match.path), match.line, selectLine = false)
+        findStart = FindStart(query.replace("\t", "    "), match.line)
+        findRequest = 1
+        scope.changed()
+    }
 
     fun find(): Boolean {
         val tab = current ?: return false
@@ -113,13 +128,15 @@ class EditorTabs(
 
     // ---------------------------------------------------------------- files --
 
-    fun open(file: Path, line: Int = 0) {
+    fun open(file: Path, line: Int = 0, selectLine: Boolean = true) {
         val path = file.toAbsolutePath().normalize()
         val key = Tab.OpenFile.keyOf(path)
         val tab =
             open.firstOrNull { it.key == key } as Tab.OpenFile?
                 ?: Tab.OpenFile(path, files.relative(path))
         tab.line = line
+        tab.selectLine = selectLine
+        if (findStart != null) findRequest = 0
         tab.jump++
         show(tab)
     }

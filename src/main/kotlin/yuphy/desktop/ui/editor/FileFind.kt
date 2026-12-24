@@ -83,7 +83,8 @@ internal fun LazyListState.revealMatch(row: Int) {
 internal fun FileFind(app: App, w: Workspace, content: TabContent): FindSelection? {
     app.live()
     val keyboard = remember { FocusRequester() }
-    var query by remember { mutableStateOf("") }
+    val start = w.editor.findStart
+    var query by remember { mutableStateOf(start?.query.orEmpty()) }
     // Each request owns its result. A late answer cannot replace a newer query or another file.
     var selection by remember(content.text, query) { mutableStateOf<FindSelection?>(null) }
     LaunchedEffect(w.editor.findRequest) {
@@ -96,7 +97,11 @@ internal fun FileFind(app: App, w: Workspace, content: TabContent): FindSelectio
         delay(FIND_DELAY_MS)
         w.scope.background {
             val result = FileMatches(content.rows, input)
-            w.scope.ui { selection = FindSelection(result) }
+            val index =
+                if (start != null && start.query == input && start.line in 1..content.rows.size)
+                    result.indices(start.line - 1).firstOrNull() ?: 0
+                else 0
+            w.scope.ui { selection = FindSelection(result, index) }
         }
     }
     FindBar(

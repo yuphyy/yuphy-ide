@@ -57,11 +57,12 @@ internal fun ColumnScope.TabText(app: App, w: Workspace, tab: Tab) {
     }
     content.note?.let { Note(it, Modifier.padding(14.dp)) }
     if (content.rows.isEmpty()) return
-    val selection = if (w.editor.findRequest > 0) FileFind(app, w, content) else null
+    val start = w.editor.findStart
+    val selection = if (w.editor.findRequest > 0) key(start) { FileFind(app, w, content) } else null
     val blocks = content.blocks
     val cursor = remember(tab, content.text) { if (blocks.isEmpty()) null else DiffCursor(blocks) }
     val list = key(cursor) { rememberLazyListState(cursor?.start ?: 0) }
-    var marked by remember(tab, content.text) { mutableStateOf<IntRange?>(null) }
+    var marked by remember(tab, content.text, start) { mutableStateOf<IntRange?>(null) }
     var anchor by remember(tab, content.text) { mutableStateOf<Int?>(null) }
     fun mark(index: Int, extend: Boolean) {
         val start = if (extend && marked != null) anchor ?: index else index
@@ -125,7 +126,7 @@ private fun ShowPlace(
     LaunchedEffect(file.jump, line, content.text) {
         if (line > 0) {
             val index = content.rows.indexOfFirst { it.after() == line }
-            if (index >= 0) mark(index)
+            if (index >= 0 && file.selectLine) mark(index)
             list.scrollToItem(maxOf(0, index - 7))
         }
     }

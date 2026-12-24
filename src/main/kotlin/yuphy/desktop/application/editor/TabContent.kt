@@ -23,7 +23,7 @@ class TabContent(
     companion object {
         /** Stands for a version that is not text. */
         const val BINARY = "\u0000"
-        private const val MAX_TEXT = 4_000_000L
+        internal const val MAX_TEXT = 4_000_000L
         private const val MAX_DOCUMENT = 60_000_000L
 
         private fun note(text: String) = TabContent(null, emptyList(), emptyList(), text)

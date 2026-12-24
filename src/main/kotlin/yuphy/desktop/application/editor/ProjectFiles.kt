@@ -4,6 +4,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
+import yuphy.engine.common.Cancel
 import yuphy.engine.file.FileIndex
 import yuphy.engine.file.SkippedFolders
 
@@ -47,6 +48,22 @@ class ProjectFiles(private val scope: ProjectScope) {
         }
 
     private fun find(query: String): List<String> = index.find(base, query, MAX_FOUND)
+
+    internal fun search(
+        query: String,
+        cancel: Cancel,
+        failure: (String) -> Unit,
+        then: (ProjectResults) -> Unit,
+    ) {
+        scope.background({ if (!cancel.isCancelled) failure(it) }) {
+            try {
+                val results = ProjectSearch(scope, cancel).find(query)
+                scope.ui { if (!cancel.isCancelled) then(results) }
+            } catch (e: Cancel.Cancelled) {
+                // A different query or a closed search window no longer needs these results.
+            }
+        }
+    }
 
     /** A file by its path or only by its name. Slow. */
     fun locate(name: String): Path? {

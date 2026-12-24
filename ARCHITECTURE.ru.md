@@ -49,6 +49,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Комментарии к правкам агента и черновики по чатам | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |
 | Блоки изменений и переходы между ними при сравнении | `engine/file/Diff.java`, `domain/text/DiffBlock.kt`, `application/editor/TabContent.kt`, `ui/editor/DiffNavigation.kt`, `ui/editor/TabText.kt` |
 | Поиск текста в файле или сравнении версий | `domain/text/FileMatches.kt`, `application/editor/EditorTabs.kt`, `ui/editor/FileFind.kt`, `ui/editor/TabText.kt` |
+| Локальный поиск по содержимому проекта и правила исключений Git | `ui/frame/SearchWindow.kt`, `ui/frame/SearchState.kt`, `application/editor/ProjectFiles.kt`, `application/editor/SearchPaths.kt`, `application/editor/ProjectSearch.kt` |
 | Копия проекта на сервере bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
 | Ветки и Git Flow | `application/git` |
 | Переходы по коммитам и история отдельной ветки | `ui/git/HistoryNavigation.kt`, `ui/git/HistoryState.kt`, `application/git/GitFlowReader.kt` |

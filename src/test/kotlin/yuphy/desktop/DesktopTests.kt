@@ -11,6 +11,7 @@ import yuphy.desktop.application.chat.languageTests
 import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.editor.diffBlockTests
+import yuphy.desktop.application.editor.projectSearchTests
 import yuphy.desktop.application.editor.reviewLinesTests
 import yuphy.desktop.application.git.branchTests
 import yuphy.desktop.application.git.commitTests
@@ -37,6 +38,7 @@ import yuphy.desktop.ui.editor.diffNavigationTests
 import yuphy.desktop.ui.editor.fileFindTests
 import yuphy.desktop.ui.editor.reviewTests
 import yuphy.desktop.ui.frame.panelTests
+import yuphy.desktop.ui.frame.searchWindowTests
 import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
 import yuphy.desktop.ui.git.legendTests
@@ -74,6 +76,8 @@ fun main() {
     studioTests()
     roundPanelTests()
     panelTests(bench)
+    projectSearchTests(bench)
+    searchWindowTests()
     legendTests()
     historyNavigationTests()
     commitPanelTests()

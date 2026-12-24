@@ -97,6 +97,14 @@ public final class Git {
     /** A git command with variables of its own; its output is not touched. */
     public Raw raw(Path dir, Map<String, String> env, byte[] input, String... args)
             throws IOException {
+        return rawCancellable(dir, env, input, new Cancel(), args);
+    }
+
+    /** As in raw, including NUL-separated paths, but a caller may stop a long listing. */
+    public Raw rawCancellable(
+            Path dir, Map<String, String> env, byte[] input, Cancel cancel, String... args)
+            throws IOException {
+        cancel.check();
         Map<String, String> all = new HashMap<>(env);
         all.put("LANGUAGE", "en");
         Process p =
@@ -116,15 +124,20 @@ public final class Git {
                 });
         ByteArrayOutputStream err = new ByteArrayOutputStream();
         Thread errors = background("git errors", () -> read(p.getErrorStream(), err));
+        Runnable stop = p::destroyForcibly;
+        cancel.onCancel(stop);
         try (InputStream in = p.getInputStream()) {
             byte[] out = in.readAllBytes();
             int code = p.waitFor();
+            cancel.check();
             errors.join(2000);
             return new Raw(code, out, Shell.decode(err.toByteArray()).strip());
         } catch (InterruptedException e) {
             p.destroyForcibly();
             Thread.currentThread().interrupt();
             throw new InterruptedIOException();
+        } finally {
+            cancel.remove(stop);
         }
     }
 

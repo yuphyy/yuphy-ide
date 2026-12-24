@@ -173,7 +173,13 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         bottom = if (bottom == what) null else what
     }
 
-    var searchShown by mutableStateOf(false)
+    internal var searchMode by mutableStateOf<SearchMode?>(null)
+    var searchShown: Boolean
+        get() = searchMode != null
+        set(value) {
+            searchMode = if (value) SearchMode.QUICK else null
+        }
+
     var settingsPage by mutableStateOf<Page?>(null)
 
     val workFocus = FocusRequester()

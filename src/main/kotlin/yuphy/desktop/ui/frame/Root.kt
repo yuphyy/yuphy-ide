@@ -27,6 +27,7 @@ import yuphy.desktop.ui.settings.SettingsDraft
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
+import yuphy.desktop.ui.state.SearchMode
 import yuphy.desktop.ui.theme.Appearance
 import yuphy.desktop.ui.theme.LocalPalette
 import yuphy.desktop.ui.theme.Palette
@@ -94,21 +95,20 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
     val w = app.workspace
     when (e.key) {
         Key.F -> {
-            if (
-                e.isShiftPressed ||
-                    e.isAltPressed ||
-                    app.searchShown ||
-                    app.branchesShown ||
-                    app.usageShown != null
-            )
-                return false
+            if (e.isAltPressed || app.branchesShown || app.usageShown != null) return false
+            if (e.isShiftPressed) {
+                if (w == null || w.talk) return false
+                app.searchMode = SearchMode.CONTENT
+                return true
+            }
+            if (app.searchShown) return false
             return w?.editor?.find() == true
         }
         Key.P,
         Key.K ->
             if (w != null) {
                 if (app.branchesShown) app.showBranches(false)
-                app.searchShown = !app.searchShown
+                app.searchShown = app.searchMode != SearchMode.QUICK
             }
         Key.N ->
             if (w != null) {
