@@ -2,21 +2,24 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Documents](#working-with-documents) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout) · [Contribute](CONTRIBUTING.md)
+[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Chat](#requests-and-the-queue) · [Tabs](#editor-tabs) · [Documents](#working-with-documents) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout) · [Contribute](CONTRIBUTING.md)
 
 **Work on a project with one agent or a team.** Ask for a fix, watch the team hand it off for review, then inspect the changes and commit the files you choose. You can also turn a spreadsheet into a report or presentation and review it beside the chat.
 
 Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, OpenAI, OpenRouter and Yandex AI Studio. Run a local model with Ollama or LM Studio, or connect your own [bb server](#bb-on-a-server). Free for Windows, macOS and Linux. No account, ads or telemetry.
 
-![In Midnight, four pixel agents review a file search fix below the chat and Kotlin editor](docs/window.png)
+![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
 
 ### What's new in [1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
 
-- **Continue after a bb disconnect.** Confirmed clarifications stay in the chat in order, without being sent twice.
-- **Manage editor tabs.** Right-click a file or preview tab to close it, close the others or close all tabs. The IDE checks for unsaved changes in each file.
-- **Switch tabs from the keyboard.** Press `Ctrl+Tab` to move forward and `Ctrl+Shift+Tab` to move back.
+- **[Resume a bb chat](#resuming-a-bb-chat).** Choose **Continue** after a disconnect. Confirmed clarifications stay in order and the IDE sends them only once.
+- **[Close tabs](#editor-tabs).** Right-click a tab to close it, close all other tabs or close them all. You can review unsaved changes in each file.
+- **Switch tabs with the keyboard.** Use `Ctrl+Tab` to move forward and `Ctrl+Shift+Tab` to go back, including in document previews.
 
-#### Chat and documents in [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
+<details>
+<summary>Chat and document features introduced in 1.4.0</summary>
+
+[Release notes for 1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
 - **Edit a sent request.** Change text or attachments with the pencil. Continue in the same chat and keep your draft and earlier replies.
 - **Manage the [message queue](#requests-and-the-queue).** Prepare several requests, edit or reorder them, send one next, pause or resume.
@@ -24,6 +27,8 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 - **Ask about this.** Select text or code in a reply to quote it in a follow-up.
 - **[Preview documents](#working-with-documents).** View PDFs, images, presentations, reports and spreadsheets beside the chat. Browse pages, zoom, switch to text or choose a simplified view. Switching windows keeps your place.
 - **Save files from replies.** Download a copy or open the file in the IDE, including from older bb chats.
+
+</details>
 
 **Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo.
 
@@ -103,9 +108,18 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 | Move a request back into the composer or discard it | **… → Take back** or **Remove from queue** |
 | Clarify the current task | **Steer** beside a text draft or a queued message |
 
-A running command finishes before the agent receives your clarification. Attachments, slash commands and one-time access require a separate message. On bb, live steering requires a compatible agent. If the IDE cannot confirm delivery, it pauses the queue and puts the clarification first. Check the conversation before resuming.
+A running command finishes before the agent receives your clarification. Attachments, slash commands and one-time access require a separate message. On bb, the agent must support **Steer**.
 
-If the connection to bb drops, choose **Continue**. The IDE keeps confirmed clarifications in the conversation when it reconnects or reopens the project. It does not send them again.
+#### Resuming a bb chat
+
+If your connection drops, choose **Continue** in the same chat.
+
+- **bb confirmed delivery.** Each clarification stays between the replies where you sent it, even after you reopen the project. You don’t need to send it again.
+- **Delivery is uncertain.** The IDE pauses the queue and puts the clarification first. Check whether the agent has already acted on it. If so, remove it from the queue before you resume.
+
+In this example, the connection dropped after three clarifications about an astronomy workshop. After reconnecting, the test agent included all three details in the invitation — the telescope, the 12 remaining places and the start time.
+
+![A resumed bb chat shows three messages marked Your clarification and the finished workshop invitation](docs/resume.png)
 
 #### Project files and permissions
 
@@ -121,10 +135,18 @@ If the connection to bb drops, choose **Continue**. The IDE keeps confirmed clar
 - **Find in file.** Press `Ctrl+F` (`⌘F` on macOS) or click the magnifying glass above a file or comparison. Search matches literal text regardless of case. The counter shows your position. Press `Enter` for the next match or `Shift+Enter` for the previous one. The view scrolls to the match and wraps at either end. `Esc` closes the search and returns focus without stopping the agent. Switching tabs clears the search.
 - **Find in files.** Press `Ctrl+Shift+F` (`⌘⇧F` on macOS) or choose **Find in files** in quick search. Type literal text in any letter case. Use ↑ and ↓ to choose a line, then press `Enter` or click the preview to open the highlighted match. **Stop** cancels the search and keeps the query. `Esc` closes the window. Search runs locally without bb or a model. It shows up to 200 matching lines in text files up to 4 MB, skipping binary files, secrets, build folders and ignored paths. Git checks ignore rules, including `.gitignore` in folders without a repository.
 - **Edit a file.** Open a project file, click **Edit** and press `Ctrl+S` (`⌘S` on macOS) to save. A dot marks an unsaved tab. Closing the tab, project or window lets you save, discard or cancel. **Undo save** restores the previous version even after reopening the file. If another editor or the agent changed the file, use **Compare** to check the disk version against your draft. Copy any edits you want to keep before reloading from disk.
-- **Close tabs.** Right-click any tab, or use **…** in the editor toolbar for the active tab. Choose **Close tab**, **Close other tabs** or **Close all tabs**. This also works in document previews and comparisons. The IDE asks about unsaved changes in each affected file.
+- **[Editor tabs](#editor-tabs).** Switch between code, document previews and comparisons, or close a group of tabs.
 - **File formats.** Editing works with writable UTF-8 text files up to 4 MB. The editor keeps the BOM, LF or CRLF line endings and the presence or absence of the final newline. Other encodings, mixed line endings, secret files, symbolic links, Git history and comparisons stay read-only.
 - **Navigate changes.** Use the up and down arrows above a comparison to move between changes. Adjacent lines form one block, marked by a bar in the margin. The counter shows your position. **Before** and **After** show the original and new line numbers. A dash means that side has no lines. Moving between changes leaves the file and your selection intact.
 - **Request changes.** Open a pending agent edit and click a line number, including a deleted line. Shift+click another number to select a range. Choose **Request changes**, write your comment and click **Add to draft**. The original chat opens with the file path, line numbers before or after the edit and your note. Review the draft before sending. The edit stays pending. Each chat keeps its own unsent text and attachments while the project is open.
+
+#### Editor tabs
+
+Press `Ctrl+Tab` for the next tab and `Ctrl+Shift+Tab` for the previous one. Use Control on macOS too. The selection follows the order on the tab bar and wraps at either end. The active tab scrolls into view.
+
+Right-click any tab to act on it, or click **…** in the editor toolbar for the current tab. Choose **Close tab**, **Close other tabs** or **Close all tabs**. The IDE asks about each file with unsaved changes. If you cancel or a save fails, the tabs stay open and you keep your unsaved drafts.
+
+[See an example with a spreadsheet, report and presentation](#try-it-with-one-spreadsheet).
 
 #### From edit to commit
 
@@ -151,11 +173,13 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 
 **1. Check a Word report.** Ask “How many places are left in each workshop? Give me a one-page Word report with a table and next steps.” Click **View** under **Files for you**. Select a sentence in the answer and choose **Ask about this** to put that quote in your draft.
 
-![A Word report with workshop bookings beside the chat, with a question about the 12 available astronomy places in the draft](docs/report.png)
+![The spreadsheet and Word report are open in adjacent tabs. The draft quotes the 12 places left in astronomy](docs/report.png)
 
 **2. Make a presentation.** Attach the chart as a PNG and ask “Make three PowerPoint slides from the spreadsheet. Put the attached chart on slide 2.” Check the slide beside the answer. Add the invitation and flyer to the queue as separate requests.
 
-![Slide 2 in PowerPoint preview with the supplied chart and two follow-up requests in the paused queue](docs/slides.png)
+**3. Check the numbers.** With the tabs in the order shown below, press `Ctrl+Shift+Tab` to check the report, then `Ctrl+Tab` to return to slide 2. Both show 12 places in astronomy, 6 in design and 4 in robotics. To keep only the presentation open, choose **… → Close other tabs**.
+
+![Slide 2 with a chart of the 22 available places, the tab menu open and two requests in the paused queue](docs/slides.png)
 
 #### Open, inspect and save a file
 
@@ -369,21 +393,24 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Документы](#работа-с-документами) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
+[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Чат](#запросы-и-очередь) · [Вкладки](#вкладки-редактора) · [Документы](#работа-с-документами) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
 
 **Работайте над проектом с одним агентом или целой командой.** Попросите исправить ошибку, проследите, кто взял задачу и кому её передали на проверку. Сравните правки и выберите файлы для коммита. А ещё можно подготовить по таблице отчёт или презентацию и проверить результат рядом с чатом.
 
 Выбирайте любой OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Можно запустить модель на своём компьютере через Ollama или LM Studio либо подключить [сервер bb](#bb-на-сервере). Бесплатно для Windows, macOS и Linux. Без регистрации, рекламы и телеметрии.
 
-![Тема «Полночь». Под чатом и редактором четыре пиксельных агента проверяют исправление поиска](docs/window.ru.png)
+![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
 
 ### Что нового в [1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
 
-- **Продолжайте работу после обрыва связи с bb.** Подтверждённые уточнения остаются в чате в прежнем порядке. IDE не отправляет их повторно.
-- **Управляйте вкладками.** Правой кнопкой мыши по вкладке файла или предпросмотра можно закрыть её, все остальные или все сразу. IDE спросит о несохранённых изменениях в каждом файле.
-- **Переключайтесь с клавиатуры.** Нажмите `Ctrl+Tab` для перехода к следующей вкладке или `Ctrl+Shift+Tab` для перехода к предыдущей.
+- **[Продолжайте чат с bb](#продолжение-чата-с-bb).** Если связь оборвалась, нажмите **Продолжить**. Подтверждённые уточнения останутся в прежнем порядке. IDE не отправит их повторно.
+- **[Закрывайте вкладки](#вкладки-редактора) по одной или группой.** Щёлкните правой кнопкой по вкладке, чтобы закрыть её, все остальные или все сразу. IDE спросит о несохранённых правках.
+- **Переключайтесь с клавиатуры.** Нажмите `Ctrl+Tab` для перехода к следующей вкладке или `Ctrl+Shift+Tab` для перехода к предыдущей. Это работает и в предпросмотре документов.
 
-#### Чат и документы в [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
+<details>
+<summary>Что появилось в чате и в работе с документами в 1.4.0</summary>
+
+[Описание выпуска 1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
 - **Правьте отправленные запросы.** Карандаш позволяет изменить текст и вложения. Разговор продолжится в том же чате, предыдущие ответы и черновик сохранятся.
 - **Управляйте [очередью сообщений](#запросы-и-очередь).** Подготовьте несколько запросов, меняйте текст и порядок, выбирайте следующий запрос, ставьте очередь на паузу и запускайте снова.
@@ -391,6 +418,8 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 - **Спрашивайте о фрагменте ответа.** Выделите текст или код и нажмите **Спросить об этом**, чтобы вставить цитату в черновик.
 - **[Смотрите документы](#работа-с-документами) рядом с чатом.** Открывайте PDF, изображения, презентации, отчёты и таблицы. Листайте страницы, меняйте масштаб, переключайтесь на текст или упрощённый вид. При смене окна место чтения сохраняется.
 - **Сохраняйте файлы из ответов.** Скачайте копию или откройте документ в IDE. Ссылки работают и в старых чатах bb.
+
+</details>
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо.
 
@@ -466,9 +495,18 @@ yuphy .
 | Перенести запрос обратно в черновик или удалить его | **… → Вернуть в поле** или **Удалить из очереди** |
 | Уточнить текущую задачу | **Уточнить** рядом с черновиком или сообщением в очереди |
 
-Агент получит уточнение после завершения уже запущенной команды. Вложения, команды с `/` и разовый доступ требуют отдельного сообщения. В bb уточнения зависят от поддержки агента. Если IDE не получила подтверждение доставки, она поставит очередь на паузу и вернёт уточнение в начало списка. Проверьте переписку перед запуском очереди.
+Агент получит уточнение после завершения уже запущенной команды. Вложения, команды с `/` и разовый доступ требуют отдельного сообщения. В bb кнопка **Уточнить** доступна, если агент поддерживает уточнения во время работы.
 
-Если связь с bb оборвалась, нажмите **Продолжить**. При переподключении или повторном открытии проекта IDE сохраняет подтверждённые уточнения в переписке и не отправляет их повторно.
+#### Продолжение чата с bb
+
+Если связь оборвалась, нажмите **Продолжить** в том же чате.
+
+- **bb подтвердил доставку.** Каждое уточнение остаётся там, где вы его отправили, даже после повторного открытия проекта. Отправлять его заново не нужно.
+- **Подтверждения нет.** IDE ставит очередь на паузу и возвращает уточнение в начало списка. Проверьте переписку. Если агент уже учёл поправку, удалите её из очереди перед запуском.
+
+В этом примере связь с тестовым bb оборвалась после трёх уточнений. Когда работа возобновилась, агент включил в приглашение все три детали — наблюдение в телескоп, 12 свободных мест и время начала занятия.
+
+![После восстановления чата с bb видны три сообщения с пометкой «Ваше уточнение» и готовое приглашение в мастерскую астрономии](docs/resume.ru.png)
 
 #### Работа с файлами и доступ
 
@@ -484,10 +522,18 @@ yuphy .
 - **Поиск в файле.** Нажмите `Ctrl+F` (`⌘F` на macOS) или лупу над файлом или сравнением версий. Регистр букв не важен. Счётчик показывает номер совпадения и общее количество. `Enter` переводит к следующему совпадению, `Shift+Enter` — к предыдущему. Редактор прокручивает текст до совпадения. Переходы работают по кругу. `Esc` закрывает поиск и возвращает фокус, агент продолжает работу. При смене вкладки поиск сбрасывается.
 - **Поиск по проекту.** Нажмите `Ctrl+Shift+F` (`⌘⇧F` на macOS) или выберите **Текст в файлах** в окне быстрого поиска. Введите текст, регистр букв не важен. Выберите строку стрелками ↑ и ↓ и нажмите `Enter` или щёлкните по фрагменту. Редактор откроет файл и подсветит совпадение. Кнопка **Остановить** прерывает поиск и оставляет запрос в поле. `Esc` закрывает окно. Поиск идёт на компьютере без обращения к bb и модели. В выдаче до 200 строк из текстовых файлов до 4 МБ. Поиск пропускает двоичные файлы, секреты, папки сборки и исключённые пути. Правила исключений проверяет Git, в том числе для `.gitignore` в папке без репозитория.
 - **Правка файла.** Откройте файл проекта, нажмите **Изменить** и сохраните правки сочетанием `Ctrl+S` (`⌘S` на macOS). Точка на вкладке означает, что есть несохранённые изменения. При закрытии вкладки, проекта или окна можно сохранить правки, отказаться от них или отменить закрытие. Кнопка **Откатить** возвращает предыдущую версию даже после повторного открытия файла. Если файл изменил агент или другой редактор, нажмите **Сравнить**, чтобы увидеть разницу между версией на диске и черновиком. Скопируйте нужные правки, прежде чем перечитать файл с диска.
-- **Закрытие вкладок.** Щёлкните правой кнопкой по нужной вкладке или нажмите **…** в панели редактора для текущей вкладки. Выберите **Закрыть вкладку**, **Закрыть все, кроме этой** или **Закрыть все вкладки**. Команды работают и в предпросмотре документов, и при сравнении файлов. IDE спросит о несохранённых правках в каждом закрываемом файле.
+- **[Вкладки редактора](#вкладки-редактора).** Переключайтесь между кодом, предпросмотром документов и сравнением версий или закрывайте несколько вкладок сразу.
 - **Форматы файлов.** Можно править доступные для записи текстовые файлы UTF-8 до 4 МБ. Редактор сохраняет BOM, переносы LF или CRLF и наличие или отсутствие перевода строки в конце файла. Файлы в других кодировках, файлы со смешанными переносами, секреты, символические ссылки, история Git и сравнения доступны только для чтения.
 - **Переходы между правками.** Стрелки вверх и вниз над сравнением переводят к предыдущему и следующему блоку. Соседние изменённые строки образуют один блок. Полоска на полях отмечает текущий блок, а счётчик показывает его номер. В полях **«До»** и **«После»** видны номера строк в обеих версиях. Прочерк означает, что с этой стороны строк нет. При переходе файл и выделение остаются без изменений.
 - **На доработку.** Откройте правку агента, которая ждёт проверки, и нажмите на номер строки, в том числе удалённой. Чтобы выделить диапазон, нажмите на второй номер с Shift. Выберите **«На доработку»**, напишите замечание и нажмите **«В черновик»**. В исходном чате к тексту сообщения добавятся путь к файлу, номера строк до или после правки и ваш комментарий. Отправляете сообщение вы. Правка остаётся на проверке. Пока проект открыт, каждый чат хранит свой черновик и вложения.
+
+#### Вкладки редактора
+
+Нажмите `Ctrl+Tab`, чтобы перейти к следующей вкладке, или `Ctrl+Shift+Tab`, чтобы вернуться к предыдущей. На macOS тоже используйте Control. Вкладки переключаются по кругу в том порядке, в каком видны на панели. Если вкладка скрыта за краем окна, панель прокрутится до неё.
+
+Щёлкните правой кнопкой по нужной вкладке или нажмите **…** в панели редактора для текущей вкладки. Выберите **Закрыть вкладку**, **Закрыть все, кроме этой** или **Закрыть все вкладки**. IDE спросит о каждом файле с несохранёнными изменениями. Если вы отмените закрытие или сохранение завершится ошибкой, вкладки останутся открытыми, а черновики сохранятся.
+
+[Посмотреть пример с таблицей, отчётом и презентацией](#одна-таблица-два-документа).
 
 #### От правки до коммита
 
@@ -514,11 +560,13 @@ yuphy .
 
 **1. Проверьте отчёт в Word.** Введите запрос «Посчитай свободные места по каждой мастерской. Сделай в Word отчёт на одну страницу с таблицей и планом действий». Нажмите **Посмотреть** в разделе **Файлы для вас**. Чтобы уточнить цифру, выделите фразу в ответе и нажмите **Спросить об этом**. Цитата появится в черновике.
 
-![Рядом с чатом открыт отчёт Word о записи в мастерские. В черновике вопрос о 12 свободных местах на астрономии](docs/report.ru.png)
+![Таблица и отчёт Word открыты в соседних вкладках. В черновике процитирована фраза о 12 свободных местах на астрономии](docs/report.ru.png)
 
 **2. Подготовьте презентацию.** Приложите диаграмму в формате PNG и попросите «Сделай по таблице три слайда PowerPoint. На второй слайд добавь приложенную диаграмму». Проверьте слайд рядом с ответом. В очередь можно отдельно добавить приглашение для школ и листовку для родителей.
 
-![Второй слайд PowerPoint с приложенной диаграммой и два запроса в очереди на паузе](docs/slides.ru.png)
+**3. Сверьте цифры.** Откройте по очереди таблицу, отчёт и презентацию, как на снимке ниже. Нажмите `Ctrl+Shift+Tab`, чтобы посмотреть отчёт, и `Ctrl+Tab`, чтобы вернуться ко второму слайду. В обоих документах свободны 12 мест на астрономии, 6 на дизайне и 4 на робототехнике. Чтобы оставить только презентацию, выберите **… → Закрыть все, кроме этой**.
+
+![На втором слайде диаграмма с 22 свободными местами. Над ней открыто меню вкладок, а слева в очереди на паузе два запроса](docs/slides.ru.png)
 
 #### Как открыть, проверить и сохранить файл
 
