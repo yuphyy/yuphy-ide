@@ -104,6 +104,15 @@ class EditorTabs(
         scope.changed()
     }
 
+    internal fun cycle(backward: Boolean): Boolean {
+        if (!visible || open.size < 2) return false
+        val index = open.indexOf(current ?: return false)
+        if (index < 0) return false
+        val step = if (backward) -1 else 1
+        activate(open[Math.floorMod(index + step, open.size)])
+        return true
+    }
+
     fun close(tab: Tab) {
         if (tab is Tab.OpenFile && tab.draft?.let { it.dirty || it.saving } == true) return
         if (tab is Tab.OpenFile) closeDraftComparison(tab)

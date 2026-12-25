@@ -122,8 +122,14 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
         app.focusComposer()
         return true
     }
-    if (!command || app.settingsPage != null) return false
+    if (app.settingsPage != null) return false
     val w = app.workspace
+    // On macOS Command+Tab belongs to the system. Control+Tab works on all platforms.
+    if (e.key == Key.Tab && e.isCtrlPressed && !e.isMetaPressed && !e.isAltPressed) {
+        if (app.searchShown || app.branchesShown || app.usageShown != null) return false
+        return w?.editor?.cycle(backward = e.isShiftPressed) == true
+    }
+    if (!command) return false
     when (e.key) {
         Key.F -> {
             if (e.isAltPressed || app.branchesShown || app.usageShown != null) return false

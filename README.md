@@ -192,6 +192,7 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 | Alt+←, Alt+→ in Git history | go back or forward through visited commits |
 | Ctrl+G | agents at work |
 | Ctrl+J, Ctrl+W | terminal, close the tab |
+| Ctrl+Tab / Ctrl+Shift+Tab (also on macOS) | cycle forward / backward through open editor tabs, including previews |
 | Esc | stop the agent |
 
 ### A team of agents
@@ -548,6 +549,7 @@ yuphy .
 | Alt+←, Alt+→ в истории Git | Назад и вперёд по просмотренным коммитам |
 | Ctrl+G | Открыть панель агентов |
 | Ctrl+J, Ctrl+W | Показать или скрыть терминал, закрыть вкладку |
+| Ctrl+Tab / Ctrl+Shift+Tab (включая macOS) | По кругу перейти к следующей или предыдущей вкладке редактора, включая предпросмотр |
 | Esc | Остановить агента |
 
 ### Команда агентов

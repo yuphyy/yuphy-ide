@@ -30,6 +30,73 @@ import yuphy.engine.testing.FakeProvider
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 internal fun draftEditorTests() {
+    test("Ctrl+Tab cycles in strip order, keeps drafts and previews, and respects dialogs") {
+        val bench = Bench(FakeProvider(0))
+        val app = App(bench.services, bench.engine)
+        val notes = Files.writeString(bench.dir.resolve("notes.txt"), "original")
+        val image = Files.copy(Path.of("icons/icon.png"), bench.dir.resolve("preview.png"))
+        val workspace = window {
+            app.openProject(bench.dir)
+            app.workspace!!
+        }
+        val editor = workspace.editor
+        fun press(shift: Boolean = false, ctrl: Boolean = true, alt: Boolean = false) =
+            globalKey(
+                app,
+                KeyEvent(
+                    Key.Tab,
+                    KeyEventType.KeyDown,
+                    isCtrlPressed = ctrl,
+                    isShiftPressed = shift,
+                    isAltPressed = alt,
+                ),
+            )
+        try {
+            val first = window {
+                yes(!press())
+                editor.open(notes)
+                yes(!press())
+                editor.current as Tab.OpenFile
+            }
+            waitFor("editable tab") { window { editor.content(first) != null } }
+            window {
+                editor.edit(first)
+                first.draft!!.change("unsaved")
+                editor.open(image)
+                val preview = editor.current as Tab.OpenFile
+                preview.zoom = 150
+                val last = Tab.Versions("change.txt", "", "before", "after")
+                editor.show(last)
+                yes(!press(ctrl = false) && !press(alt = true))
+                yes(!globalKey(app, KeyEvent(Key.Tab, KeyEventType.KeyUp, isCtrlPressed = true)))
+                app.searchShown = true
+                yes(!press())
+                app.searchShown = false
+                same(last, editor.current)
+                yes(press())
+                same(first, editor.current)
+                same("unsaved", first.draft!!.text)
+                yes(press(shift = true))
+                same(last, editor.current)
+                yes(press(shift = true))
+                same(preview, editor.current)
+                same(150, preview.zoom)
+                yes(press())
+                same(last, editor.current)
+                editor.toggle()
+                yes(!press() && !editor.visible)
+                same(last, editor.current)
+                app.closing.tabs(workspace)
+                app.closing.discard()
+            }
+            same("original", Files.readString(notes))
+        } finally {
+            window { app.closeProject(workspace) }
+            bench.close()
+            bench.provider.close()
+        }
+    }
+
     test("tabs: toolbar and right click close a tab, all others or all, including preview") {
         val bench = Bench(FakeProvider(0))
         val app = App(bench.services, bench.engine)

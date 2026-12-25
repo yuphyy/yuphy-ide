@@ -4,6 +4,8 @@ package yuphy.desktop.ui.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -181,6 +183,8 @@ private fun TabMenu(app: App, w: Workspace, tab: Tab, menu: TabMenuState) {
 private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean, menu: TabMenuState) {
     app.live()
     val p = c
+    val reveal = remember { BringIntoViewRequester() }
+    LaunchedEffect(active, t) { if (active) reveal.bringIntoView() }
     Tip(
         when (t) {
             is Tab.OpenFile -> t.name
@@ -188,7 +192,7 @@ private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean, menu: Tab
             is Tab.Versions -> t.name
             is Tab.GitFlow -> tr("Branches as a picture", "Ветки на схеме")
         },
-        Modifier.pointerInput(menu, t) {
+        Modifier.bringIntoViewRequester(reveal).pointerInput(menu, t) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
