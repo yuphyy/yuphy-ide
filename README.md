@@ -265,6 +265,8 @@ The chat model leads the team. It answers questions, makes small edits and gives
 
 After you change the roster, Studio shows the current team. An answer in progress keeps its original team until it finishes. Choose **Last reply** to inspect the previous team’s work, then **Current team** to return. Older chats can show only the participants recorded in their steps.
 
+**Agent portraits.** Open **Settings → Team** and select a member. Choose a color and helmet or press **New look** to shuffle the whole character. **Reset look** restores the original design. Press **Save** to use it in Studio. Renaming an agent or changing its role or model keeps its portrait. Copies get their own look. The IDE draws each character locally without calling a model.
+
 **Task tokens.** Open **Task tokens** under a reply or select **Agents → Tokens** for the reply shown in Studio. Each reply has its own count. The card shows input and output when available, the source and the runs of each team member. The team subtotal counts once. Helpers reported by bb appear separately because bb may already include them. Missing reports and partial counts are marked. The card uses the saved chat and shows no price estimates.
 
 The ring chart breaks the known total down by participant. Any team usage without a named participant has its own segment. For a solo reply with a complete breakdown it shows input and output. Missing and zero counts get no segment.
@@ -670,6 +672,8 @@ yuphy .
 **Студия (Ctrl+G).** В режиме «Код» откройте панель «Агенты». Пиксельные персонажи показывают, чем заняты главный агент, помощники, исполнители и проверяющие в текущем чате. Нажмите на персонажа, чтобы увидеть его шаги и ответы. Справа видны поручения и результаты работы, в том числе помощников bb, если сервер о них сообщает.
 
 После изменения состава Студия показывает текущую команду. Если ответ ещё готовится, до его завершения видна прежняя команда. Нажмите **«Последний ответ»**, чтобы посмотреть работу прежней команды, и **«Текущий состав»**, чтобы вернуться. В старых чатах можно восстановить только тех участников, которые записаны в шагах ответа.
+
+**Облики агентов.** Откройте **«Настройки → Команда»** и выберите участника. Выберите цвет и шлем или нажмите **«Новый облик»**, чтобы сменить всего персонажа. **«Исходный вид»** вернёт первоначальный облик. Нажмите **«Сохранить»**, чтобы увидеть результат в Студии. При смене имени, роли или модели облик сохраняется. Копия получает свой облик. IDE рисует персонажей на компьютере без запросов к модели.
 
 **Токены за задачу.** Раскройте карточку под ответом или выберите **Агенты → Токены** для ответа, который сейчас показан в Студии. Каждый ответ считается отдельно. В карточке видны входящие и исходящие токены, если они известны, источник данных и расход участников за все запуски. Сумма по команде учитывается один раз. Помощники bb показаны отдельно, потому что bb уже может учитывать их в своих данных. Если расход неизвестен или данные неполные, это отмечено в карточке. Данные сохраняются вместе с чатом. Денежных оценок нет.
 

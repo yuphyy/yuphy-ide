@@ -6,6 +6,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.floor
+import yuphy.desktop.domain.settings.AgentAvatar
+import yuphy.desktop.domain.settings.Eyes
+import yuphy.desktop.domain.settings.Helmet
+import yuphy.desktop.domain.settings.Shell
 import yuphy.desktop.ui.theme.StudioColors
 
 private const val GRID = 32
@@ -14,19 +18,27 @@ private const val GRID = 32
 internal class PixelAgent(
     private val canvas: DrawScope,
     private val colors: StudioColors,
-    private val suit: Suit,
+    private val avatar: AgentAvatar,
     private val pose: Pose,
     private val frame: Int,
 ) {
+    constructor(
+        canvas: DrawScope,
+        colors: StudioColors,
+        suit: Suit,
+        pose: Pose,
+        frame: Int,
+    ) : this(canvas, colors, suit.classic, pose, frame)
+
     private val unit = floor(canvas.size.minDimension / GRID).coerceAtLeast(1f)
     private val left = floor((canvas.size.width - GRID * unit) / 2)
     private val top = floor(canvas.size.height - GRID * unit)
-    private val armor =
-        when (suit) {
-            Suit.PILOT -> colors.gold
-            Suit.BUILDER -> colors.coral
-            Suit.SCOUT -> colors.mint
-            Suit.INSPECTOR -> colors.lilac
+    private val armor = colors.armor(avatar.color)
+    private val rim =
+        when (avatar.shell) {
+            Shell.SLIM -> 5
+            Shell.STANDARD -> 4
+            Shell.WIDE -> 3
         }
     private val ink = colors.outline
     private val working = pose == Pose.WORK
@@ -51,14 +63,19 @@ internal class PixelAgent(
         bevel(7, 19, 18, 11, ink)
         bevel(8, 20, 16, 9, armor.shade)
         block(10, 21, 12, 4, armor.base)
-        when (suit) {
-            Suit.PILOT -> beacon()
-            Suit.BUILDER -> ears()
-            Suit.INSPECTOR -> cap()
-            Suit.SCOUT -> leaves()
+        when (avatar.helmet) {
+            Helmet.BEACON -> beacon()
+            Helmet.EARS -> ears()
+            Helmet.CAP -> cap()
+            Helmet.SPROUT -> leaves()
+            Helmet.HEADSET -> headband()
+            Helmet.DISH -> dish()
+            Helmet.WINGS -> wings()
+            Helmet.LAMP -> lamp()
         }
         helmet()
         face()
+        if (avatar.helmet == Helmet.HEADSET) headphones()
         val tap = working && frame % 4 < 2
         hand(3, if (tap) 24 else 25)
         hand(24, if (working && !tap) 24 else 25)
@@ -114,9 +131,65 @@ internal class PixelAgent(
         block(25, 8 + bob, 3, 3, colors.warning)
     }
 
+    private fun headband() {
+        bevel(3, 2 + bob, 26, 16, ink)
+        bevel(4, 3 + bob, 24, 13, armor.base)
+        block(8, 3 + bob, 16, 1, armor.shine)
+        bevel(6, 5 + bob, 20, 11, ink)
+    }
+
+    private fun headphones() {
+        for (x in listOf(1, 26)) {
+            bevel(x, 10 + bob, 5, 10, ink)
+            block(x + 1, 11 + bob, 3, 8, armor.shade)
+            block(x + 1, 11 + bob, 3, 5, armor.base)
+            block(x + 1, 11 + bob, 2, 1, armor.shine)
+        }
+        block(24, 18 + bob, 3, 2, ink)
+        block(21, 19 + bob, 5, 2, ink)
+        block(20, 19 + bob, 3, 1, colors.light)
+    }
+
+    private fun wings() {
+        for (i in 0..2) {
+            val y = 2 + i * 3 + bob
+            val width = 9 - i * 2
+            for (x in listOf(1 + i * 2, 22)) {
+                bevel(x, y, width, 5, ink)
+                block(x + 1, y + 1, width - 2, 3, armor.base)
+                block(x + 1, y + 1, width - 2, 1, armor.shine)
+                block(x + 1, y + 3, width - 2, 1, armor.shade)
+            }
+        }
+    }
+
+    private fun lamp() {
+        block(15, 4 + bob, 2, 3, ink)
+        bevel(12, 1 + bob, 8, 5, ink)
+        block(13, 2 + bob, 6, 3, armor.base)
+        block(14, 2 + bob, 4, 2, colors.light)
+        for (x in listOf(8, 22)) {
+            block(x, 3 + bob, 2, 1, armor.shade)
+            block(x + 1, 1 + bob, 1, 1, armor.base)
+        }
+    }
+
+    private fun dish() {
+        block(14, 4 + bob, 4, 4, ink)
+        for (i in 0..5) {
+            block(9 + i, 1 + i + bob, 2 + i, 1, ink)
+            if (i > 1) block(10 + i, 1 + i + bob, i, 1, armor.base)
+        }
+        block(16, 3 + bob, 2, 2, ink)
+        block(18, 1 + bob, 3, 3, ink)
+        block(19, 2 + bob, 1, 1, armor.shine)
+        block(22, bob, 1, 2, armor.shade)
+        block(23, 3 + bob, 2, 1, armor.base)
+    }
+
     private fun helmet() {
         val y = 6 + bob
-        val x = if (suit == Suit.SCOUT) 5 else 4
+        val x = rim
         val w = 32 - 2 * x
         bevel(x + 1, y, w - 2, 16, ink)
         bevel(x, y + 1, w, 14, ink)
@@ -128,7 +201,7 @@ internal class PixelAgent(
         block(x + 2, y + 2, 2, 1, armor.shine)
         block(x + 1, y + 3, 1, 3, armor.shine)
         block(11, y + 14, 10, 1, armor.base)
-        if (suit == Suit.BUILDER) {
+        if (avatar.helmet == Helmet.EARS || avatar.helmet == Helmet.WINGS) {
             block(14, y + 1, 2, 3, armor.shade)
             block(17, y + 1, 1, 3, armor.shine)
         }
@@ -136,8 +209,8 @@ internal class PixelAgent(
 
     private fun face() {
         val y = 10 + bob
-        val lenses = suit == Suit.INSPECTOR
-        val x = if (suit == Suit.PILOT) 6 else 7
+        val lenses = avatar.eyes == Eyes.GLASSES
+        val x = if (rim == 3) 6 else 7
         bevel(x, y, 32 - 2 * x, 9, ink)
         bevel(x + 1, y + 1, 30 - 2 * x, 7, colors.screen)
         block(x + 2, y + 1, 28 - 2 * x, 1, colors.glass)
@@ -165,20 +238,18 @@ internal class PixelAgent(
                     block(u + 2, v + 2, 1, 1, colors.signal)
                 }
                 else -> {
-                    block(
-                        u,
-                        v,
-                        2,
-                        3,
+                    val signal =
                         if (pose == Pose.ASK || pose == Pose.RETURN) colors.warning
-                        else colors.signal,
-                    )
+                        else colors.signal
+                    block(u, v, 2, if (avatar.eyes == Eyes.TALL) 4 else 3, signal)
+                    if (avatar.eyes == Eyes.BROWS) block(u - 1, v - 1, 4, 1, signal)
                     block(u, v, 1, 1, colors.light)
                 }
             }
         }
         if (!lenses) block(15, y + 6, 2, 1, colors.light)
-        if (suit == Suit.SCOUT) for (i in listOf(9, 21)) block(i, y + 6, 2, 1, colors.alarm)
+        if (!lenses && (avatar.helmet == Helmet.SPROUT || avatar.helmet == Helmet.EARS))
+            for (i in listOf(9, 21)) block(i, y + 6, 2, 1, colors.alarm)
     }
 
     private fun hand(x: Int, y: Int) {

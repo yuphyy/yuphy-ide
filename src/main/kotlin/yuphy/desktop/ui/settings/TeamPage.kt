@@ -14,6 +14,7 @@ import yuphy.desktop.domain.settings.AgentTeam
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.domain.settings.TeamMember
+import yuphy.desktop.domain.settings.forNewSlot
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Divider
@@ -140,11 +141,13 @@ private fun TeamMembers(app: App, s: Settings, group: AgentTeam, change: (AgentT
     var shown by remember { mutableStateOf(group.members.firstOrNull()?.id ?: "") }
     val m = group.members.firstOrNull { it.id == shown } ?: group.members.firstOrNull()
     fun add(x: TeamMember) {
-        change(now.copy(members = now.members + x))
-        shown = x.id
+        val fresh = x.forNewSlot(now.members)
+        change(now.copy(members = now.members + fresh))
+        shown = fresh.id
     }
     fun set(x: TeamMember) = change(now.withMember(x))
     if (group.members.isNotEmpty()) MemberList(app, s, group, m?.id ?: "") { shown = it }
+    if (m != null) key(m.id) { AvatarEditor(m, group, ::set) }
     AddMember { add(it.copy(name = freeName(now, it.name))) }
     if (group.members.any { it.on && it.kind == Role.REVIEW })
         Item(
@@ -200,6 +203,8 @@ private fun MemberList(
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Portrait(x, Modifier.size(34.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Label(
                     x.name.ifBlank { tr("No name", "Без имени") },

@@ -149,6 +149,7 @@ Message.bb: BbTask
 Message.by: String
 Message.teamId: String
 Message.roster: List<RosterMember>
+RosterMember.avatar: Integer
 RosterMember.id: String
 RosterMember.name: String
 RosterMember.role: String
@@ -236,6 +237,7 @@ Settings.themeColors: Map<String, String>
 Settings.vision: boolean
 Settings.web: boolean
 Settings.width: int
+TeamMember.avatar: Integer
 TeamMember.connection: String
 TeamMember.effort: String
 TeamMember.id: String

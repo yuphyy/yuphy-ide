@@ -25,7 +25,12 @@ data class AgentTeam(
         copy(
             id = Connection.newId(),
             name = name,
-            members = members.map { it.copy(id = Connection.newId()) },
+            members =
+                buildList {
+                    for (member in this@AgentTeam.members) add(
+                        member.copy(id = Connection.newId()).forNewSlot(this + member)
+                    )
+                },
         )
 
     fun problem(): String? {
@@ -46,6 +51,11 @@ data class AgentTeam(
     }
 
     companion object {
-        fun starter() = listOf(TeamMember.preset(Role.WORK), TeamMember.preset(Role.REVIEW))
+        fun starter() =
+            buildList<TeamMember> {
+                for (role in listOf(Role.WORK, Role.REVIEW)) add(
+                    TeamMember.preset(role).forNewSlot(this)
+                )
+            }
     }
 }

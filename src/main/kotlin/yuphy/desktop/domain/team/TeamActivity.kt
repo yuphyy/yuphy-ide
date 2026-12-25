@@ -95,14 +95,14 @@ private class TeamActivityReader(private val message: Message?, name: String) {
     private fun addIdle(idle: List<IdleAgent>) {
         val firstWorker =
             idle.firstOrNull { it.role == Role.WORK }?.let { Role.WORK + ":" + it.name }
-        for (agent in idle) if (
-            members.values.none { it.role == agent.role && it.name == agent.name }
-        ) {
+        for (agent in idle) {
             val key = agent.role + ":" + agent.name
             val parent =
                 if (agent.role == Role.REVIEW) worker?.id ?: firstWorker ?: TeamActivity.LEAD
                 else TeamActivity.LEAD
-            members[key] = AgentNode(key, agent.name, agent.role, agent.model, parent)
+            members
+                .getOrPut(key) { AgentNode(key, agent.name, agent.role, agent.model, parent) }
+                .member = agent
         }
     }
 

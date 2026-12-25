@@ -2,16 +2,21 @@
 package yuphy.desktop.ui.agents
 
 import yuphy.desktop.common.tr
+import yuphy.desktop.domain.settings.AgentAvatar
+import yuphy.desktop.domain.settings.Eyes
+import yuphy.desktop.domain.settings.Helmet
+import yuphy.desktop.domain.settings.Shell
+import yuphy.desktop.domain.settings.SuitColor
 import yuphy.desktop.domain.team.AgentNode
 import yuphy.desktop.domain.team.CommandState
 import yuphy.desktop.domain.team.TeamActivity
 import yuphy.engine.api.Role
 
-internal enum class Suit {
-    PILOT,
-    BUILDER,
-    SCOUT,
-    INSPECTOR,
+internal enum class Suit(val classic: AgentAvatar) {
+    PILOT(AgentAvatar.pilot),
+    BUILDER(AgentAvatar(SuitColor.CORAL, Helmet.EARS)),
+    SCOUT(AgentAvatar(SuitColor.MINT, Helmet.SPROUT, shell = Shell.SLIM)),
+    INSPECTOR(AgentAvatar(SuitColor.LILAC, Helmet.CAP, Eyes.GLASSES)),
 }
 
 internal enum class Pose {
@@ -31,6 +36,7 @@ internal data class StudioAgent(
     val suit: Suit,
     val pose: Pose,
     val activity: String,
+    val avatar: AgentAvatar = suit.classic,
 )
 
 internal data class Exchange(val from: String, val to: String, val text: String)
@@ -68,7 +74,17 @@ internal fun studioScene(crew: TeamActivity): StudioScene {
     val agents =
         nodes.values.map { node ->
             val waiting = node === crew.lead && crew.members.any { it.busy }
-            StudioAgent(node.id, node.name, suit(node), pose(node, waiting), stateName(node))
+            val suit = suit(node)
+            val member = node.member
+            val avatar =
+                when {
+                    member != null && member.id.isNotEmpty() ->
+                        AgentAvatar.of(member.id, member.avatar)
+                    node !== crew.lead && node.role !in TeamActivity.roles ->
+                        AgentAvatar.of(node.id)
+                    else -> suit.classic
+                }
+            StudioAgent(node.id, node.name, suit, pose(node, waiting), stateName(node), avatar)
         }
     val events =
         crew.spans

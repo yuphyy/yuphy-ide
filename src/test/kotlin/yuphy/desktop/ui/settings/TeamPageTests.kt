@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import yuphy.desktop.domain.settings.AgentTeam
+import yuphy.desktop.domain.settings.appearance
 import yuphy.desktop.testing.*
 import yuphy.desktop.ui.state.App
 import yuphy.engine.testing.FakeProvider
@@ -47,6 +48,15 @@ internal fun teamPageTests() {
                         yes(item.boundsInRoot.width > 0 && item.boundsInRoot.right <= 568)
                         yes(item.config[SemanticsActions.OnClick].action!!.invoke())
                     }
+                    val initial = main.members.first()
+                    click("New look")
+                    val changed = settings.value.members.first()
+                    yes(changed.appearance.color != initial.appearance.color)
+                    yes(changed.appearance.helmet != initial.appearance.helmet)
+                    same(initial, changed.copy(avatar = null))
+                    same(main.members.last(), settings.value.members.last())
+                    click("Reset look")
+                    same(main.members, settings.value.members)
                     click("New team")
                     val newTeam = settings.value.extraTeams.single()
                     same(2, newTeam.members.size)

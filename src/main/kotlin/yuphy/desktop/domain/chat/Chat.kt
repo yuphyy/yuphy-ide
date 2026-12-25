@@ -11,6 +11,7 @@ data class RosterMember(
     val role: String = "",
     val model: String = "",
     val id: String = "",
+    val avatar: Int? = null,
 )
 
 class Message {

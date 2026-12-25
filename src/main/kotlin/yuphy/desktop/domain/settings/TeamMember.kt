@@ -17,6 +17,7 @@ data class TeamMember(
     val model: String = "",
     val effort: String = "",
     val on: Boolean = true,
+    val avatar: Int? = null,
 ) {
     companion object {
         fun preset(kind: String): TeamMember =

@@ -19,6 +19,7 @@ class AgentNode(
      * for a task.
      */
     val runs = ArrayList<AnswerPart>()
+    internal var member: IdleAgent? = null
     /** What it does itself, without other agents. */
     val steps = ArrayList<AnswerPart>()
 

@@ -13,7 +13,12 @@ internal class TeamHistory(
     val changed = answer != null && answer.done && !matches(answer)
 
     private fun matches(reply: Message): Boolean {
-        if (reply.roster.isNotEmpty()) return reply.roster == current
+        if (reply.roster.isNotEmpty())
+            return reply.roster.size == current.size &&
+                current.indices.all {
+                    val saved = reply.roster[it]
+                    saved.copy(avatar = current[it].avatar) == current[it]
+                }
         // Older replies recorded only agents who actually received a task. Native bb helpers
         // have no settings entry and are not evidence that the team changed.
         return reply.parts.none { step ->
@@ -28,9 +33,9 @@ internal class TeamHistory(
         val members =
             when {
                 reply == null -> current
+                reply.done && !changed -> current
                 reply.roster.isNotEmpty() -> reply.roster
-                changed || !reply.done -> emptyList()
-                else -> current
+                else -> emptyList()
             }
         return TeamActivity.of(reply, lead(reply), members)
     }

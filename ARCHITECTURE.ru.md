@@ -44,6 +44,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Значок окна в текущей палитре | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
 | Студия агентов и отдельный демонстрационный сценарий | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
 | Текущий состав и участники сохранённого ответа | `application/chat/AnswerRoster.kt`, `domain/team/TeamHistory.kt`, `application/project/Workspace.kt` |
+| Облики агентов, настройка и отрисовка | `domain/settings/AgentAvatar.kt`, `ui/settings/AvatarEditor.kt`, `ui/agents/PixelAgent.kt`, `ui/theme/StudioColors.kt` |
 | Составы команд, выбор в чате и передача состава на время ответа | `domain/settings/AgentTeam.kt`, `domain/settings/Settings.kt`, `ui/settings/TeamPage.kt`, `ui/chat/ComposerBar.kt`, `application/chat/ModelSelection.kt`, `application/chat/ModelAnswers.kt`, `application/chat/BbAnswers.kt`, `engine/AgentEngine.java` |
 | Расход токенов за ответ и по участникам | `engine/agent/Usage.java`, `application/bb/BbTokenUsage.kt`, `application/chat/AnswerBuilder.kt`, `domain/team/TaskTokens.kt`, `ui/chat/TokenCard.kt`, `ui/chat/TokenChart.kt` |
 | Результаты команд и решения проверяющих по кругам задачи | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |

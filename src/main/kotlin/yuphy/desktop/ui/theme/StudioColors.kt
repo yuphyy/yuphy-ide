@@ -3,6 +3,7 @@ package yuphy.desktop.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import yuphy.desktop.domain.settings.SuitColor
 
 /** Solid outlines keep the silhouettes legible on both day and night backgrounds. */
 internal class StudioColors(private val p: Palette) {
@@ -27,8 +28,24 @@ internal class StudioColors(private val p: Palette) {
     val alarm = Color(0xffff8682)
     val gold = Armor(Color(0xffffc449), Color(0xffdf763a), Color(0xffffec9c))
     val coral = Armor(Color(0xffff6875), Color(0xffbf365b), Color(0xffffb393))
-    val mint = Armor(Color(0xff4ddbc5), Color(0xff268ba5), Color(0xffb0ffe2))
-    val lilac = Armor(Color(0xffb094fc), Color(0xff7251c2), Color(0xffe5d1ff))
+    private val mint = Armor(Color(0xff4ddbc5), Color(0xff268ba5), Color(0xffb0ffe2))
+    private val lilac = Armor(Color(0xffb094fc), Color(0xff7251c2), Color(0xffe5d1ff))
+    private val blue = Armor(Color(0xff5fb8fa), Color(0xff3068b1), Color(0xffb7f4fc))
+    private val orange = Armor(Color(0xffff914c), Color(0xffb64d34), Color(0xffffe39f))
+    private val lime = Armor(Color(0xffaecd50), Color(0xff5d8834), Color(0xffe6ff93))
+    private val rose = Armor(Color(0xfff193d5), Color(0xff9c4795), Color(0xffffdaf5))
+
+    fun armor(color: SuitColor) =
+        when (color) {
+            SuitColor.GOLD -> gold
+            SuitColor.CORAL -> coral
+            SuitColor.MINT -> mint
+            SuitColor.BLUE -> blue
+            SuitColor.LILAC -> lilac
+            SuitColor.ORANGE -> orange
+            SuitColor.LIME -> lime
+            SuitColor.ROSE -> rose
+        }
 }
 
 internal data class Armor(val base: Color, val shade: Color, val shine: Color)

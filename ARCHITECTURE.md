@@ -44,6 +44,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Window icon in the active palette | `ui/theme/WindowIcon.kt`, `ui/window/MainWindow.kt` |
 | Agent studio and standalone demo script | `domain/team/TeamActivity.kt`, `ui/agents/TeamPanel.kt`, `ui/agents/StudioScene.kt`, `ui/agents/Studio.kt`, `ui/agents/PixelAgent.kt` |
 | Current roster and participants saved with a reply | `application/chat/AnswerRoster.kt`, `domain/team/TeamHistory.kt`, `application/project/Workspace.kt` |
+| Stable agent portraits, customization and drawing | `domain/settings/AgentAvatar.kt`, `ui/settings/AvatarEditor.kt`, `ui/agents/PixelAgent.kt`, `ui/theme/StudioColors.kt` |
 | Named teams, per-chat selection and the roster for a running answer | `domain/settings/AgentTeam.kt`, `domain/settings/Settings.kt`, `ui/settings/TeamPage.kt`, `ui/chat/ComposerBar.kt`, `application/chat/ModelSelection.kt`, `application/chat/ModelAnswers.kt`, `application/chat/BbAnswers.kt`, `engine/AgentEngine.java` |
 | Token counts per reply and participant | `engine/agent/Usage.java`, `application/bb/BbTokenUsage.kt`, `application/chat/AnswerBuilder.kt`, `domain/team/TaskTokens.kt`, `ui/chat/TokenCard.kt`, `ui/chat/TokenChart.kt` |
 | Command results and review decisions by round | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |

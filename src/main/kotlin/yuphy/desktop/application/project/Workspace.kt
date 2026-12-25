@@ -256,7 +256,7 @@ class Workspace(
     internal fun teamHistory(answer: Message? = teamAnswer): TeamHistory {
         val current =
             if (selection.alone || selection.bb?.mirror == false || scope.talk) emptyList()
-            else services.roster(services.settings.value.team(selection.teamId))
+            else services.roster(services.settings.value.team(selection.teamId), selection.teamId)
         return TeamHistory(answer, current, ::nameOf)
     }
 

@@ -11,11 +11,13 @@ import yuphy.engine.llm.Models
 internal fun AppServices.rememberTeam(answer: Message, id: String, team: TeamSetup) {
     if (team.roles().isEmpty()) return
     answer.teamId = id
-    answer.roster = roster(team)
+    answer.roster = roster(team, id)
 }
 
-internal fun AppServices.roster(team: TeamSetup): List<RosterMember> {
+internal fun AppServices.roster(team: TeamSetup, id: String): List<RosterMember> {
     val current = settings.value
+    val members =
+        current.teams().firstOrNull { it.id == id }?.members.orEmpty().associateBy { it.id }
     return team.roles().map { role ->
         val server = current.bb.firstOrNull { it.id == role.connection() }
         val own =
@@ -32,6 +34,7 @@ internal fun AppServices.roster(team: TeamSetup): List<RosterMember> {
             role.kind(),
             if (server != null) bbModelName(server, role.model()) else Models.label(own),
             role.id(),
+            members[role.id()]?.avatar,
         )
     }
 }

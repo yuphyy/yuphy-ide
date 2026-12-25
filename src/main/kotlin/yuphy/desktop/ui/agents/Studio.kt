@@ -140,11 +140,11 @@ internal fun Studio(
                     val sprite: @Composable (Modifier) -> Unit = { canvas ->
                         Canvas(canvas) {
                             val tick =
-                                if (animate || demo != null) frame + agent.suit.ordinal * 5 else 0
-                            PixelAgent(this, colors, agent.suit, agent.pose, tick).draw()
+                                if (animate || demo != null) frame + agent.avatar.code % 29 else 0
+                            PixelAgent(this, colors, agent.avatar, agent.pose, tick).draw()
                         }
                     }
-                    Tip(agent.name + "\n" + agent.activity) {
+                    Tip(agent.name + " · " + agent.suit.title + "\n" + agent.activity) {
                         if (compact)
                             Row(clickable, verticalAlignment = Alignment.CenterVertically) {
                                 sprite(Modifier.size(52.dp))
@@ -179,6 +179,15 @@ internal fun Studio(
         Box(Modifier.weight(1f).fillMaxHeight()) { details() }
     }
 }
+
+private val Suit.title: String
+    get() =
+        when (this) {
+            Suit.PILOT -> tr("Lead", "Руководитель")
+            Suit.BUILDER -> tr("Developer", "Исполнитель")
+            Suit.SCOUT -> tr("Helper", "Помощник")
+            Suit.INSPECTOR -> tr("Reviewer", "Ревьюер")
+        }
 
 @Composable
 private fun AgentName(agent: StudioAgent, modifier: Modifier, centered: Boolean) {

@@ -46,6 +46,7 @@ import yuphy.desktop.infrastructure.system.logFileTests
 import yuphy.desktop.infrastructure.system.officeLayoutTests
 import yuphy.desktop.infrastructure.system.systemTests
 import yuphy.desktop.testing.Bench
+import yuphy.desktop.ui.agents.avatarTests
 import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
 import yuphy.desktop.ui.chat.accessMenuTests
@@ -116,6 +117,7 @@ fun main() {
     queuePanelTests(bench)
     appearanceTests(bench)
     studioTests()
+    avatarTests()
     roundPanelTests()
     panelTests(bench)
     projectSearchTests(bench)
