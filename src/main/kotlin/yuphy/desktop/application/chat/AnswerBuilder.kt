@@ -20,6 +20,35 @@ class AnswerBuilder(private val answer: Message) {
     /** The next words begin a part of their own. */
     private var fresh = true
 
+    // bb replays its own events only. Keep local clarifications in the saved message even if
+    // reconnection fails halfway through replay, or the project closes before the first record.
+    private val waiting = ArrayDeque<IndexedValue<AnswerPart>>()
+
+    internal fun replayBb(kept: Int) {
+        val start = kept.coerceIn(0, answer.parts.size)
+        for (index in start until answer.parts.size) {
+            val part = answer.parts[index]
+            if (part.type == "guidance") waiting.add(IndexedValue(index, part))
+        }
+        answer.parts.subList(start, answer.parts.size).removeAll { it.type != "guidance" }
+    }
+
+    internal fun beforeBbRecord(sequence: Long) {
+        while (waiting.isNotEmpty()) {
+            val next = waiting.first()
+            val after = next.value.bbAfter
+            // Older chats only have the position of the clarification in the original answer.
+            val reached = if (after == null) parts.size >= next.index else sequence > after
+            if (!reached) return
+            waiting.removeFirst()
+        }
+    }
+
+    private val parts: MutableList<AnswerPart>
+        get() =
+            if (waiting.isEmpty()) answer.parts
+            else answer.parts.subList(0, answer.parts.size - waiting.size)
+
     /** The agent has said that nothing more will come. */
     var finished = false
         private set
@@ -78,13 +107,13 @@ class AnswerBuilder(private val answer: Message) {
     }
 
     private fun endThought(now: Long) {
-        val last = answer.parts.lastOrNull() ?: return
+        val last = parts.lastOrNull() ?: return
         if (last.type == "think" && last.ms == 0L) last.ms = maxOf(1, now - last.at)
     }
 
     /** The last part when it is of this type and the words belong to it, or a new one. */
     private fun part(type: String, now: Long): AnswerPart {
-        val last = answer.parts.lastOrNull()
+        val last = parts.lastOrNull()
         if (!fresh && last != null && last.type == type) return last
         fresh = false
         return addPart(type, now)
@@ -94,16 +123,17 @@ class AnswerBuilder(private val answer: Message) {
         AnswerPart().also {
             it.type = type
             it.at = now
-            answer.parts.add(it)
+            parts.add(it)
         }
 
     private fun beginTurn() {
-        turnBegan = answer.parts.size
+        turnBegan = parts.size
         fresh = true
     }
 
     private fun takeBackTurn() {
-        while (answer.parts.size > turnBegan) answer.parts.removeAt(answer.parts.size - 1)
+        val current = parts
+        current.subList(turnBegan, current.size).removeAll { it.type != "guidance" }
         fresh = true
     }
 
@@ -116,8 +146,7 @@ class AnswerBuilder(private val answer: Message) {
 
     private fun showStep(event: JsonObject, now: Long): Boolean {
         val id = event.text("id")
-        val step =
-            answer.parts.firstOrNull { it.type == "step" && it.id == id } ?: addPart("step", now)
+        val step = parts.firstOrNull { it.type == "step" && it.id == id } ?: addPart("step", now)
         for ((name, value) in event.entrySet()) if (value is JsonPrimitive)
             STEP_FIELDS[name]?.invoke(step, value)
         val going = step.state == "run" || step.state == "wait"

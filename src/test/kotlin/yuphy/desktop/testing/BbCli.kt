@@ -55,7 +55,9 @@ internal class BbCli(
                 """{"ok":true,"delivery":"sent"}"""
             }
             "thread log" ->
-                if (!Files.exists(sent) || option("--after-seq") != "0") "[]"
+                if (Files.exists(root.resolve("offline"))) fail("unavailable", "offline")
+                else if (Files.exists(root.resolve("replay"))) records(root.resolve("replay"))
+                else if (!Files.exists(sent) || option("--after-seq") != "0") "[]"
                 else """[{"seq":1,"type":"turn/completed","data":{"status":"completed"}}]"""
             else -> fail("unknown_command", "unexpected command")
         }

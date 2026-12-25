@@ -4,6 +4,7 @@
 
 AnswerPart.args: String
 AnswerPart.at: long
+AnswerPart.bbAfter: Long
 AnswerPart.by: String
 AnswerPart.description: String
 AnswerPart.detail: String

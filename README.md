@@ -99,6 +99,8 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 A running command finishes before the agent receives your clarification. Attachments, slash commands and one-time access require a separate message. On bb, live steering requires a compatible agent. If the IDE cannot confirm delivery, it pauses the queue and puts the clarification first. Check the conversation before resuming.
 
+If the connection to bb drops, choose **Continue**. The IDE keeps confirmed clarifications in the conversation when it reconnects or reopens the project. It does not send them again.
+
 #### Project files and permissions
 
 - **Attach a project file.** In Code, open **Project** and drag a file from the tree into the chat. Release it inside the highlighted area to add it to your draft. Press Esc or release outside the chat to cancel. Your text stays in place. Dropping the same file twice adds it once. Send the message when you are ready.
@@ -451,6 +453,8 @@ yuphy .
 | Уточнить текущую задачу | **Уточнить** рядом с черновиком или сообщением в очереди |
 
 Агент получит уточнение после завершения уже запущенной команды. Вложения, команды с `/` и разовый доступ требуют отдельного сообщения. В bb уточнения зависят от поддержки агента. Если IDE не получила подтверждение доставки, она поставит очередь на паузу и вернёт уточнение в начало списка. Проверьте переписку перед запуском очереди.
+
+Если связь с bb оборвалась, нажмите **Продолжить**. При переподключении или повторном открытии проекта IDE сохраняет подтверждённые уточнения в переписке и не отправляет их повторно.
 
 #### Работа с файлами и доступ
 

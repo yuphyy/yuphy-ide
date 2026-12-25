@@ -49,6 +49,9 @@ class BbTaskRun(
             listener(it)
         }
     internal var takeGuidance: (((String) -> Boolean) -> Unit)? = null
+    internal val lastSequence: Long
+        get() = maxOf(task.from, log.seq)
+
     private val watcher =
         BbTaskWatcher(client, task, log, cancel) {
             takeGuidance?.invoke { words ->

@@ -4,13 +4,15 @@ package yuphy.desktop.domain.chat
 import com.google.gson.annotations.SerializedName
 
 /**
- * A piece of an answer: "text", "think" or "step". Names in JSON are the ones of the events and of
- * the saved chats.
+ * A piece of an answer: "text", "think", "step" or "guidance". The JSON names are shared by agent
+ * events and saved chats.
  */
 class AnswerPart {
     @SerializedName("k") var type = ""
     var text = ""
     var at = 0L
+    /** Last bb record seen before this clarification was delivered. Absent in older chats. */
+    var bbAfter: Long? = null
     var ms = 0L
     var id = ""
     var label = ""

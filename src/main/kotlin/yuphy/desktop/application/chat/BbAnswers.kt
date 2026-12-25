@@ -154,8 +154,6 @@ internal class BbAnswers(
         val task = answer.bbTask ?: return
         val server = selection.server(task.server) ?: return
         if (chat in running) return
-        // the log of bb tells everything again since the last message to the agent
-        answer.parts.subList(task.kept.coerceIn(0, answer.parts.size), answer.parts.size).clear()
         answer.todo.clear()
         answer.notes = listOf(task.notice).filterTo(ArrayList()) { it.isNotEmpty() }
         answer.error = null
@@ -195,6 +193,7 @@ internal class BbAnswers(
         answer.status = tr("Connecting to bb…", "Подключаюсь к bb…")
         answer.since = System.currentTimeMillis()
         val run = running.begin(chat, answer, place, task.fullOnce)
+        if (words == null) run.builder.replayBb(task.kept)
         chats.save(true)
         scope.changed()
         scope.execute {
@@ -230,7 +229,7 @@ internal class BbAnswers(
                     briefing.author(),
                     { taskIsSent(chat, answer, server, task) },
                 ) {
-                    showEvent(run, question, task, it)
+                    showEvent(run, question, task, it, question.lastSequence)
                 }
             }
             scope.ui {
@@ -257,8 +256,10 @@ internal class BbAnswers(
         question: BbTaskRun,
         task: BbTask,
         event: JsonObject,
+        sequence: Long,
     ) =
         scope.ui {
+            run.builder.beforeBbRecord(sequence)
             if (run.builder.take(event)) {
                 val asked = run.message.parts.lastOrNull { it.state == "wait" }
                 // "edits, no commands" holds for bb too

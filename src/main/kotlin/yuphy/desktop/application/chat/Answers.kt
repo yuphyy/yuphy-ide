@@ -91,17 +91,20 @@ class Answers(
         if (message != null && !outbox.remove(message)) return false
         val note = message ?: draft.take(draft.text.trim())
         run.guidance.offer(note) {
+            // Read the cursor on the watcher thread, before it can poll for the next record.
+            val sequence = (run.question as? BbTaskRun)?.lastSequence
             scope.ui {
                 if (running[chat] !== run) return@ui
                 run.guidance.acknowledge()
                 run.message.parts.add(
                     AnswerPart().apply {
                         type = "guidance"
+                        bbAfter = sequence
                         text = note.text
                         at = System.currentTimeMillis()
                     }
                 )
-                chats.save()
+                chats.save(true)
                 scope.changed()
             }
         }

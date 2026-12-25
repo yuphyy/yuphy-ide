@@ -2,8 +2,16 @@
 package yuphy.desktop.application.bb
 
 import java.nio.file.Files
+import yuphy.desktop.application.chat.AnswerBuilder
+import yuphy.desktop.application.chat.ChatJson
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.event
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.bb.BbTask
+import yuphy.desktop.domain.chat.AnswerPart
+import yuphy.desktop.domain.chat.Chat
+import yuphy.desktop.domain.chat.ChatState
+import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.infrastructure.DesktopServices
 import yuphy.desktop.testing.*
 import yuphy.engine.AgentEngine
@@ -43,10 +51,154 @@ internal fun bbGuidanceTests() {
             yes("--mode steer-if-supported --message-file -" in sent && "Добавь" !in sent)
             same(2, w.chat!!.messages.size)
             same(words, w.chat!!.messages.last().parts.single { it.type == "guidance" }.text)
+            same(0L, w.chat!!.messages.last().parts.single { it.type == "guidance" }.bbAfter)
             yes(w.answers.queue.isEmpty())
         } finally {
             onUi { w.dispose() }
             engine.close()
         }
     }
+
+    test("bb: three clarifications survive retry, another failure and automatic recovery") {
+        val bb = FakeBb()
+        val services = DesktopServices(Files.createTempDirectory("bb-resume"), bb)
+        val server = BbServer(id = "first", program = "fake-bb steer", ssh = false, mirror = false)
+        services.settings.update { it.copy(bb = listOf(server)) }
+        val engine = AgentEngine(services)
+        fun workspace() = Workspace(services, engine, services.projects.talk(), ::runOnUi, {})
+        var w = workspace()
+        val chat =
+            Chat().apply {
+                id = "interrupted"
+                connection = server.id
+                messages.add(
+                    Message().apply {
+                        role = Message.USER
+                        text = "plan"
+                    }
+                )
+                messages.add(interruptedReply())
+            }
+        val state =
+            ChatState().apply {
+                chats.add(chat)
+                current = chat.id
+            }
+        val file = w.scope.dataDir.resolve("state.json")
+        Files.createDirectories(file.parent)
+        Files.writeString(file, ChatJson.write(state))
+        val offline = Files.createFile(bb.root.resolve("offline"))
+        val expected = listOf("first", "second", "second")
+        fun answer() = w.chat!!.messages.last()
+        fun notes() = answer().parts.filter { it.type == "guidance" }.map { it.text }
+        try {
+            onUi {
+                w.load()
+                w.answers.retry()
+                yes(w.answers.busy)
+                same(expected, notes())
+            }
+            waitFor("second interruption") { !w.answers.busy }
+            onUi {
+                yes(answer().error != null && answer().bbTask!!.open)
+                same(expected, notes())
+                w.answers.retry()
+                w.dispose()
+            }
+            Files.delete(offline)
+            Files.writeString(bb.root.resolve("sent"), "already sent")
+            val log =
+                listOf("A", "B", "C").mapIndexed { i, delta ->
+                    bbRecord(
+                        i + 1,
+                        "item/agentMessage/delta",
+                        """{"itemId":"response","delta":"$delta"}""",
+                    )
+                } + bbRecord(4, "turn/completed", """{"status":"completed"}""")
+            Files.write(bb.root.resolve("replay"), log)
+            w = workspace()
+            onUi { w.load() }
+            waitFor("replayed answer after reopen") { !w.answers.busy }
+            onUi {
+                same(null, answer().error)
+                yes(answer().done && !answer().bbTask!!.open)
+                same(2, w.chat!!.messages.size)
+                same(expected, notes())
+                same(
+                    listOf("earlier", "A", "first", "B", "second", "second", "C"),
+                    answer().parts.map { it.text },
+                )
+                yes(w.answers.queue.isEmpty())
+            }
+            yes(
+                Files.readAllLines(bb.root.resolve("calls")).none {
+                    it.startsWith("thread tell") || it.startsWith("thread spawn")
+                }
+            )
+        } finally {
+            onUi { w.dispose() }
+            engine.close()
+        }
+    }
+
+    test("bb: recover old chats by position, including the prefix from a previous turn") {
+        val answer = interruptedReply()
+        answer.parts.forEach { it.bbAfter = null }
+        val builder = AnswerBuilder(answer)
+        builder.replayBb(1)
+        for ((index, words) in listOf("A", "B", "C").withIndex()) {
+            builder.beforeBbRecord(index + 1L)
+            builder.take(event("turn"))
+            builder.take(event("text") { addProperty("text", words) })
+        }
+        same(
+            listOf("earlier", "A", "first", "B", "second", "second", "C"),
+            answer.parts.map { it.text },
+        )
+    }
+
+    test("rewinding a turn keeps the user's clarifications") {
+        val answer = interruptedReply()
+        val builder = AnswerBuilder(answer)
+        builder.take(event("turn"))
+        builder.take(event("text") { addProperty("text", "discard this answer") })
+        answer.parts.add(
+            AnswerPart().apply {
+                type = "guidance"
+                text = "keep this"
+            }
+        )
+        builder.take(event("rewind"))
+        same("keep this", answer.parts.last().text)
+        same("B", answer.parts.last { it.type == "text" }.text)
+    }
 }
+
+private fun interruptedReply() =
+    Message().apply {
+        role = Message.ASSISTANT
+        done = true
+        error = "offline"
+        bbTask =
+            BbTask().apply {
+                server = "first"
+                thread = "thr_live"
+                open = true
+                kept = 1
+            }
+        fun add(words: String, sequence: Long? = null) {
+            parts.add(
+                AnswerPart().apply {
+                    type = if (sequence == null) "text" else "guidance"
+                    text = words
+                    bbAfter = sequence
+                }
+            )
+        }
+        add("earlier")
+        add("A")
+        add("first", 1)
+        add("B")
+        add("second", 2)
+        add("second", 2)
+    }
