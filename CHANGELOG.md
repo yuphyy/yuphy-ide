@@ -2,6 +2,29 @@
 
 The section of a version becomes the description of its release.
 
+## 1.4.4
+
+### Compatibility with bb 0.51 and 0.52
+
+- With the bb 0.52 command and a 0.51 server, the chat could stop with `Cannot read properties of undefined (reading 'map')` while the agent kept working. The IDE now reads the task status and working folder separately when this happens.
+- If you saw this error, update the IDE and choose **Continue** in the original chat. The IDE checks the existing task without resending your request.
+
+### Совместимость с bb 0.51 и 0.52
+
+- При работе с командой bb 0.52 и сервером 0.51 чат мог показать ошибку `Cannot read properties of undefined (reading 'map')`, хотя агент продолжал работу. Теперь в этом случае IDE отдельно запрашивает статус задачи и её рабочую папку.
+- Если видели эту ошибку, обновите IDE и нажмите **«Продолжить»** в исходном чате. IDE проверит уже запущенную задачу без повторной отправки запроса.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-1.4.4-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.4.4-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-1.4.4-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.4.4-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-1.4.4-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-ide-1.4.4.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.4.3
 
 ### Answer questions, switch teams and start without Git

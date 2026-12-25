@@ -10,11 +10,20 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
 
-### What's new in [1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
+### What's new in [1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
+
+**[Continue a bb task](#resuming-a-bb-chat).** With the bb 0.52 command and a 0.51 server, the chat now follows the agent through to the end. If you saw a `map` error, update the IDE and choose **Continue** in the original chat.
+
+<details>
+<summary>Agent questions, teams and projects without Git in 1.4.3</summary>
+
+[Release notes for 1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
 
 - **[Answer an agent’s question](#requests-and-the-queue).** Choose an option or write your own answer to continue the task in the same chat.
 - **[Choose a team for each chat](#a-team-of-agents).** Save several teams, customize agent portraits and switch between the current team and the last reply in Studio.
 - **[Start in an empty folder](#from-edit-to-commit).** Search files and work with bb before enabling Git.
+
+</details>
 
 <details>
 <summary>Reviewing edits one block at a time in 1.4.2</summary>
@@ -66,7 +75,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-ide-1.4.3.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-ide-1.4.4.tgz
 yuphy .
 ```
 
@@ -435,11 +444,20 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
+### Что нового в [1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
+
+**[Продолжайте задачу в bb](#продолжение-чата-с-bb).** С командой bb 0.52 и сервером 0.51 чат теперь показывает работу агента до конца. Если видели ошибку `map`, обновите IDE и нажмите **«Продолжить»** в исходном чате.
+
+<details>
+<summary>Вопросы агента, команды и проекты без Git в 1.4.3</summary>
+
+[Описание выпуска 1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
 
 - **[Отвечайте на вопросы агента](#запросы-и-очередь).** Выберите вариант или напишите свой ответ, чтобы продолжить задачу в том же чате.
 - **[Выбирайте команду для каждого чата](#команда-агентов).** Сохраните несколько команд, настройте облики агентов и переключайтесь между текущим составом и последним ответом в Студии.
 - **[Начинайте с пустой папки](#от-правки-до-коммита).** Можно искать текст в файлах и работать с bb ещё до включения Git.
+
+</details>
 
 <details>
 <summary>Проверка правок по блокам в 1.4.2</summary>
@@ -489,7 +507,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-ide-1.4.3.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-ide-1.4.4.tgz
 yuphy .
 ```
 
