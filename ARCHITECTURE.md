@@ -52,7 +52,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Document preview in the editor | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
 | Local document renderers, Windows worksheet pane and image previews | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
 | Slide layout, grouped drawings and text | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |
-| An agent asks for a decision | `agent/UserQuestion.java` → `AgentEvents.ask` or `application/bb/BbQuestionCard.kt` → `ui/bb/BbQuestionForm.kt` and `QuestionDraft` → `Answers.reply` |
+| An agent asks for a decision | `Host.supportsUserQuestions()` enables `agent/UserQuestion.java` → `AgentEvents.ask` or `application/bb/BbQuestionCard.kt` → `ui/bb/BbQuestionForm.kt` and `QuestionDraft` → `Answers.reply` |
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
 | Comments on agent edits and drafts per chat | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |

@@ -63,7 +63,7 @@ internal class BbBriefing(private val scope: ProjectScope) {
             )
         else if (first && task.mirror) all.add(if (here) ABOUT_FOLDER else aboutCopy())
         if (first) {
-            all.add(BbQuestionCard.GUIDANCE)
+            if (task.mirror) all.add(BbQuestionCard.GUIDANCE)
             all.add(app.settings.value.extraPrompt.trim())
         }
         if (task.mirror && task.access == Access.READ.id())

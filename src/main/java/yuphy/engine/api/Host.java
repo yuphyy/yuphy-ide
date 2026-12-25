@@ -39,6 +39,11 @@ public interface Host extends ProcessLauncher {
         return null;
     }
 
+    /** Opt in only if the host can show a choice and deliver a text reply to AgentEvents.ask. */
+    default boolean supportsUserQuestions() {
+        return false;
+    }
+
     /** The user wants agents to propose what to keep in AGENTS.md. */
     default boolean remembers() {
         return false;

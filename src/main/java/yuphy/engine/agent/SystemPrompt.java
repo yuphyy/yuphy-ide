@@ -108,7 +108,7 @@ final class SystemPrompt {
         skills();
         servers();
         userInstructions();
-        rule(UserQuestion.GUIDANCE);
+        if (context.host().supportsUserQuestions()) rule(UserQuestion.GUIDANCE);
         return out.toString();
     }
 
@@ -162,7 +162,7 @@ final class SystemPrompt {
                         + " even for status or diffs. If requested, tell the user to enable Git in"
                         + " the Commit panel first.");
         if (role != null) out.append(TeamRules.forMember(role, context.host().remembers()));
-        rule(UserQuestion.GUIDANCE);
+        if (context.host().supportsUserQuestions()) rule(UserQuestion.GUIDANCE);
         return out.toString();
     }
 

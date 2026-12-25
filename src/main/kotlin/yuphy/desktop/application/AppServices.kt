@@ -37,6 +37,8 @@ interface AppServices : Host {
     /** The same provider with another of its models. */
     fun connection(id: String, model: String): ModelConnection
 
+    override fun supportsUserQuestions() = true
+
     override fun gitEnabled(project: ProjectInfo) =
         !project.talk() && project.key() in settings.value.gitProjects
 
