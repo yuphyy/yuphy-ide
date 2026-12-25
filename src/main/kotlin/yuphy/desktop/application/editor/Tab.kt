@@ -4,6 +4,7 @@ package yuphy.desktop.application.editor
 import java.nio.file.Path
 import yuphy.desktop.domain.chat.EditedFile
 import yuphy.desktop.domain.git.Change
+import yuphy.engine.change.FileJournal
 
 /** A tab in the right part of the window. Tabs with the same [key] take the place of each other. */
 sealed class Tab(val title: String) {
@@ -41,8 +42,11 @@ sealed class Tab(val title: String) {
         val edited: EditedFile?,
         /** A change that is not committed yet. */
         val change: Change?,
+        internal val journal: FileJournal.SavedChange? = null,
+        internal val selectedBlock: Int = 0,
     ) : Tab(file.fileName.toString()) {
         override val key = "diff:$file"
+        internal var revision = 0
     }
 
     /** Read-only snapshots from a commit, bb or a comparison with an unsaved draft. */

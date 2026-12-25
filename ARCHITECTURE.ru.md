@@ -58,6 +58,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Очередь чата и уточнения во время ответа | `ui/chat/QueuePanel.kt`, `application/chat/MessageQueue.kt`, `application/chat/Guidance.kt`, `application/chat/Answers.kt`, `engine/agent/Agent.java`, `application/bb/BbTaskWatcher.kt` |
 | Перетаскивание файла из дерева проекта в черновик чата | `ui/side/FilesTree.kt`, `ui/side/ProjectFileDrag.kt`, `ui/state/ProjectFileDrag.kt`, `ui/chat/ChatPanel.kt`, `application/chat/MessageDraft.kt` |
 | Блоки изменений и переходы между ними при сравнении | `engine/file/Diff.java`, `domain/text/DiffBlock.kt`, `application/editor/TabContent.kt`, `ui/editor/DiffNavigation.kt`, `ui/editor/TabText.kt` |
+| Принятие и откат отдельного блока правок агента | `application/chat/AnswerChanges.kt`, `application/editor/BlockReview.kt`, `engine/change/FileJournal.java`, `infrastructure/system/LocalEditorStorage.kt` |
 | Поиск текста в файле или сравнении версий | `domain/text/FileMatches.kt`, `application/editor/EditorTabs.kt`, `ui/editor/FileFind.kt`, `ui/editor/TabText.kt` |
 | Локальный поиск по содержимому проекта и правила исключений Git | `ui/frame/SearchWindow.kt`, `ui/frame/SearchState.kt`, `application/editor/ProjectFiles.kt`, `application/editor/SearchPaths.kt`, `application/editor/ProjectSearch.kt` |
 | Черновики файлов, проверка конфликтов, сохранение и откат | `application/editor/FileDraft.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/change/FileJournal.java`, `ui/editor/DraftEditor.kt`, `ui/state/CloseEdits.kt` |

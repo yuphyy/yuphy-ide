@@ -215,6 +215,41 @@ public final class FileJournal {
 
     /** One changed file of an answer. */
     public record SavedChange(Path file, String path, boolean existed, String after, Path saved) {
+        public boolean matches(byte[] bytes) {
+            return hash(bytes).equals(after);
+        }
+
+        // The original stays available for an explicit undo after the whole file is accepted.
+        public SavedChange pending() throws IOException {
+            Path accepted = saved.resolveSibling(saved.getFileName() + ".accepted");
+            if (Files.notExists(accepted)) return this;
+            return new SavedChange(file, path, true, after, accepted);
+        }
+
+        public void acceptBlock(byte[] baseline) throws IOException {
+            checkpoint(".accepted", baseline);
+        }
+
+        public void revertedBlock(Path chatDir, byte[] remaining) throws IOException {
+            checkpoint(".after", hash(remaining).getBytes(StandardCharsets.UTF_8));
+            noteRevert(chatDir, path);
+        }
+
+        private void checkpoint(String suffix, byte[] bytes) throws IOException {
+            Path target = saved.resolveSibling(saved.getFileName() + suffix);
+            Path temporary = Files.createTempFile(saved.getParent(), "review-", ".tmp");
+            try {
+                Files.write(temporary, bytes);
+                Files.move(
+                        temporary,
+                        target,
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
+        }
+
         /** The content before the change; null for a file that did not exist. */
         public byte[] before() throws IOException {
             return existed ? Files.readAllBytes(saved) : null;
@@ -246,11 +281,12 @@ public final class FileJournal {
         JsonElement all = JsonParser.parseString(Files.readString(index));
         if (!all.isJsonArray() || n < 0 || n >= all.getAsJsonArray().size()) return null;
         JsonObject o = all.getAsJsonArray().get(n).getAsJsonObject();
+        Path after = dir.resolve(n + ".after");
         return new SavedChange(
                 Path.of(o.get("abs").getAsString()),
                 o.get("path").getAsString(),
                 o.get("existed").getAsBoolean(),
-                o.get("after").getAsString(),
+                Files.notExists(after) ? o.get("after").getAsString() : Files.readString(after),
                 dir.resolve(String.valueOf(n)));
     }
 
@@ -270,13 +306,17 @@ public final class FileJournal {
             Files.createDirectories(c.file().getParent());
             Files.write(c.file(), Files.readAllBytes(c.saved()));
         } else Files.deleteIfExists(c.file());
+        noteRevert(chatDir, c.path());
+        return null;
+    }
+
+    private static void noteRevert(Path chatDir, String path) throws IOException {
         Files.writeString(
                 notes(chatDir),
-                c.path() + "\n",
+                path + "\n",
                 StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE,
                 StandardOpenOption.APPEND);
-        return null;
     }
 
     private static Path notes(Path chatDir) {

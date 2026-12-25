@@ -134,12 +134,13 @@ internal class BbAnswers(
     /** Changes of this agent the user has taken back since its last answer: paths of the files. */
     private fun changesTakenBack(chat: Chat, task: BbTask, earlier: BbTask?): List<String> {
         if (earlier == null) return emptyList()
-        fun mark(e: EditedFile) = "undone:${e.run}:${e.n}"
+        fun mark(e: EditedFile) =
+            "undone:${e.run}:${e.n}" + if (e.undone) "" else ":blocks:${e.revertedBlocks}"
         val new =
             chat.messages
                 .filter { it.bbTask?.thread == earlier.thread }
                 .flatMap { it.edited }
-                .filter { it.undone && mark(it) !in task.handed }
+                .filter { (it.undone || it.revertedBlocks > 0) && mark(it) !in task.handed }
         new.mapTo(task.handed, ::mark)
         return new.map { it.path }.distinct()
     }

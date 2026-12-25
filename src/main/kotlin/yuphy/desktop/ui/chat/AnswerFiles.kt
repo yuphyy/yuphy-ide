@@ -52,10 +52,21 @@ internal fun ChangedFiles(app: App, w: Workspace, chat: Chat, m: Message) =
                 weight = FontWeight.SemiBold,
             )
             if (left.size > 1) {
-                Action(tr("Revert all", "Откатить всё"), Look.QUIET, small = true) {
+                val available = left.none(w.changes::changing)
+                Action(
+                    tr("Revert all", "Откатить всё"),
+                    Look.QUIET,
+                    small = true,
+                    enabled = available && !w.answers.busy(chat),
+                ) {
                     w.changes.revert(chat, left)
                 }
-                Action(tr("Accept all", "Принять всё"), Look.SOFT, small = true) {
+                Action(
+                    tr("Accept all", "Принять всё"),
+                    Look.SOFT,
+                    small = true,
+                    enabled = available,
+                ) {
                     left.forEach { w.changes.accept(chat, it) }
                 }
             }
@@ -66,7 +77,7 @@ internal fun ChangedFiles(app: App, w: Workspace, chat: Chat, m: Message) =
 @Composable
 private fun ChangedFile(app: App, w: Workspace, chat: Chat, e: EditedFile, free: Boolean) {
     app.live()
-    val can = e.run.isNotEmpty() && !e.undone
+    val can = e.run.isNotEmpty() && !e.undone && !w.changes.changing(e)
     Row(
         Modifier.fillMaxWidth()
             .press(round(7), Color.Transparent, c.line, can || e.run.isEmpty()) {

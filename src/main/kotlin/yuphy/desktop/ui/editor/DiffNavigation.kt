@@ -13,10 +13,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.DiffBlock
+import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.LocalAnimations
+import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Note
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
@@ -30,11 +32,11 @@ private fun IntRange.lines(): String =
 
 private const val CONTEXT_LINES = 4
 
-internal class DiffCursor(val blocks: List<DiffBlock>) {
-    val start = maxOf(0, blocks.first().rows.first - CONTEXT_LINES)
-
-    var active by mutableIntStateOf(0)
+internal class DiffCursor(val blocks: List<DiffBlock>, selected: Int = 0) {
+    var active by mutableIntStateOf(selected.coerceIn(blocks.indices))
         private set
+
+    val start = maxOf(0, blocks[active].rows.first - CONTEXT_LINES)
 
     private var gap by mutableIntStateOf(-1)
 
@@ -87,7 +89,12 @@ private fun FollowScroll(list: LazyListState, cursor: DiffCursor) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DiffNavigation(cursor: DiffCursor, list: LazyListState) {
+internal fun DiffNavigation(
+    cursor: DiffCursor,
+    list: LazyListState,
+    enabled: Boolean = false,
+    decide: ((Int, Boolean) -> Unit)? = null,
+) {
     val scope = rememberCoroutineScope()
     val animate = LocalAnimations.current
     val blocks = cursor.blocks
@@ -143,6 +150,36 @@ internal fun DiffNavigation(cursor: DiffCursor, list: LazyListState) {
             Note(tr("Before $before", "До $before"), color = c.bad)
             Note("  →  ")
             Note(tr("After $after", "После $after"), color = c.ok)
+        }
+        if (decide != null) {
+            val visible by
+                remember(list, block) {
+                    derivedStateOf {
+                        !list.isScrollInProgress &&
+                            list.layoutInfo.visibleItemsInfo.any { it.index in block.rows }
+                    }
+                }
+            Row(
+                Modifier.align(Alignment.CenterVertically),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Action(
+                    tr("Revert block", "Откатить блок"),
+                    Look.OUTLINE,
+                    small = true,
+                    enabled = enabled && visible,
+                ) {
+                    decide(position - 1, false)
+                }
+                Action(
+                    tr("Accept block", "Принять блок"),
+                    Look.SOFT,
+                    small = true,
+                    enabled = enabled && visible,
+                ) {
+                    decide(position - 1, true)
+                }
+            }
         }
     }
     Divider()

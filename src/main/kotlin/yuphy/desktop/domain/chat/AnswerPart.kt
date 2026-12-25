@@ -76,6 +76,7 @@ class EditedFile {
     var deleted = false
     var undone = false
     var accepted = false
+    var revertedBlocks = 0
 }
 
 /** What an agent proposes to write into AGENTS.md, or to remove from it. */

@@ -84,7 +84,7 @@ class Workspace(
             ::filesChanged,
         )
     internal val answerFiles = AnswerFiles(scope, editor)
-    val changes = AnswerChanges(scope, conversations, editor, engine, ::filesChanged)
+    val changes = AnswerChanges(scope, conversations, editor, engine, ::refreshFiles, answers::busy)
     val memory = ProjectMemory(scope, conversations, ::filesChanged)
     val bbResults = BbResults(scope, conversations, branches, editor, ::filesChanged)
 
@@ -118,8 +118,10 @@ class Workspace(
     // ---------------------------------------------------------------- files --
 
     /** Files of the project may be different now, whoever has changed them. */
-    fun filesChanged() {
-        editor.reload()
+    fun filesChanged() = refreshFiles(null)
+
+    private fun refreshFiles(reviewed: Tab.Compare?) {
+        editor.reload(reviewed)
         files.changed()
         commits.refresh()
     }

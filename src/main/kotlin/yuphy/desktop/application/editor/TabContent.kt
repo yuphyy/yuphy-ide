@@ -12,6 +12,7 @@ import yuphy.desktop.domain.text.DiffBlock
 import yuphy.desktop.domain.text.DocumentRows
 import yuphy.desktop.domain.text.Highlight
 import yuphy.desktop.domain.text.Piece
+import yuphy.engine.change.FileJournal
 import yuphy.engine.document.FileText
 import yuphy.engine.file.Diff
 import yuphy.engine.file.TextFile
@@ -25,6 +26,12 @@ class TabContent(
     val blocks: List<DiffBlock> = emptyList(),
 ) {
     internal var editSource: EditSource? = null
+        private set
+
+    internal var blocksAvailable = false
+        private set
+
+    internal var outdated = false
         private set
 
     private var version: PreviewVersion? = null
@@ -54,7 +61,12 @@ class TabContent(
         }
 
         /** Reads a file; with [before] it is compared with this version. Slow. */
-        fun read(file: Path, before: String?, project: ProjectScope? = null): TabContent {
+        fun read(
+            file: Path,
+            before: String?,
+            project: ProjectScope? = null,
+            journal: FileJournal.SavedChange? = null,
+        ): TabContent {
             val exists = Files.isRegularFile(file)
             if (!exists && before == null)
                 return note(tr("There is no such file any more.", "Этого файла больше нет."))
@@ -69,11 +81,27 @@ class TabContent(
                         "Файл слишком большой, чтобы показать его здесь.",
                     )
                 )
-            if (exists && !document && before == null && project != null && !project.talk) {
+            if (
+                exists &&
+                    !document &&
+                    (before == null || journal != null) &&
+                    project != null &&
+                    !project.talk
+            ) {
                 val bytes = Files.readAllBytes(file)
                 val format = TextFile.decode(bytes) ?: return notText()
-                return present(name, null, format.text()).also {
-                    it.editSource = EditSource.read(project, file, bytes, format)
+                return present(name, before, format.text()).also {
+                    if (before == null)
+                        it.editSource = EditSource.read(project, file, bytes, format)
+                    else if (journal != null) {
+                        it.outdated = !journal.matches(bytes)
+                        it.blocksAvailable =
+                            !it.outdated &&
+                                it.blocks.isNotEmpty() &&
+                                !DocumentRows.hasPreview(name) &&
+                                !bytes.contains(0) &&
+                                project.services.editorStorage.writable(project.base, file)
+                    }
                 }
             }
             val text =
@@ -90,6 +118,14 @@ class TabContent(
 
         fun compare(name: String, before: String, after: String): TabContent =
             if (BINARY in before || BINARY in after) notText() else present(name, before, after)
+
+        /** Keep the already computed comparison when a block decision succeeds. */
+        internal fun remaining(name: String, before: String, after: String): TabContent? {
+            if (before == after) return null
+            return compare(name, before, after)
+                .takeIf { it.blocks.isNotEmpty() }
+                ?.also { it.blocksAvailable = true }
+        }
 
         private fun present(name: String, before: String?, text: String): TabContent {
             val now = text.replace("\r\n", "\n")

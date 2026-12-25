@@ -61,7 +61,11 @@ internal fun ColumnScope.TabText(app: App, w: Workspace, tab: Tab) {
     val start = w.editor.findStart
     val selection = if (w.editor.findRequest > 0) key(start) { FileFind(app, w, content) } else null
     val blocks = content.blocks
-    val cursor = remember(tab, content.text) { if (blocks.isEmpty()) null else DiffCursor(blocks) }
+    val cursor =
+        remember(tab, content.text) {
+            if (blocks.isEmpty()) null
+            else DiffCursor(blocks, (tab as? Tab.Compare)?.selectedBlock ?: 0)
+        }
     val list = key(cursor) { rememberLazyListState(cursor?.start ?: 0) }
     var marked by remember(tab, content.text, start) { mutableStateOf<IntRange?>(null) }
     var anchor by remember(tab, content.text) { mutableStateOf<Int?>(null) }
@@ -72,10 +76,28 @@ internal fun ColumnScope.TabText(app: App, w: Workspace, tab: Tab) {
         cursor?.select(blocks.indexOfFirst { index in it.rows })
     }
     if (tab is Tab.OpenFile) ShowPlace(tab, content, list) { mark(it, false) }
-    if (cursor != null) DiffNavigation(cursor, list)
+    val owner = if (tab is Tab.Compare) w.changes.reviewChat(tab) else null
+    if (owner != null && content.outdated)
+        Note(
+            tr(
+                "File changed outside this review. Block actions are unavailable.",
+                "Файл изменился после правки агента. Действия с блоками недоступны.",
+            ),
+            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    if (cursor != null) {
+        if (tab is Tab.Compare && tab.edited != null && owner != null && content.blocksAvailable)
+            DiffNavigation(
+                cursor,
+                list,
+                !w.answers.busy(owner) && !w.changes.changing(tab.edited),
+            ) { index, accept ->
+                w.changes.decideBlock(tab, content, index, accept)
+            }
+        else DiffNavigation(cursor, list)
+    }
     val lines = remember(content, marked) { marked?.let { ReviewLines.selected(content.rows, it) } }
     val file = fileOf(tab)
-    val owner = if (tab is Tab.Compare) w.changes.reviewChat(tab) else null
     if (lines != null && file != null) {
         val range = lines.after
         fun attach() {

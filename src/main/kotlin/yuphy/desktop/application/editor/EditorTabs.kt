@@ -132,17 +132,35 @@ class EditorTabs(
     fun closeUncommitted() = open.filter { it is Tab.Compare && it.change != null }.forEach(::close)
 
     /** The files may have changed on the disk. */
-    fun reload() = open.toList().forEach(::read)
+    fun reload(except: Tab.Compare? = null) = open.toList().forEach { if (it !== except) read(it) }
+
+    /** A decision may finish after the user switched tabs or opened another chat's comparison. */
+    internal fun replaceReview(old: Tab.Compare, next: Tab.Compare, content: TabContent) {
+        val index = open.indexOf(old)
+        if (index < 0) return
+        open[index] = next
+        contents[old.key] = content
+        if (current === old) {
+            current = next
+            findRequest = 0
+        }
+        scope.changed()
+    }
 
     private fun read(tab: Tab) {
         if (tab is Tab.OpenFile && tab.draft != null) return
-        val revision = if (tab is Tab.OpenFile) ++tab.revision else 0
+        val revision =
+            when (tab) {
+                is Tab.OpenFile -> ++tab.revision
+                is Tab.Compare -> ++tab.revision
+                else -> 0
+            }
         val previous = content(tab)
         val load: () -> TabContent =
             when (tab) {
                 is Tab.GitFlow -> return onShown(tab)
                 is Tab.OpenFile -> ({ TabContent.refresh(tab.file, scope, previous) })
-                is Tab.Compare -> ({ TabContent.read(tab.file, tab.before) })
+                is Tab.Compare -> ({ TabContent.read(tab.file, tab.before, scope, tab.journal) })
                 is Tab.Versions -> ({ TabContent.compare(tab.name, tab.before, tab.after) })
             }
         scope.background {
@@ -151,6 +169,7 @@ class EditorTabs(
             scope.ui {
                 if (tab is Tab.OpenFile && (revision != tab.revision || tab.draft != null))
                     return@ui
+                if (tab is Tab.Compare && revision != tab.revision) return@ui
                 if (open.any { it === tab }) {
                     contents[tab.key] = content
                     if (current === tab && content.rows.isEmpty()) findRequest = 0

@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import java.nio.file.Files
 import java.nio.file.attribute.FileTime
+import yuphy.desktop.application.chat.ReviewExample
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.TabContent
 import yuphy.desktop.testing.*
@@ -24,6 +25,64 @@ private fun SemanticsNode.allNodes(): List<SemanticsNode> =
 
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun diffNavigationTests() {
+    test("diff navigation: the button acts on the selected block at minimum width") {
+        val bench = Bench(FakeProvider(0))
+        try {
+            val sample = ReviewExample(bench)
+            val w = sample.w
+            val app = App(bench.services, bench.engine)
+            fun decide(block: String, button: String, next: Boolean) = onUi {
+                val scene =
+                    ImageComposeScene(280, 420) {
+                        CompositionLocalProvider(LocalAnimations provides false) {
+                            EditorPanel(app, w, Modifier)
+                        }
+                    }
+                try {
+                    fun node(text: String): SemanticsNode {
+                        repeat(2) {
+                            Snapshot.sendApplyNotifications()
+                            scene.render().close()
+                        }
+                        return scene.semanticsOwners
+                            .flatMap { it.rootSemanticsNode.allNodes() }
+                            .single { item ->
+                                val config = item.config
+                                config.getOrNull(SemanticsProperties.Text)?.any {
+                                    it.text == text
+                                } == true ||
+                                    config
+                                        .getOrNull(SemanticsProperties.ContentDescription)
+                                        ?.contains(text) == true
+                            }
+                    }
+                    if (next)
+                        yes(node("Next change").config[SemanticsActions.OnClick].action!!.invoke())
+                    node(block)
+                    val control = node(button)
+                    yes(SemanticsProperties.Disabled !in control.config)
+                    yes(control.boundsInRoot.width > 0 && control.boundsInRoot.right <= 280)
+                    yes(control.config[SemanticsActions.OnClick].action!!.invoke())
+                    yes(w.changes.changing(sample.change))
+                } finally {
+                    scene.close()
+                }
+            }
+            decide("Change 2 of 3", "Accept block", true)
+            waitFor("second block accepted") { w.editor.content(sample.tab)?.blocks?.size == 2 }
+            same(sample.after, Files.readString(sample.file))
+            decide("Change 2 of 2", "Revert block", false)
+            waitFor("only first pending") { w.editor.content(sample.tab)?.blocks?.size == 1 }
+            same(sample.after.removeSuffix("\r\nextra"), Files.readString(sample.file))
+            decide("Change 1 of 1", "Accept block", false)
+            waitFor("finished review") { w.editor.current == null }
+            yes(sample.change.accepted && !sample.change.undone)
+        } finally {
+            bench.close()
+            bench.provider.close()
+        }
+    }
+
     test("diff arrows follow the viewport between blocks and keep a visible selection") {
         val blocks =
             TabContent.compare("file", "a\nb\nc\nd\ne\nf\ng\nh\ni", "a\nB\nc\nd\nE\nf\ng\nH\ni")

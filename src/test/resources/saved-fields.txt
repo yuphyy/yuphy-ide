@@ -126,6 +126,7 @@ EditedFile.deleted: boolean
 EditedFile.n: int
 EditedFile.path: String
 EditedFile.removed: int
+EditedFile.revertedBlocks: int
 EditedFile.run: String
 EditedFile.undone: boolean
 FinishPlan.branch: String

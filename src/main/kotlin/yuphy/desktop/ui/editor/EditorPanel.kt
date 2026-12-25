@@ -75,16 +75,23 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
                 val e = tab.edited
                 val chat = w.changes.reviewChat(tab)
                 if (e != null && chat != null) {
+                    val blocks = w.editor.content(tab)?.blocksAvailable == true
+                    val available = !w.changes.changing(e)
                     Action(
-                        tr("Revert", "Откатить"),
+                        if (blocks) tr("Revert all", "Откатить всё") else tr("Revert", "Откатить"),
                         Look.RAISED,
                         small = true,
-                        enabled = !w.answers.busy(chat),
+                        enabled = available && !w.answers.busy(chat),
                     ) {
                         w.changes.revert(chat, listOf(e))
                     }
                     Spacer(Modifier.width(6.dp))
-                    Action(tr("Accept", "Принять"), Look.SOFT, small = true) {
+                    Action(
+                        if (blocks) tr("Accept all", "Принять всё") else tr("Accept", "Принять"),
+                        Look.SOFT,
+                        small = true,
+                        enabled = available,
+                    ) {
                         w.changes.accept(chat, e)
                     }
                 } else {

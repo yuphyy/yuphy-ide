@@ -9,6 +9,7 @@ import yuphy.desktop.application.bb.bbTaskTests
 import yuphy.desktop.application.bb.bbTeamTests
 import yuphy.desktop.application.bb.bbTokenUsageTests
 import yuphy.desktop.application.chat.accessTests
+import yuphy.desktop.application.chat.blockDecisionTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.languageTests
 import yuphy.desktop.application.chat.messageDraftTests
@@ -17,6 +18,7 @@ import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.requestEditTests
 import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.chat.tokenHistoryTests
+import yuphy.desktop.application.editor.blockReviewTests
 import yuphy.desktop.application.editor.diffBlockTests
 import yuphy.desktop.application.editor.documentRefreshTests
 import yuphy.desktop.application.editor.fileDraftTests
@@ -121,6 +123,8 @@ fun main() {
     commitPanelTests()
     reviewLinesTests()
     reviewTests()
+    blockReviewTests()
+    blockDecisionTests()
     diffBlockTests()
     diffNavigationTests()
     fileFindTests()

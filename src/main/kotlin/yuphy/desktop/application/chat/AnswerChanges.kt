@@ -4,6 +4,7 @@ package yuphy.desktop.application.chat
 import java.io.IOException
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.editor.BlockReview
 import yuphy.desktop.application.editor.EditorTabs
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.TabContent
@@ -19,29 +20,71 @@ class AnswerChanges(
     private val chats: Conversations,
     private val editor: EditorTabs,
     private val engine: AgentEngine,
-    private val filesChanged: () -> Unit,
+    private val filesChanged: (Tab.Compare?) -> Unit,
+    private val busy: (Chat) -> Boolean,
 ) {
-    fun compare(chat: Chat, change: EditedFile) =
+    private val reviewing = mutableSetOf<EditedFile>()
+
+    internal fun changing(change: EditedFile) = change in reviewing
+
+    private fun directory(chat: Chat) =
+        AgentEngine.chatDir(scope.services, scope.project.key(), chat.id)
+
+    private fun saved(chat: Chat, change: EditedFile) =
+        FileJournal.find(directory(chat), change.run, change.n)
+            ?: throw IOException(
+                tr(
+                    "The previous content of this file is no longer kept.",
+                    "Прежнее содержимое этого файла уже не хранится.",
+                )
+            )
+
+    private fun comparison(
+        chat: Chat,
+        change: EditedFile,
+        accepted: Boolean,
+        selected: Int,
+    ): Tab.Compare {
+        val original = saved(chat, change)
+        val pending = if (accepted) original else original.pending()
+        val before = pending.beforeText() ?: TabContent.BINARY
+        val journal =
+            pending.takeIf {
+                !accepted &&
+                    it.existed() &&
+                    !change.deleted &&
+                    before != TabContent.BINARY &&
+                    it.file() == Path.of(change.abs)
+            }
+        return Tab.Compare(
+            Path.of(change.abs),
+            change.path,
+            before,
+            chat.id,
+            change,
+            null,
+            journal,
+            selected,
+        )
+    }
+
+    fun compare(chat: Chat, change: EditedFile) {
+        if (changing(change)) return
+        val accepted = change.accepted
+        val revision = generation
         scope.background {
-            val saved =
-                FileJournal.find(
-                    AgentEngine.chatDir(scope.services, scope.project.key(), chat.id),
-                    change.run,
-                    change.n,
-                )
-                    ?: throw IOException(
-                        tr(
-                            "The previous content of this file is no longer kept.",
-                            "Прежнее содержимое этого файла уже не хранится.",
-                        )
-                    )
-            val before = saved.beforeText() ?: TabContent.BINARY
+            val tab = comparison(chat, change, accepted, 0)
             scope.ui {
-                editor.show(
-                    Tab.Compare(Path.of(change.abs), change.path, before, chat.id, change, null)
+                if (
+                    revision == generation &&
+                        !changing(change) &&
+                        !change.undone &&
+                        change.accepted == accepted
                 )
+                    editor.show(tab)
             }
         }
+    }
 
     fun reviewChat(tab: Tab.Compare): Chat? {
         val change = tab.edited ?: return null
@@ -50,24 +93,95 @@ class AnswerChanges(
     }
 
     fun accept(chat: Chat, change: EditedFile) {
+        if (changing(change) || change.undone) return
         change.accepted = true
         chats.save()
         showNext(chat, change)
     }
 
-    fun revert(chat: Chat, changes: List<EditedFile>) =
-        scope.background {
-            for (change in changes.reversed()) {
-                if (change.run.isEmpty() || change.undone) continue
-                engine.takeBack(scope.project, chat.id, change.run, change.n)
+    private var generation = 0
+
+    private fun begin(changes: List<EditedFile>) {
+        generation++
+        reviewing.addAll(changes)
+        scope.changed()
+    }
+
+    private fun failed(changes: List<EditedFile>, message: String) {
+        reviewing.removeAll(changes.toSet())
+        filesChanged(null)
+        scope.flash(message)
+    }
+
+    internal fun decideBlock(tab: Tab.Compare, content: TabContent, index: Int, accept: Boolean) {
+        val chat = reviewChat(tab) ?: return
+        val change = tab.edited ?: return
+        if (
+            editor.current !== tab ||
+                editor.content(tab) !== content ||
+                !content.blocksAvailable ||
+                index !in content.blocks.indices ||
+                changing(change) ||
+                busy(chat) ||
+                change !in chat.pendingChanges
+        )
+            return
+        val changes = listOf(change)
+        begin(changes)
+        scope.background({ failed(changes, it) }) {
+            val review = BlockReview(scope, directory(chat), saved(chat, change))
+            val result = review.decide(tab, content, index, accept)
+            val next =
+                result.remaining?.let {
+                    comparison(chat, change, false, minOf(index, it.blocks.lastIndex))
+                }
+            scope.ui {
+                reviewing.remove(change)
+                update(change, result, accept)
+                if (!accept) filesChanged(tab)
+                if (next == null) showNext(chat, change)
+                else editor.replaceReview(tab, next, requireNotNull(result.remaining))
+                scope.changed()
+            }
+        }
+    }
+
+    private fun update(change: EditedFile, result: BlockReview.Result, accept: Boolean) {
+        result.sizes?.let {
+            change.added = it.added()
+            change.removed = it.removed()
+        }
+        if (!accept) change.revertedBlocks++
+        if (result.remaining == null) {
+            change.accepted = result.kept
+            change.undone = !result.kept
+        }
+        chats.save(now = true)
+    }
+
+    fun revert(chat: Chat, changes: List<EditedFile>) {
+        val pending = changes.filter { it.run.isNotEmpty() && !it.undone }
+        if (pending.isEmpty() || pending.any(::changing) || busy(chat)) return
+        begin(pending)
+        scope.background({ failed(pending, it) }) {
+            for (change in pending.reversed()) {
+                val partial =
+                    if (change.accepted) null
+                    else BlockReview(scope, directory(chat), saved(chat, change)).revertRemaining()
+                if (partial == null) engine.takeBack(scope.project, chat.id, change.run, change.n)
                 scope.ui {
-                    change.undone = true
-                    chats.save()
+                    reviewing.remove(change)
+                    if (partial != null) update(change, partial, false)
+                    else {
+                        change.undone = true
+                        chats.save()
+                    }
                     showNext(chat, change)
                 }
             }
-            scope.ui(filesChanged)
+            scope.ui { filesChanged(null) }
         }
+    }
 
     /** Closes the comparison and shows the next change that waits for a decision. */
     private fun showNext(chat: Chat, change: EditedFile) {
