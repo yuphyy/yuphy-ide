@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import com.sun.jna.Native
 import java.awt.BorderLayout
 import java.awt.Canvas
@@ -34,15 +35,17 @@ internal fun ColumnScope.OfficePanel(
             JPanel(BorderLayout()).apply { add(canvas, BorderLayout.CENTER) }
         }
     // A heavyweight child window would otherwise draw on top of Compose dialogs.
-    SwingPanel(
-        factory = { panel },
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-        update = {
-            it.background = Color(background.toArgb(), true)
-            it.getComponent(0).background = it.background
-            it.isVisible = !covered
-        },
-    )
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        SwingPanel(
+            factory = { panel },
+            modifier = if (covered) Modifier.size(0.dp) else Modifier.fillMaxSize(),
+            update = {
+                it.background = Color(background.toArgb(), true)
+                it.getComponent(0).background = it.background
+                it.isVisible = !covered
+            },
+        )
+    }
 }
 
 private class OfficeCanvas(

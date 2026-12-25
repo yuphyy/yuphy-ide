@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.git.GitFlow
@@ -21,10 +24,12 @@ import yuphy.desktop.domain.text.DocumentRows
 import yuphy.desktop.ui.git.GitFlowTab
 import yuphy.desktop.ui.git.HistoryState
 import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.kit.Menu
 import yuphy.desktop.ui.kit.Tip
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
@@ -43,12 +48,15 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             EmptyEditor(app, w)
             return@Column
         }
+        val menu = remember(w, tab) { TabMenuState() }
         Row(
             Modifier.fillMaxWidth().height(40.dp).padding(start = 8.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                for (t in w.editor.tabs.toList()) key(t.key) { TabButton(app, w, t, t === tab) }
+                for (t in w.editor.tabs.toList()) key(t.key) {
+                    TabButton(app, w, t, t === tab, menu)
+                }
             }
             if (!w.editor.content(tab)?.rows.isNullOrEmpty()) {
                 val shortcut = if (MAC) "⌘F" else "Ctrl+F"
@@ -89,6 +97,12 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
                     app.services.system.open(tab.file)?.let(w.scope::flash)
                 }
             }
+            Box {
+                IconButton(Icons.more, tr("Tab actions", "Действия со вкладкой"), size = 28) {
+                    menu.open(tab, toolbar = true)
+                }
+                if (menu.toolbar && menu.target === tab) TabMenu(app, w, tab, menu)
+            }
         }
         Divider()
         if (tab is Tab.GitFlow) GitFlowTab(app, w, history)
@@ -100,7 +114,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
                 else if (
                     tab is Tab.OpenFile && DocumentRows.hasPreview(tab.title) && content != null
                 )
-                    DocumentView(app, w, tab, content)
+                    DocumentView(app, w, tab, content, menu.height)
                 else {
                     if (tab is Tab.Versions && tab.draftFile != null)
                         DraftComparison(w, tab.draftFile)
@@ -124,8 +138,47 @@ private fun EmptyEditor(app: App, w: Workspace) {
     }
 }
 
+private class TabMenuState {
+    var target by mutableStateOf<Tab?>(null)
+    var toolbar by mutableStateOf(false)
+    var height by mutableStateOf(0.dp)
+
+    fun open(tab: Tab, toolbar: Boolean) {
+        target = tab
+        this.toolbar = toolbar
+    }
+
+    fun dismiss() {
+        target = null
+        height = 0.dp
+    }
+}
+
 @Composable
-private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean) {
+private fun TabMenu(app: App, w: Workspace, tab: Tab, menu: TabMenuState) {
+    val density = LocalDensity.current
+    DisposableEffect(menu) { onDispose { menu.dismiss() } }
+    Menu(
+        true,
+        menu::dismiss,
+        buildList {
+            add(Choice(tr("Close tab", "Закрыть вкладку")) { app.closing.tab(w, tab) })
+            if (w.editor.tabs.size > 1)
+                add(
+                    Choice(tr("Close other tabs", "Закрыть все, кроме этой")) {
+                        app.closing.tabs(w, keep = tab)
+                    }
+                )
+            add(Choice(tr("Close all tabs", "Закрыть все вкладки")) { app.closing.tabs(w) })
+        },
+        toRight = menu.toolbar,
+        modifier = Modifier.onSizeChanged { menu.height = with(density) { it.height.toDp() } },
+    )
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean, menu: TabMenuState) {
     app.live()
     val p = c
     Tip(
@@ -134,7 +187,19 @@ private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean) {
             is Tab.Compare -> t.name
             is Tab.Versions -> t.name
             is Tab.GitFlow -> tr("Branches as a picture", "Ветки на схеме")
-        }
+        },
+        Modifier.pointerInput(menu, t) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    if (
+                        event.type == PointerEventType.Release &&
+                            event.button == PointerButton.Secondary
+                    )
+                        menu.open(t, toolbar = false)
+                }
+            }
+        },
     ) {
         Row(
             Modifier.height(40.dp)
@@ -165,6 +230,7 @@ private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean) {
             IconButton(Icons.close, tr("Close", "Закрыть"), size = 22, glyph = 9) {
                 app.closing.tab(w, t)
             }
+            if (!menu.toolbar && menu.target === t) TabMenu(app, w, t, menu)
         }
     }
 }

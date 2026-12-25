@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import yuphy.desktop.application.editor.DocumentViewMode
 import yuphy.desktop.application.editor.Tab
@@ -52,6 +53,7 @@ internal fun ColumnScope.DocumentView(
     w: Workspace,
     tab: Tab.OpenFile,
     content: TabContent,
+    tabMenuHeight: Dp,
 ) {
     app.live()
     val office = DocumentRows.office(tab.title)
@@ -82,14 +84,14 @@ internal fun ColumnScope.DocumentView(
     key(content, tab.view) {
         when {
             !tab.preview -> TabText(app, w, tab)
-            office && tab.view == DocumentViewMode.ORIGINAL -> Original(app, w, tab)
+            office && tab.view == DocumentViewMode.ORIGINAL -> Original(app, w, tab, tabMenuHeight)
             else -> Preview(w, tab)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Original(app: App, w: Workspace, tab: Tab.OpenFile) {
+private fun ColumnScope.Original(app: App, w: Workspace, tab: Tab.OpenFile, tabMenuHeight: Dp) {
     var withWindow by remember { mutableStateOf(app.window != null) }
     var source by remember(withWindow) { mutableStateOf<OriginalPreview?>(null) }
     var failed by remember(withWindow) { mutableStateOf(false) }
@@ -105,6 +107,8 @@ private fun ColumnScope.Original(app: App, w: Workspace, tab: Tab.OpenFile) {
     }
     when (val current = source) {
         is OriginalPreview.Office -> {
+            // A native child window can cover Compose popups. Resize the same preview session.
+            Spacer(Modifier.height(tabMenuHeight))
             val covered =
                 app.settingsPage != null ||
                     app.feedbackShown ||

@@ -12,20 +12,204 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.FutureTask
 import javax.swing.SwingUtilities
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.common.MAC
 import yuphy.desktop.testing.*
+import yuphy.desktop.ui.chat.chatNodes
+import yuphy.desktop.ui.chat.clickChatControl
 import yuphy.desktop.ui.frame.globalKey
 import yuphy.desktop.ui.state.App
 import yuphy.engine.testing.FakeProvider
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 internal fun draftEditorTests() {
+    test("tabs: toolbar and right click close a tab, all others or all, including preview") {
+        val bench = Bench(FakeProvider(0))
+        val app = App(bench.services, bench.engine)
+        val image = Files.copy(Path.of("icons/icon.png"), bench.dir.resolve("example.png"))
+        val notes = Files.writeString(bench.dir.resolve("notes.txt"), "Read me")
+        val workspace = window {
+            app.openProject(bench.dir)
+            app.workspace!!
+        }
+        val editor = workspace.editor
+        try {
+            val preview = window {
+                editor.open(image)
+                (editor.current as Tab.OpenFile).also { it.zoom = 150 }
+            }
+            waitFor("preview in a tab") { window { editor.content(preview) != null } }
+            val scene = window {
+                editor.open(notes)
+                val comparison = Tab.Versions("other.txt", "before", "a", "b")
+                editor.show(comparison)
+                ImageComposeScene(860, 440) { EditorPanel(app, workspace, Modifier) }
+            }
+            try {
+                window {
+                    scene.clickChatControl("Tab actions")
+                    scene.clickChatControl("Close tab")
+                    yes(editor.tabs.none { it is Tab.Versions })
+                    same(2, editor.tabs.size)
+                }
+                fun visible(label: String) = window {
+                    scene.chatNodes().any { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any {
+                            it.text == label
+                        }
+                    }
+                }
+                waitFor("show notes after closing comparison") { !visible("other.txt") }
+                window {
+                    val point =
+                        scene
+                            .chatNodes()
+                            .first { node ->
+                                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any {
+                                    it.text == "example.png"
+                                }
+                            }
+                            .boundsInRoot
+                            .center
+                    for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
+                        scene.sendPointerEvent(
+                            type,
+                            point,
+                            type = PointerType.Mouse,
+                            buttons =
+                                PointerButtons(isSecondaryPressed = type == PointerEventType.Press),
+                            button = PointerButton.Secondary,
+                        )
+                    }
+                    scene.clickChatControl("Close other tabs")
+                    same(preview, editor.tabs.single())
+                    same(preview, editor.current)
+                    same(150, preview.zoom)
+                }
+                waitFor("preview toolbar") { visible("Preview") && !visible("notes.txt") }
+                window {
+                    scene.clickChatControl("Tab actions")
+                    scene.clickChatControl("Close all tabs")
+                    yes(editor.tabs.isEmpty() && !editor.visible && editor.current == null)
+                }
+            } finally {
+                window { scene.close() }
+            }
+        } finally {
+            window { app.closeProject(workspace) }
+            bench.close()
+            bench.provider.close()
+        }
+    }
+
+    test("tabs: keep a dirty tab, cancel a group discard, then save and discard separately") {
+        val bench = Bench(FakeProvider(0))
+        val app = App(bench.services, bench.engine)
+        val w = window {
+            app.openProject(bench.dir)
+            app.workspace!!
+        }
+        val editor = w.editor
+        fun draft(name: String): Tab.OpenFile {
+            val file = Files.writeString(bench.dir.resolve(name), "original")
+            val tab = window {
+                editor.open(file)
+                editor.current as Tab.OpenFile
+            }
+            waitFor("read $name") { window { editor.content(tab) != null } }
+            window {
+                editor.edit(tab)
+                tab.draft!!.change("edit $name")
+            }
+            return tab
+        }
+        try {
+            val keep = draft("keep.txt")
+            val first = draft("first.txt")
+            val second = draft("second.txt")
+            window {
+                app.closing.tabs(w, keep)
+                same(first, app.closing.pending?.tab)
+                app.closing.discard()
+                same(second, app.closing.pending?.tab)
+                app.closing.cancel()
+                same(3, editor.tabs.size)
+                same("edit first.txt", first.draft!!.text)
+                app.closing.tabs(w, keep)
+                app.closing.discard()
+                app.closing.save()
+            }
+            waitFor("saved the second file") { window { editor.tabs.size == 1 } }
+            same("original", Files.readString(first.file))
+            same("edit second.txt", Files.readString(second.file))
+            window {
+                same(keep, editor.current)
+                yes(keep.draft!!.dirty)
+                app.closing.tabs(w)
+                same(keep, app.closing.pending?.tab)
+                app.closing.discard()
+                yes(editor.tabs.isEmpty())
+            }
+            same("original", Files.readString(keep.file))
+        } finally {
+            window { app.closeProject(w) }
+            bench.close()
+            bench.provider.close()
+        }
+    }
+
+    test("tabs: a failed save stops closing, and a draft comparison can be kept on its own") {
+        val bench = Bench(FakeProvider(0))
+        val app = App(bench.services, bench.engine)
+        val file = Files.writeString(bench.dir.resolve("plan.md"), "original")
+        val workspace = window {
+            app.openProject(bench.dir)
+            app.workspace!!
+        }
+        val editor = workspace.editor
+        try {
+            val fileTab = window {
+                editor.open(file)
+                editor.current as Tab.OpenFile
+            }
+            waitFor("plan") { window { editor.content(fileTab) != null } }
+            Files.writeString(file, "on disk")
+            window {
+                editor.edit(fileTab)
+                fileTab.draft!!.change("mine")
+                editor.show(Tab.Versions("earlier.md", "old", "a", "b"))
+                app.closing.tabs(workspace)
+                app.closing.save()
+            }
+            waitFor("conflict") { window { fileTab.draft!!.conflict != null } }
+            window {
+                same(fileTab, editor.current)
+                same(2, editor.tabs.size)
+                editor.compareDraft(fileTab)
+                val comparison = editor.current as Tab.Versions
+                app.closing.tabs(workspace, comparison)
+                same(fileTab, app.closing.pending?.tab)
+                app.closing.discard()
+                same(comparison, editor.tabs.single())
+                same(comparison, editor.current)
+                same("mine", comparison.after)
+                same("on disk", comparison.before)
+            }
+            same("on disk", Files.readString(file))
+        } finally {
+            window { app.closeProject(workspace) }
+            bench.close()
+            bench.provider.close()
+        }
+    }
+
     test("editor: focus, unsaved marker, find in draft, save shortcut, cancel and save on close") {
         val bench = Bench(FakeProvider(0))
         val app = App(bench.services, bench.engine)
