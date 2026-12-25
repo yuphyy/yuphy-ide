@@ -63,9 +63,9 @@ Main.kt собирает всё вместе, и больше никто не з
 | Блоки изменений и переходы между ними при сравнении | `engine/file/Diff.java`, `domain/text/DiffBlock.kt`, `application/editor/TabContent.kt`, `ui/editor/DiffNavigation.kt`, `ui/editor/TabText.kt` |
 | Принятие и откат отдельного блока правок агента | `application/chat/AnswerChanges.kt`, `application/editor/BlockReview.kt`, `engine/change/FileJournal.java`, `infrastructure/system/LocalEditorStorage.kt` |
 | Поиск текста в файле или сравнении версий | `domain/text/FileMatches.kt`, `application/editor/EditorTabs.kt`, `ui/editor/FileFind.kt`, `ui/editor/TabText.kt` |
-| Локальный поиск по содержимому проекта и правила исключений Git | `ui/frame/SearchWindow.kt`, `ui/frame/SearchState.kt`, `application/editor/ProjectFiles.kt`, `application/editor/SearchPaths.kt`, `application/editor/ProjectSearch.kt` |
+| Локальный поиск по содержимому проекта и правила исключений Git | `ui/frame/SearchWindow.kt`, `ui/frame/SearchState.kt`, `application/editor/ProjectFiles.kt`, `application/FolderRules.kt`, `application/editor/SearchPaths.kt`, `application/editor/ProjectSearch.kt` |
 | Черновики файлов, проверка конфликтов, сохранение и откат | `application/editor/FileDraft.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/change/FileJournal.java`, `ui/editor/DraftEditor.kt`, `ui/state/CloseEdits.kt` |
-| Копия проекта на сервере bb | `application/bb/ProjectMirror.kt`, `MirrorStore`, `MirrorWriter`, `MirrorHistory` |
+| Копия проекта на сервере bb | `application/bb/ProjectMirror.kt`, `FileMirror` и `FileTransfer` по умолчанию, `MirrorStore` и `MirrorHistory` после включения Git, `MirrorWriter` в обоих режимах |
 | Ветки и Git Flow | `application/git` |
 | Переходы по коммитам и история отдельной ветки | `ui/git/HistoryNavigation.kt`, `ui/git/HistoryState.kt`, `application/git/GitFlowReader.kt` |
 | Журнал коммитов, поиск и сравнение путей с правками из чатов | `ui/git/CommitHistory.kt`, `ui/git/HistoryRow.kt`, `ui/git/HistoryDetails.kt`, `application/git/CommitOverlaps.kt` |

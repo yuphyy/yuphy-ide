@@ -20,6 +20,9 @@ final class CommandTool implements Tool {
      */
     static final List<String> NAMES = List.of("Bash", "PowerShell");
 
+    private static final java.util.regex.Pattern GIT =
+            java.util.regex.Pattern.compile(
+                    "(?i)(?:^|[\\s;&|()'\"/\\\\])git(?:\\.exe)?(?=$|[\\s;&|()'\"])");
     private static final int DEFAULT_SECONDS = 120;
     private static final int MAX_SECONDS = 1200;
     private static final int MAX_SHOWN = 12_000;
@@ -98,6 +101,12 @@ final class CommandTool implements Tool {
         String command = a.required("command");
         int seconds = seconds(a);
         Host host = context.host();
+        if (!host.gitEnabled(context.project()) && GIT.matcher(command).find())
+            throw new ToolError(
+                    Lang.t(
+                            "Git is off. Work with files or ask the user to enable Git in Commit.",
+                            "Git выключен. Работайте с файлами или предложите включить Git в"
+                                    + " разделе «Коммит»."));
         context.ranCommands(true);
         host.commandOutput(context.project(), "$ " + Secrecy.mask(command) + "\n");
         Secrecy.Masker live = new Secrecy.Masker();

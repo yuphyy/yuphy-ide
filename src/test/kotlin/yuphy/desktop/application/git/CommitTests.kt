@@ -36,6 +36,7 @@ internal fun commitTests(b: Bench) {
     }
 
     test("commit: the list, the message by the template, the check, the commit of chosen files") {
+        b.settings.update { it.copy(gitProjects = it.gitProjects + ws.project.key()) }
         val d = b.dir
         sh(d, "git", "init", "-q", "-b", "feature/SHOP-7")
         sh(d, "git", "config", "user.email", "a@b.c")

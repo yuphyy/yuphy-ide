@@ -164,6 +164,7 @@ internal fun AgentMessage(
         if (error != null)
             Card(c.bad) {
                 SelectionContainer { Label(error) }
+                recoveryHint(error)?.let { Label(it, color = c.mute) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (again)
                         Action(

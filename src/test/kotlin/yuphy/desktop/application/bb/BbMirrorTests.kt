@@ -22,6 +22,7 @@ internal fun bbMirrorTests() {
         val b = Bench(p, bb)
         b.settings.update {
             it.copy(
+                gitProjects = setOf(b.ws.project.key()),
                 bb =
                     listOf(
                         BbServer(
@@ -30,7 +31,7 @@ internal fun bbMirrorTests() {
                             address = "http://bb.test",
                             program = "fake-bb mirror",
                         )
-                    )
+                    ),
             )
         }
         val d = b.dir

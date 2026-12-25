@@ -5,6 +5,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
+import yuphy.desktop.application.FolderRules
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.common.tr
 import yuphy.engine.common.Cancel
@@ -19,6 +20,7 @@ internal class SearchPaths(private val scope: ProjectScope, private val cancel: 
 
     fun files(): Sequence<Path> {
         cancel.check()
+        if (!scope.gitEnabled) return FolderRules(base).files(cancel).asSequence()
         if (generateSequence(base) { it.parent }.any { Files.exists(it.resolve(".git")) })
             return listed(emptyMap())
 

@@ -114,6 +114,7 @@ internal class BbAnswers(
                     ?.bbTask
         return last?.takeIf {
             it.mirror == mirror &&
+                it.filesOnly == (!scope.talk && !scope.gitEnabled) &&
                 (!mirror || here == (it.path == scope.base.toString())) &&
                 it.thread.isNotEmpty() &&
                 (it.agent.isEmpty() && chat.model.isEmpty() || it.agent == chosen.agent)
@@ -136,6 +137,7 @@ internal class BbAnswers(
         task.pick = chat.model
         task.effort = chat.effort
         task.mirror = mirror
+        task.filesOnly = !scope.talk && !scope.gitEnabled
         val default = app.settings.value.config().access()
         task.access = accessForBb(chat, chosen, mirror, earlier, default, once)
         task.fullOnce = once
@@ -240,6 +242,20 @@ internal class BbAnswers(
                 run.question = question
                 run.checkStopped()
                 if (scope.disposed) throw IOException("stopped")
+                if (!task.filesOnly && !scope.talk && !scope.gitEnabled)
+                    throw yuphy.desktop.domain.bb.BbException(
+                        tr(
+                            "This reply used Git. Enable Git in Commit before continuing it, or start a new request to work with files only.",
+                            "Для этого ответа использовался Git. Чтобы продолжить, включите Git в разделе «Коммит». Для работы только с файлами отправьте новый запрос.",
+                        )
+                    )
+                if (task.filesOnly && !task.mirror)
+                    throw yuphy.desktop.domain.bb.BbException(
+                        tr(
+                            "The selected bb project uses Git. In Settings → bb servers choose the open folder, or enable Git in Commit.",
+                            "Выбранный проект bb использует Git. В настройках сервера bb выберите работу с открытой папкой или включите Git в разделе «Коммит».",
+                        )
+                    )
                 val project =
                     if (task.mirror) LocalProjectState.unknown(talk = false)
                     else briefing.projectState()

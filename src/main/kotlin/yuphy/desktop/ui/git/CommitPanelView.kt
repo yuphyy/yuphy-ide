@@ -33,6 +33,7 @@ import yuphy.desktop.ui.kit.WrapRow
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 import yuphy.engine.commit.CommitCheck
@@ -41,6 +42,11 @@ import yuphy.engine.commit.CommitCheck
 @Composable
 internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
     app.live()
+    if (!w.scope.gitEnabled) {
+        PanelHead(tr("Commit", "Коммит")) {}
+        GitStart(app, w)
+        return
+    }
     val g = w.commits.tree
     PanelHead(tr("Commit", "Коммит")) {
         IconButton(Icons.refresh, tr("Refresh", "Обновить"), size = 28) { w.commits.refresh() }
@@ -51,6 +57,7 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
             else tr("This folder is not a git repository.", "Эта папка не git-репозиторий."),
             Modifier.padding(horizontal = 14.dp),
         )
+        if (g != null) GitStart(app, w)
         return
     }
     if (g.going != null || g.changes.any { it.isConflict })
@@ -258,3 +265,40 @@ private fun Findings(app: App, w: Workspace) =
             Action(tr("Go back", "Вернуться"), small = true) { w.commits.forgetFindings() }
         }
     }
+
+@Composable
+private fun GitStart(app: App, w: Workspace) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (!w.scope.gitEnabled) {
+            Label(tr("Git is off", "Git выключен"), weight = FontWeight.SemiBold)
+            Note(
+                tr(
+                    "Enable status checks and Git tools for this folder. The IDE remembers your choice. This does not create a repository or a commit.",
+                    "Включите проверку изменений и инструменты Git для этой папки. IDE запомнит выбор. Репозиторий и коммит автоматически не создаются.",
+                )
+            )
+            Action(tr("Enable Git for this folder", "Включить Git для папки"), Look.MAIN) {
+                app.update { it.copy(gitProjects = it.gitProjects + w.project.key()) }
+                w.refreshGit()
+            }
+        }
+        Label(tr("In the terminal", "В терминале"), weight = FontWeight.SemiBold)
+        Note(
+            tr(
+                "Use git init only for a new repository. Skip it for an existing project.",
+                "Выполните git init только для нового репозитория. В существующем пропустите этот шаг.",
+            )
+        )
+        Label("git status")
+        Note(
+            tr(
+                "Check the changes. Select just the files you want in Commit.",
+                "Проверьте изменения. В разделе «Коммит» отметьте только нужные файлы.",
+            )
+        )
+        Action(tr("Open terminal", "Открыть терминал")) { app.bottom = Bottom.TERMINAL }
+    }
+}

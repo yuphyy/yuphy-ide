@@ -98,8 +98,7 @@ class Workspace(
         selection.beginWithMain()
         selection.recall()
         answers.restore()
-        commits.refresh()
-        if (!talk) branches.refresh()
+        if (scope.gitEnabled) refreshGit()
         scope.changed()
     }
 
@@ -122,7 +121,7 @@ class Workspace(
     private fun refreshFiles(reviewed: Tab.Compare?) {
         editor.reload(reviewed)
         files.changed()
-        commits.refresh()
+        if (scope.gitEnabled) commits.refresh()
     }
 
     private fun whyFilesAreBusy(): String? =
@@ -150,7 +149,20 @@ class Workspace(
         if (editor.tabs.any { it is Tab.GitFlow }) gitFlow.refresh()
     }
 
+    fun refreshGit() {
+        if (!scope.gitEnabled) return
+        commits.refresh()
+        branches.refresh()
+    }
+
     fun showGitFlow() {
+        if (!scope.gitEnabled)
+            return scope.flash(
+                tr(
+                    "Open Commit and choose Enable Git first.",
+                    "Откройте «Коммит» и нажмите «Включить Git».",
+                )
+            )
         if (commits.tree?.repository != true)
             return scope.flash(
                 tr("This folder is not a git repository.", "Эта папка не git-репозиторий.")

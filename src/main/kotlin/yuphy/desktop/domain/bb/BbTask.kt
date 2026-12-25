@@ -37,6 +37,7 @@ class BbTask {
      * written here.
      */
     var mirror = false
+    var filesOnly = false
     /** Access to the open project, or the native permission mode for bb's own workspace. */
     var access = ""
     /** Only used to display an ongoing task after a restart. Never copied to a new turn. */
@@ -94,6 +95,7 @@ class BbTask {
     /** The next question to the same agent: it goes on where this one has ended. */
     fun continued() =
         BbTask().also {
+            it.filesOnly = filesOnly
             it.thread = thread
             it.normalMode = normalMode
             it.project = project

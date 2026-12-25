@@ -13,6 +13,7 @@ import yuphy.desktop.application.port.SystemShell
 import yuphy.desktop.application.settings.ProviderKeys
 import yuphy.engine.api.Host
 import yuphy.engine.api.ModelConnection
+import yuphy.engine.api.ProjectInfo
 
 /**
  * What the program around the use cases gives them. Everything that touches the system stands
@@ -35,6 +36,9 @@ interface AppServices : Host {
 
     /** The same provider with another of its models. */
     fun connection(id: String, model: String): ModelConnection
+
+    override fun gitEnabled(project: ProjectInfo) =
+        !project.talk() && project.key() in settings.value.gitProjects
 
     /** Something waits for the user or has ended. */
     fun callUser()

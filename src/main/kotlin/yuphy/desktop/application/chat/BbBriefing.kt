@@ -54,7 +54,13 @@ internal class BbBriefing(private val scope: ProjectScope) {
         if (team != task.team) all.add(leadership.ifEmpty { ALONE })
         else if (team.isNotEmpty()) all.add(DelegationProtocol.REMINDER)
         task.team = team
-        if (first && task.mirror) all.add(if (here) ABOUT_FOLDER else aboutCopy())
+        if (task.filesOnly)
+            all.add(
+                (if (here) ""
+                else "You work with a copy of the project. File edits return automatically. ") +
+                    FILES_ONLY
+            )
+        else if (first && task.mirror) all.add(if (here) ABOUT_FOLDER else aboutCopy())
         if (first) all.add(app.settings.value.extraPrompt.trim())
         if (task.mirror && task.access == Access.READ.id())
             all.add(
@@ -83,6 +89,7 @@ internal class BbBriefing(private val scope: ProjectScope) {
     /** What bb has to know about the project here. Slow. */
     fun projectState(): LocalProjectState {
         if (scope.talk) return LocalProjectState.unknown(talk = true)
+        if (!scope.gitEnabled) return LocalProjectState.unknown(talk = false)
         val now = WorkingTreeReader(app, scope.base).read()
         val addresses =
             if (!now.repository) emptyList()
@@ -105,7 +112,7 @@ internal class BbBriefing(private val scope: ProjectScope) {
     /** Who signs the commit with the work of the agent. */
     fun author(): GitAuthor {
         fun configured(key: String) =
-            if (scope.talk) null
+            if (!scope.gitEnabled) null
             else
                 git.run(scope.base, "config", "--get", key)
                     .takeIf { it.ok() }
@@ -121,6 +128,7 @@ internal class BbBriefing(private val scope: ProjectScope) {
     /** What the commit with the uncommitted files of bb is called. */
     fun commitTitle(chat: Chat, branch: String): String {
         val plain = chat.title.ifBlank { tr("Work of bb", "Работа bb") }.take(72)
+        if (!scope.gitEnabled) return plain
         val style =
             runCatching { GitStyle.of(app.gitStyle(), scope.base) }.getOrNull() ?: return plain
         val number = style.taskInBranch(branch)
@@ -129,6 +137,8 @@ internal class BbBriefing(private val scope: ProjectScope) {
     }
 
     private companion object {
+        const val FILES_ONLY =
+            "Use the open project files directly. Git is disabled for this project. Never run Git, including init, status or diff. For Git actions ask the user to enable Git in the Commit panel first. The user reads your answer outside bb: no ui blocks."
         const val ABOUT_FOLDER =
             "You work right in the project folder on the user's computer. Make a branch or a commit only when the user asks for it. The user reads your answer outside bb: no ui blocks."
         const val ALONE =

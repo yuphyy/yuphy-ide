@@ -38,6 +38,9 @@ class ProjectScope(
     val base: Path = project.base()
     /** Ordinary conversations: no project, no commands, no git. */
     val talk: Boolean = project.talk()
+    val gitEnabled: Boolean
+        get() = services.gitEnabled(project)
+
     /** The place for everything the program keeps about the project. */
     val dataDir: Path = services.dataDir().resolve(project.key())
 

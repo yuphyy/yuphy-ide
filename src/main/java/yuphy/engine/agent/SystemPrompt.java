@@ -155,6 +155,11 @@ final class SystemPrompt {
         if (memory) memory();
         projectInstructions();
         userInstructions();
+        if (!context.host().gitEnabled(context.project()))
+            rule(
+                    "Git is disabled for this folder. Work directly with files. Do not run Git,"
+                        + " even for status or diffs. If requested, tell the user to enable Git in"
+                        + " the Commit panel first.");
         if (role != null) out.append(TeamRules.forMember(role, context.host().remembers()));
         return out.toString();
     }

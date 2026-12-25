@@ -25,6 +25,7 @@ import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Page
+import yuphy.desktop.ui.state.Side
 import yuphy.desktop.ui.theme.c
 import yuphy.desktop.ui.theme.mono
 
@@ -53,6 +54,23 @@ internal fun EmptyChat(app: App, w: Workspace, place: WorkPlace?) {
                 IdeaList(ideasFor(w)) {
                     w.draft.replace(it.draft)
                     app.focusComposer()
+                }
+                if (!w.talk && !w.scope.gitEnabled) {
+                    Card(c.line) {
+                        Label(
+                            tr("Start with the files", "Начните с файлов"),
+                            weight = FontWeight.SemiBold,
+                        )
+                        Note(
+                            tr(
+                                "Describe what to create, even in an empty folder. Git is optional.",
+                                "Опишите, что создать. Начать можно даже в пустой папке. Git пока выключен.",
+                            )
+                        )
+                        Action(tr("How to start with Git", "Как начать с Git"), small = true) {
+                            app.side = Side.COMMIT
+                        }
+                    }
                 }
                 val hint = Modifier.padding(start = 10.dp)
                 whoAnswers(w, place)?.let { Note(it, hint) }
@@ -104,6 +122,14 @@ private fun IdeaList(ideas: List<Idea>, choose: (Idea) -> Unit) =
 
 private fun ideasFor(w: Workspace): List<Idea> =
     if (w.talk) ideasForTalk()
+    else if (!w.scope.gitEnabled)
+        listOf(
+            tr("Create a first working version", "Создай первую рабочую версию").let {
+                Idea(it, "", "$it ")
+            },
+            ideasForCode().first(),
+            ideasForCode()[2],
+        )
     else if (w.selection.bb?.mirror == false) ideasForProjectOfBb() else ideasForCode()
 
 private fun ideasForTalk() =

@@ -141,6 +141,7 @@ internal fun gitFlowTests(b: Bench) {
             if (pr.waitFor() != 0) throw AssertionError(t)
         }
         val w = b.workspace(d)
+        b.settings.update { it.copy(gitProjects = it.gitProjects + w.project.key()) }
         val f = w.gitFlow
         val br = w.branches
         onUi { w.load() }

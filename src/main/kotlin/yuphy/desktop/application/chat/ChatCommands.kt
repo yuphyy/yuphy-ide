@@ -33,6 +33,8 @@ class ChatCommands(private val scope: ProjectScope, private val selection: Model
 
     /** Some commands need the history of git, which stays on this computer. */
     private fun canAnswerHere(command: String): Boolean {
+        if (!scope.gitEnabled && command in setOf("why", "conflicts", "branch", "commit", "pr"))
+            return false
         val server = selection.bb ?: return true
         return command in if (server.mirror) FOR_COPY_IN_BB else FOR_PROJECT_IN_BB
     }

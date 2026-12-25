@@ -12,13 +12,21 @@ import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.domain.bb.RemoteFile
 import yuphy.engine.common.Secrecy
 
+internal interface MirrorContents {
+    fun contents(tree: String): Map<String, String>
+
+    fun blobs(ids: List<String>): Map<String, ByteArray>
+
+    fun join(mine: ByteArray, old: ByteArray, theirs: ByteArray): ByteArray?
+}
+
 /**
  * Puts the changes of the agent into the files of the project, past the ones the user has changed
  * meanwhile.
  */
 internal class MirrorWriter(
     private val base: Path,
-    private val store: MirrorStore,
+    private val store: MirrorContents,
     private val recorder: ChangeRecorder,
 ) {
     private val held = ArrayList<RemoteFile>()

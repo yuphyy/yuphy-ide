@@ -82,6 +82,7 @@ internal fun bbTaskTests() {
         }
         val engine = AgentEngine(app)
         val w = Workspace(app, engine, app.projects.open(here), { runOnUi(it) }, {})
+        store.update { it.copy(gitProjects = setOf(w.project.key())) }
         onUi { w.load() }
         yes(
             w.selection.configured &&

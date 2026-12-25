@@ -143,7 +143,7 @@ In this example, the connection dropped after three clarifications about an astr
 - **Where the agent works.** The badge beside the chat title shows where the lead agent uses tools for the next message. While a task runs, it shows the current task instead. Hover for details about the local folder, chat files, a copy on bb or bb’s own workspace.
 - **Changes side by side.** Every edited file can be compared, accepted or reverted.
 - **Find in file.** Press `Ctrl+F` (`⌘F` on macOS) or click the magnifying glass above a file or comparison. Search matches literal text regardless of case. The counter shows your position. Press `Enter` for the next match or `Shift+Enter` for the previous one. The view scrolls to the match and wraps at either end. `Esc` closes the search and returns focus without stopping the agent. Switching tabs clears the search.
-- **Find in files.** Press `Ctrl+Shift+F` (`⌘⇧F` on macOS) or choose **Find in files** in quick search. Type literal text in any letter case. Use ↑ and ↓ to choose a line, then press `Enter` or click the preview to open the highlighted match. **Stop** cancels the search and keeps the query. `Esc` closes the window. Search runs locally without bb or a model. It shows up to 200 matching lines in text files up to 4 MB, skipping binary files, secrets, build folders and ignored paths. Git checks ignore rules, including `.gitignore` in folders without a repository.
+- **Find in files.** Press `Ctrl+Shift+F` (`⌘⇧F` on macOS) or choose **Find in files** in quick search. Type literal text in any letter case. Use ↑ and ↓ to choose a line, then press `Enter` or click the preview to open the highlighted match. **Stop** cancels the search and keeps the query. `Esc` closes the window. Search runs locally without bb or a model. It shows up to 200 matching lines in text files up to 4 MB, skipping binary files, secrets, build folders and ignored paths. The IDE reads `.gitignore` locally. When Git is enabled it handles the rules.
 - **Edit a file.** Open a project file, click **Edit** and press `Ctrl+S` (`⌘S` on macOS) to save. A dot marks an unsaved tab. Closing the tab, project or window lets you save, discard or cancel. **Undo save** restores the previous version even after reopening the file. If another editor or the agent changed the file, use **Compare** to check the disk version against your draft. Copy any edits you want to keep before reloading from disk.
 - **[Editor tabs](#editor-tabs).** Switch between code, document previews and comparisons, or close a group of tabs.
 - **File formats.** Editing works with writable UTF-8 text files up to 4 MB. The editor keeps the BOM, LF or CRLF line endings and the presence or absence of the final newline. Other encodings, mixed line endings, secret files, symbolic links, Git history and comparisons stay read-only.
@@ -296,7 +296,7 @@ One field finds a branch and names a new one: type `SHOP-7 card payment`, and by
 - A chat remembers its branch: when the project is on another one, the chat says so and can take you back. The branch cannot be changed while the agent is working with the files.
 - To sign in to a server, the program uses what git already knows. If git asks for a password, run `git fetch` once in an ordinary terminal.
 
-Git 2.23 or newer is needed, 2.27 or newer is better.
+You can start in an empty folder. Describe the first change in chat. The IDE leaves Git off until you choose **Commit → Enable Git for this folder**. This enables background checks and Git tools for that project. For a new repository, run `git init` in the terminal. Use `git status` to check your files. The Git tools need Git 2.23 or newer. Common errors in chat include a suggested next step.
 
 ### Git Flow
 
@@ -324,12 +324,12 @@ bb is an IDE for agents that stands on a server. The program talks to it through
 
 **Windows.** Install Git for Windows to inspect changes in a local bb working tree. The IDE can also find Bash when you start it from Git Bash.
 
-- **The same project.** Before a question the files you have open go to a private folder on the server (`~/.yuphy`), after the answer the changes come right into your files, with “Accept” and “Revert”. Only what has changed travels. The program asks once for every project.
+- **The same project.** Before a question the files you have open go to a private folder on the server (`~/.yuphy`), after the answer the changes come right into your files, with “Accept” and “Revert”. With Git off the IDE copies the current files (up to 60 MB in total) and leaves overlapping edits for you to resolve. If an ignore rule cannot be read safely, the transfer stops. Git enables incremental transfer. The program asks once for every project.
 - **What stays with you**: everything from `.gitignore`, files that look like secrets (`.env`, keys), files over 20 MB and the history of git. Nothing is sent to your git server.
 - **The same chat.** Models and bb may take turns: each is told what the others have said and changed.
 - **Agents and models of bb.** The list under the text shows everything the server offers: Codex, Claude Code and others with their models and levels of thinking. Another model goes on with the same task; another agent begins its own and is told what has been said. The list is read again once an hour or with “Read the models of bb again”.
-- **Branches and commits.** Ask the agent for a branch or a commit, and the program makes the same ones in your repository: with your name and your hooks, and without the changes the agent did not commit. A branch that already exists here is left alone.
-- **You both change one file**: different places are joined; the same lines stay yours until you choose the version.
+- **Branches and commits.** Enable Git for the folder first. Ask the agent for a branch or a commit, and the program makes the same ones in your repository: with your name and your hooks, and without the changes the agent did not commit. A branch that already exists here is left alone.
+- **You both change one file with Git enabled**: different places are joined; the same lines stay yours until you choose the version.
 - **“Chat” works too**: attached files go to the agent, files it makes come to you.
 - When bb works on the open project, it uses the same Access menu as other models. In Chat or with a project of its own, bb offers its own modes for approving commands. Your choice is saved for that server in this chat. It does not change access to the open project.
 - The work does not depend on this program: close it or lose the connection, and the chat will catch up later.
@@ -551,7 +551,7 @@ yuphy .
 - **Где работает агент.** Метка возле заголовка чата показывает, где главный агент будет работать с файлами следующего сообщения. Пока идёт работа, метка показывает место выполнения текущей задачи. Наведите на неё курсор, чтобы узнать подробности об открытой папке, файлах чата, копии проекта или собственном окружении bb.
 - **Изменения рядом.** Каждый изменённый файл можно сравнить, принять или откатить.
 - **Поиск в файле.** Нажмите `Ctrl+F` (`⌘F` на macOS) или лупу над файлом или сравнением версий. Регистр букв не важен. Счётчик показывает номер совпадения и общее количество. `Enter` переводит к следующему совпадению, `Shift+Enter` — к предыдущему. Редактор прокручивает текст до совпадения. Переходы работают по кругу. `Esc` закрывает поиск и возвращает фокус, агент продолжает работу. При смене вкладки поиск сбрасывается.
-- **Поиск по проекту.** Нажмите `Ctrl+Shift+F` (`⌘⇧F` на macOS) или выберите **Текст в файлах** в окне быстрого поиска. Введите текст, регистр букв не важен. Выберите строку стрелками ↑ и ↓ и нажмите `Enter` или щёлкните по фрагменту. Редактор откроет файл и подсветит совпадение. Кнопка **Остановить** прерывает поиск и оставляет запрос в поле. `Esc` закрывает окно. Поиск идёт на компьютере без обращения к bb и модели. В выдаче до 200 строк из текстовых файлов до 4 МБ. Поиск пропускает двоичные файлы, секреты, папки сборки и исключённые пути. Правила исключений проверяет Git, в том числе для `.gitignore` в папке без репозитория.
+- **Поиск по проекту.** Нажмите `Ctrl+Shift+F` (`⌘⇧F` на macOS) или выберите **Текст в файлах** в окне быстрого поиска. Введите текст, регистр букв не важен. Выберите строку стрелками ↑ и ↓ и нажмите `Enter` или щёлкните по фрагменту. Редактор откроет файл и подсветит совпадение. Кнопка **Остановить** прерывает поиск и оставляет запрос в поле. `Esc` закрывает окно. Поиск идёт на компьютере без обращения к bb и модели. В выдаче до 200 строк из текстовых файлов до 4 МБ. Поиск пропускает двоичные файлы, секреты, папки сборки и исключённые пути. IDE читает `.gitignore` локально. После включения Git проверку выполняет он.
 - **Правка файла.** Откройте файл проекта, нажмите **Изменить** и сохраните правки сочетанием `Ctrl+S` (`⌘S` на macOS). Точка на вкладке означает, что есть несохранённые изменения. При закрытии вкладки, проекта или окна можно сохранить правки, отказаться от них или отменить закрытие. Кнопка **Откатить** возвращает предыдущую версию даже после повторного открытия файла. Если файл изменил агент или другой редактор, нажмите **Сравнить**, чтобы увидеть разницу между версией на диске и черновиком. Скопируйте нужные правки, прежде чем перечитать файл с диска.
 - **[Вкладки редактора](#вкладки-редактора).** Переключайтесь между кодом, предпросмотром документов и сравнением версий или закрывайте несколько вкладок сразу.
 - **Форматы файлов.** Можно править доступные для записи текстовые файлы UTF-8 до 4 МБ. Редактор сохраняет BOM, переносы LF или CRLF и наличие или отсутствие перевода строки в конце файла. Файлы в других кодировках, файлы со смешанными переносами, секреты, символические ссылки, история Git и сравнения доступны только для чтения.
@@ -704,7 +704,7 @@ yuphy .
 - Чат помнит свою ветку: если проект в другой, чат скажет об этом и вернёт вас обратно. Пока агент работает с файлами, ветку сменить нельзя.
 - Для входа на сервер программа использует то, что уже знает git. Если git просит пароль, один раз выполните `git fetch` в обычном терминале.
 
-Нужен git 2.23 или новее, лучше от 2.27.
+Можно начать с пустой папки. Опишите первую задачу в чате. IDE начнёт запускать Git только после нажатия **Коммит → Включить Git для папки**. Выбор включает фоновые проверки и инструменты Git для этого проекта. Для нового репозитория выполните в терминале `git init`. Проверить состояние файлов можно командой `git status`. Для этих функций нужен Git от 2.23. При распространённых ошибках в чате появится подсказка, что делать дальше.
 
 ### Git Flow
 
@@ -732,12 +732,12 @@ bb – это IDE для агентов, которая стоит на серв
 
 **Windows.** Чтобы смотреть изменения в локальной рабочей копии bb, установите Git for Windows. IDE найдёт Bash и при запуске из Git Bash.
 
-- **Тот же проект.** Перед вопросом открытые у вас файлы уходят в закрытую папку на сервере (`~/.yuphy`), после ответа правки приходят прямо в ваши файлы, с кнопками «Принять» и «Откатить». Передаётся только то, что изменилось. Программа спрашивает один раз на проект.
+- **Тот же проект.** Перед вопросом открытые у вас файлы уходят в закрытую папку на сервере (`~/.yuphy`), после ответа правки приходят прямо в ваши файлы, с кнопками «Принять» и «Откатить». При выключенном Git IDE копирует текущие файлы (до 60 МБ суммарно) и оставляет выбор версии при одновременных правках за вами. Если проверить исключения безопасно не удалось, передача остановится. После включения Git передаются только изменения. Программа спрашивает один раз на проект.
 - **Что остаётся у вас**: всё из `.gitignore`, файлы, похожие на секреты (`.env`, ключи), файлы больше 20 МБ и история git. На ваш сервер git ничего не отправляется.
 - **Тот же чат.** Модели и bb могут отвечать по очереди: каждому рассказывают, что сказали и поменяли другие.
 - **Агенты и модели bb.** Список под полем ввода показывает всё, что есть на сервере: Codex, Claude Code и других, с их моделями и уровнями размышления. Другая модель продолжает ту же задачу, а другой агент начинает свою и узнаёт, о чём шла речь. Список перечитывается раз в час или по «Обновить модели bb».
-- **Ветки и коммиты.** Попросите агента создать ветку или сделать коммит, и программа повторит то же самое в вашем репозитории: от вашего имени, с вашими хуками и без правок, которые агент не закоммитил. Ветку, которая у вас уже есть, она не тронет.
-- **Вы и агент правите один файл**: разные места соединяются, а в одних и тех же строках остаётся ваша версия, пока вы не выберете.
+- **Ветки и коммиты.** Сначала включите Git для папки. Попросите агента создать ветку или сделать коммит, и программа повторит то же самое в вашем репозитории: от вашего имени, с вашими хуками и без правок, которые агент не закоммитил. Ветку, которая у вас уже есть, она не тронет.
+- **Вы и агент правите один файл при включённом Git**: разные места соединяются, а в одних и тех же строках остаётся ваша версия, пока вы не выберете.
 - **«Чат» тоже работает**: прикреплённые файлы уходят агенту, сделанные им файлы приходят вам.
 - Для открытого проекта у bb те же уровни доступа, что и у других моделей. В «Чате» или при работе с собственным проектом bb в меню «Доступ» можно выбрать, когда сервер спрашивает разрешение на команды. Выбор сохраняется для этого сервера в этом диалоге. Права на открытый проект остаются прежними.
 - Работа не зависит от этой программы: закройте её или потеряйте связь, и чат потом догонит.

@@ -40,6 +40,13 @@ final class RequestText {
      */
     String ofCommand(Commands.Command command, String prompt, String text) {
         String rules = "";
+        if ((command.facts() || command.git()) && !context.host().gitEnabled(context.project())) {
+            progress.text(
+                    Lang.t(
+                            "Enable Git in Commit first.",
+                            "Сначала включите Git в разделе «Коммит»."));
+            return null;
+        }
         if (command.facts()) {
             progress.status(Lang.t("Looking at the git history…", "Смотрит историю git…"));
             GitInfo git = new GitInfo(context.host(), context.project().base(), context.cancel());

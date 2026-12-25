@@ -44,7 +44,11 @@ class BbResults(
     fun page(task: BbTask): String? = serverOf(task)?.page(task.project, task.thread)
 
     /** Brings the work from the computer of bb into a branch here. */
+    private fun enableGit() =
+        scope.flash(tr("Enable Git in Commit first.", "Сначала включите Git в разделе «Коммит»."))
+
     fun take(task: BbTask) {
+        if (!scope.gitEnabled) return enableGit()
         val server =
             serverOf(task)
                 ?: return scope.flash(
@@ -74,11 +78,14 @@ class BbResults(
         }
 
     fun compare(task: BbTask, file: RemoteFile) =
-        scope.background {
-            val server = serverOf(task) ?: return@background
-            val (before, after) = app.bb.connect(server).use { BbWorkFiles.texts(it, task, file) }
-            scope.ui { editor.show(Tab.Versions(file.path, task.commit, before, after)) }
-        }
+        if (!scope.gitEnabled) enableGit()
+        else
+            scope.background {
+                val server = serverOf(task) ?: return@background
+                val (before, after) =
+                    app.bb.connect(server).use { BbWorkFiles.texts(it, task, file) }
+                scope.ui { editor.show(Tab.Versions(file.path, task.commit, before, after)) }
+            }
 
     // ------------------------------------------- files changed on both sides --
 

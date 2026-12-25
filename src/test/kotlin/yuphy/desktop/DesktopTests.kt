@@ -8,6 +8,7 @@ import yuphy.desktop.application.bb.bbMirrorTests
 import yuphy.desktop.application.bb.bbTaskTests
 import yuphy.desktop.application.bb.bbTeamTests
 import yuphy.desktop.application.bb.bbTokenUsageTests
+import yuphy.desktop.application.bb.fileMirrorTests
 import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.blockDecisionTests
 import yuphy.desktop.application.chat.chatTests
@@ -53,6 +54,7 @@ import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.desktop.ui.chat.answerFileTests
 import yuphy.desktop.ui.chat.answerSelectionTests
 import yuphy.desktop.ui.chat.queuePanelTests
+import yuphy.desktop.ui.chat.recoveryHintTests
 import yuphy.desktop.ui.chat.requestEditorTests
 import yuphy.desktop.ui.chat.tokenCardTests
 import yuphy.desktop.ui.editor.diffNavigationTests
@@ -105,6 +107,8 @@ fun main() {
     bbTeamTests()
     bbTaskTests()
     bbGateTests()
+    fileMirrorTests()
+    recoveryHintTests()
     bbMirrorTests()
 
     val bench = Bench(FakeProvider(0))

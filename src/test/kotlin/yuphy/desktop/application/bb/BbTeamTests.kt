@@ -54,6 +54,7 @@ internal fun bbTeamTests() {
             TeamMember("m2", "Reviewer", "review", connection = "b1", model = "claude-code/opus")
         b.settings.update {
             it.copy(
+                gitProjects = setOf(b.ws.project.key()),
                 bb = listOf(place),
                 team = true,
                 members = listOf(dev, rev),

@@ -68,6 +68,7 @@ data class Settings(
     val commitLanguage: String = "",
     val commitBody: Boolean = false,
     val commitRules: String = "",
+    val gitProjects: Set<String> = emptySet(),
     val recent: List<String> = emptyList(),
     val width: Int = 1440,
     val height: Int = 900,

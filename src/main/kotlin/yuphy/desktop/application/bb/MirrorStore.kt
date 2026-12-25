@@ -17,7 +17,8 @@ import yuphy.engine.git.GitStyle
  * question and as the agent has left them. Neither the repository nor its index or branches are
  * touched.
  */
-internal class MirrorStore(app: AppServices, private val base: Path, private val dir: Path) {
+internal class MirrorStore(app: AppServices, private val base: Path, private val dir: Path) :
+    MirrorContents {
     private val git = Git(app)
     private val store: Path = dir.resolve("store.git")
 
@@ -135,7 +136,12 @@ internal class MirrorStore(app: AppServices, private val base: Path, private val
             val head =
                 root != null && git.run(base, "rev-parse", "-q", "--verify", "HEAD^{commit}").ok()
             beginWithHead(head, now, was)
-            run(now, null, "add", "-u", "--", ".").must("add")
+            // Git rejects a pathspec with no tracked paths, including an empty subproject.
+            if (
+                head &&
+                    run(now, null, "ls-files", "-z", "--", ".").must("ls-files").out().isNotEmpty()
+            )
+                run(now, null, "add", "-u", "--", ".").must("add")
             addNewFiles(now, left)
             // what is in git, but should not be: keys and very large files
             fun drop(names: List<String>) {
@@ -186,7 +192,7 @@ internal class MirrorStore(app: AppServices, private val base: Path, private val
                 .must("read-tree")
         } else {
             Files.deleteIfExists(dir.resolve("head.index"))
-            if (root != null) Files.deleteIfExists(dir.resolve("now.index"))
+            Files.deleteIfExists(dir.resolve("now.index"))
         }
     }
 
@@ -347,11 +353,11 @@ internal class MirrorStore(app: AppServices, private val base: Path, private val
     }
 
     /** Ids of the contents of all the files in a tree. */
-    fun contents(tree: String): Map<String, String> =
+    override fun contents(tree: String): Map<String, String> =
         names(inStore("ls-tree", "-r", "-z", "--full-tree", tree).must("ls-tree").out())
             .associate { l -> l.substringAfter('\t') to l.substringBefore('\t').split(' ')[2] }
 
-    fun blobs(ids: List<String>): Map<String, ByteArray> {
+    override fun blobs(ids: List<String>): Map<String, ByteArray> {
         val want = ids.distinct().filter { id -> id.any { it != '0' } }
         if (want.isEmpty()) return emptyMap()
         val all =
@@ -373,7 +379,7 @@ internal class MirrorStore(app: AppServices, private val base: Path, private val
     }
 
     /** Joins two changes of one text, or gives null when they touch the same lines. */
-    fun join(mine: ByteArray, old: ByteArray, theirs: ByteArray): ByteArray? {
+    override fun join(mine: ByteArray, old: ByteArray, theirs: ByteArray): ByteArray? {
         if (listOf(mine, old, theirs).any { it.contains(0) }) return null
         val t = Files.createTempDirectory(dir, "join")
         try {

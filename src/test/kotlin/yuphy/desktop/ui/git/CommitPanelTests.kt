@@ -26,7 +26,11 @@ internal fun commitPanelTests() {
         val app = App(bench.services, bench.engine)
         sh(bench.dir, "git", "init", "-q", "-b", "feature/TASK-004")
         bench.settings.update {
-            it.copy(commitTemplate = "[{task}]: {message}", taskPattern = """\[([A-Z]+-\d+)\]""")
+            it.copy(
+                gitProjects = setOf(w.project.key()),
+                commitTemplate = "[{task}]: {message}",
+                taskPattern = """\[([A-Z]+-\d+)\]""",
+            )
         }
         Files.writeString(bench.dir.resolve("Cart.java"), "class Cart { int total; }\n")
         onUi { w.commits.refresh() }

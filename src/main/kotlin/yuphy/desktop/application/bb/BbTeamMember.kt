@@ -52,6 +52,7 @@ class BbTeamMember(
     private val task: BbTask =
         file?.let(::readTask)?.takeIf {
             it.server == server.id &&
+                it.filesOnly == !app.gitEnabled(project) &&
                 (it.agent == server.agent || server.agent.isEmpty()) &&
                 here == (it.path == project.base().toString())
         } ?: BbTask()
@@ -75,6 +76,7 @@ class BbTeamMember(
         task.server = server.id
         task.agent = server.agent
         task.mirror = true
+        task.filesOnly = !app.gitEnabled(project)
         task.access = access.id()
         task.look = !role.works()
         val run =
@@ -100,7 +102,9 @@ class BbTeamMember(
         cancel.onCancel(stop)
         try {
             run.run(
-                (if (first) "(${if (here) ABOUT_FOLDER else ABOUT_COPY}$rules)\n\n" else "") +
+                (if (task.filesOnly)
+                    "(Git is disabled. Use files only. Never run Git. ${if(first) rules else ""})\n\n"
+                else if (first) "(${if (here) ABOUT_FOLDER else ABOUT_COPY}$rules)\n\n" else "") +
                     prompt,
                 LocalProjectState.unknown(talk = false),
                 role.name() + ": " + title.trim().take(80),

@@ -9,6 +9,7 @@ import java.util.Base64
 import yuphy.desktop.application.AnswerChangeRecorder
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.ChangeRecorder
+import yuphy.desktop.application.FolderRules
 import yuphy.desktop.application.port.BbClient
 import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.common.text
@@ -24,15 +25,16 @@ import yuphy.engine.common.Product
 /**
  * Lets an agent on another computer work with the project that is open here.
  *
- * Before a question the files go to a folder there, after the answer the changes come back, packed
- * by git, see [MirrorStore]. The files here are always the truth: the copy is made equal to them,
- * and a change comes back only when it does not fight with what the user has done meanwhile, see
- * [MirrorWriter].
+ * Before a question the files go to a folder there, after the answer the changes come back, through
+ * [FileMirror] or [MirrorStore]. The files here are always the truth: the copy is made equal to
+ * them, and a change comes back only when it does not fight with what the user has done meanwhile,
+ * see [MirrorWriter].
  */
 class ProjectMirror(private val app: AppServices, val project: ProjectInfo, server: BbServer) {
     private val base: Path = project.base()
     private val dir: Path = app.dataDir().resolve(project.key()).resolve("bb")
     private val store = MirrorStore(app, base, dir)
+    private val files = FileMirror(base, dir.resolve("files"))
 
     /** What is known about the copies on one server. */
     private class Notes {
@@ -67,7 +69,8 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
         keep()
     }
 
-    internal fun shot(): MirrorStore.Shot = store.shot()
+    internal fun shot(filesOnly: Boolean): MirrorStore.Shot =
+        if (filesOnly) files.snapshot() else store.shot()
 
     /** Where the copies of this project are there. */
     private val folder
@@ -96,7 +99,10 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
         }
         task.now = shot.commit
         if (notes.home.isEmpty()) {
-            val out = client.script(MirrorScripts.HOME)
+            val out =
+                client.script(
+                    if (task.filesOnly) MirrorScripts.PRIVATE_HOME else MirrorScripts.HOME
+                )
             if (!out.ok)
                 throw BbException(
                     tr(
@@ -106,6 +112,14 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
                 )
             notes.home = out.text.trim().lines().first()
             keep()
+        }
+        if (task.filesOnly) {
+            status(tr("Sending files to bb…", "Отправляю файлы в bb…"))
+            val root = "$folder/copies"
+            task.path = FileTransfer.send(client, notes.home, root, chat, files.payload(shot))
+            task.environment = ""
+            register(client, root, task)
+            return
         }
         status(tr("Sending the changed files to bb…", "Отправляю изменённые файлы в bb…"))
         val answer =
@@ -236,6 +250,7 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
         history: Boolean,
         recorder: ChangeRecorder,
     ): MirrorWriter.Result {
+        if (task.filesOnly) return files.collect(client, task, apply, recorder)
         val ref = "refs/down/$chat"
         val own = "refs/own/$chat"
         val out = client.script(MirrorScripts.collect(task.now, task.head, ref, own), task)
@@ -262,7 +277,7 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
         }
         val changes = if (made.isEmpty()) emptyList() else store.changes(task.now, made)
         if (!apply) return unchanged(changes.size)
-        val here = shot()
+        val here = store.shot()
         val taken =
             if (changes.isEmpty()) unchanged(0)
             else MirrorWriter(base, store, recorder).apply(changes, here.tree)
@@ -293,6 +308,14 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
     /** Text of the file as the agent has left it. */
     fun theirs(f: RemoteFile): ByteArray =
         if (f.blob.isEmpty()) ByteArray(0)
+        else if (f.blob.startsWith(FileMirror.PREFIX)) files.read(f.blob)
+        else if (!app.gitEnabled(project))
+            throw BbException(
+                tr(
+                    "Enable Git in Commit to read this old version.",
+                    "Включите Git в разделе «Коммит», чтобы прочитать эту старую версию.",
+                )
+            )
         else
             store.blobs(listOf(f.blob))[f.blob]
                 ?: throw BbException(
@@ -304,7 +327,9 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
         val recorder = AnswerChangeRecorder(app, project, chat)
         val writer = MirrorWriter(base, store, recorder)
         val target =
-            writer.target(f.path)
+            writer.target(f.path)?.takeIf {
+                app.gitEnabled(project) || FolderRules(base).accept(it)
+            }
                 ?: throw BbException(
                     tr("This file cannot be changed: ", "Этот файл нельзя изменить: ") + f.path
                 )
@@ -319,7 +344,8 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
 
     /** bb works in the very folder of the user: only the difference between two looks is needed. */
     internal fun near(task: BbTask, recorder: ChangeRecorder): MirrorWriter.Result {
-        val changes = store.changes(task.now, shot().commit)
+        if (task.filesOnly) return files.near(task, recorder)
+        val changes = store.changes(task.now, store.shot().commit)
         val old = store.blobs(changes.map { it.old })
         val writer = MirrorWriter(base, store, recorder)
         for (e in changes) {
@@ -346,7 +372,9 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
 
     /** The chat is deleted: its folder there and the ones of its team are of no use. */
     fun forget(client: BbClient, chat: String) {
-        if (notes.home.isNotEmpty()) client.script(MirrorScripts.forget(folder, chat))
+        if (notes.home.isEmpty()) return
+        client.script(FileTransfer.forget("$folder/copies", chat))
+        client.script(MirrorScripts.forget(folder, chat, app.gitEnabled(project)))
     }
 
     private companion object {

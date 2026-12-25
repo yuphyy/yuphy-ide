@@ -61,6 +61,11 @@ public interface Host extends ProcessLauncher {
     /** Folder with the installed skills, one subfolder per skill. */
     Path skillsDir();
 
+    /** Whether the user has asked to work with Git in this project. */
+    default boolean gitEnabled(ProjectInfo project) {
+        return !project.talk();
+    }
+
     /** What a command of the agent prints, line by line, while it runs. */
     default void commandOutput(ProjectInfo project, String text) {}
 

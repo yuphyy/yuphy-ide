@@ -33,7 +33,7 @@ internal class MirrorExchange(
     fun send(status: (String) -> Unit) {
         task.mirror = true
         status(tr("Looking at the files of the project…", "Смотрю файлы проекта…"))
-        val shot = mirror.shot()
+        val shot = mirror.shot(task.filesOnly)
         if (client.here) {
             task.now = shot.commit
             mirror.openHere(client, task)
@@ -82,7 +82,8 @@ internal class MirrorExchange(
     }
 
     private fun size(bytes: Long): String =
-        if (bytes < 1_000_000) "${maxOf(1, bytes / 1000)} " + tr("KB", "КБ")
+        if (bytes == 0L) tr("0 B", "0 Б")
+        else if (bytes < 1_000_000) "${maxOf(1, bytes / 1000)} " + tr("KB", "КБ")
         else "${bytes / 100_000 / 10.0} " + tr("MB", "МБ")
 
     /** Takes the changes of the agent into the files that are open here. */

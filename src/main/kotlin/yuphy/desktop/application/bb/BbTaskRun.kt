@@ -270,7 +270,8 @@ class BbTaskRun(
             )
                 listOf("--machine", known.machine)
             else machine
-        if (!server.separate) return listOf("--environment-provider", "project-checkout") + its
+        if (project.talk || !server.separate)
+            return listOf("--environment-provider", "project-checkout") + its
         // the agent begins where the user is, not on the main branch
         val same =
             !project.talk &&
@@ -318,7 +319,7 @@ class BbTaskRun(
     private fun takeResult(project: LocalProjectState, title: String, author: GitAuthor) {
         if (exchange != null) exchange.takeBack()
         else if (task.project == BbServer.PERSONAL) takeFiles()
-        else if (task.path.isNotEmpty()) collect(project, title, author)
+        else if (!project.talk && task.path.isNotEmpty()) collect(project, title, author)
     }
 
     /** In an ordinary chat the agent has a folder of its own: new files in it are for the user. */

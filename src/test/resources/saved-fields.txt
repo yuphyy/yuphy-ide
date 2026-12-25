@@ -81,6 +81,7 @@ BbTask.kept: int
 BbTask.last: long
 BbTask.local: String
 BbTask.look: boolean
+BbTask.filesOnly: boolean
 BbTask.mirror: boolean
 BbTask.normalMode: String
 BbTask.notice: String
@@ -226,6 +227,7 @@ Settings.memory: boolean
 Settings.mode: String
 Settings.model: String
 Settings.more: List<Connection>
+Settings.gitProjects: Set<String>
 Settings.recent: List<String>
 Settings.returns: int
 Settings.sideWidth: int

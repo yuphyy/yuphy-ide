@@ -94,6 +94,7 @@ internal fun branchTests(b: Bench) {
         setup(o)
 
         val w = b.workspace(d)
+        b.settings.update { it.copy(gitProjects = it.gitProjects + w.project.key()) }
         val br = w.branches
         onUi { w.load() }
         fun ready(what: String = "work") {
@@ -382,6 +383,7 @@ internal fun branchTests(b: Bench) {
         sh(root, "git", "commit", "-q", "-m", "a")
         sh(root, "git", "branch", "two")
         val w = b.workspace(root)
+        b.settings.update { it.copy(gitProjects = it.gitProjects + w.project.key()) }
         onUi {
             w.load()
             w.branches.refresh()

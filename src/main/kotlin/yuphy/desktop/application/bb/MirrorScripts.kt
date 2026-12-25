@@ -8,8 +8,9 @@ internal object MirrorScripts {
     private val q = ShellText::quote
 
     /** Prints the private folder of this program there. */
-    const val HOME =
-        "umask 077; mkdir -p \"\$HOME/.yuphy/tmp\" && chmod 700 \"\$HOME/.yuphy\" && cd \"\$HOME/.yuphy\" && pwd -P && git --version"
+    const val PRIVATE_HOME =
+        "umask 077; mkdir -p \"\$HOME/.yuphy/tmp\" && chmod 700 \"\$HOME/.yuphy\" && cd \"\$HOME/.yuphy\" && pwd -P"
+    const val HOME = "$PRIVATE_HOME && git --version"
 
     /**
      * Makes the folder of a chat equal to a shot. Prints "OK", the folder of the repository and the
@@ -92,6 +93,9 @@ internal object MirrorScripts {
             .trimIndent()
 
     /** Removes the folder of a chat and the ones of its team. */
-    fun forget(folder: String, chat: String): String =
-        "cd ${q(folder)} || exit 0\nrm -rf \"chats/\"${q(chat)} \"chats/\"${q("$chat-")}*\nfor m in */; do [ -d \"\${m}.git\" ] && git -C \"\$m\" worktree prune; done; exit 0"
+    fun forget(folder: String, chat: String, prune: Boolean): String =
+        "cd ${q(folder)} || exit 0\nrm -rf \"chats/\"${q(chat)} \"chats/\"${q("$chat-")}*" +
+            if (!prune) ""
+            else
+                "\nfor m in */; do [ -d \"\${m}.git\" ] && git -C \"\$m\" worktree prune; done; exit 0"
 }

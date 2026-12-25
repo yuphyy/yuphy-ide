@@ -212,6 +212,10 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     fun showBranches(show: Boolean) {
         val w = workspace ?: return
+        if (show && !w.scope.gitEnabled) {
+            side = Side.COMMIT
+            return
+        }
         if (show && w.commits.tree?.repository != true)
             return w.scope.flash(
                 tr("This folder is not a git repository.", "Эта папка не git-репозиторий.")
