@@ -2,6 +2,29 @@
 
 The section of a version becomes the description of its release.
 
+## 1.4.5
+
+### Recover files from a bb task
+
+- The bb command could stop the chat with an error about `additionalPaths` or `statusMessage` while the agent kept working. The IDE now looks up the task’s working folder in the project by its ID when the server omits these fields.
+- Update the IDE and choose **Continue** in the original chat. The IDE checks the existing task and retrieves its files without resending the request.
+
+### Получение файлов из задачи bb
+
+- Команда bb могла прервать чат с ошибкой `additionalPaths` или `statusMessage`, хотя агент продолжал работу. Если сервер пропускает эти поля, IDE теперь находит рабочую папку по идентификатору в списке сред проекта.
+- Обновите IDE и нажмите **«Продолжить»** в исходном чате. IDE проверит уже запущенную задачу и получит её файлы без повторной отправки запроса.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.5/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.5/yuphy-1.4.5-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.4.5-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.5/yuphy-1.4.5-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.4.5-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.5/yuphy-1.4.5-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.5/yuphy-ide-1.4.5.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.4.4
 
 ### Compatibility with bb 0.51 and 0.52

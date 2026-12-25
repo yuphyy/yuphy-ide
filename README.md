@@ -10,9 +10,18 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
 
-### What's new in [1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
+### What's new in [1.4.5](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.5)
+
+**[Recover files from a bb task](#resuming-a-bb-chat).** If the chat stopped with an error mentioning `additionalPaths` or `statusMessage`, update the IDE and choose **Continue** in the original chat. The IDE can now find the task’s folder even when bb omits these fields.
+
+<details>
+<summary>Compatibility with bb 0.51 and 0.52 in 1.4.4</summary>
+
+[Release notes for 1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
 
 **[Continue a bb task](#resuming-a-bb-chat).** With the bb 0.52 command and a 0.51 server, the chat now follows the agent through to the end. If you saw a `map` error, update the IDE and choose **Continue** in the original chat.
+
+</details>
 
 <details>
 <summary>Agent questions, teams and projects without Git in 1.4.3</summary>
@@ -75,7 +84,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-ide-1.4.4.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.5/yuphy-ide-1.4.5.tgz
 yuphy .
 ```
 
@@ -444,9 +453,18 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
+### Что нового в [1.4.5](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.5)
+
+**[Получайте файлы из задачи bb](#продолжение-чата-с-bb).** Если чат остановился с ошибкой `additionalPaths` или `statusMessage`, обновите IDE и нажмите **«Продолжить»** в исходном чате. Теперь IDE находит папку задачи, даже если bb пропустил эти поля.
+
+<details>
+<summary>Совместимость с bb 0.51 и 0.52 в 1.4.4</summary>
+
+[Описание выпуска 1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
 
 **[Продолжайте задачу в bb](#продолжение-чата-с-bb).** С командой bb 0.52 и сервером 0.51 чат теперь показывает работу агента до конца. Если видели ошибку `map`, обновите IDE и нажмите **«Продолжить»** в исходном чате.
+
+</details>
 
 <details>
 <summary>Вопросы агента, команды и проекты без Git в 1.4.3</summary>
@@ -507,7 +525,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.4/yuphy-ide-1.4.4.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.5/yuphy-ide-1.4.5.tgz
 yuphy .
 ```
 
