@@ -2,6 +2,33 @@
 
 The section of a version becomes the description of its release.
 
+## 1.4.3
+
+### Answer questions, switch teams and start without Git
+
+- When an agent asks you to decide, choose an option or enter your own answer, then click **Answer and continue**. The same agent resumes the task. Your reply leaves the queue and permissions unchanged.
+- Create or copy teams in **Settings → Team** and choose one for each chat. A task already in progress stays with the team that started it. In Studio, switch between **Current team** and **Last reply** to see who did the work.
+- Choose a color and helmet for each agent or try **New look**. The IDE draws portraits locally and keeps them when you rename an agent.
+- Open an empty folder, search files or work with bb before setting up Git. When you need Git tools, choose **Commit → Enable Git for this folder**. The chat now suggests next steps for common errors.
+
+### Ответы на вопросы агента, выбор команды и работа без Git
+
+- Когда агент просит принять решение, выберите вариант или напишите свой ответ и нажмите **«Ответить и продолжить»**. Тот же агент продолжит задачу. Очередь сообщений и разрешения останутся прежними.
+- Создайте или скопируйте команду в разделе **«Настройки → Команда»**. Для каждого чата можно выбрать свой состав. Начатую задачу завершит прежняя команда. В Студии переключайтесь между **«Текущим составом»** и **«Последним ответом»**, чтобы увидеть, кто выполнил работу.
+- Выберите цвет и шлем агента или нажмите **«Новый облик»**. IDE рисует персонажей на компьютере и сохраняет их внешность при смене имени.
+- Откройте пустую папку, ищите текст в файлах и работайте с bb ещё до настройки Git. Когда понадобятся инструменты Git, выберите **«Коммит → Включить Git для папки»**. При частых ошибках в чате теперь появляются подсказки.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-1.4.3-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.4.3-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-1.4.3-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.4.3-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-1.4.3-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-ide-1.4.3.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.4.2
 
 ### Review agent edits one block at a time

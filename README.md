@@ -10,10 +10,21 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
 
-### What's new in [1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
+### What's new in [1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
+
+- **[Answer an agent’s question](#requests-and-the-queue).** Choose an option or write your own answer to continue the task in the same chat.
+- **[Choose a team for each chat](#a-team-of-agents).** Save several teams, customize agent portraits and switch between the current team and the last reply in Studio.
+- **[Start in an empty folder](#from-edit-to-commit).** Search files and work with bb before enabling Git.
+
+<details>
+<summary>Reviewing edits one block at a time in 1.4.2</summary>
+
+[Release notes for 1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
 
 - **[Review agent edits one block at a time](#from-edit-to-commit).** Select a block with the arrows or click a changed line number. **Accept block** and **Revert block** apply only to that part of the file.
 - **Resume a review after reopening the project.** The IDE remembers accepted blocks, even if you revert all remaining edits in the file.
+
+</details>
 
 <details>
 <summary>Resuming bb chats and managing tabs in 1.4.1</summary>
@@ -55,7 +66,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-ide-1.4.2.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-ide-1.4.3.tgz
 yuphy .
 ```
 
@@ -424,10 +435,21 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
+### Что нового в [1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
+
+- **[Отвечайте на вопросы агента](#запросы-и-очередь).** Выберите вариант или напишите свой ответ, чтобы продолжить задачу в том же чате.
+- **[Выбирайте команду для каждого чата](#команда-агентов).** Сохраните несколько команд, настройте облики агентов и переключайтесь между текущим составом и последним ответом в Студии.
+- **[Начинайте с пустой папки](#от-правки-до-коммита).** Можно искать текст в файлах и работать с bb ещё до включения Git.
+
+<details>
+<summary>Проверка правок по блокам в 1.4.2</summary>
+
+[Описание выпуска 1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
 
 - **[Проверяйте правки агента по блокам](#от-правки-до-коммита).** Выберите блок стрелками или нажмите на номер изменённой строки. Кнопки **«Принять блок»** и **«Откатить блок»** действуют только на этот фрагмент.
 - **Продолжайте проверку после перезапуска.** IDE запоминает принятые блоки. Если откатить все оставшиеся правки в файле, принятые изменения сохранятся.
+
+</details>
 
 <details>
 <summary>Продолжение чата с bb и управление вкладками в 1.4.1</summary>
@@ -467,7 +489,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-ide-1.4.2.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.3/yuphy-ide-1.4.3.tgz
 yuphy .
 ```
 
