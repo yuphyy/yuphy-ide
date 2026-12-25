@@ -28,6 +28,7 @@ internal class BbCli(
 
     private fun answer(): String =
         when (scenario) {
+            "compat" -> compatibility()
             "steer" -> steering()
             "task",
             "blind" -> task()
@@ -38,6 +39,35 @@ internal class BbCli(
 
     private fun call() {
         Files.writeString(root.resolve("calls"), args.joinToString(" ") + "\n", CREATE, APPEND)
+    }
+
+    private fun compatibility(): String {
+        call()
+        val done = Files.exists(root.resolve("done"))
+        return when (command) {
+            "thread log" ->
+                if (!done || option("--after-seq") != "0") "[]"
+                else """[{"seq":1,"type":"turn/completed","data":{"status":"completed"}}]"""
+            "thread show" -> {
+                if (Files.exists(root.resolve("denied"))) fail("forbidden", "Access denied")
+                fail("error", "Cannot read properties of undefined (reading 'map')")
+            }
+            "thread list" -> {
+                check(option("--thread") == "thr_live")
+                val other = """{"id":"thr_other","status":"error"}"""
+                if (Files.exists(root.resolve("missing"))) "[$other]"
+                else if (done)
+                    """[$other,{"id":"thr_live","status":"idle","environmentId":"env_live"}]"""
+                else """[$other,{"id":"thr_live","status":"running","projectId":"proj_live"}]"""
+            }
+            "environment show" -> {
+                check(args[2] == "env_live")
+                val id = if (Files.exists(root.resolve("wrong"))) "env_other" else "env_live"
+                val path = JsonPrimitive(root.toString())
+                """{"id":"$id","path":$path,"branchName":"work","mergeBaseBranch":"main"}"""
+            }
+            else -> fail("unknown_command", "unexpected command")
+        }
     }
 
     private fun steering(): String {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop
 
+import yuphy.desktop.application.bb.bbCompatibilityTests
 import yuphy.desktop.application.bb.bbGateTests
 import yuphy.desktop.application.bb.bbGuidanceTests
 import yuphy.desktop.application.bb.bbLogTests
@@ -93,6 +94,7 @@ fun main() {
     questionDraftTests()
     messageQueueTests()
     bbGuidanceTests()
+    bbCompatibilityTests()
     settingsTests()
     installedSkillsTests()
     systemTests()

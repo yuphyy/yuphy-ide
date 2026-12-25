@@ -32,6 +32,7 @@ internal class BbTaskWatcher(
         private set
 
     private var known = false
+    private var readSeparately = false
 
     /** The number of the last record of the log. */
     fun lastRecord(): Long {
@@ -124,7 +125,7 @@ internal class BbTaskWatcher(
 
     /** Asks bb about the task itself. */
     private fun look(): String {
-        val o = client.ask("thread", "show", task.thread).asJsonObject
+        val o = details()
         val thread = o.get("thread") as? JsonObject ?: o
         (o.get("environment") as? JsonObject)?.let { e ->
             task.path = e.text("path")
@@ -145,6 +146,46 @@ internal class BbTaskWatcher(
         val again = (thread.get("failedTurn") as? JsonObject)?.flag("retryQueued") == true
         return if (again) RETRY else thread.text("status")
     }
+
+    private fun details(): JsonObject {
+        if (!readSeparately) {
+            try {
+                return client.ask("thread", "show", task.thread).asJsonObject
+            } catch (e: BbException) {
+                // bb 0.52 maps workEnvironmentIds, which a 0.51 server does not send.
+                if (
+                    e is ConnectionLostException ||
+                        e.code !in listOf("", "error") ||
+                        e.message != "Cannot read properties of undefined (reading 'map')"
+                )
+                    throw e
+                readSeparately = true
+            }
+        }
+        val thread =
+            client
+                .ask("thread", "list", "--thread", task.thread, "--include-hidden")
+                .objects()
+                .singleOrNull { it.text("id") == task.thread }
+        if (thread == null || thread.text("status").isBlank()) throw missingDetails()
+        val result = JsonObject()
+        result.add("thread", thread)
+        val id = thread.text("environmentId")
+        if (id.isNotEmpty()) {
+            val environment = client.ask("environment", "show", id) as? JsonObject
+            if (environment == null || environment.text("id") != id) throw missingDetails()
+            result.add("environment", environment)
+        }
+        return result
+    }
+
+    private fun missingDetails() =
+        BbException(
+            tr(
+                "bb did not return the requested task or its environment. Check the task in bb.",
+                "bb не вернул нужную задачу или её рабочую среду. Проверьте задачу в bb.",
+            )
+        )
 
     /**
      * How often to ask: every look starts a program on the server, so a long work is asked about
