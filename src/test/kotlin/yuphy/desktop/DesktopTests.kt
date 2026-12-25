@@ -16,6 +16,7 @@ import yuphy.desktop.application.chat.messageDraftTests
 import yuphy.desktop.application.chat.messageQueueTests
 import yuphy.desktop.application.chat.oneTimeAccessTests
 import yuphy.desktop.application.chat.requestEditTests
+import yuphy.desktop.application.chat.teamSelectionTests
 import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.chat.tokenHistoryTests
 import yuphy.desktop.application.editor.blockReviewTests
@@ -64,6 +65,7 @@ import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
 import yuphy.desktop.ui.git.legendTests
 import yuphy.desktop.ui.settings.feedbackWindowTests
+import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
@@ -80,6 +82,7 @@ fun main() {
     repositoryTests()
     feedbackTests()
     feedbackWindowTests()
+    teamPageTests()
     projectFileDragTests()
     messageQueueTests()
     bbGuidanceTests()
@@ -135,6 +138,7 @@ fun main() {
     accessMenuTests(bench)
     chatTests(bench)
     teamTests(bench)
+    teamSelectionTests()
     projectTests(bench)
     commitTests(bench)
     branchTests(bench)

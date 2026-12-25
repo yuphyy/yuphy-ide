@@ -41,6 +41,8 @@ data class Settings(
     /** Servers of bb: they stand among the models of a chat. */
     val bb: List<BbServer> = emptyList(),
     val team: Boolean = false,
+    val teamName: String = "",
+    val extraTeams: List<AgentTeam> = emptyList(),
     val members: List<TeamMember> = emptyList(),
     /** Agents may propose notes for AGENTS.md. */
     val memory: Boolean = true,
@@ -156,59 +158,67 @@ data class Settings(
     /** The one that writes messages for commits. */
     fun writer(): ModelRef = who(commitId, commitModel, "") ?: main()
 
-    /** What is wrong with the team, for the user. */
+    fun teams() = listOf(AgentTeam("", teamName, members, returns)) + extraTeams
+
+    fun withTeam(value: AgentTeam): Settings =
+        when {
+            value.id.isEmpty() ->
+                copy(teamName = value.name, members = value.members, returns = value.returns)
+            extraTeams.none { it.id == value.id } -> copy(extraTeams = extraTeams + value)
+            else -> copy(extraTeams = extraTeams.map { if (it.id == value.id) value else it })
+        }
+
     fun teamProblem(): String? {
-        if (members.any { it.name.isBlank() })
-            return tr(
-                "Every agent of the team needs a name.",
-                "У каждого агента команды должно быть имя.",
-            )
-        val twice =
-            members.groupBy { it.name.trim().lowercase() }.values.firstOrNull { it.size > 1 }
-                ?: return null
-        return tr(
-            "Two agents of the team have the same name: ",
-            "Два агента команды с одним именем: ",
-        ) + twice[0].name.trim()
+        val names = mutableSetOf<String>()
+        for (group in teams()) {
+            if (!names.add(group.title.lowercase()))
+                return tr(
+                    "Choose a different name for team “${group.title}”.",
+                    "Выберите другое название для команды «${group.title}».",
+                )
+            group.problem()?.let {
+                return group.title + " · " + it
+            }
+        }
+        return null
     }
 
     /** Agents without a connection that still exists work with the model of the chat. */
-    fun team(): TeamSetup {
+    fun team(id: String = ""): TeamSetup {
+        if (!team) return TeamSetup.NONE
+        val group = teams().firstOrNull { it.id == id } ?: return TeamSetup.NONE
         val all = connections().associateBy { it.id }
         return TeamSetup(
-            if (!team) emptyList()
-            else
-                members
-                    .filter { it.on && it.name.isNotBlank() }
-                    .map { m ->
-                        val c = all[m.connection]
-                        // a server of bb with one of its agents and models
-                        bb.firstOrNull { c == null && it.id == m.connection && it.ready }
-                            ?.let {
-                                return@map Role(
-                                    m.id,
-                                    m.name.trim(),
-                                    m.kind,
-                                    m.purpose,
-                                    m.instructions,
-                                    it.id,
-                                    m.model,
-                                    m.effort,
-                                )
-                            }
-                        Role(
-                            m.id,
-                            m.name.trim(),
-                            m.kind,
-                            m.purpose,
-                            m.instructions,
-                            c?.id ?: "",
-                            m.model.takeIf { x -> c != null && c.models().any { it.id() == x } }
-                                ?: "",
-                            m.effort,
-                        )
-                    },
-            returns.coerceIn(0, 5),
+            group.members
+                .filter { it.on && it.name.isNotBlank() }
+                .map { m ->
+                    val c = all[m.connection]
+                    // a server of bb with one of its agents and models
+                    bb.firstOrNull { c == null && it.id == m.connection && it.ready }
+                        ?.let {
+                            return@map Role(
+                                m.id,
+                                m.name.trim(),
+                                m.kind,
+                                m.purpose,
+                                m.instructions,
+                                it.id,
+                                m.model,
+                                m.effort,
+                            )
+                        }
+                    Role(
+                        m.id,
+                        m.name.trim(),
+                        m.kind,
+                        m.purpose,
+                        m.instructions,
+                        c?.id ?: "",
+                        m.model.takeIf { x -> c != null && c.models().any { it.id() == x } } ?: "",
+                        m.effort,
+                    )
+                },
+            group.returns.coerceIn(0, 5),
         )
     }
 

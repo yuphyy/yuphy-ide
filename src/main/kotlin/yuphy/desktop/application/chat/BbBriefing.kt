@@ -12,6 +12,7 @@ import yuphy.desktop.domain.bb.LocalProjectState
 import yuphy.desktop.domain.chat.Chat
 import yuphy.engine.agent.TeamRules
 import yuphy.engine.api.Access
+import yuphy.engine.api.TeamSetup
 import yuphy.engine.git.Git
 import yuphy.engine.git.GitStyle
 
@@ -27,10 +28,10 @@ internal class BbBriefing(private val scope: ProjectScope) {
      * What the agent must know to lead the team; empty when it works alone: with its own project it
      * cannot see what the others do.
      */
-    fun leadership(task: BbTask, alone: Boolean): String {
-        if (!task.mirror || alone) return ""
+    fun leadership(task: BbTask, roster: TeamSetup): String {
+        if (!task.mirror || roster.roles().isEmpty()) return ""
         val team =
-            TeamRules.forOutsideLead(app.team(), Access.of(task.access) ?: Access.READ, scope.base)
+            TeamRules.forOutsideLead(roster, Access.of(task.access) ?: Access.READ, scope.base)
         return if (team.isEmpty()) "" else DelegationProtocol.rules(team)
     }
 
@@ -44,16 +45,12 @@ internal class BbBriefing(private val scope: ProjectScope) {
         here: Boolean,
         takenBack: List<String>,
         leadership: String,
+        teamId: String,
     ): String {
         val all = ArrayList<String>()
         // the team is told once, and again when it has become another one
         val team =
-            if (leadership.isEmpty()) ""
-            else
-                (task.access +
-                        app.team().roles().joinToString { it.name() + it.kind() + it.purpose() })
-                    .hashCode()
-                    .toString()
+            if (leadership.isEmpty()) "" else teamId + ":" + (task.access + leadership).hashCode()
         if (team != task.team) all.add(leadership.ifEmpty { ALONE })
         else if (team.isNotEmpty()) all.add(DelegationProtocol.REMINDER)
         task.team = team

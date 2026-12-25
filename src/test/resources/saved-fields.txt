@@ -2,6 +2,10 @@
 # RepositoryTests compares it with the classes. Add new fields here. Never change or remove a line:
 # the files of the users have it. A field gets another name in the code only with @SerializedName.
 
+AgentTeam.id: String
+AgentTeam.members: List<TeamMember>
+AgentTeam.name: String
+AgentTeam.returns: int
 AnswerPart.args: String
 AnswerPart.at: long
 AnswerPart.bbAfter: Long
@@ -94,6 +98,7 @@ BbTask.thread: String
 BbTask.tree: String
 Chat.access: String
 Chat.alone: boolean
+Chat.teamId: String
 Chat.bbModes: Map<String, String>
 Chat.branch: String
 Chat.connection: String
@@ -142,6 +147,7 @@ MemoryNote.outdated: boolean
 MemoryNote.text: String
 Message.bb: BbTask
 Message.by: String
+Message.teamId: String
 Message.done: boolean
 Message.edited: List<EditedFile>
 Message.effort: String
@@ -209,6 +215,7 @@ Settings.mainModel: String
 Settings.maxSteps: int
 Settings.maxTokens: int
 Settings.members: List<TeamMember>
+Settings.extraTeams: List<AgentTeam>
 Settings.memory: boolean
 Settings.mode: String
 Settings.model: String
@@ -218,6 +225,7 @@ Settings.returns: int
 Settings.sideWidth: int
 Settings.taskPattern: String
 Settings.team: boolean
+Settings.teamName: String
 Settings.theme: String
 Settings.themeColors: Map<String, String>
 Settings.vision: boolean

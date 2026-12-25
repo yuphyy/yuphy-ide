@@ -16,6 +16,8 @@ class Message {
     var model = ""
     /** Name of the connection, when there are several. */
     var by = ""
+    /** Null for solo and legacy replies, empty for the original team. */
+    var teamId: String? = null
     var effort = ""
     var status: String? = null
     var since = 0L
@@ -78,6 +80,7 @@ class Chat {
     var bbModes: Map<String, String> = emptyMap()
     /** Works without the team from the settings. */
     var alone = false
+    var teamId = ""
     /** What servers of bb know about this chat, by their ids. */
     @SerializedName("far") var bbTasks: MutableMap<String, BbTask> = HashMap()
     /**

@@ -21,6 +21,7 @@ import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.domain.chat.TodoItem
 import yuphy.desktop.domain.chat.TokenUsage
 import yuphy.desktop.domain.git.FinishPlan
+import yuphy.desktop.domain.settings.AgentTeam
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.domain.settings.TeamMember
@@ -208,6 +209,7 @@ private val SAVED: List<Class<*>> =
         Message::class.java,
         RemoteFile::class.java,
         Settings::class.java,
+        AgentTeam::class.java,
         TeamMember::class.java,
         TodoItem::class.java,
         TokenUsage::class.java,

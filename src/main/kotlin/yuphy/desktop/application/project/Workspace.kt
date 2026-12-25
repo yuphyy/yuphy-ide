@@ -253,11 +253,20 @@ class Workspace(
 
     /** Who works on the last answer, or on the last one that several agents have made. */
     fun teamActivity(answer: Message? = teamAnswer): TeamActivity =
-        TeamActivity.of(answer, nameOf(answer), idleAgents())
+        TeamActivity.of(answer, nameOf(answer), idleAgents(answer))
 
     internal val teamAnswer: Message?
         get() {
-            val all = chat?.messages?.filter { it.byAgent } ?: emptyList()
+            val answers = chat?.messages?.filter { it.byAgent } ?: return null
+            answers
+                .lastOrNull()
+                ?.takeIf { !it.done }
+                ?.let {
+                    return it
+                }
+            val all =
+                if (selection.alone) answers.filter { it.teamId == null }
+                else answers.filter { it.teamId.orEmpty() == selection.teamId }
             fun byTeam(m: Message) = m.parts.any { it.tool == "Agent" }
             val last = all.lastOrNull()
             return if (last == null || !last.done || byTeam(last)) last
@@ -278,10 +287,14 @@ class Workspace(
     }
 
     /** Agents of the settings with the models they would work with. */
-    private fun idleAgents(): List<IdleAgent> {
+    private fun idleAgents(answer: Message?): List<IdleAgent> {
         val settings = services.settings.value
-        if (selection.alone || selection.bb?.mirror == false) return emptyList()
-        return settings.team().roles().map { role ->
+        val id =
+            if (answer != null && !answer.done) answer.teamId ?: return emptyList()
+            else if (selection.alone || selection.bb?.mirror == false || scope.talk)
+                return emptyList()
+            else selection.teamId
+        return settings.team(id).roles().map { role ->
             val server = settings.bb.firstOrNull { it.id == role.connection() }
             val own =
                 role.model().ifEmpty {

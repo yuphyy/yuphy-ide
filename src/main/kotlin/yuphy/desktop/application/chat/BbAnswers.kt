@@ -19,6 +19,7 @@ import yuphy.desktop.domain.chat.PendingMessage
 import yuphy.desktop.domain.chat.missedMessages
 import yuphy.engine.AgentEngine
 import yuphy.engine.api.Access
+import yuphy.engine.api.TeamSetup
 import yuphy.engine.common.Cancel
 
 /** Asks agents of bb: they answer like models, but work on another computer. */
@@ -63,12 +64,15 @@ internal class BbAnswers(
             }
         chats.add(chat, question, answer)
         task.seen = chat.messages.size
-        val leadership = briefing.leadership(task, chat.alone)
+        val roster =
+            if (chat.alone || !mirror) TeamSetup.NONE else app.settings.value.team(chat.teamId)
+        val leadership = briefing.leadership(task, roster)
+        if (leadership.isNotEmpty()) answer.teamId = chat.teamId
         start(
             chat,
             answer,
             chosen,
-            leadership.isNotEmpty(),
+            roster.takeIf { leadership.isNotEmpty() },
             WorkPlace.of(scope.talk, chosen, here),
         ) {
             if (sent.again == null) question.pre = attached.forBb(chat, sent.files, mirror)
@@ -76,7 +80,14 @@ internal class BbAnswers(
                 if (request.command.isEmpty()) ""
                 else commands.instructions(request.command) + "\n\n"
             news +
-                briefing.write(task, earlier == null, here, takenBack, leadership) +
+                briefing.write(
+                    task,
+                    earlier == null,
+                    here,
+                    takenBack,
+                    leadership,
+                    answer.teamId.orEmpty(),
+                ) +
                 question.pre +
                 order +
                 request.words
@@ -172,7 +183,7 @@ internal class BbAnswers(
             chat,
             answer,
             server.with(task.pick, task.effort),
-            task.team.isNotEmpty(),
+            if (task.team.isEmpty()) null else app.settings.value.team(answer.teamId.orEmpty()),
             place,
             null,
         )
@@ -186,7 +197,7 @@ internal class BbAnswers(
         chat: Chat,
         answer: Message,
         server: BbServer,
-        leads: Boolean,
+        roster: TeamSetup?,
         place: WorkPlace,
         words: (() -> String)?,
     ) {
@@ -200,8 +211,17 @@ internal class BbAnswers(
         scope.execute {
             val recorder = AnswerChangeRecorder(app, scope.project, chat.id)
             val team =
-                if (leads)
-                    BbDelegation(scope, engine, chat, run, recorder, chats::save, filesChanged)
+                if (roster != null && roster.roles().isNotEmpty())
+                    BbDelegation(
+                        scope,
+                        engine,
+                        chat,
+                        run,
+                        recorder,
+                        chats::save,
+                        filesChanged,
+                        roster,
+                    )
                 else null
             val mirror = if (task.mirror) ProjectMirror(app, scope.project, server) else null
             val question =

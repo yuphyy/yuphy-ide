@@ -71,7 +71,7 @@ internal fun ComposerBar(
                 ThinkingMenu(app, w)
             }
             AccessMenu(app, w)
-            if (w.selection.team.isNotEmpty() && server?.mirror != false) TeamMenu(app, w)
+            if (w.selection.teams.isNotEmpty() && server?.mirror != false) TeamMenu(app, w)
             val servers = w.mcpServers ?: 0
             if (servers > 0 && server == null)
                 Action("$servers MCP", Look.QUIET, small = true) { app.settingsPage = Page.MCP }
@@ -184,33 +184,43 @@ private fun ThinkingMenu(app: App, w: Workspace) {
 @Composable
 private fun TeamMenu(app: App, w: Workspace) {
     app.live()
-    val team = w.selection.team
+    val teams = w.selection.teams
+    val current = teams.firstOrNull { it.id == w.selection.teamId }
+    val alone = w.selection.alone || current == null || w.selection.team.isEmpty()
     Dropdown(
-        if (w.selection.alone) tr("Alone", "Без команды") else tr("Team", "С командой"),
+        if (alone) tr("Alone", "Без команды") else requireNotNull(current).title,
         {
-            listOf(
+            teams.map { group ->
+                val names = group.members.filter { it.on }.joinToString { it.name }
                 Choice(
-                    tr("Team", "С командой"),
-                    tr("The main agent gives the work to: ", "Главный агент раздаёт работу: ") +
-                        team.joinToString(),
-                    !w.selection.alone,
+                    group.title,
+                    names.ifEmpty {
+                        tr(
+                            "No active agents. Set up this team.",
+                            "Нет активных агентов. Настройте команду.",
+                        )
+                    },
+                    !alone && current.id == group.id,
                 ) {
-                    w.selection.workAlone(false)
-                },
-                Choice(
-                    tr("Alone", "Без команды"),
-                    tr(
-                        "One agent does everything, it takes fewer tokens",
-                        "Всё делает один агент, токенов уходит меньше",
-                    ),
-                    w.selection.alone,
-                ) {
-                    w.selection.workAlone(true)
-                },
-                Choice(tr("Set up the team…", "Настроить команду…")) {
-                    app.settingsPage = Page.TEAM
-                },
-            )
+                    w.selection.useTeam(group.id)
+                    if (names.isEmpty()) app.settingsPage = Page.TEAM
+                }
+            } +
+                listOf(
+                    Choice(
+                        tr("Alone", "Без команды"),
+                        tr(
+                            "One agent does everything, it takes fewer tokens",
+                            "Всё делает один агент, токенов уходит меньше",
+                        ),
+                        alone,
+                    ) {
+                        w.selection.workAlone(true)
+                    },
+                    Choice(tr("Manage teams…", "Настроить команды…")) {
+                        app.settingsPage = Page.TEAM
+                    },
+                )
         },
         above = true,
         header = tr("Who works", "Кто работает"),

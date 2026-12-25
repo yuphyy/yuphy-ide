@@ -99,6 +99,10 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
             else {
                 Label(
                     listOfNotNull(
+                            w.selection.teams
+                                .firstOrNull { it.id == (answer?.teamId ?: w.selection.teamId) }
+                                ?.takeIf { w.selection.teams.size > 1 && crew.members.isNotEmpty() }
+                                ?.title,
                             if (crew.busy)
                                 count(
                                     busy,

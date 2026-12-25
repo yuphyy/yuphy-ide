@@ -13,6 +13,7 @@ import yuphy.engine.AgentEngine
 import yuphy.engine.EngineException
 import yuphy.engine.Question
 import yuphy.engine.api.Access
+import yuphy.engine.api.TeamSetup
 
 /**
  * Asks models of providers: the engine of this program works with them.
@@ -46,7 +47,9 @@ internal class ModelAnswers(
             else Access.of(chat.access) ?: app.settings.value.config().access()
         val model = chat.model
         val effort = chat.effort
-        val team = !chat.alone
+        val team = !chat.alone && !scope.talk
+        val roster = if (team) app.settings.value.team(chat.teamId) else TeamSetup.NONE
+        if (roster.roles().isNotEmpty()) chat.messages.last().teamId = chat.teamId
         val title = chat.title
         val moved = branchNote(chat)
         val news = whatOthersSaid(chat)
@@ -71,7 +74,7 @@ internal class ModelAnswers(
                         team,
                         title,
                     )
-                ask(chat.id, run, chosen)
+                ask(chat.id, run, chosen, roster)
             }
             scope.ui { ended(chat, problem) }
         }
@@ -109,9 +112,9 @@ internal class ModelAnswers(
         return missedMessages(before, known) { it.bbTask == null }
     }
 
-    private fun ask(chatId: String, run: RunningAnswer, question: Question) {
+    private fun ask(chatId: String, run: RunningAnswer, question: Question, roster: TeamSetup) {
         val call = EngineCall { events ->
-            engine.ask(scope.project, chatId, question, { run.guidance.take() }, events)
+            engine.ask(scope.project, chatId, question, roster, { run.guidance.take() }, events)
         }
         run.question = call
         run.checkStopped()

@@ -4,6 +4,7 @@ package yuphy.desktop.domain.chat
 import java.nio.file.Path
 import yuphy.desktop.domain.bb.BbServer
 import yuphy.desktop.domain.settings.Connection
+import yuphy.engine.api.TeamSetup
 
 /** A file for the next message. Lines are 1-based, 0 when the whole file is meant. */
 data class Attachment(
@@ -47,6 +48,8 @@ data class AccessTarget(
     val alone: Boolean,
     val server: BbServer?,
     val connection: Connection?,
+    val teamId: String = "",
+    val roster: TeamSetup = TeamSetup.NONE,
 )
 
 /** What stands in the "/" menu. */

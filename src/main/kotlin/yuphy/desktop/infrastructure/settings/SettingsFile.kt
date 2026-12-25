@@ -55,9 +55,20 @@ class SettingsFile(private val dir: Path) : SettingsStore {
             val read = Gson().fromJson(all, Settings::class.java)
             val ids = hashSetOf(read.connectionId)
             val names = hashSetOf<String>()
+            val teams = hashSetOf<String>()
             return read.copy(
                 more = read.more.filter { it.id.isNotEmpty() && ids.add(it.id) },
                 members = read.members.filter { it.id.isNotEmpty() && names.add(it.id) },
+                extraTeams =
+                    read.extraTeams
+                        .filter { it.id.isNotEmpty() && teams.add(it.id) }
+                        .map { team ->
+                            val agents = hashSetOf<String>()
+                            team.copy(
+                                members =
+                                    team.members.filter { it.id.isNotEmpty() && agents.add(it.id) }
+                            )
+                        },
                 bb = read.bb.filter { it.id.isNotEmpty() && ids.add(it.id) },
             )
         }

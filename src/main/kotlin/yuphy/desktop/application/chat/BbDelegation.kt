@@ -15,6 +15,7 @@ import yuphy.desktop.domain.chat.Chat
 import yuphy.engine.AgentEngine
 import yuphy.engine.TeamOrder
 import yuphy.engine.api.Access
+import yuphy.engine.api.TeamSetup
 import yuphy.engine.change.FileJournal
 
 /**
@@ -30,6 +31,7 @@ internal class BbDelegation(
     private val recorder: ChangeRecorder,
     private val saveChats: () -> Unit,
     private val filesChanged: () -> Unit,
+    private val roster: TeamSetup,
 ) {
     private val answer = run.message
     private var given = 0
@@ -87,7 +89,9 @@ internal class BbDelegation(
                 Access.of(lead.access) ?: Access.READ,
             )
         val outcome = Outcome()
-        val call = EngineCall { events -> engine.delegate(scope.project, chat.id, order, events) }
+        val call = EngineCall { events ->
+            engine.delegate(scope.project, chat.id, order, roster, events)
+        }
         run.teamTask = call
         try {
             run.checkStopped()

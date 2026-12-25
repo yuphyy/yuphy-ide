@@ -242,7 +242,13 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 
 *In the demo, Mint reproduces the bug, Orbit assigns the fix and Spark sends it to Prism for review. In a live task, select a character to inspect its steps.*
 
-To work with a team in **Code**, enable it in **Settings → Team**. Give each agent a name, a model or bb agent, and individual instructions. Choose one of three roles.
+In **Code**, turn on **Settings → Team**. New chats start with the main team. If you already had a team, it keeps its members and review settings.
+
+- Choose **New team** to start with a developer and a reviewer, or **Copy team** to adapt an existing roster. Give each team a unique name. You can change its members, models, instructions and review limit independently.
+- Choose a team or **Alone** below the message field. Each chat remembers its choice. Switching teams leaves work in progress with the original team. The next request, including a queued one, uses the team selected when it starts. A one-time grant does not carry over to another team.
+- Rename a team without losing its chats. Removing an additional team leaves its chats and history intact. They continue in **Alone** mode until you choose another team.
+
+Give each agent a name, a model or bb agent, and individual instructions. Choose one of three roles.
 
 - **Writes code**: changes files and runs commands.
 - **Checks**: accepts the work or returns it for corrections, changes nothing. The program calls it by itself after every hand-over.
@@ -640,7 +646,13 @@ yuphy .
 
 *В демо Мята воспроизводит ошибку, Орбита поручает её исправить, а Искра передаёт результат Призме на проверку. Во время реальной задачи можно нажать на персонажа и просмотреть его шаги.*
 
-Чтобы работать с командой в режиме **«Код»**, включите её в разделе **«Настройки → Команда»**. Дайте каждому агенту имя и инструкции, выберите модель или агента bb. Доступны три роли.
+В режиме **«Код»** включите работу командой в разделе **«Настройки → Команда»**. В новом чате выбрана основная команда. Если у вас уже была команда, её состав и настройки проверки сохранятся.
+
+- Нажмите **«Новая команда»**, чтобы начать с исполнителя и ревьюера, или **«Копировать команду»**, чтобы взять за основу готовый состав. Дайте каждой команде уникальное название. Участники, модели, инструкции и число возвратов на доработку настраиваются отдельно.
+- Под полем сообщения выберите команду или **«Без команды»**. Каждый чат запоминает свой выбор. Начатую работу завершит прежняя команда. Следующий запрос, в том числе из очереди, получит команда, выбранная к моменту запуска. Разовый полный доступ другой команде не передаётся.
+- Команду можно переименовать. Если удалить дополнительную команду, её чаты и история сохранятся. Они продолжат работу в режиме **«Без команды»**, пока вы не выберете другой состав.
+
+Дайте каждому агенту имя и инструкции, выберите модель или агента bb. Доступны три роли.
 
 - **Пишет код**: меняет файлы и запускает команды.
 - **Проверяет**: принимает работу или возвращает на доработку, сам ничего не меняет. Программа зовёт его сама после каждой сдачи.

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import yuphy.desktop.common.tr
+import yuphy.desktop.domain.settings.AgentTeam
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.domain.settings.TeamMember
@@ -17,7 +18,9 @@ import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.Dropdown
+import yuphy.desktop.ui.kit.Field
 import yuphy.desktop.ui.kit.Label
+import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Note
 import yuphy.desktop.ui.kit.Tick
 import yuphy.desktop.ui.kit.WrapRow
@@ -26,7 +29,6 @@ import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.c
 import yuphy.engine.api.Role
-import yuphy.engine.file.SkippedFolders
 
 internal fun kindName(kind: String) =
     when (kind) {
@@ -39,43 +41,124 @@ internal fun kindName(kind: String) =
 @Composable
 internal fun TeamPage(app: App, s: Settings, change: (Settings) -> Unit) {
     val now by rememberUpdatedState(s)
-    var shown by remember { mutableStateOf(s.members.firstOrNull()?.id ?: "") }
-    val m = s.members.firstOrNull { it.id == shown } ?: s.members.firstOrNull()
-    fun add(x: TeamMember) {
-        change(now.copy(members = now.members + x))
-        shown = x.id
-    }
-    fun set(x: TeamMember) =
-        change(now.copy(members = now.members.map { if (it.id == x.id) x else it }))
-
+    var selected by remember { mutableStateOf(app.workspace?.selection?.teamId.orEmpty()) }
+    val teams = s.teams()
+    val group = teams.firstOrNull { it.id == selected } ?: teams.first()
     Tick(s.team, tr("Work as a team in “Code”", "Работать командой в режиме «Код»")) { on ->
         change(
-            if (on && s.members.isEmpty())
-                s.copy(
-                    team = true,
-                    members = listOf(TeamMember.preset(Role.WORK), TeamMember.preset(Role.REVIEW)),
-                )
+            if (on && s.members.isEmpty() && s.extraTeams.isEmpty())
+                s.copy(team = true, members = AgentTeam.starter())
             else s.copy(team = on)
         )
     }
     Note(
         tr(
-            "The model of the chat leads, also when it is an agent of bb: it talks to you, sets the tasks and gives the work to the agents below. Itself it only answers questions and corrects a line or two. The work goes from one to another through ${SkippedFolders.TASKS}/<task>/CONTEXT.md in the folder of the project; git does not see these files.",
-            "Модель чата главная, даже если это агент bb: она говорит с вами, ставит задачи и раздаёт работу агентам ниже. Сама только отвечает на вопросы и правит строчку-другую. Работу они передают друг другу через ${SkippedFolders.TASKS}/<задача>/CONTEXT.md в папке проекта, git эти файлы не видит.",
+            "Choose a team below the message field. The chat model leads it. New chats start with the main team.",
+            "Выбирайте команду под полем сообщения. Руководит модель чата. В новом чате выбрана основная команда.",
         )
     )
-    if (s.members.isNotEmpty()) MemberList(app, s, m?.id ?: "") { shown = it }
+    fun addTeam(copy: Boolean) {
+        val base = if (copy) group.title else tr("Team", "Команда")
+        val title =
+            generateSequence(2) { it + 1 }
+                .map { "$base $it" }
+                .first { name -> teams.none { it.title.equals(name, true) } }
+        val next =
+            if (copy) group.duplicate(title)
+            else AgentTeam(Connection.newId(), title, AgentTeam.starter())
+        change(now.withTeam(next))
+        selected = next.id
+    }
+    WrapRow {
+        Dropdown(
+            group.title,
+            {
+                teams.map { t ->
+                    Choice(
+                        t.title,
+                        t.members.filter { it.on }.joinToString { it.name },
+                        t.id == group.id,
+                    ) {
+                        selected = t.id
+                    }
+                }
+            },
+            Modifier.width(224.dp),
+            framed = true,
+        )
+        Action(tr("New team", "Новая команда"), Look.SOFT) { addTeam(false) }
+        Action(tr("Copy team", "Копировать команду"), Look.OUTLINE) { addTeam(true) }
+    }
+    key(group.id) {
+        TeamName(group, { change(now.withTeam(it)) }) {
+            change(now.copy(extraTeams = now.extraTeams.filterNot { it.id == group.id }))
+            selected = ""
+        }
+        Divider()
+        TeamMembers(app, s, group) { change(now.withTeam(it)) }
+    }
+}
+
+@Composable
+private fun TeamName(group: AgentTeam, change: (AgentTeam) -> Unit, remove: () -> Unit) {
+    var deleting by remember { mutableStateOf(false) }
+    Item(
+        if (group.id.isEmpty()) tr("Main team name", "Название основной команды")
+        else tr("Team name", "Название команды")
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Field(
+                group.name,
+                { change(group.copy(name = it.take(60))) },
+                Modifier.weight(1f),
+                group.title,
+            )
+            if (group.id.isNotEmpty() && !deleting)
+                Action(tr("Remove team", "Удалить команду"), Look.QUIET) { deleting = true }
+        }
+        if (deleting) {
+            Note(
+                tr(
+                    "Remove “${group.title}”? Its chats will continue without a team. Their history stays.",
+                    "Удалить «${group.title}»? Её чаты продолжатся без команды. История сохранится.",
+                )
+            )
+            WrapRow {
+                Action(tr("Cancel", "Отмена")) { deleting = false }
+                Action(tr("Remove team", "Удалить команду"), Look.SOFT) { remove() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamMembers(app: App, s: Settings, group: AgentTeam, change: (AgentTeam) -> Unit) {
+    val now by rememberUpdatedState(group)
+    var shown by remember { mutableStateOf(group.members.firstOrNull()?.id ?: "") }
+    val m = group.members.firstOrNull { it.id == shown } ?: group.members.firstOrNull()
+    fun add(x: TeamMember) {
+        change(now.copy(members = now.members + x))
+        shown = x.id
+    }
+    fun set(x: TeamMember) = change(now.withMember(x))
+    if (group.members.isNotEmpty()) MemberList(app, s, group, m?.id ?: "") { shown = it }
     AddMember { add(it.copy(name = freeName(now, it.name))) }
-    if (s.members.any { it.on && it.kind == Role.REVIEW })
+    if (group.members.any { it.on && it.kind == Role.REVIEW })
         Item(
             tr("How many times the work may be returned", "Сколько раз можно вернуть на доработку"),
             tr("After that the model of the chat decides what to do.", "Дальше решает модель чата."),
         ) {
-            Pick(listOf("0", "1", "2", "3").map { it to it }, s.returns.coerceIn(0, 3).toString()) {
-                change(s.copy(returns = it.toInt()))
+            Pick(
+                listOf("0", "1", "2", "3").map { it to it },
+                group.returns.coerceIn(0, 3).toString(),
+            ) {
+                change(group.copy(returns = it.toInt()))
             }
         }
-    else if (s.members.isNotEmpty())
+    else if (group.members.isNotEmpty())
         Note(
             tr(
                 "There is no reviewer: the model of the chat looks at the work itself.",
@@ -90,16 +173,22 @@ internal fun TeamPage(app: App, s: Settings, change: (Settings) -> Unit) {
                 add(m.copy(id = Connection.newId(), name = freeName(now, m.name)))
             }
             Action(tr("Remove", "Удалить")) {
-                change(s.copy(members = s.members.filter { it.id != m.id }))
+                change(group.copy(members = group.members.filter { it.id != m.id }))
             }
         }
     }
 }
 
 @Composable
-private fun MemberList(app: App, s: Settings, shown: String, show: (String) -> Unit) =
+private fun MemberList(
+    app: App,
+    s: Settings,
+    group: AgentTeam,
+    shown: String,
+    show: (String) -> Unit,
+) =
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (x in s.members) Row(
+        for (x in group.members) Row(
             Modifier.fillMaxWidth()
                 .press(
                     round(8),
@@ -166,11 +255,11 @@ private fun AddMember(add: (TeamMember) -> Unit) =
     )
 
 /** "Developer", "Developer 2" */
-private fun freeName(s: Settings, name: String): String {
+private fun freeName(group: AgentTeam, name: String): String {
     val base = name.trim().replace(Regex(" \\d+$"), "")
     return generateSequence(1) { it + 1 }
         .map { if (it == 1) base else "$base $it" }
-        .first { x -> s.members.none { it.name.trim().equals(x, true) } }
+        .first { x -> group.members.none { it.name.trim().equals(x, true) } }
 }
 
 internal fun memberModel(app: App, s: Settings, m: TeamMember): String =

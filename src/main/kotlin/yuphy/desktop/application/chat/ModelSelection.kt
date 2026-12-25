@@ -10,6 +10,7 @@ import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.ModelRef
 import yuphy.desktop.domain.settings.Settings
+import yuphy.engine.api.TeamSetup
 import yuphy.engine.llm.Efforts
 
 /**
@@ -44,17 +45,25 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     val fullOnce: Boolean
         get() = grant != null
 
-    private fun target(id: String, model: String, alone: Boolean): AccessTarget {
+    private fun target(
+        id: String,
+        model: String,
+        alone: Boolean,
+        teamId: String = this.teamId,
+    ): AccessTarget {
         val server = server(id)
         return AccessTarget(
             model,
             alone,
             server,
             if (server == null) settings.connection(id) else null,
+            teamId,
+            if (alone || scope.talk || server?.mirror == false) TeamSetup.NONE
+            else settings.team(teamId),
         )
     }
 
-    fun target(chat: Chat) = target(chat.connection, chat.model, chat.alone)
+    fun target(chat: Chat) = target(chat.connection, chat.model, chat.alone, chat.teamId)
 
     fun allowOnce(on: Boolean) {
         grant =
@@ -68,6 +77,18 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     /** This chat does without the team. */
     var alone = false
         private set
+
+    var teamId = ""
+        private set
+
+    val teams
+        get() = if (scope.talk || !settings.team) emptyList() else settings.teams()
+
+    fun useTeam(id: String) {
+        if (teams.none { it.id == id }) return
+        teamId = id
+        workAlone(false)
+    }
 
     /** The user has chosen something else for the chat that does not exist yet. */
     private var touched = false
@@ -142,7 +163,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     /** Agents this chat may give tasks to: an ordinary conversation has none. */
     val team: List<String>
-        get() = if (scope.talk) emptyList() else settings.team().roles().map { it.name() }
+        get() = if (scope.talk) emptyList() else settings.team(teamId).roles().map { it.name() }
 
     private fun exists(id: String): Boolean =
         server(id) != null || settings.connections().any { it.id == id && it.ready }
@@ -274,6 +295,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
         chat.access = access
         chat.bbModes = bbModes
         chat.alone = alone
+        chat.teamId = teamId
     }
 
     // ----------------------------------------------------- chats and settings --
@@ -284,6 +306,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
         access = ""
         bbModes = emptyMap()
         alone = false
+        teamId = ""
         touched = false
         useMain()
     }
@@ -305,10 +328,15 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
         access = chat.access
         bbModes = chat.bbModes
         alone = chat.alone
+        teamId = chat.teamId
     }
 
     /** The main model takes the place of one that is not in the settings any more. */
     fun settle(chat: Chat) {
+        if (chat.teamId.isNotEmpty() && settings.extraTeams.none { it.id == chat.teamId }) {
+            chat.teamId = ""
+            chat.alone = true
+        }
         if (exists(chat.connection)) return
         val main = settings.main()
         if (main.place == chat.connection) return
@@ -319,6 +347,10 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     /** The settings are different now. */
     fun settingsChanged() {
+        if (teamId.isNotEmpty() && settings.extraTeams.none { it.id == teamId }) {
+            teamId = ""
+            alone = true
+        }
         if (conversations.current != null) recall()
         else if (!touched || !exists(provider)) useMain()
         if (grant != null && grant != target(now.place, model, alone)) grant = null

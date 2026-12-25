@@ -16,6 +16,7 @@ import yuphy.engine.api.Host;
 import yuphy.engine.api.ModelConnection;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.api.Role;
+import yuphy.engine.api.TeamSetup;
 import yuphy.engine.change.FileJournal;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
@@ -95,6 +96,18 @@ public final class AgentEngine implements AutoCloseable {
             Supplier<String> guidance,
             Consumer<JsonObject> events)
             throws IOException {
+        ask(p, chat, q, q.team() ? host.team() : TeamSetup.NONE, guidance, events);
+    }
+
+    /** The roster belongs to this request. A settings edit must not redirect work in progress. */
+    public void ask(
+            ProjectInfo p,
+            String chat,
+            Question q,
+            TeamSetup roster,
+            Supplier<String> guidance,
+            Consumer<JsonObject> events)
+            throws IOException {
         if (q.prompt().isBlank()) throw new EngineException("empty prompt");
         ModelConnection connection = host.connection(q.connection());
         AgentConfig settings = connection.config();
@@ -124,7 +137,7 @@ public final class AgentEngine implements AutoCloseable {
                                             servers,
                                             run,
                                             run.cancel()));
-                    if (q.team()) agent.lead(host.team());
+                    if (q.team()) agent.lead(roster);
                     agent.steerFrom(guidance);
                     run.watch(agent.work(), new FolderState(dir));
                     agent.run(q.prompt(), q.skill());
@@ -158,6 +171,16 @@ public final class AgentEngine implements AutoCloseable {
      */
     public void delegate(ProjectInfo p, String chat, TeamOrder order, Consumer<JsonObject> events)
             throws IOException {
+        delegate(p, chat, order, host.team(), events);
+    }
+
+    public void delegate(
+            ProjectInfo p,
+            String chat,
+            TeamOrder order,
+            TeamSetup roster,
+            Consumer<JsonObject> events)
+            throws IOException {
         AgentConfig config = host.connection(order.connection()).config().allowing(order.access());
         AnswerRun run = new AnswerRun(events);
         carryOut(
@@ -181,7 +204,7 @@ public final class AgentEngine implements AutoCloseable {
                             new Team(
                                     new AnswerContext(
                                             host, p, config, dir, null, servers, run, run.cancel()),
-                                    host.team(),
+                                    roster,
                                     work,
                                     History.load(dir).permissions(),
                                     new MemoryProposals(p.base(), run),
