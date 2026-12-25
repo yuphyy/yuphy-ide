@@ -3,6 +3,8 @@ package yuphy.desktop.application.chat
 
 import java.nio.file.Files
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.chat.AnswerPart
+import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.domain.settings.AgentTeam
 import yuphy.desktop.domain.settings.TeamMember
 import yuphy.desktop.infrastructure.settings.SettingsFile
@@ -111,6 +113,7 @@ internal fun teamSelectionTests() {
                 onUi {
                     next.load()
                     same(research.id, next.selection.teamId)
+                    same(research.members.single().id, next.teamAnswer!!.roster.single().id)
                     next.openChat(next.conversations.all.first { it.id == second.id })
                     same("", next.selection.teamId)
                     next.openChat(next.conversations.all.first { it.id == first.id })
@@ -145,6 +148,58 @@ internal fun teamSelectionTests() {
                 settings.update { it.withTeam(research.copy(members = listOf(developer))) }
                 ws.selection.settingsChanged()
                 yes(!ws.selection.fullOnce)
+            }
+        }
+    }
+
+    test("teams: a finished task cannot put a removed member back into the current team") {
+        sample {
+            val reviewer = TeamMember("review", "Reviewer", "review")
+            val scout = research.members.single()
+            onUi {
+                settings.update { it.copy(members = listOf(developer, reviewer, scout)) }
+                val answer =
+                    Message().apply {
+                        role = Message.ASSISTANT
+                        parts.add(
+                            AnswerPart().apply {
+                                type = "step"
+                                tool = "Agent"
+                                id = "worker"
+                                label = developer.name
+                                role = developer.kind
+                                state = "ok"
+                            }
+                        )
+                    }
+                services.rememberTeam(answer, "", settings.value.team())
+                fun names() = ws.teamActivity(answer).members.map { it.name }
+                same(listOf("Builder", "Reviewer", "Scout"), names())
+                settings.update { it.copy(members = listOf(reviewer, scout)) }
+                ws.selection.settingsChanged()
+                same(listOf("Builder", "Reviewer", "Scout"), names())
+                answer.finish()
+                same(listOf("Reviewer", "Scout"), names())
+                yes(ws.teamActivity(answer).spans.isEmpty())
+                val history = ws.teamHistory(answer)
+                yes(history.changed)
+                same("Builder", history.activity(previous = true).spans.single().node.name)
+                same(3, history.activity(previous = true).members.size)
+                settings.update {
+                    it.copy(members = listOf(scout.copy(name = "QA"), reviewer.copy(on = false)))
+                }
+                same(listOf("QA"), names())
+                answer.roster = emptyList()
+                answer.teamId = null
+                same(listOf("QA"), names())
+                same(
+                    "Builder",
+                    ws.teamHistory(answer).activity(previous = true).members.single().name,
+                )
+                settings.update { it.copy(team = false) }
+                same(emptyList<String>(), names())
+                answer.parts.single().role = "bb-helper"
+                same(listOf("Builder"), names())
             }
         }
     }
@@ -200,6 +255,7 @@ internal fun teamSelectionTests() {
             waitFor("the bb lead and the scout", 60) { !b.ws.answers.busy }
             same(null, b.last.error)
             same(research.id, b.last.teamId)
+            same(scout.id, b.last.roster.single().id)
             val prompt = Files.readString(bb.root.resolve("words.1"))
             yes("Scout" in prompt && "Builder" !in prompt)
             yes("Found example.txt" in Files.readString(bb.root.resolve("words.2")))

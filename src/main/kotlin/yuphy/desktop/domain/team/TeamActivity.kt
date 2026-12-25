@@ -4,10 +4,11 @@ package yuphy.desktop.domain.team
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.AnswerPart
 import yuphy.desktop.domain.chat.Message
+import yuphy.desktop.domain.chat.RosterMember
 import yuphy.engine.api.Role
 
 /** An agent of the settings that has no task yet. */
-data class IdleAgent(val name: String, val role: String, val model: String)
+typealias IdleAgent = RosterMember
 
 /**
  * Who works on an answer, for a picture. The agent of the chat stands first; under it are those it
@@ -36,6 +37,7 @@ class TeamActivity(
     }
 
     companion object {
+        internal val roles = setOf(Role.WORK, Role.REVIEW, Role.HELP)
         const val LEAD = "lead"
         private const val MAX_DEPTH = 6
 
@@ -80,7 +82,7 @@ private class TeamActivityReader(private val message: Message?, name: String) {
     private fun addRun(step: AnswerPart, boss: AgentNode?): AgentNode {
         // an agent of the team is one and the same in all its tasks; a helper of bb is made for one
         // of them
-        val key = if (step.role in TEAM) step.role + ":" + step.label else step.id
+        val key = if (step.role in TeamActivity.roles) step.role + ":" + step.label else step.id
         val parent = (if (step.role == Role.REVIEW) worker else boss)?.id ?: TeamActivity.LEAD
         val node =
             members.getOrPut(key) { AgentNode(key, step.label, step.role, step.model, parent) }
@@ -110,7 +112,10 @@ private class TeamActivityReader(private val message: Message?, name: String) {
         node.state = if (run.state == "run" && step?.state == "wait") "wait" else run.state
         node.now =
             if (!node.busy) ""
-            else step?.let(::describe) ?: run.target.takeIf { node.role !in TEAM } ?: ""
+            else
+                step?.let(::describe)
+                    ?: run.target.takeIf { node.role !in TeamActivity.roles }
+                    ?: ""
     }
 
     private fun updateLead() {
@@ -159,9 +164,5 @@ private class TeamActivityReader(private val message: Message?, name: String) {
             .filter { it.isNotEmpty() }
             .joinToString(": ")
             .take(160)
-    }
-
-    private companion object {
-        val TEAM = setOf(Role.WORK, Role.REVIEW, Role.HELP)
     }
 }

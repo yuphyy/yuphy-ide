@@ -5,6 +5,14 @@ import com.google.gson.annotations.SerializedName
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbTask
 
+/** Display data only. Never save the connection, instructions or permissions with an answer. */
+data class RosterMember(
+    val name: String = "",
+    val role: String = "",
+    val model: String = "",
+    val id: String = "",
+)
+
 class Message {
     var role = ""
     var text = ""
@@ -18,6 +26,7 @@ class Message {
     var by = ""
     /** Null for solo and legacy replies, empty for the original team. */
     var teamId: String? = null
+    var roster: List<RosterMember> = emptyList()
     var effort = ""
     var status: String? = null
     var since = 0L

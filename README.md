@@ -263,6 +263,8 @@ The chat model leads the team. It answers questions, makes small edits and gives
 
 **Studio (Ctrl+G).** In Code mode, open Agents to see the lead, helpers, developers and reviewers as pixel characters. Their status and the activity feed follow the current chat. Pick a character to see its steps and answers. The feed summarizes task handoffs and results, including helpers reported by bb.
 
+After you change the roster, Studio shows the current team. An answer in progress keeps its original team until it finishes. Choose **Last reply** to inspect the previous team’s work, then **Current team** to return. Older chats can show only the participants recorded in their steps.
+
 **Task tokens.** Open **Task tokens** under a reply or select **Agents → Tokens** for the reply shown in Studio. Each reply has its own count. The card shows input and output when available, the source and the runs of each team member. The team subtotal counts once. Helpers reported by bb appear separately because bb may already include them. Missing reports and partial counts are marked. The card uses the saved chat and shows no price estimates.
 
 The ring chart breaks the known total down by participant. Any team usage without a named participant has its own segment. For a solo reply with a complete breakdown it shows input and output. Missing and zero counts get no segment.
@@ -666,6 +668,8 @@ yuphy .
 - В `.digital-agent` лежит свой `.gitignore`, поэтому git эти файлы не видит. Чтобы делиться ими с командой, удалите этот `.gitignore`.
 
 **Студия (Ctrl+G).** В режиме «Код» откройте панель «Агенты». Пиксельные персонажи показывают, чем заняты главный агент, помощники, исполнители и проверяющие в текущем чате. Нажмите на персонажа, чтобы увидеть его шаги и ответы. Справа видны поручения и результаты работы, в том числе помощников bb, если сервер о них сообщает.
+
+После изменения состава Студия показывает текущую команду. Если ответ ещё готовится, до его завершения видна прежняя команда. Нажмите **«Последний ответ»**, чтобы посмотреть работу прежней команды, и **«Текущий состав»**, чтобы вернуться. В старых чатах можно восстановить только тех участников, которые записаны в шагах ответа.
 
 **Токены за задачу.** Раскройте карточку под ответом или выберите **Агенты → Токены** для ответа, который сейчас показан в Студии. Каждый ответ считается отдельно. В карточке видны входящие и исходящие токены, если они известны, источник данных и расход участников за все запуски. Сумма по команде учитывается один раз. Помощники bb показаны отдельно, потому что bb уже может учитывать их в своих данных. Если расход неизвестен или данные неполные, это отмечено в карточке. Данные сохраняются вместе с чатом. Денежных оценок нет.
 

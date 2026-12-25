@@ -18,6 +18,7 @@ import yuphy.desktop.domain.chat.EditedFile
 import yuphy.desktop.domain.chat.GeneratedFile
 import yuphy.desktop.domain.chat.MemoryNote
 import yuphy.desktop.domain.chat.Message
+import yuphy.desktop.domain.chat.RosterMember
 import yuphy.desktop.domain.chat.TodoItem
 import yuphy.desktop.domain.chat.TokenUsage
 import yuphy.desktop.domain.git.FinishPlan
@@ -208,6 +209,7 @@ private val SAVED: List<Class<*>> =
         MemoryNote::class.java,
         Message::class.java,
         RemoteFile::class.java,
+        RosterMember::class.java,
         Settings::class.java,
         AgentTeam::class.java,
         TeamMember::class.java,

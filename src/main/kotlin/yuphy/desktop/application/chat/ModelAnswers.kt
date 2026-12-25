@@ -49,7 +49,7 @@ internal class ModelAnswers(
         val effort = chat.effort
         val team = !chat.alone && !scope.talk
         val roster = if (team) app.settings.value.team(chat.teamId) else TeamSetup.NONE
-        if (roster.roles().isNotEmpty()) chat.messages.last().teamId = chat.teamId
+        app.rememberTeam(chat.messages.last(), chat.teamId, roster)
         val title = chat.title
         val moved = branchNote(chat)
         val news = whatOthersSaid(chat)

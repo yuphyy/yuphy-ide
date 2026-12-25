@@ -6,7 +6,6 @@ import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.bb.BbTeamMember
 import yuphy.desktop.application.bb.ProjectMirror
-import yuphy.desktop.application.bb.bbModelName
 import yuphy.desktop.application.chat.AnswerChanges
 import yuphy.desktop.application.chat.AnswerFiles
 import yuphy.desktop.application.chat.Answers
@@ -16,6 +15,7 @@ import yuphy.desktop.application.chat.Conversations
 import yuphy.desktop.application.chat.MessageDraft
 import yuphy.desktop.application.chat.ModelSelection
 import yuphy.desktop.application.chat.ProjectMemory
+import yuphy.desktop.application.chat.roster
 import yuphy.desktop.application.editor.EditorTabs
 import yuphy.desktop.application.editor.ProjectFiles
 import yuphy.desktop.application.editor.ReviewLines
@@ -29,11 +29,10 @@ import yuphy.desktop.domain.bb.BbTask
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.domain.git.Change
-import yuphy.desktop.domain.team.IdleAgent
 import yuphy.desktop.domain.team.TeamActivity
+import yuphy.desktop.domain.team.TeamHistory
 import yuphy.engine.AgentEngine
 import yuphy.engine.api.ProjectInfo
-import yuphy.engine.llm.Models
 import yuphy.engine.mcp.McpConfig
 
 /**
@@ -252,8 +251,14 @@ class Workspace(
     // --------------------------------------------------------------- the team --
 
     /** Who works on the last answer, or on the last one that several agents have made. */
-    fun teamActivity(answer: Message? = teamAnswer): TeamActivity =
-        TeamActivity.of(answer, nameOf(answer), idleAgents(answer))
+    fun teamActivity(answer: Message? = teamAnswer): TeamActivity = teamHistory(answer).activity()
+
+    internal fun teamHistory(answer: Message? = teamAnswer): TeamHistory {
+        val current =
+            if (selection.alone || selection.bb?.mirror == false || scope.talk) emptyList()
+            else services.roster(services.settings.value.team(selection.teamId))
+        return TeamHistory(answer, current, ::nameOf)
+    }
 
     internal val teamAnswer: Message?
         get() {
@@ -284,30 +289,6 @@ class Workspace(
         return answer?.model?.ifEmpty { null }
             ?: selection.models().firstOrNull { it.chosen }?.label
             ?: tr("Agent", "Агент")
-    }
-
-    /** Agents of the settings with the models they would work with. */
-    private fun idleAgents(answer: Message?): List<IdleAgent> {
-        val settings = services.settings.value
-        val id =
-            if (answer != null && !answer.done) answer.teamId ?: return emptyList()
-            else if (selection.alone || selection.bb?.mirror == false || scope.talk)
-                return emptyList()
-            else selection.teamId
-        return settings.team(id).roles().map { role ->
-            val server = settings.bb.firstOrNull { it.id == role.connection() }
-            val own =
-                role.model().ifEmpty {
-                    settings.connections().firstOrNull { it.id == role.connection() }?.model?.trim()
-                        ?: ""
-                }
-            IdleAgent(
-                role.name(),
-                role.kind(),
-                if (server != null) services.bbModelName(server, role.model())
-                else Models.label(own),
-            )
-        }
     }
 
     // ------------------------------------------------------------------ mcp --

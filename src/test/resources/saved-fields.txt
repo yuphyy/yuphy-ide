@@ -148,6 +148,11 @@ MemoryNote.text: String
 Message.bb: BbTask
 Message.by: String
 Message.teamId: String
+Message.roster: List<RosterMember>
+RosterMember.id: String
+RosterMember.name: String
+RosterMember.role: String
+RosterMember.model: String
 Message.done: boolean
 Message.edited: List<EditedFile>
 Message.effort: String

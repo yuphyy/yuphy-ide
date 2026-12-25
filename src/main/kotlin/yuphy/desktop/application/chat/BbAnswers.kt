@@ -67,7 +67,7 @@ internal class BbAnswers(
         val roster =
             if (chat.alone || !mirror) TeamSetup.NONE else app.settings.value.team(chat.teamId)
         val leadership = briefing.leadership(task, roster)
-        if (leadership.isNotEmpty()) answer.teamId = chat.teamId
+        if (leadership.isNotEmpty()) app.rememberTeam(answer, chat.teamId, roster)
         start(
             chat,
             answer,

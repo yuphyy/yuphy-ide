@@ -61,8 +61,12 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
     Column(modifier.background(c.panel, round(11)).clip(round(11))) {
         app.live()
         val p = c
-        val answer = w.teamAnswer
-        val crew = w.teamActivity(answer)
+        val history = w.teamHistory()
+        val selection = w.selection
+        val team = if (selection.alone) null else selection.teamId
+        var previous by remember(history.answer, history.current, team) { mutableStateOf(false) }
+        val answer = history.answer.takeIf { !history.changed || previous }
+        val crew = history.activity(previous)
         val tokens = answer?.let(TaskTokens::of)
         var selected by remember { mutableStateOf(TeamView.STUDIO) }
         val view =
@@ -73,9 +77,12 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
             }
         val visible = app.bottom == Bottom.AGENTS
         var demo by
-            remember(crew.busy, w.chat?.id, visible, view) { mutableStateOf<Playback?>(null) }
+            remember(crew.busy, w.chat?.id, visible, view, team, history.current, previous) {
+                mutableStateOf<Playback?>(null)
+            }
         val playback = demo
-        var picked by remember(w.chat?.id) { mutableStateOf<String?>(null) }
+        var picked by
+            remember(w.chat?.id, team, history.current, answer) { mutableStateOf<String?>(null) }
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
         val ticking = visible && crew.busy && view != TeamView.STUDIO
         LaunchedEffect(ticking) {
@@ -124,6 +131,18 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                     size = 12.sp,
                     lines = 1,
                 )
+                if (history.changed) {
+                    Action(
+                        if (previous) tr("Current team", "Текущий состав")
+                        else tr("Last reply", "Последний ответ"),
+                        Look.OUTLINE,
+                        small = true,
+                    ) {
+                        previous = !previous
+                        selected = TeamView.STUDIO
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
                 if (view == TeamView.STUDIO && !crew.busy) {
                     Action(tr("Watch demo", "Смотреть демо"), Look.SOFT, small = true) {
                         picked = null
@@ -179,7 +198,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                     AgentDetails(app, w, crew, hand, Modifier.fillMaxSize()) { picked = null }
                 else
                     StudioFeed(scene, playback != null) {
-                        if (crew.members.isEmpty()) TeamSetup(app, w)
+                        if (!previous && crew.members.isEmpty()) TeamSetup(app, w)
                     }
             }
             return@Column
@@ -194,7 +213,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
             }
         if (hand != null)
             AgentDetails(app, w, crew, hand, Modifier.weight(1f).fillMaxWidth()) { picked = null }
-        else if (crew.members.isEmpty()) TeamSetup(app, w)
+        else if (!previous && crew.members.isEmpty()) TeamSetup(app, w)
     }
 
 @Composable
