@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.application.bb
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import yuphy.desktop.application.port.BbClient
 import yuphy.desktop.common.flag
 import yuphy.desktop.common.objects
@@ -31,8 +33,14 @@ internal class BbTaskWatcher(
     var model = ""
         private set
 
+    private enum class Details {
+        SHOW,
+        SEPARATE,
+        LISTS,
+    }
+
     private var known = false
-    private var readSeparately = false
+    private var detailsSource = Details.SHOW
 
     /** The number of the last record of the log. */
     fun lastRecord(): Long {
@@ -148,18 +156,11 @@ internal class BbTaskWatcher(
     }
 
     private fun details(): JsonObject {
-        if (!readSeparately) {
+        if (detailsSource == Details.SHOW) {
             try {
                 return client.ask("thread", "show", task.thread).asJsonObject
             } catch (e: BbException) {
-                // bb 0.52 maps workEnvironmentIds, which a 0.51 server does not send.
-                if (
-                    e is ConnectionLostException ||
-                        e.code !in listOf("", "error") ||
-                        e.message != "Cannot read properties of undefined (reading 'map')"
-                )
-                    throw e
-                readSeparately = true
+                detailsSource = fallback(e)
             }
         }
         val thread =
@@ -171,12 +172,85 @@ internal class BbTaskWatcher(
         val result = JsonObject()
         result.add("thread", thread)
         val id = thread.text("environmentId")
-        if (id.isNotEmpty()) {
-            val environment = client.ask("environment", "show", id) as? JsonObject
-            if (environment == null || environment.text("id") != id) throw missingDetails()
-            result.add("environment", environment)
-        }
+        if (id.isNotEmpty()) result.add("environment", environment(id, thread))
         return result
+    }
+
+    private fun environment(id: String, thread: JsonObject): JsonObject {
+        if (detailsSource == Details.SEPARATE) {
+            try {
+                val environment = client.ask("environment", "show", id) as? JsonObject
+                if (environment == null || environment.text("id") != id) throw missingDetails()
+                return environment
+            } catch (e: BbException) {
+                detailsSource = fallback(e)
+            }
+        }
+        val project = thread.text("projectId").ifEmpty { task.project }
+        if (project.isBlank() || task.project.isNotEmpty() && task.project != project)
+            throw missingDetails()
+        return listedEnvironment(id, project)
+    }
+
+    private fun listedEnvironment(id: String, project: String): JsonObject {
+        val starts = mutableSetOf<String>()
+        var offset = 0
+        while (true) {
+            cancel.check()
+            val page =
+                client
+                    .ask(
+                        "environment",
+                        "list",
+                        "--project",
+                        project,
+                        "--limit",
+                        PAGE.toString(),
+                        "--offset",
+                        offset.toString(),
+                    )
+                    .objects()
+            val found = page.filter { it.text("id") == id }
+            if (found.isNotEmpty()) {
+                val match = found.singleOrNull() ?: throw missingDetails()
+                if (match.text("projectId") != project || !match.has("path")) throw missingDetails()
+                return match
+            }
+            // Some servers ignore the offset. Never poll the same page forever.
+            if (page.size < PAGE || !starts.add(page.first().text("id"))) throw missingDetails()
+            offset += page.size
+        }
+    }
+
+    private fun fallback(error: BbException): Details {
+        if (error is ConnectionLostException || error.code !in listOf("", "error")) throw error
+        // bb 0.52 maps workEnvironmentIds, which a 0.51 server does not send.
+        if (
+            detailsSource == Details.SHOW &&
+                error.message == "Cannot read properties of undefined (reading 'map')"
+        )
+            return Details.SEPARATE
+        // Both show commands check the full environment schema. The list accepts older servers.
+        if (missingEnvironmentFields(error)) return Details.LISTS
+        throw error
+    }
+
+    private fun missingEnvironmentFields(error: BbException): Boolean {
+        val issues =
+            runCatching { JsonParser.parseString(error.message).objects() }.getOrNull()
+                ?: return false
+        return issues.any { issue ->
+            val path = issue.get("path") as? JsonArray
+            val field = path?.singleOrNull()?.takeIf { it.isJsonPrimitive }?.asString
+            when (field) {
+                "additionalPaths",
+                "statusMessage" ->
+                    issue.text("code") == "invalid_type" &&
+                        issue.text("message").endsWith("received undefined")
+                "heldBy" -> issue.text("code") == "invalid_union"
+                else -> false
+            }
+        }
     }
 
     private fun missingDetails() =

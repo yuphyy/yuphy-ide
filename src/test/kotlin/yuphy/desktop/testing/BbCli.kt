@@ -50,6 +50,7 @@ internal class BbCli(
                 else """[{"seq":1,"type":"turn/completed","data":{"status":"completed"}}]"""
             "thread show" -> {
                 if (Files.exists(root.resolve("denied"))) fail("forbidden", "Access denied")
+                if (Files.exists(root.resolve("direct"))) missingFields("statusMessage", "string")
                 fail("error", "Cannot read properties of undefined (reading 'map')")
             }
             "thread list" -> {
@@ -62,12 +63,39 @@ internal class BbCli(
             }
             "environment show" -> {
                 check(args[2] == "env_live")
+                if (Files.exists(root.resolve("incomplete")))
+                    missingFields("additionalPaths", "array")
+                if (Files.exists(root.resolve("unrelated"))) missingFields("title", "string")
                 val id = if (Files.exists(root.resolve("wrong"))) "env_other" else "env_live"
                 val path = JsonPrimitive(root.toString())
                 """{"id":"$id","path":$path,"branchName":"work","mergeBaseBranch":"main"}"""
             }
+            "environment list" -> environments()
             else -> fail("unknown_command", "unexpected command")
         }
+    }
+
+    private fun missingFields(field: String, expected: String): Nothing {
+        val issues =
+            """[{"code":"invalid_type","path":["$field"],"expected":"$expected","message":"Invalid input: expected $expected, received undefined"}]"""
+        fail("error", issues)
+    }
+
+    private fun environments(): String {
+        check(option("--project") == "proj_personal")
+        val limit = option("--limit").toInt()
+        val offset = option("--offset").toInt()
+        val other = """{"id":"env_other","projectId":"proj_personal","path":"wrong"}"""
+        check(offset == 0 || offset == limit)
+        if (
+            Files.exists(root.resolve("repeated")) ||
+                Files.exists(root.resolve("direct")) && offset == 0
+        )
+            return (1..limit).joinToString(",", "[", "]") { other.replace("env_other", "env_$it") }
+        if (Files.exists(root.resolve("absent"))) return "[$other]"
+        val project = if (Files.exists(root.resolve("foreign"))) "proj_other" else "proj_personal"
+        val path = JsonPrimitive(root.resolve("work").toString())
+        return """[$other,{"id":"env_live","projectId":"$project","path":$path,"branchName":"work","mergeBaseBranch":"main"}]"""
     }
 
     private fun steering(): String {
@@ -115,7 +143,7 @@ internal class BbCli(
     }
 
     private fun fail(code: String, message: String): Nothing {
-        println("""{"ok":false,"error":{"code":"$code","message":"$message"}}""")
+        println("""{"ok":false,"error":{"code":"$code","message":${JsonPrimitive(message)}}}""")
         exitProcess(1)
     }
 
