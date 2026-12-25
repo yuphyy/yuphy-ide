@@ -260,6 +260,7 @@ public final class Agent {
 
     private JsonArray definitions() {
         JsonArray all = tools.definitions();
+        all.add(UserQuestion.definition());
         if (role == null && !project.talk()) all.add(TodoList.definition());
         if (team != null) all.add(team.definition());
         if (keepsMemory()) all.add(MemoryProposals.definition());
@@ -268,6 +269,7 @@ public final class Agent {
 
     private List<String> names() {
         List<String> all = new ArrayList<>(tools.names());
+        all.add(UserQuestion.TOOL);
         if (role == null && !project.talk()) all.add(TodoList.TOOL);
         if (team != null) all.add(Team.TOOL);
         if (keepsMemory()) all.add(Memory.TOOL);
@@ -374,6 +376,8 @@ public final class Agent {
         if (plain.equalsIgnoreCase(TodoList.TOOL)) return TodoList.show(a, progress);
         if (plain.equalsIgnoreCase(Memory.TOOL) && keepsMemory()) return proposals.run(a);
         String step = calls.nextStep();
+        if (plain.equalsIgnoreCase(UserQuestion.TOOL))
+            return UserQuestion.ask(step, a, context, progress, calls);
         if (plain.equalsIgnoreCase(Team.TOOL) && team != null) {
             ToolResult refused = calls.refuseRepeated(step, Team.TOOL, team.view(a), a);
             return refused != null ? refused : team.delegate(step, a);

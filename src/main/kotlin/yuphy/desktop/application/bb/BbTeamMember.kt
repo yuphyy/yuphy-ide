@@ -102,9 +102,11 @@ class BbTeamMember(
         cancel.onCancel(stop)
         try {
             run.run(
-                (if (task.filesOnly)
-                    "(Git is disabled. Use files only. Never run Git. ${if(first) rules else ""})\n\n"
-                else if (first) "(${if (here) ABOUT_FOLDER else ABOUT_COPY}$rules)\n\n" else "") +
+                (if (first) "(${BbQuestionCard.GUIDANCE})\n" else "") +
+                    (if (task.filesOnly)
+                        "(Git is disabled. Use files only. Never run Git. ${if(first) rules else ""})\n\n"
+                    else if (first) "(${if (here) ABOUT_FOLDER else ABOUT_COPY}$rules)\n\n"
+                    else "") +
                     prompt,
                 LocalProjectState.unknown(talk = false),
                 role.name() + ": " + title.trim().take(80),

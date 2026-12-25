@@ -312,6 +312,7 @@ class Answers(
 
     /** The user's answer to a request of the agent: "yes", "always" or "no". */
     fun approve(step: AnswerPart, answer: String) {
+        if (step.asksForAnswer) return
         // a member of the team asks through the engine, also when it works in bb
         if (step.kind.startsWith("bb") && step.parent.isEmpty())
             answerBb(step) {
@@ -320,9 +321,21 @@ class Answers(
         else answerEngine(step, answer)
     }
 
-    /** The user's answers to questions of an agent of bb. */
+    /** A decision is delivered to the waiting agent, outside the normal message queue. */
     fun reply(step: AnswerPart, answers: List<BbReply>) {
-        if (step.parent.isEmpty())
+        val run = running[chats.current] ?: return
+        if (
+            run.stopping ||
+                !step.asksForAnswer ||
+                step.state != "wait" ||
+                step !in run.message.parts
+        )
+            return
+        if (step.kind == "question") {
+            val reply = answers.singleOrNull() ?: return
+            val text = reply.words.trim().ifEmpty { reply.chosen.singleOrNull().orEmpty() }
+            if (text.isNotBlank()) answerEngine(step, "reply:" + text)
+        } else if (step.parent.isEmpty())
             answerBb(step) { it.reply(step.id, answers, step.kind == "bb-answer") }
         else answerEngine(step, "value:" + BbReplyJson.write(answers))
     }

@@ -14,6 +14,11 @@ internal class BbQuestionCard(
     /** The log names a question of a plugin, but does not hold it: this asks bb for the rest. */
     private val lookup: (String) -> JsonObject?,
 ) {
+    companion object {
+        const val GUIDANCE =
+            "When a decision depends on the user's preference, use your native user question tool if available. Ask in their language with two or three concrete choices, allow a free text answer and wait for it. Do not ask for secrets, permissions or routine decisions."
+    }
+
     /** @param lastFile the file the agent has changed last, or null */
     fun of(id: String, question: JsonObject, payload: JsonObject, lastFile: String?): JsonObject =
         event("step") {

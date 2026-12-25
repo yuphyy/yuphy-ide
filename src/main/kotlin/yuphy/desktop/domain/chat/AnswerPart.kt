@@ -31,6 +31,9 @@ class AnswerPart {
     var note = ""
     var detail = ""
     var description = ""
+    val asksForAnswer: Boolean
+        get() = kind == "question" || kind == "bb-ask" || kind == "bb-answer"
+
     var kind = ""
     var args = ""
     var diff = false

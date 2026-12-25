@@ -93,7 +93,7 @@ internal fun StepGroup(
                 if (p.state != "wait") key(i) { Step(app, w, p, "$id/$i") }
             }
         for (p in waits) key("ask" + p.id) {
-            if (p.kind.startsWith("bb")) BbQuestionForm(app, w, p, m.bbTask)
+            if (p.asksForAnswer || p.kind.startsWith("bb")) BbQuestionForm(app, w, p, m.bbTask)
             else PermissionCard(w, p)
         }
     }

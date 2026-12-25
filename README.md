@@ -103,6 +103,8 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 #### Requests and the queue
 
+**When an agent needs your decision**, choose a numbered option or type your own answer and click **Answer and continue**. The reply goes directly to the agent waiting in this chat. It leaves the message queue and permissions unchanged. The chat list and Agent Studio show who is waiting. Models that support tools can use `AskUser` with two or three choices. For bb the card follows the questions, selection rules and free-text support sent by the server. An ordinary question in a text response stays text.
+
 **Edit a sent request.** Click the pencil beside your message, change the text or attachments and press **Send**. The new request continues the same chat. If the agent is busy, it joins the queue. Earlier messages and your current draft stay in place. After reopening the project, select any attachments again.
 
 **Ask about part of an answer.** Select text or code in a reply and click **Ask about this**. An editable quote appears at the end of your draft, with attachments intact. Write your question below it. Press `Esc` to dismiss the selection button.
@@ -510,6 +512,8 @@ yuphy .
 - **Команды** в чате: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
 
 #### Запросы и очередь
+
+**Когда агенту нужно ваше решение**, выберите вариант по номеру или заполните поле **Свой ответ** и нажмите **Ответить и продолжить**. Ответ сразу получит тот агент, который задал вопрос в этом чате. Очередь сообщений и разрешения останутся прежними. В списке чатов и на панели агентов видно, кто ждёт ответа. Модели с поддержкой инструментов могут вызвать `AskUser` с двумя или тремя вариантами. Для bb варианты, множественный выбор и возможность написать свой ответ задаёт сервер. Вопрос в обычном тексте останется текстом.
 
 **Правка отправленного запроса.** Нажмите карандаш рядом со своим сообщением, измените текст или вложения и нажмите **Отправить**. Разговор продолжится в том же чате. Если агент занят, запрос попадёт в очередь. Предыдущие ответы и текущий черновик сохранятся. После повторного открытия проекта вложения нужно выбрать заново.
 

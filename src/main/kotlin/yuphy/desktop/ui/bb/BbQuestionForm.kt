@@ -8,7 +8,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
@@ -16,7 +19,6 @@ import com.google.gson.JsonParser
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
-import yuphy.desktop.domain.bb.BbReply
 import yuphy.desktop.domain.bb.BbTask
 import yuphy.desktop.domain.chat.AnswerPart
 import yuphy.desktop.ui.kit.Action
@@ -32,7 +34,7 @@ import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.c
 import yuphy.desktop.ui.theme.mono
 
-/** The agent of bb asks and waits. */
+/** The agent asks and waits. Permissions and questions are separate. */
 @Composable
 fun BbQuestionForm(app: App, w: Workspace, p: AnswerPart, work: BbTask?) {
     app.live()
@@ -59,7 +61,7 @@ fun BbQuestionForm(app: App, w: Workspace, p: AnswerPart, work: BbTask?) {
                     )
                 )
         }
-    if (p.kind == "bb-ask" || p.kind == "bb-answer") return QuestionForm(w, p)
+    if (p.asksForAnswer) return QuestionForm(w, p)
     if (p.kind == "bb-copy")
         return Card(c.accent) {
             Label(p.description, weight = FontWeight.SemiBold)
@@ -117,62 +119,75 @@ private fun QuestionForm(w: Workspace, p: AnswerPart) {
             runCatching { JsonParser.parseString(p.args).asJsonArray.map { it.asJsonObject } }
                 .getOrDefault(emptyList<JsonObject>())
         }
-    val chosen = remember(p.id) { mutableStateMapOf<String, List<String>>() }
-    val words = remember(p.id) { mutableStateMapOf<String, String>() }
-    fun id(q: JsonObject) = q.text("id")
-    fun answered(q: JsonObject) =
-        chosen[id(q)]?.isNotEmpty() == true || words[id(q)]?.isNotBlank() == true
-    Card(c.warn) {
-        Label(tr("The agent asks", "Агент спрашивает"), weight = FontWeight.SemiBold)
-        for (q in asked) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            val key = id(q)
-            val many = q.get("multiSelect")?.asBoolean == true
-            SelectionContainer { Label(q.text("prompt")) }
-            for (o in q.getAsJsonArray("options")?.map { it.asJsonObject } ?: emptyList()) {
-                val value = o.text("value")
-                val on = value in (chosen[key] ?: emptyList())
+    val draft = remember(p, p.args) { QuestionDraft(asked) }
+    Card(c.accent) {
+        Label(
+            tr("The agent asks", "Агент спрашивает"),
+            color = c.accent,
+            weight = FontWeight.SemiBold,
+        )
+        if (asked.isEmpty())
+            Note(
+                tr(
+                    "Could not read this question. Open it in bb or stop and retry the task.",
+                    "Не удалось прочитать вопрос. Откройте его в bb или остановите задачу и повторите запрос.",
+                )
+            )
+        for (q in asked) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SelectionContainer { Label(q.text("prompt"), weight = FontWeight.SemiBold) }
+            val options = q.getAsJsonArray("options")?.map { it.asJsonObject }.orEmpty()
+            if (q.get("multiSelect")?.asBoolean == true)
+                Note(tr("Choose one or more options", "Можно выбрать несколько вариантов"))
+            for ((index, o) in options.withIndex()) {
+                val value = o.text("value").ifBlank { o.text("label") }
+                val on = value in draft.selected(q)
                 Row(
                     Modifier.fillMaxWidth()
+                        .semantics { selected = on }
                         .press(round(8), if (on) c.soft else c.raise, if (on) c.soft else c.line) {
-                            chosen[key] =
-                                if (!many) (if (on) emptyList() else listOf(value))
-                                else
-                                    (chosen[key] ?: emptyList()).let {
-                                        if (on) it - value else it + value
-                                    }
+                            draft.choose(q, value)
                         }
-                        .padding(horizontal = 11.dp, vertical = 7.dp)
+                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Column {
+                    Box(
+                        Modifier.size(25.dp).background(if (on) c.accent else c.bg, round(6)),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Label(
-                            o.text("label"),
+                            (index + 1).toString(),
+                            color = if (on) c.bg else c.mute,
+                            weight = FontWeight.SemiBold,
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Label(
+                            o.text("label").ifBlank { value },
                             color = if (on) c.accent else c.ink,
                             weight = FontWeight.Medium,
                         )
                         o.text("description").let { if (it.isNotEmpty()) Note(it) }
                     }
+                    if (on) Label("✓", color = c.accent, weight = FontWeight.SemiBold)
                 }
             }
             if (q.get("allowFreeText")?.asBoolean != false)
                 Field(
-                    words[key] ?: "",
-                    { words[key] = it.take(4000) },
+                    draft.written(q),
+                    { draft.write(q, it) },
                     Modifier.fillMaxWidth(),
-                    tr("Or in your own words", "Или своими словами"),
+                    tr("Your own answer", "Свой ответ"),
+                    lines = 2,
                 )
         }
         WrapRow {
             Action(
-                tr("Answer", "Ответить"),
+                tr("Answer and continue", "Ответить и продолжить"),
                 Look.MAIN,
-                enabled = asked.all { answered(it) || it.get("required")?.asBoolean == false },
+                enabled = draft.ready,
             ) {
-                w.answers.reply(
-                    p,
-                    asked.filter(::answered).map {
-                        BbReply(id(it), chosen[id(it)] ?: emptyList(), words[id(it)] ?: "")
-                    },
-                )
+                w.answers.reply(p, draft.replies())
             }
         }
     }

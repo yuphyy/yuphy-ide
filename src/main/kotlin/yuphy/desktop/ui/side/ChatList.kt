@@ -84,6 +84,8 @@ private fun ChatRow(app: App, w: Workspace, chat: Chat) {
     val last = chat.messages.lastOrNull()
     val note =
         when {
+            waits && last?.parts?.any { it.state == "wait" && it.asksForAnswer } == true ->
+                tr("needs your answer", "ждёт ответа")
             waits -> tr("needs your permission", "ждёт разрешения")
             busy -> tr("working", "работает")
             last?.error != null -> tr("ended with an error", "закончился ошибкой")

@@ -11,8 +11,8 @@ public interface AgentEvents {
     void send(JsonObject event);
 
     /**
-     * Shows a question to the user and waits: "yes", "always", "no", or "value:" and JSON for a
-     * question with other answers.
+     * Shows a question to the user and waits: "yes", "always", "no", or "value:" and JSON for a bb
+     * question, or "reply:" and plain text for AskUser.
      */
     String ask(String id, JsonObject event);
 }

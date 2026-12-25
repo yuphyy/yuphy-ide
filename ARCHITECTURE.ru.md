@@ -52,6 +52,7 @@ Main.kt собирает всё вместе, и больше никто не з
 | Предпросмотр документов в редакторе | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
 | Локальные движки документов, панель Excel в Windows и просмотр изображений | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
 | Разметка слайда, группы фигур и текст | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |
+| Агент спрашивает пользователя | `agent/UserQuestion.java` → `AgentEvents.ask` или `application/bb/BbQuestionCard.kt` → `ui/bb/BbQuestionForm.kt` и `QuestionDraft` → `Answers.reply` |
 | Отправка вопроса | `application/chat/Answers.kt` → `ModelAnswers` для моделей, `BbAnswers` для агентов bb |
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |
 | Комментарии к правкам агента и черновики по чатам | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |

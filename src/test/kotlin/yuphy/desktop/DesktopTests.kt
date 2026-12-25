@@ -20,6 +20,7 @@ import yuphy.desktop.application.chat.requestEditTests
 import yuphy.desktop.application.chat.teamSelectionTests
 import yuphy.desktop.application.chat.teamTests
 import yuphy.desktop.application.chat.tokenHistoryTests
+import yuphy.desktop.application.chat.userQuestionTests
 import yuphy.desktop.application.editor.blockReviewTests
 import yuphy.desktop.application.editor.diffBlockTests
 import yuphy.desktop.application.editor.documentRefreshTests
@@ -50,6 +51,7 @@ import yuphy.desktop.testing.Bench
 import yuphy.desktop.ui.agents.avatarTests
 import yuphy.desktop.ui.agents.roundPanelTests
 import yuphy.desktop.ui.agents.studioTests
+import yuphy.desktop.ui.bb.questionDraftTests
 import yuphy.desktop.ui.chat.accessMenuTests
 import yuphy.desktop.ui.chat.answerFileTests
 import yuphy.desktop.ui.chat.answerSelectionTests
@@ -87,6 +89,8 @@ fun main() {
     feedbackWindowTests()
     teamPageTests()
     projectFileDragTests()
+    userQuestionTests()
+    questionDraftTests()
     messageQueueTests()
     bbGuidanceTests()
     settingsTests()

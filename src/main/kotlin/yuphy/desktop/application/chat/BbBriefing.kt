@@ -2,6 +2,7 @@
 package yuphy.desktop.application.chat
 
 import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.bb.BbQuestionCard
 import yuphy.desktop.application.bb.GitAuthor
 import yuphy.desktop.application.git.WorkingTreeReader
 import yuphy.desktop.common.text
@@ -61,7 +62,10 @@ internal class BbBriefing(private val scope: ProjectScope) {
                     FILES_ONLY
             )
         else if (first && task.mirror) all.add(if (here) ABOUT_FOLDER else aboutCopy())
-        if (first) all.add(app.settings.value.extraPrompt.trim())
+        if (first) {
+            all.add(BbQuestionCard.GUIDANCE)
+            all.add(app.settings.value.extraPrompt.trim())
+        }
         if (task.mirror && task.access == Access.READ.id())
             all.add(
                 tr(

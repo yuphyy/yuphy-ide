@@ -159,7 +159,11 @@ private class TeamActivityReader(private val message: Message?, name: String) {
 
     private fun describe(step: AnswerPart): String {
         val what =
-            if (step.state == "wait") tr("asks for permission", "ждёт разрешения") else step.label
+            when {
+                step.state != "wait" -> step.label
+                step.asksForAnswer -> tr("waiting for your answer", "ждёт ответа")
+                else -> tr("asks for permission", "ждёт разрешения")
+            }
         return listOf(what, step.target.lineSequence().firstOrNull()?.trim() ?: "")
             .filter { it.isNotEmpty() }
             .joinToString(": ")
