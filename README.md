@@ -10,7 +10,13 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![In Midnight, four pixel agents review a file search fix below the chat and Kotlin editor](docs/window.png)
 
-### What's new in [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
+### What's new in [1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
+
+- **Continue after a bb disconnect.** Confirmed clarifications stay in the chat in order, without being sent twice.
+- **Manage editor tabs.** Right-click a file or preview tab to close it, close the others or close all tabs. The IDE checks for unsaved changes in each file.
+- **Switch tabs from the keyboard.** Press `Ctrl+Tab` to move forward and `Ctrl+Shift+Tab` to move back.
+
+#### Chat and documents in [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
 - **Edit a sent request.** Change text or attachments with the pencil. Continue in the same chat and keep your draft and earlier replies.
 - **Manage the [message queue](#requests-and-the-queue).** Prepare several requests, edit or reorder them, send one next, pause or resume.
@@ -34,7 +40,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-ide-1.4.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.1/yuphy-ide-1.4.1.tgz
 yuphy .
 ```
 
@@ -371,7 +377,13 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Под чатом и редактором четыре пиксельных агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
+### Что нового в [1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
+
+- **Продолжайте работу после обрыва связи с bb.** Подтверждённые уточнения остаются в чате в прежнем порядке. IDE не отправляет их повторно.
+- **Управляйте вкладками.** Правой кнопкой мыши по вкладке файла или предпросмотра можно закрыть её, все остальные или все сразу. IDE спросит о несохранённых изменениях в каждом файле.
+- **Переключайтесь с клавиатуры.** Нажмите `Ctrl+Tab` для перехода к следующей вкладке или `Ctrl+Shift+Tab` для перехода к предыдущей.
+
+#### Чат и документы в [1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
 
 - **Правьте отправленные запросы.** Карандаш позволяет изменить текст и вложения. Разговор продолжится в том же чате, предыдущие ответы и черновик сохранятся.
 - **Управляйте [очередью сообщений](#запросы-и-очередь).** Подготовьте несколько запросов, меняйте текст и порядок, выбирайте следующий запрос, ставьте очередь на паузу и запускайте снова.
@@ -393,7 +405,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.0/yuphy-ide-1.4.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.1/yuphy-ide-1.4.1.tgz
 yuphy .
 ```
 
