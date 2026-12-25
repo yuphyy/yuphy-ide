@@ -10,11 +10,21 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
 
-### What's new in [1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
+### What's new in [1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
+
+- **[Review agent edits one block at a time](#from-edit-to-commit).** Select a block with the arrows or click a changed line number. **Accept block** and **Revert block** apply only to that part of the file.
+- **Resume a review after reopening the project.** The IDE remembers accepted blocks, even if you revert all remaining edits in the file.
+
+<details>
+<summary>Resuming bb chats and managing tabs in 1.4.1</summary>
+
+[Release notes for 1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
 
 - **[Resume a bb chat](#resuming-a-bb-chat).** Choose **Continue** after a disconnect. Confirmed clarifications stay in order and the IDE sends them only once.
 - **[Close tabs](#editor-tabs).** Right-click a tab to close it, close all other tabs or close them all. You can review unsaved changes in each file.
 - **Switch tabs with the keyboard.** Use `Ctrl+Tab` to move forward and `Ctrl+Shift+Tab` to go back, including in document previews.
+
+</details>
 
 <details>
 <summary>Chat and document features introduced in 1.4.0</summary>
@@ -45,7 +55,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.1/yuphy-ide-1.4.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-ide-1.4.2.tgz
 yuphy .
 ```
 
@@ -402,11 +412,21 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
+### Что нового в [1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
+
+- **[Проверяйте правки агента по блокам](#от-правки-до-коммита).** Выберите блок стрелками или нажмите на номер изменённой строки. Кнопки **«Принять блок»** и **«Откатить блок»** действуют только на этот фрагмент.
+- **Продолжайте проверку после перезапуска.** IDE запоминает принятые блоки. Если откатить все оставшиеся правки в файле, принятые изменения сохранятся.
+
+<details>
+<summary>Продолжение чата с bb и управление вкладками в 1.4.1</summary>
+
+[Описание выпуска 1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
 
 - **[Продолжайте чат с bb](#продолжение-чата-с-bb).** Если связь оборвалась, нажмите **Продолжить**. Подтверждённые уточнения останутся в прежнем порядке. IDE не отправит их повторно.
 - **[Закрывайте вкладки](#вкладки-редактора) по одной или группой.** Щёлкните правой кнопкой по вкладке, чтобы закрыть её, все остальные или все сразу. IDE спросит о несохранённых правках.
 - **Переключайтесь с клавиатуры.** Нажмите `Ctrl+Tab` для перехода к следующей вкладке или `Ctrl+Shift+Tab` для перехода к предыдущей. Это работает и в предпросмотре документов.
+
+</details>
 
 <details>
 <summary>Что появилось в чате и в работе с документами в 1.4.0</summary>
@@ -435,7 +455,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.1/yuphy-ide-1.4.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-ide-1.4.2.tgz
 yuphy .
 ```
 

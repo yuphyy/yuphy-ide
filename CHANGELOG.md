@@ -2,6 +2,31 @@
 
 The section of a version becomes the description of its release.
 
+## 1.4.2
+
+### Review agent edits one block at a time
+
+- Open a text file under **Changed in the project**. Use the arrows or click a changed line number to select a block. **Accept block** keeps the edit without rewriting the file. **Revert block** restores just those lines.
+- The comparison moves to the next pending block. **Accept all** and **Revert all** above the comparison apply only to the remaining edits in that file. The IDE remembers your choices when you reopen the project.
+- If another program changes the file, the IDE refreshes the comparison and disables block actions to protect the new contents.
+
+### Проверка правок агента по блокам
+
+- Откройте текстовый файл в разделе **«Изменено в проекте»**. Выберите блок стрелками или нажмите на номер изменённой строки. **«Принять блок»** оставляет правку без перезаписи файла. **«Откатить блок»** возвращает прежнее содержимое только выбранных строк.
+- IDE покажет следующий блок. Кнопки **«Принять всё»** и **«Откатить всё»** над сравнением действуют только на оставшиеся правки в этом файле. Принятые изменения сохранятся и после повторного открытия проекта.
+- Если другая программа изменит файл, IDE обновит сравнение и отключит действия с блоками, чтобы сохранить новые данные.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-1.4.2-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.4.2-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-1.4.2-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.4.2-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-1.4.2-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.2/yuphy-ide-1.4.2.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.4.1
 
 ### Resume a bb chat and manage editor tabs
