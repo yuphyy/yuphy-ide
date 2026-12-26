@@ -2,7 +2,14 @@
 
 The section of a version becomes the description of its release.
 
-## 1.5.1
+## 1.5.2
+
+### Projects, chats and exports
+
+- **Code** opens Cyrillic project names such as `Проект` in the Linux distribution even when started in the C locale. An unreadable path in the recent list no longer stops the window from opening.
+- Long chat and folder names keep complete Unicode characters. Switching chats prevents an old approval or retry button from acting on the current chat.
+- Markdown and PDF export mask configured keys available to the IDE and hide internal instructions split across response fragments. The original conversation stays intact.
+- Hover over the workspace indicator to see the folder and branch when known. The queue is temporary and clears when you close the project.
 
 ### Resuming bb tasks and checking command results
 
@@ -10,6 +17,13 @@ The section of a version becomes the description of its release.
 - A second disconnect during replay preserves the saved steps and clarifications. The IDE rejects duplicate or foreign log records and leaves incomplete turns available to resume.
 - A successful model reply cannot mark a pending command or a command without an exit code as passed.
 - With **Read only** selected, the IDE blocks direct work in the open folder through bb 0.51 and 0.52 because those versions allow edits. You can use Codex CLI directly with read-only access.
+
+### Проекты, чаты и экспорт
+
+- В режиме **«Код»** сборка для Linux открывает папки с кириллицей, например `Проект`, даже при запуске с локалью C. Нечитаемый путь в списке недавних проектов больше не мешает открытию окна.
+- Длинные названия чатов и папок обрезаются по границе символа. После переключения чата старые кнопки подтверждения и повтора не действуют на новый чат.
+- При экспорте в Markdown и PDF IDE скрывает доступные ей ключи подключений и служебные инструкции, разбитые на части. Исходная переписка сохраняется.
+- Наведите указатель на индикатор окружения, чтобы увидеть папку и ветку, если они известны. При закрытии проекта очередь очищается.
 
 ### Восстановление задач bb и проверка результатов команд
 

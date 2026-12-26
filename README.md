@@ -12,9 +12,11 @@ Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-com
 
 *In this sample project, a guest could book two seats when only one was left. Follow the links in the chat to the fix and its test. Studio shows who reviewed the change. The conversations and token counts are examples.*
 
-### What's new in [1.5.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.1)
+### What's new in [1.5.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.2)
 
-[Continue a bb task](#resuming-a-bb-chat) after a disconnect. The IDE checks the task’s workspace and keeps the previous steps visible if the connection drops again. A completed reply alone cannot mark a test command as passed.
+In **Code**, the Linux launcher can open `Проект` even with `LC_ALL=C`. Hover over the workspace indicator to check the folder and branch when known. Each approval belongs to one pending command in one chat. Long chat and folder names keep complete Unicode characters.
+
+[Continue a bb task](#resuming-a-bb-chat) after a disconnect. The IDE checks the task’s workspace and keeps the previous steps visible if the connection drops again. If bb cannot confirm the task ID or a saved environment, check the original task in bb before continuing. A completed reply alone cannot mark a test command as passed.
 
 **Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Follow Orbit, Mint, Spark and Prism as they work through a bug.
 
@@ -33,7 +35,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.1/yuphy-ide-1.5.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.2/yuphy-ide-1.5.2.tgz
 yuphy .
 ```
 
@@ -97,7 +99,7 @@ Click a folder name to collapse or expand it. Click the pencil beside the name t
 
 #### Exporting and restoring chats
 
-1. **Save a local copy.** Open **… → Export to Markdown** for editable text or **Export to PDF** for a document to share or print. Choose a new file name. The copy includes messages, clarifications and file names. It leaves out attachments, internal steps and tool logs. Review the text before sharing.
+1. **Save a local copy.** Open **… → Export to Markdown** for editable text or **Export to PDF** for a document to share or print. Choose a new file name. The copy includes messages, clarifications and file names. It leaves out attachments, internal steps and tool logs. The IDE masks recognizable secrets and keys it can read from configured connections. Export does not follow links or load pictures. Review the text before sharing.
 2. **Archive the chat.** Once the answer is complete, choose **… → Archive**. The archive icon appears beside **New** when the archive contains a chat.
 3. **Bring it back.** Click the archive icon and open **… → Restore**. Sending a new message also restores the conversation. You can read or export an archived chat without restoring it.
 
@@ -448,9 +450,11 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 *В учебном проекте гость мог забронировать два места, когда оставалось одно. Из чата можно перейти к исправлению и тесту, а в Студии видно, кто проверил правку. Переписки и расход токенов на снимках приведены для примера.*
 
-### Что нового в [1.5.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.1)
+### Что нового в [1.5.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.2)
 
-[Продолжите задачу bb](#продолжение-чата-с-bb) после обрыва связи. IDE сверяет рабочее окружение и сохраняет прежние шаги при повторном сбое. Для успешного результата команды нужен подтверждённый код выхода.
+В режиме **«Код»** сборка для Linux открывает папку `Проект` даже при `LC_ALL=C`. Наведите указатель на индикатор окружения, чтобы проверить папку и ветку, если они известны. Подтверждение действует только на ожидающую команду в её чате. В длинных названиях папок и чатов сохраняются целые символы.
+
+[Продолжите задачу bb](#продолжение-чата-с-bb) после обрыва связи. IDE сверяет рабочее окружение и сохраняет прежние шаги при повторном сбое. Если bb не подтверждает ID или сохранённое окружение, проверьте исходную задачу в bb перед продолжением. Для успешного результата команды нужен подтверждённый код выхода.
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Посмотрите, как Орбита, Мята, Искра и Призма вместе исправляют ошибку.
 
@@ -465,7 +469,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.1/yuphy-ide-1.5.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.2/yuphy-ide-1.5.2.tgz
 yuphy .
 ```
 
@@ -527,7 +531,7 @@ yuphy .
 
 #### Экспорт и восстановление чатов
 
-1. **Сохраните копию на компьютере.** Выберите **… → Экспорт в Markdown**, чтобы отредактировать текст, или **Экспорт в PDF**, чтобы поделиться документом или распечатать его. Укажите новое имя файла. В копию входят сообщения, уточнения и имена файлов. Сами вложения, служебные шаги и журналы инструментов в неё не попадают. Перед отправкой проверьте текст.
+1. **Сохраните копию на компьютере.** Выберите **… → Экспорт в Markdown**, чтобы отредактировать текст, или **Экспорт в PDF**, чтобы поделиться документом или распечатать его. Укажите новое имя файла. В копию входят сообщения, уточнения и имена файлов. Сами вложения, служебные шаги и журналы инструментов в неё не попадают. IDE скрывает распознанные секреты и доступные ей ключи из настроенных подключений. При экспорте ссылки не открываются, изображения не загружаются. Перед отправкой проверьте текст.
 2. **Уберите чат в архив.** Дождитесь окончания ответа и выберите **… → В архив**. Когда в архиве есть чаты, рядом с кнопкой **Новый** появляется значок архива.
 3. **Верните чат.** Нажмите на значок архива и выберите **… → Восстановить**. Отправка нового сообщения тоже вернёт чат в основной список. Для чтения и экспорта восстанавливать чат не нужно.
 
