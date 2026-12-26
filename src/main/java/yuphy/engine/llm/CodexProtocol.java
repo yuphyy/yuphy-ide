@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 final class CodexProtocol {
     private CodexProtocol() {}
@@ -53,7 +54,7 @@ final class CodexProtocol {
     static ModelReply reply(
             int exit, String output, String errors, JsonArray tools, AnswerListener listener)
             throws LlmException {
-        if (exit != 0) throw failure(output + "\n" + errors);
+        if (exit != 0) throw processFailure(output, errors);
         String message = null;
         boolean complete = false;
         JsonObject stats = null;
@@ -64,7 +65,7 @@ final class CodexProtocol {
             String type = Json.text(event, "type");
             if (type == null) throw malformed();
             switch (type) {
-                case "turn.failed" -> throw failure(line);
+                case "turn.failed" -> throw failure(diagnostic(event));
                 case "item.completed" -> {
                     if (!(event.get("item") instanceof JsonObject item)) throw malformed();
                     if ("agent_message".equals(Json.text(item, "type")))
@@ -144,10 +145,72 @@ final class CodexProtocol {
                                 + " повторите запрос."));
     }
 
-    // The CLI can include private paths, HTTP headers and server payloads in diagnostic messages.
+    // A thread ID, an earlier reconnect or a warning on stderr can contain another status.
+    private static LlmException processFailure(String output, String errors) {
+        String last = "";
+        for (String line : output.lines().toList()) {
+            JsonObject event = Json.parse(line);
+            if (event == null) continue;
+            String type = Json.text(event, "type");
+            if ("turn.failed".equals(type)) return failure(diagnostic(event));
+            if ("error".equals(type)) last = diagnostic(event);
+        }
+        return failure(last.isBlank() ? (errors.isBlank() ? output : errors) : last);
+    }
+
+    private static String diagnostic(JsonObject event) {
+        JsonObject error = event.get("error") instanceof JsonObject nested ? nested : event;
+        String message = Json.text(error, "message");
+        if (message == null) message = Json.text(event, "error");
+        String code = Json.text(error, "code");
+        return (code == null ? "" : code + " ") + (message == null ? "" : message);
+    }
+
+    private static final Pattern HTTP_STATUS =
+            Pattern.compile("(?:^|\\b(?:http|status|status code)[: ]+)([45][0-9]{2})\\b");
+
+    // Return fixed messages only: the CLI can include private paths, headers and response bodies.
     private static LlmException failure(String raw) {
-        String error = raw.toLowerCase(Locale.ROOT);
-        if (error.contains("401")
+        String error = raw.strip().toLowerCase(Locale.ROOT);
+        var match = HTTP_STATUS.matcher(error);
+        int status = match.find() ? Integer.parseInt(match.group(1)) : 0;
+        if (status == 403)
+            return new LlmException(
+                    LlmException.Kind.AUTH,
+                    Lang.t(
+                            "Codex access denied (403). Check account permissions and whether your"
+                                    + " network or proxy allows the request.",
+                            "Доступ к Codex запрещён (403). Проверьте права аккаунта и ограничения"
+                                    + " сети или прокси."));
+        if (status == 429
+                || error.contains("usage limit")
+                || error.contains("rate limit")
+                || error.contains("usage_limit_reached"))
+            return new LlmException(
+                    LlmException.Kind.RATE,
+                    Lang.t(
+                            "Codex has reached a usage limit. Check your plan or try later.",
+                            "Лимит Codex исчерпан. Проверьте тариф или повторите попытку позже."));
+        if (status >= 500)
+            return new LlmException(
+                    LlmException.Kind.SERVER,
+                    Lang.t(
+                            "Codex is temporarily unavailable. Try again later.",
+                            "Сервис Codex временно недоступен. Повторите попытку позже."));
+        if (error.contains("model_not_found")
+                || error.contains("model")
+                        && (error.contains("not supported")
+                                || error.contains("does not exist")
+                                || error.contains("not available")
+                                || error.contains("not found")))
+            return new LlmException(
+                    LlmException.Kind.NOT_FOUND,
+                    Lang.t(
+                            "This Codex model is unavailable. Select default or a model available"
+                                    + " to your account.",
+                            "Модель Codex недоступна. Выберите default или модель, доступную вашему"
+                                    + " аккаунту."));
+        if (status == 401
                 || error.contains("unauthorized")
                 || error.contains("login")
                 || error.contains("sign in")
@@ -159,12 +222,20 @@ final class CodexProtocol {
                             "Sign in with codex login in a terminal, then check the connection"
                                     + " again.",
                             "Выполните codex login в терминале и снова проверьте подключение."));
-        if (error.contains("429") || error.contains("usage limit") || error.contains("rate limit"))
+        if (error.contains("error sending request")
+                || error.contains("stream disconnected")
+                || error.contains("connection reset")
+                || error.contains("connection refused")
+                || error.contains("timed out")
+                || error.contains("dns error")
+                || error.contains("network is unreachable"))
             return new LlmException(
-                    LlmException.Kind.RATE,
+                    LlmException.Kind.NETWORK,
                     Lang.t(
-                            "Codex has reached a usage limit. Check your plan or try later.",
-                            "Лимит Codex исчерпан. Проверьте тариф или повторите попытку позже."));
+                            "Lost connection to Codex. Check your network and proxy, then try"
+                                    + " again.",
+                            "Связь с Codex оборвалась. Проверьте сеть и прокси, затем повторите"
+                                    + " запрос."));
         if (error.contains("context_length_exceeded") || error.contains("context window"))
             return new LlmException(
                     LlmException.Kind.CONTEXT,

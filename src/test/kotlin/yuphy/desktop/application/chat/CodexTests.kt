@@ -65,12 +65,14 @@ internal fun codexTests() {
     }
 
     test("Codex CLI: errors stay private and partial or unavailable calls cannot run") {
-        for (scenario in listOf("denied", "incomplete", "foreign", "empty")) {
+        for (scenario in listOf("denied", "missing-model", "incomplete", "foreign", "empty")) {
             val fake = FakeCodex(scenario)
             val host = DesktopServices(Files.createTempDirectory("codex-error"), fake)
             val outcome = ConnectionCheck.run(host.httpClient(), settings.config(), "", host)
             yes(!outcome.ok() && "private" !in outcome.text(), outcome.text())
             if (scenario == "denied") yes("codex login" in outcome.text())
+            if (scenario == "missing-model")
+                yes("default" in outcome.text() && outcome.baseUrl() == null)
             same(1, fake.commands.size)
         }
     }
@@ -206,6 +208,10 @@ internal object CodexStub {
         val scenario = args.single()
         when (scenario) {
             "wait" -> Thread.sleep(30000)
+            "missing-model" -> {
+                println("""{"type":"turn.failed","error":{"message":"model_not_found private"}}""")
+                kotlin.system.exitProcess(1)
+            }
             "denied" -> {
                 System.err.println("401 private")
                 kotlin.system.exitProcess(1)

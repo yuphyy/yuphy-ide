@@ -42,7 +42,9 @@ public final class ConnectionCheck {
             return new Result(true, ask(http, ep, launcher), null);
         } catch (LlmException e) {
             // the usual mistake is an address without the version
-            if (e.kind() == LlmException.Kind.NOT_FOUND && !ep.baseUrl().matches(".*/v\\d+.*")) {
+            if (e.kind() == LlmException.Kind.NOT_FOUND
+                    && !Provider.CODEX.equals(ep.baseUrl())
+                    && !ep.baseUrl().matches(".*/v\\d+.*")) {
                 Endpoint v1 =
                         new Endpoint(
                                 ep.baseUrl() + "/v1",
