@@ -53,6 +53,8 @@ Main.kt собирает всё вместе, и больше никто не з
 | Локальные движки документов, панель Excel в Windows и просмотр изображений | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
 | Разметка слайда, группы фигур и текст | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |
 | Агент спрашивает пользователя | `Host.supportsUserQuestions()` включает `agent/UserQuestion.java` → `AgentEvents.ask` или `application/bb/BbQuestionCard.kt` → `ui/bb/BbQuestionForm.kt` и `QuestionDraft` → `Answers.reply` |
+| Папки, закрепление и архив чатов | `domain/chat/Chat.kt`, `application/chat/Conversations.kt`, `application/project/Workspace.kt`, `ui/side/ChatList.kt` |
+| Локальная копия чата в Markdown и PDF | `application/chat/ChatExport.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `ui/system/FileDialogs.kt` |
 | Отправка вопроса | `application/chat/Answers.kt` → `ModelAnswers` для моделей, `BbAnswers` для агентов bb |
 | Проверка версий bb и копирование отчёта диагностики | `ui/settings/BbServerCheck.kt` → `application/bb/BbDiagnostics.kt` → `application/port/BbClient.kt` |
 | Как события становятся ответом на экране | `application/chat/AnswerBuilder.kt` |

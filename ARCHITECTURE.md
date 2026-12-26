@@ -53,6 +53,8 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Local document renderers, Windows worksheet pane and image previews | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
 | Slide layout, grouped drawings and text | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |
 | An agent asks for a decision | `Host.supportsUserQuestions()` enables `agent/UserQuestion.java` → `AgentEvents.ask` or `application/bb/BbQuestionCard.kt` → `ui/bb/BbQuestionForm.kt` and `QuestionDraft` → `Answers.reply` |
+| Chat folders, pins and archive | `domain/chat/Chat.kt`, `application/chat/Conversations.kt`, `application/project/Workspace.kt`, `ui/side/ChatList.kt` |
+| Local Markdown and PDF transcripts | `application/chat/ChatExport.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `ui/system/FileDialogs.kt` |
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
 | Checking bb versions and copying a diagnostic report | `ui/settings/BbServerCheck.kt` → `application/bb/BbDiagnostics.kt` → `application/port/BbClient.kt` |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |

@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.5.0
+
+### Organizing and exporting chats
+
+- Pin important conversations at the top of each group. Older chats open as usual.
+- Move conversations into collapsible folders and rename folders in the sidebar.
+- Save a local Markdown or PDF copy from the chat menu. The copy includes messages, clarifications and file names. It excludes attachments, tool logs and internal steps.
+- Archive a chat and restore it later with its history, folder and pin intact. Sending a new message also restores the chat.
+
+### Папки, архив и экспорт чатов
+
+- Закрепляйте важные разговоры в начале каждой группы. Старые чаты открываются как прежде.
+- Переносите чаты в папки. Папки можно свернуть и переименовать прямо в боковой панели.
+- Сохраняйте переписку в Markdown или PDF через меню чата. В копию входят сообщения, уточнения и имена файлов. Вложения, журналы инструментов и служебные шаги остаются за пределами копии.
+- Убирайте чаты в архив и возвращайте их с историей, папкой и закреплением. При отправке нового сообщения чат тоже вернётся из архива.
+
 ## 1.4.7
 
 ### Reconnecting to bb and diagnosing Codex CLI errors

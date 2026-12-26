@@ -10,9 +10,18 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
 
-### What's new in [1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
+### What's new in [1.5.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.0)
+
+[Organize your chats](#organizing-chats). Pin conversations, group them in folders, archive them and bring them back. Save a copy as Markdown or PDF from the same menu.
+
+<details>
+<summary>bb and Codex CLI in 1.4.7</summary>
+
+[Release notes for 1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
 
 If the connection drops while the IDE checks a running [bb task](#resuming-a-bb-chat), it reconnects to that task without sending the prompt again. [Codex CLI](#codex-cli) errors now distinguish model access, sign-in and connection problems.
+
+</details>
 
 <details>
 <summary>Codex CLI and bb chat recovery in 1.4.6</summary>
@@ -102,7 +111,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-ide-1.4.7.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.0/yuphy-ide-1.5.0.tgz
 yuphy .
 ```
 
@@ -147,6 +156,15 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 - **Skills** from ZIP archives (`SKILL.md`) and **MCP servers** (local and HTTP).
 - **Commands** in the chat: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
+
+#### Organizing chats
+
+Open **…** beside a conversation in the sidebar. Each project has its own chat list.
+
+- **Pin** keeps the chat at the top of its group. **Unpin** returns it to its place by date.
+- **Move to folder…** lets you pick a folder or create one. Click its name to collapse it or the pencil to rename it. Choose **No folder** to take a chat out. Empty folders disappear.
+- **Archive** hides a finished chat from the list. Click the archive icon beside **New**, then choose **… → Restore**. The chat keeps its folder and pin. Sending another message also restores it.
+- **Export to Markdown** or **Export to PDF** saves a local copy, including clarifications and attachment names. Attachments, internal steps and logs stay out of the copy. Choose a new file name and review the text before sharing.
 
 #### Requests and the queue
 
@@ -485,9 +503,18 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
+### Что нового в [1.5.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.0)
+
+[Наведите порядок в чатах](#порядок-в-чатах). Закрепляйте важные разговоры, собирайте их в папки, убирайте в архив и возвращайте обратно. Из того же меню можно сохранить переписку в Markdown или PDF.
+
+<details>
+<summary>bb и Codex CLI в 1.4.7</summary>
+
+[Описание выпуска 1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
 
 Если связь оборвалась во время проверки [задачи bb](#продолжение-чата-с-bb), IDE снова подключится к ней без повторной отправки запроса. При ошибке [Codex CLI](#подключение-codex-cli) теперь проще понять, что проверить — вход, доступ к модели или сеть.
+
+</details>
 
 <details>
 <summary>Codex CLI и восстановление чата bb в 1.4.6</summary>
@@ -575,7 +602,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-ide-1.4.7.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.0/yuphy-ide-1.5.0.tgz
 yuphy .
 ```
 
@@ -618,6 +645,15 @@ yuphy .
 
 - **Навыки** из ZIP-архивов (`SKILL.md`) и **MCP-серверы** (локальные и HTTP).
 - **Команды** в чате: `/plan`, `/review`, `/fix`, `/test`, `/commit`, `/branch`, `/pr`, `/why`, `/conflicts`, `/init`, `/mcp`, `/compact`.
+
+#### Порядок в чатах
+
+Нажмите **…** рядом с разговором в боковой панели. У каждого проекта свой список чатов.
+
+- **Закрепить** поднимает чат в начало своей группы. Команда **Открепить** возвращает его на место по дате.
+- **Переместить в папку…** позволяет выбрать папку или создать новую. Нажмите на имя папки, чтобы свернуть её, или на карандаш, чтобы переименовать. Чтобы вынести чат из папки, выберите **Без папки**. Пустые папки исчезают.
+- **В архив** убирает завершённый разговор из списка. Чтобы вернуть его, нажмите на значок архива рядом с кнопкой **Новый** и выберите **… → Восстановить**. Папка и закрепление сохранятся. Новое сообщение также вернёт чат из архива.
+- **Экспорт в Markdown** и **Экспорт в PDF** сохраняют локальную копию переписки с уточнениями и именами вложений. Сами вложения, служебные шаги и журналы в копию не попадают. Выберите новое имя файла и проверьте текст перед отправкой другим людям.
 
 #### Запросы и очередь
 
