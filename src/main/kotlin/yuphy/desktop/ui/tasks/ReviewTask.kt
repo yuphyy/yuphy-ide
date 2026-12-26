@@ -117,6 +117,7 @@ internal fun ReviewTask(app: App, view: TaskDiff) {
                 }
         }
     }
+    ReviewDecision(board, view)
     Label(tr("Files", "Файлы") + "  ·  " + view.paths.size, weight = FontWeight.SemiBold)
     for (path in view.paths) {
         Row(

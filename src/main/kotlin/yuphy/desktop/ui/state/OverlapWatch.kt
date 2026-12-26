@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import javax.swing.Timer
 import yuphy.desktop.application.git.*
 import yuphy.desktop.application.project.TaskStatus
+import yuphy.desktop.application.project.verifyDecisions
 import yuphy.desktop.domain.git.WorkingTree
 import yuphy.engine.common.Cancel
 
@@ -24,9 +25,13 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
     var report by mutableStateOf<OverlapReport?>(null)
         private set
 
+    var verified by mutableStateOf<Map<String, Boolean>>(emptyMap())
+        private set
+
     fun start() {
         stop()
-        if (board.jobs.size < 2) return
+        if (board.jobs.size < 2 && board.jobs.none { it.task.id in board.dependencies.decisions })
+            return
         timer.start()
         refresh()
     }
@@ -36,6 +41,7 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
         timeout.stop()
         scanning?.cancel()
         scanning = null
+        verified = emptyMap()
         seen = emptyMap()
         report = null
         lastFull = 0L
@@ -54,14 +60,8 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
         val now =
             board.jobs.associate { row ->
                 val live = board.live(row.task)
-                val chat = live?.chat ?: row.saved
-                val status =
-                    row.status(
-                        chat,
-                        live?.answers?.anyBusy == true,
-                        live?.answers?.needsUser(chat) == true,
-                    )
-                row.task to Stamp(live?.files?.treeVersion, live?.commits?.tree, status)
+                row.task to
+                    Stamp(live?.files?.treeVersion, live?.commits?.tree, board.progress(row).status)
             }
         // External Git operations and closed projects have no workspace notifications.
         val full = report == null || System.nanoTime() - lastFull >= 15_000_000_000L
@@ -69,14 +69,18 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
             if (full) emptyMap()
             else report!!.paths.filterKeys { now[it]?.changed(seen[it]) == false }
         if (cached.size == now.size) return
+        val dependencies = board.dependencies
+        val cachedIds = cached.keys.mapTo(hashSetOf()) { it.id }
+        val previous = verified.filterKeys { it in cachedIds }
+        if (!full) verified = previous
         val token = Cancel()
         scanning = token
         timeout.restart()
         app.background {
             val result = runCatching {
-                val reader =
-                    TaskOverlaps(TaskReview(TaskTrees(app.services, token, localOnly = true)))
-                reader.scan(owner, now.keys.toList(), cached)
+                val trees = TaskTrees(app.services, token, localOnly = true)
+                val scan = TaskOverlaps(TaskReview(trees)).scan(owner, now.keys.toList(), cached)
+                scan to dependencies.verifyDecisions(trees, scan, previous)
             }
             app.ui {
                 if (scanning !== token) return@ui
@@ -85,7 +89,9 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
                 seen = now
                 if (full) lastFull = System.nanoTime()
                 report =
-                    result.getOrElse { OverlapReport(now.keys.associateWith { null }, emptyList()) }
+                    result.getOrNull()?.first
+                        ?: OverlapReport(now.keys.associateWith { null }, emptyList())
+                verified = result.getOrNull()?.second.orEmpty()
             }
         }
     }
