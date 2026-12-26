@@ -36,7 +36,7 @@ data class WorkTask(
 
 class TaskTrees(
     private val app: AppServices,
-    private val cancel: Cancel = Cancel(),
+    internal val cancel: Cancel = Cancel(),
     private val localOnly: Boolean = false,
 ) {
     private val git = Git(app)
@@ -102,7 +102,7 @@ class TaskTrees(
     internal fun run(dir: Path, vararg args: String): String =
         raw(dir, *args).text().removeSuffix("\n").removeSuffix("\r")
 
-    internal fun raw(dir: Path, vararg args: String): Git.Raw {
+    internal fun result(dir: Path, vararg args: String): Git.Raw {
         check(
             listOf(
                     "GIT_DIR",
@@ -132,6 +132,11 @@ class TaskTrees(
                 cancel.check()
                 throw e
             }
+        return result
+    }
+
+    internal fun raw(dir: Path, vararg args: String): Git.Raw {
+        val result = result(dir, *args)
         check(result.ok()) {
             tr("Git failed", "Ошибка Git") +
                 " (${result.code()}): " +
@@ -147,7 +152,7 @@ class TaskTrees(
     internal fun admin(dir: Path) =
         Path.of(run(dir, "rev-parse", "--absolute-git-dir")).toRealPath()
 
-    private fun repository(dir: Path): Path {
+    internal fun repository(dir: Path): Path {
         check(Path.of(run(dir, "rev-parse", "--show-toplevel")).toRealPath() == dir) { mismatch }
         return Path.of(run(dir, "rev-parse", "--path-format=absolute", "--git-common-dir"))
             .toRealPath()

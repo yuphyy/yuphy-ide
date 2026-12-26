@@ -148,6 +148,12 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 
 `ContextPreference` stores a revocable opt-in ID in the original project's `shared-context` file. `ContextPreview` binds one in-memory snapshot to the task, draft, recipient, team and access mode. `TaskProvider` rechecks project consent and expiry. Only the lead's first `Conversation.ask` can add the separate untrusted data message. It stays outside history, compaction and the queue. `LlmClient.chatOnce` skips automatic retries for that call. Model replies may quote the data. `SharedContextTests` and `ContextPanelTests` exercise isolation, opt-in, revocation, permissions and delivery.
 
+## Trial integration
+
+`TrialPanel` submits an explicit local target and ordered task IDs from `TaskBoard`. `TrialIntegration` checks Git 2.38+, local objects, task receipts, dependency decisions, reply stamps and clean sources. It pins the checkout and common Git directory, target and source commits and merge method. `TaskReview.mergeObjects` uses `merge-tree --write-tree` and `commit-tree` in the object database. Exit 1 with NUL-delimited paths records a conflict at the incoming step. A different Git error stops the operation. Only a complete candidate gets a detached checkout. No branch is advanced.
+
+`TrialStorage` saves the plan, intermediate commits and trees, comparison paths and checkout state atomically in the project's `trial.json`. On restart an incomplete record stays interrupted. Reopening revalidates saved inputs. Cleanup checks the canonical directory under the IDE worktree root, Git backlinks, a private marker, detached HEAD, tree, locks and clean files including ignored paths. A stop during checkout takes effect after registration. Unverified folders are left for inspection. As with normal worktrees, use trusted Git settings and filters. `TrialTests` and `TrialPanelTests` use disposable Git repositories.
+
 ## Pull requests
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.

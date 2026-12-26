@@ -28,7 +28,9 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 if (board.busy)
                     Action(tr("Stop operation", "Прервать"), small = true) { board.cancel() }
                 else {
-                    Action(tr("Refresh", "Обновить"), Look.QUIET, small = true) { board.show(w) }
+                    Action(tr("Refresh", "Обновить"), Look.QUIET, small = true) {
+                        if (board.trials.shown) board.trials.open() else board.show(w)
+                    }
                     Action(tr("Close", "Закрыть"), small = true) { board.close() }
                 }
             }
@@ -43,7 +45,13 @@ internal fun TaskWindow(app: App, w: Workspace) {
             Column(
                 Modifier.fillMaxWidth()
                     .verticalScroll(
-                        key(board.creating, board.review?.task?.id, board.showOverlaps) {
+                        key(
+                            board.creating,
+                            board.review?.task?.id,
+                            board.showOverlaps,
+                            board.trials.shown,
+                            board.trials.result?.id,
+                        ) {
                             rememberScrollState()
                         }
                     )
@@ -53,11 +61,19 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 val owner = board.repository
                 if (owner != null) {
                     val review = board.review
-                    if (review != null) ReviewTask(app, review)
+                    if (board.trials.shown) TrialWindow(board)
+                    else if (review != null) ReviewTask(app, review)
                     else if (board.creating) CreateTask(board)
                     else {
                         WrapRow {
                             TaskTabs(board)
+                            Action(
+                                tr("Check compatibility", "Проверить совместимость"),
+                                Look.SOFT,
+                                enabled = !board.busy,
+                            ) {
+                                board.trials.open()
+                            }
                             Action(
                                 tr("New task", "Новая задача"),
                                 Look.MAIN,

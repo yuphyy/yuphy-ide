@@ -75,7 +75,7 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 | Review a fix | [Set permissions](#project-files-and-permissions), inspect the edits and [select files for a commit](#from-edit-to-commit). |
 | Divide the work | [Assign team roles](#a-team-of-agents) or [run tasks in separate branches](#parallel-tasks). |
 | Work with documents | [Turn a spreadsheet into a report and slides](#working-with-documents) and preview them in the editor. |
-| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context) and [review GitHub PRs](#pull-requests). |
+| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration) and [review GitHub PRs](#pull-requests). |
 
 ### Parallel tasks
 
@@ -93,7 +93,7 @@ Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces a
 
 ### Task overlaps
 
-> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context or the Pull Requests tab.
+> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context, trial integration or the Pull Requests tab.
 
 Two tasks changed `src/booking.js`. Both also plan to edit the same test. **Tasks → Overlaps** shows those matches separately. The agents keep working while you decide whether to compare their changes.
 
@@ -129,6 +129,16 @@ In a local worktree chat, write a request without attachments. Open **Shared con
 The snapshot includes up to six other tasks, direct dependencies first. It lists goals, progress, dependencies, human decisions, command counts and up to six planned and six changed paths per task. It has a source, a UTC timestamp and a 6,000 character limit. **Refresh** reads local data at most once every five seconds. A preview expires in five minutes.
 
 The IDE filters known secrets and omits conversations, instructions, attachments, file contents and command output. Check names, goals and paths for private information before sending. The snapshot grants no permissions. **Disable** stops future sharing. A provider may retain or quote data it has already received.
+
+### Trial integration
+
+With Git 2.38 or newer, open **Tasks → Check compatibility**. Pick a local target branch, add at least two tasks and set their order with **Up** and **Down**. Each source must be committed, clean and accepted in **Review**. The target may have local edits. Only its selected commit goes into the trial.
+
+Choose **Build trial candidate**. A conflict stops the trial at that step and shows the branches and paths. Otherwise Git checks out the candidate in a separate temporary folder. You can see the commit, tree and changes against the target. This checks Git compatibility only. It runs no project tests, changes no branches and pushes nothing.
+
+![Two Daybreak tasks merge without conflicts in a detached worktree. Tests have not run](docs/trial.png)
+
+Reopen the panel or use **Refresh** to recheck the saved result. Each project keeps one candidate until you confirm **Remove temporary folder**. If the folder has changed or its ownership is uncertain, inspect Git worktrees and keep any local files before trying again.
 
 ### Pull Requests
 
@@ -607,7 +617,7 @@ yuphy .
 | Проверить исправление | [Задайте права](#работа-с-файлами-и-доступ), просмотрите правки и [выберите файлы для коммита](#от-правки-до-коммита). |
 | Распределить работу | [Назначьте роли в команде](#команда-агентов) или [запустите задачи в отдельных ветках](#параллельные-задачи). |
 | Подготовить документы | [Соберите отчёт и презентацию по таблице](#работа-с-документами) и откройте их в редакторе. |
-| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст) и [проверить PR на GitHub](#запросы-на-слияние). |
+| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение) и [проверить PR на GitHub](#запросы-на-слияние). |
 
 ### Параллельные задачи
 
@@ -625,7 +635,7 @@ yuphy .
 
 ### Пересечения задач
 
-> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста и вкладки Pull Requests.
+> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста, пробного объединения и вкладки Pull Requests.
 
 Две задачи уже изменили `src/booking.js`. В планах обеих указан один и тот же тест. Вкладка **«Задачи → Пересечения»** показывает эти совпадения отдельно. Пока вы сравниваете правки, агенты продолжают работу.
 
@@ -661,6 +671,16 @@ yuphy .
 В снимок попадает до шести соседних задач. Первыми идут прямые предшественники. Видны цели, ход работы, зависимости, решения человека, итоги команд и до шести запланированных и шести изменённых путей по каждой задаче. В снимке указаны источник и время по UTC. Объём ограничен 6 000 знаков. Кнопка **«Обновить»** читает локальные данные не чаще раза в пять секунд. Снимок действителен пять минут.
 
 IDE отфильтровывает известные секреты и исключает переписку, инструкции, вложения, содержимое файлов и вывод команд. Проверьте названия, цели и пути на наличие личных данных. Снимок не даёт агенту дополнительных прав. Кнопка **«Выключить»** прекращает дальнейшую передачу. Уже полученные данные могут остаться у провайдера или попасть в ответ модели.
+
+### Пробное объединение
+
+С Git 2.38 или новее откройте **«Задачи → Проверить совместимость»**. Укажите локальную целевую ветку, добавьте хотя бы две задачи и задайте порядок кнопками **«Выше»** и **«Ниже»**. Для каждой задачи нужен принятый на экране сравнения коммит и чистая рабочая папка. В целевой папке могут быть свои правки. В проверку входит только выбранный коммит цели.
+
+Нажмите **«Собрать пробный кандидат»**. При конфликте IDE остановится на этом шаге и покажет ветки и пути. Если конфликтов нет, Git откроет кандидат в отдельной временной папке. В карточке видны коммит, дерево и отличия от цели. Проверка совместимости в Git не запускает тесты проекта, не меняет ветки и ничего не отправляет на сервер.
+
+![Две задачи Daybreak объединились без конфликтов в отдельном рабочем дереве. Тесты ещё не запускались](docs/trial.ru.png)
+
+Откройте панель заново или нажмите **«Обновить»**, чтобы перепроверить сохранённый результат. Каждый проект хранит один кандидат до подтверждения действия **«Удалить временную папку»**. Если папка изменилась или принадлежность не подтверждается, проверьте рабочие деревья Git и сохраните свои файлы перед повторной попыткой.
 
 ### Запросы на слияние
 
