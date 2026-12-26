@@ -98,8 +98,11 @@ class Workspace(
     private fun fixedChat() =
         scope.flash(tr("This task has one dedicated chat.", "У этой задачи один постоянный чат."))
 
-    fun load(task: yuphy.desktop.application.git.WorkTask? = null) {
-        conversations.load()
+    fun load(
+        task: yuphy.desktop.application.git.WorkTask? = null,
+        history: yuphy.desktop.domain.chat.ChatState? = null,
+    ) {
+        conversations.load(history)
         selection.beginWithMain()
         scope.taskId?.let { id ->
             val linked =

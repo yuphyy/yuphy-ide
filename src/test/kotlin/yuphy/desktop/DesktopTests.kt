@@ -42,6 +42,7 @@ import yuphy.desktop.application.git.parallelTaskTests
 import yuphy.desktop.application.git.worktreeTests
 import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.projectTests
+import yuphy.desktop.application.project.taskCatalogTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
 import yuphy.desktop.domain.git.branchNameTests
@@ -95,6 +96,7 @@ fun main() {
     repositoryTests()
     worktreeTests()
     parallelTaskTests()
+    taskCatalogTests()
     feedbackTests()
     feedbackWindowTests()
     teamPageTests()

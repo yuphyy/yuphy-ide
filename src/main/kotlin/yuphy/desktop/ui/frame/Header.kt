@@ -54,7 +54,8 @@ internal fun Header(app: App, w: Workspace?) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Label(
-                            w?.project?.name() ?: Product.NAME,
+                            if (w?.scope?.taskId != null) w.chat?.title.orEmpty()
+                            else w?.project?.name() ?: Product.NAME,
                             Modifier.widthIn(max = 220.dp),
                             weight = FontWeight.SemiBold,
                             lines = 1,
@@ -94,6 +95,10 @@ internal fun Header(app: App, w: Workspace?) {
                     }
                 }
             }
+        }
+        if (w != null && !w.talk && w.scope.gitEnabled) {
+            Action(tr("Tasks", "Задачи"), Look.SOFT, small = true) { app.tasks.show(w) }
+            Spacer(Modifier.width(8.dp))
         }
         if (w != null)
             Row(

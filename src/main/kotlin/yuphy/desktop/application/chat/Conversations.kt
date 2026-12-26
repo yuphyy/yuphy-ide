@@ -25,7 +25,11 @@ class Conversations(private val scope: ProjectScope) {
     val current: Chat?
         get() = state.chats.firstOrNull { it.id == state.current }
 
-    fun load() {
+    fun load(restored: ChatState? = null) {
+        if (restored != null) {
+            state = restored
+            return
+        }
         state =
             try {
                 if (Files.isRegularFile(file)) ChatJson.read(Files.readString(file))

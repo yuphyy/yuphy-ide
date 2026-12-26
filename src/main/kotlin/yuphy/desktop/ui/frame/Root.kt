@@ -79,6 +79,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                     BranchWatch(app, w)
                     if (app.branchesShown) BranchWindow(app, w)
                 }
+                if (app.tasks.shown && w != null) yuphy.desktop.ui.tasks.TaskWindow(app, w)
                 app.usageShown?.let { UsageWindow(app, it) }
                 if (page != null && draft != null) SettingsDialog(app, page, draft)
                 if (app.feedbackShown) FeedbackWindow(app)
@@ -92,6 +93,10 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
 fun globalKey(app: App, e: KeyEvent): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     val command = if (MAC) e.isMetaPressed else e.isCtrlPressed
+    if (app.tasks.shown) {
+        if (e.key == Key.Escape) app.tasks.close()
+        return e.key == Key.Escape || command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)
+    }
     if (app.fileDrag.file != null) {
         if (e.key == Key.Escape) app.fileDrag.cancel()
         return e.key == Key.Escape || command

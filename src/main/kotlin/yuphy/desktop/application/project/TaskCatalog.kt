@@ -1,0 +1,85 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.desktop.application.project
+
+import java.nio.file.Files
+import java.nio.file.Path
+import yuphy.desktop.application.AppServices
+import yuphy.desktop.application.chat.ChatJson
+import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.git.TaskTrees
+import yuphy.desktop.application.git.WorkTask
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.chat.*
+
+internal enum class TaskStatus {
+    READY,
+    RUNNING,
+    WAITING,
+    DONE,
+    FAILED,
+    STOPPED;
+
+    fun label() =
+        when (this) {
+            READY -> tr("Ready", "Готова к запуску")
+            RUNNING -> tr("Running", "Выполняется")
+            WAITING -> tr("Needs a decision", "Ожидает решения")
+            DONE -> tr("Completed", "Завершена")
+            FAILED -> tr("Error", "Ошибка")
+            STOPPED -> tr("Stopped", "Остановлена")
+        }
+}
+
+internal fun AnswerPart.failedCommand() =
+    command &&
+        (timedOut || (exitCode != null && exitCode != 0) || state == "error" || state == "denied")
+
+internal class TaskRow(val task: WorkTask, val saved: Chat?, val problem: String? = null) {
+    fun status(chat: Chat?, busy: Boolean, waiting: Boolean): TaskStatus {
+        val last = chat?.messages?.lastOrNull { it.byAgent }
+        return when {
+            waiting -> TaskStatus.WAITING
+            busy -> TaskStatus.RUNNING
+            problem != null -> TaskStatus.FAILED
+            last == null -> TaskStatus.READY
+            last.stopped || !last.done -> TaskStatus.STOPPED
+            last.error != null || last.parts.any { it.failedCommand() } -> TaskStatus.FAILED
+            else -> TaskStatus.DONE
+        }
+    }
+}
+
+/** The board has no history store. Closed projects are read without registering them as open. */
+internal class TaskCatalog(private val app: AppServices) {
+    fun history(task: WorkTask): ChatState {
+        val key = app.projects.describe(task.dir).key()
+        val file = app.dataDir().resolve(key).resolve("state.json")
+        if (Files.notExists(file)) return ChatState()
+        val state = ChatJson.read(Files.readString(file))
+        check(state.chats.all { it.id == task.id } && state.chats.size <= 1) {
+            tr(
+                "Unexpected task history. Check the project folder.",
+                "Неожиданная история задачи. Проверьте папку проекта.",
+            )
+        }
+        return state
+    }
+
+    fun rows(trees: TaskTrees, repository: Path): List<TaskRow> =
+        trees.list(repository).map { task ->
+            val history = runCatching { history(task).chats.singleOrNull() }
+            val failure =
+                history.exceptionOrNull() ?: runCatching { trees.verify(task) }.exceptionOrNull()
+            TaskRow(task, history.getOrNull(), failure?.message)
+        }
+}
+
+internal val Workspace.inUse: Boolean
+    get() =
+        answers.anyBusy ||
+            console.busy ||
+            commits.doing != null ||
+            branches.doing != null ||
+            editor.tabs.filterIsInstance<Tab.OpenFile>().any {
+                it.draft?.let { draft -> draft.dirty || draft.saving } == true
+            }

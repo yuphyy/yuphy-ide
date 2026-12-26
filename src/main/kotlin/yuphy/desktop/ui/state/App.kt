@@ -14,10 +14,13 @@ import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.bb.BbModelCatalog
 import yuphy.desktop.application.bb.BbUsageStore
 import yuphy.desktop.application.editor.EditorTabs
+import yuphy.desktop.application.git.WorkTask
 import yuphy.desktop.application.port.ServiceEvents
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.application.project.inUse
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.chat.ChatState
 import yuphy.desktop.domain.settings.ModelRef
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.ui.system.FileDialogs
@@ -105,26 +108,52 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         focusComposer()
     }
 
-    private fun workspaceOf(project: ProjectInfo): Workspace =
+    internal val tasks = TaskBoard(this)
+
+    private fun workspaceOf(
+        project: ProjectInfo,
+        task: WorkTask? = null,
+        history: ChatState? = null,
+    ): Workspace =
         open[project.key()]
             ?: Workspace(services, engine, project, ::ui, ::changed).also {
                 open[project.key()] = it
-                it.load()
+                it.load(task, history)
                 it.countMcpServers()
             }
 
     /** @param show false leaves an ordinary chat on the screen */
-    fun openProject(dir: Path, show: Boolean = true) {
+    fun openProject(
+        dir: Path,
+        show: Boolean = true,
+        task: WorkTask? = null,
+        history: ChatState? = null,
+    ) {
         if (!services.projects.exists(dir))
             return update { it.copy(recent = it.recent - dir.toString()) }
+        if (
+            dir.toAbsolutePath().normalize().startsWith(services.taskRoot) &&
+                task == null &&
+                projects.none { it.base == dir }
+        ) {
+            flash(
+                tr(
+                    "Open this folder from Tasks in the original project.",
+                    "Откройте эту папку через «Задачи» исходного проекта.",
+                )
+            )
+            return
+        }
         val info = services.projects.open(dir)
         val path = info.base().toString()
         if (workspace?.project?.key() != info.key()) workspace?.selection?.takeGrant()
-        project = workspaceOf(info)
+        project = workspaceOf(info, task, history)
         update {
             it.copy(
                 mode = if (show) "code" else it.mode,
-                recent = (listOf(path) + (it.recent - path)).take(RECENT),
+                recent =
+                    if (services.taskWorkspace(info)) it.recent
+                    else (listOf(path) + (it.recent - path)).take(RECENT),
             )
         }
         focusComposer()
@@ -136,12 +165,21 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     internal val closing = CloseEdits(this)
 
-    fun closeProject(workspace: Workspace) =
+    fun closeProject(workspace: Workspace) {
+        if (workspace.scope.taskId != null && workspace.inUse)
+            return flash(
+                tr(
+                    "Stop the task and save edits first",
+                    "Сначала остановите задачу и сохраните правки",
+                )
+            )
+
         closing.request(listOf(workspace)) {
             workspace.dispose()
             open.values.remove(workspace)
             if (project === workspace) project = projects.lastOrNull()
         }
+    }
 
     /** MCP servers were changed in the settings. */
     fun mcpServersChanged() = open.values.forEach { it.countMcpServers() }

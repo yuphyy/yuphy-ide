@@ -1,0 +1,275 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.desktop.ui.tasks
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import yuphy.desktop.application.project.*
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.chat.Chat
+import yuphy.desktop.ui.kit.*
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.TaskBoard
+import yuphy.desktop.ui.theme.c
+import yuphy.engine.common.Secrecy
+
+@Composable
+internal fun TaskWindow(app: App, w: Workspace) {
+    app.live()
+    val board = app.tasks
+    Overlay(board::close) {
+        Sheet(Modifier.padding(vertical = 40.dp, horizontal = 18.dp).width(820.dp).silentClick()) {
+            PanelHead(tr("Agent Workspace", "Задачи агентов")) {
+                if (board.busy)
+                    Action(tr("Stop operation", "Прервать"), small = true) { board.cancel() }
+                else {
+                    Action(tr("Refresh", "Обновить"), Look.QUIET, small = true) { board.show(w) }
+                    Action(tr("Close", "Закрыть"), small = true) { board.close() }
+                }
+            }
+            Divider()
+            if (board.busy)
+                Label(
+                    tr("Checking Git…", "Проверяю Git…"),
+                    Modifier.padding(12.dp),
+                    color = c.accent,
+                )
+            board.error?.let { Label(it, Modifier.padding(12.dp), color = c.bad, lines = 5) }
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val owner = board.repository
+                if (owner != null) {
+                    if (board.creating) CreateTask(board)
+                    else {
+                        WrapRow {
+                            Action(
+                                tr("New task", "Новая задача"),
+                                Look.MAIN,
+                                enabled = !board.busy,
+                            ) {
+                                board.creating = true
+                                board.error = null
+                            }
+                            if (w.scope.taskId != null)
+                                Action(
+                                    tr("Original project", "Исходный проект"),
+                                    enabled = !board.busy,
+                                ) {
+                                    board.close()
+                                    app.openProject(owner)
+                                }
+                        }
+                        Label(
+                            tr("On this computer", "На этом компьютере") + "  ·  " + owner,
+                            color = c.mute,
+                        )
+                        if (board.jobs.isEmpty())
+                            Label(
+                                tr(
+                                    "Each task has its own folder, branch and chat.",
+                                    "У каждой задачи своя папка, ветка и чат.",
+                                )
+                            )
+                        board.jobs.forEach { row -> key(row.task.id) { TaskCard(app, row) } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreateTask(board: TaskBoard) {
+    Label(tr("New task", "Новая задача"), weight = FontWeight.SemiBold, size = 16.sp)
+    Field(
+        board.title,
+        { board.title = it.take(120) },
+        Modifier.fillMaxWidth(),
+        tr("Title", "Название"),
+    )
+    Field(
+        board.goal,
+        { board.goal = it },
+        Modifier.fillMaxWidth(),
+        tr("Goal for the agent", "Цель для агента"),
+        lines = 3,
+    )
+    Label(
+        tr(
+            "Start from a local branch or commit. Uncommitted changes stay in the original folder.",
+            "Начните с локальной ветки или коммита. Незакоммиченные правки останутся в исходной папке.",
+        )
+    )
+    Field(
+        board.base,
+        { board.base = it },
+        Modifier.fillMaxWidth(),
+        tr("Base branch or SHA", "Базовая ветка или SHA"),
+        code = true,
+    )
+    Field(
+        board.branch,
+        { board.branch = it },
+        Modifier.fillMaxWidth(),
+        tr("New branch · automatic if empty", "Новая ветка · пусто для автоматического имени"),
+        code = true,
+    )
+    Label(
+        tr(
+            "Choose a model, team and permissions in the new chat before sending. bb and MCP are unavailable. Shell commands are not sandboxed.",
+            "Перед отправкой выберите в новом чате модель, команду и права. bb и MCP недоступны. Команды оболочки работают без песочницы.",
+        ),
+        color = c.mute,
+    )
+    WrapRow {
+        Action(
+            tr("Create and open chat", "Создать и открыть чат"),
+            Look.MAIN,
+            enabled =
+                !board.busy &&
+                    board.title.isNotBlank() &&
+                    board.base.isNotBlank() &&
+                    board.goal.isNotBlank(),
+        ) {
+            board.create()
+        }
+        Action(tr("Cancel", "Отмена"), enabled = !board.busy) { board.creating = false }
+    }
+}
+
+@Composable
+private fun TaskCard(app: App, row: TaskRow) {
+    val board = app.tasks
+    val job = row.task
+    val live = board.live(job)
+    val chat = live?.chat ?: row.saved
+    val status =
+        row.status(chat, live?.answers?.anyBusy == true, live?.answers?.needsUser(chat) == true)
+    var details by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf(false) }
+    val tone =
+        when (status) {
+            TaskStatus.FAILED -> c.bad
+            TaskStatus.WAITING -> c.warn
+            TaskStatus.STOPPED -> c.mute
+            else -> c.accent
+        }
+    Card(c.line) {
+        Row {
+            Label(
+                chat?.title ?: job.title,
+                Modifier.weight(1f),
+                weight = FontWeight.SemiBold,
+                size = 15.sp,
+                lines = 2,
+            )
+            Label(status.label(), color = tone, weight = FontWeight.SemiBold)
+        }
+        Label(Secrecy.mask(job.goal), lines = if (details) 30 else 2)
+        val answer = chat?.messages?.lastOrNull { it.byAgent }
+        val model =
+            answer?.model?.ifBlank { answer.by }?.takeIf { it.isNotBlank() }
+                ?: chat?.model?.takeIf { it.isNotBlank() }
+                ?: app.settings.connection(chat?.connection).model
+        val crew = answer?.roster.orEmpty().map { it.name }
+        Label(
+            (listOf(
+                    tr("Local", "Локально"),
+                    job.branch,
+                    model.ifBlank { tr("Choose model", "Выберите модель") },
+                ) + crew)
+                .joinToString("  ·  "),
+            color = c.mute,
+        )
+        val problem = row.problem ?: answer?.error
+        if (problem != null) Label(Secrecy.mask(problem), color = c.bad, lines = 5)
+        else if (status == TaskStatus.FAILED)
+            Label(
+                tr(
+                    "A command failed. Check results before accepting.",
+                    "Команда не выполнена. Проверьте результаты перед приёмкой.",
+                ),
+                color = c.bad,
+            )
+        if (status == TaskStatus.STOPPED)
+            Label(
+                tr(
+                    "Open the chat to review progress. No automatic restart.",
+                    "Проверьте результат в чате. Автоматического перезапуска нет.",
+                ),
+                color = c.mute,
+            )
+        val enabled = !board.busy && row.problem == null
+        WrapRow {
+            if (live?.answers?.anyBusy == true)
+                Action(tr("Stop", "Остановить"), small = true) { live.answers.stop() }
+            Action(tr("Chat", "Чат"), Look.SOFT, enabled = enabled, small = true) {
+                board.open(job)
+            }
+            Action(tr("Agent Studio", "Студия агентов"), enabled = enabled, small = true) {
+                board.open(job, true)
+            }
+            Action(tr("Results", "Результаты"), small = true) { results = !results }
+            Action(tr("Details", "Подробности"), Look.QUIET, small = true) { details = !details }
+        }
+        if (results) CommandResults(chat)
+        if (details) {
+            Label(job.path + "\n" + job.base + "\nID  " + job.id, color = c.mute)
+            if (live != null)
+                Action(
+                    tr("Close task folder", "Закрыть папку задачи"),
+                    enabled = !board.busy && !live.inUse,
+                    small = true,
+                ) {
+                    board.close()
+                    app.closeProject(live)
+                }
+            else if (board.removing != job)
+                Action(tr("Remove folder…", "Удалить папку…"), enabled = enabled, small = true) {
+                    board.removing = job
+                }
+            else {
+                Label(
+                    tr(
+                        "Remove this clean folder? The branch and saved chat data will remain.",
+                        "Удалить эту чистую папку? Ветка и сохранённые данные чата останутся.",
+                    ),
+                    color = c.warn,
+                )
+                WrapRow {
+                    Action(tr("Confirm removal", "Подтвердить удаление"), enabled = enabled) {
+                        board.remove(job)
+                    }
+                    Action(tr("Cancel", "Отмена")) { board.removing = null }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CommandResults(chat: Chat?) {
+    val steps = chat?.messages.orEmpty().flatMap { it.parts }.filter { it.command }
+    if (steps.isEmpty())
+        Label(tr("No command results yet", "Результатов команд пока нет"), color = c.mute)
+    for (step in steps.asReversed()) {
+        val result =
+            when {
+                step.timedOut -> tr("Timed out", "Таймаут")
+                step.exitCode != null -> tr("Exit code", "Код выхода") + " " + step.exitCode
+                else -> tr("No exit code", "Нет кода выхода")
+            }
+        Label(
+            result + "  ·  " + Secrecy.mask(step.target.ifBlank { step.label }),
+            color = if (step.failedCommand()) c.bad else c.ink,
+        )
+        if (step.detail.isNotBlank()) Label(Secrecy.mask(step.detail), color = c.mute, lines = 8)
+    }
+}
