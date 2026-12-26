@@ -2,9 +2,9 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Chats](#organizing-chats) · [Codex CLI](#codex-cli) · [Documents](#working-with-documents) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Contribute](CONTRIBUTING.md)
+[**По-русски**](#по-русски) · [Download 1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
-**yuphy IDE is a free desktop app for Windows, macOS and Linux.** Work with one agent or a team. Ask for a fix, review the changes alongside the conversation and choose what to commit. For work without a project, switch to Chat to draft a report or turn a spreadsheet into slides.
+**yuphy IDE is a free desktop app for Windows, macOS and Linux.** Ask one agent to fix a bug or split the work across a team. Follow the conversation, inspect the code and decide which changes to keep. You can also open Chat without a project to work on documents.
 
 Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-compatible provider such as Z.ai (GLM), DeepSeek, OpenAI, OpenRouter or Yandex AI Studio. For local models, use Ollama or LM Studio. The IDE has no ads or telemetry and requires no yuphy account.
 
@@ -12,35 +12,9 @@ Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-com
 
 *In this sample project, a guest could book two seats when only one was left. Follow the links in the chat to the fix and its test. Studio shows who reviewed the change. The conversations and token counts are examples.*
 
-### What's new in [1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0)
+**Try Agent Studio without a model key.** Switch to **Code**, press `Ctrl+G` and choose **Watch demo**.
 
-**Agent Workspace** lets two agents work on the same file in different branches. In **Code**, enable Git in **Commit**, open the repository root and choose **Tasks → New task**. Enter a goal and a local branch or commit. Git creates a new branch and folder from that commit. Your uncommitted changes stay where they are.
-
-Choose a model and team, check permissions and send the draft in the task chat. Repeat for another task. Use **Tasks** to switch, stop one agent, open Agent Studio or check command results. After a restart open **Tasks** in the original project. Interrupted local answers stay stopped.
-
-**Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged. Close a finished task before removing its folder under **Details**. Even ignored files block removal. The branch remains.
-
-Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces and MCP are unavailable here. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
-
-**Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Follow Orbit, Mint, Spark and Prism as they work through a bug.
-
-Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [All release notes](CHANGELOG.md)
-
-### Task overlaps · 1.7.0 preview
-
-In **Tasks → New task**, optionally list one relative path per line. Use `src/booking/` for a folder or `src/booking/Order.kt` for a file. Plans stay on this computer and do not change agent permissions.
-
-**Tasks → Overlaps** lists pairs of tasks in the project. **Review** compares each task with its own starting commit. A confirmed overlap means both tasks changed the same path, even on different lines. A potential overlap involves at least one plan. Failed Git checks appear as unknown. An empty result means no shared paths were detected. Only a merge check can establish a Git conflict. Run tests to check how the changes work together.
-
-The open panel checks paths in the background, including uncommitted changes, deletions, both names of a rename and eligible new files. Use **Refresh** for an immediate check after external edits. Undoing all changes to a file removes the actual match. A planned overlap can remain. Agents keep working.
-
-### Pull Requests · 1.7.0 preview
-
-Enable Git in **Commit**. Install GitHub CLI and sign in to GitHub.com using `gh auth login` in your terminal. Open **Pull Requests** from the left rail, Git Flow or a task. Choose a repository if there are several HTTPS or SSH remotes. The tab reads the existing GitHub CLI session. No token goes into IDE settings.
-
-Search loaded requests by number, title, author or branch, filter by task, agent or CI, and open the files, commits, checks, discussion and merge decision. Use **Load more** for older requests. The visible tab refreshes every 90 seconds when idle. A failed refresh leaves cached results marked as such. Check GitHub for complete history and large patches.
-
-For a new PR, commit changes in the local task and sync the destination branch in the main checkout. Select the source remote and review the commits. Pushing the task branch, creating the PR, publishing comments and merging each require separate confirmation. A review comment can become an unsent chat draft. Treat external text as untrusted. Merge checks use GitHub's current revisions, permissions, rules and CI. Local command history and file overlaps are separate signals. A GitHub merge leaves local branches and worktrees in place.
+Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
 ## Start
 
@@ -62,6 +36,9 @@ yuphy .
 `yuphy .` opens the current folder as a project. Run `yuphy` to launch the IDE. On Windows x64, Linux x64 and Macs with Apple silicon, the first launch downloads the app and verifies its checksum.
 
 On Intel Macs, Windows ARM64 and Linux ARM64, the first launch builds the app locally. Allow several minutes and about 1.5 GB of disk space.
+
+<details>
+<summary>Run from source or build an installer</summary>
 
 ### From the sources
 
@@ -85,9 +62,75 @@ You do not need to install anything beforehand. If there is no Java from 21 to 2
 
 **One exe.** Double-click `make-exe.bat` on Windows: `yuphy.exe` appears next to it, with its own Java inside. The first start takes a little longer, while it unpacks itself into `%LOCALAPPDATA%\yuphy`.
 
-Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS). In Models, choose the provider, enter the key and the model, and press “Check the connection”.
+</details>
+
+Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider, supply a key if required and select **Check the connection**.
 
 ## What it can do
+
+| Goal | Where to start |
+|---|---|
+| Work with a model | [Connect Codex CLI](#codex-cli), [resume a bb chat](#resuming-a-bb-chat) or choose a model in the chat. |
+| Keep project history | [Pin and organize chats](#organizing-chats), [export Markdown or PDF](#exporting-and-restoring-chats) and restore archived conversations. |
+| Review a fix | [Set permissions](#project-files-and-permissions), inspect the edits and [select files for a commit](#from-edit-to-commit). |
+| Divide the work | [Assign team roles](#a-team-of-agents) or [run tasks in separate branches](#parallel-tasks). |
+| Work with documents | [Turn a spreadsheet into a report and slides](#working-with-documents) and preview them in the editor. |
+| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps) and [review GitHub PRs](#pull-requests). |
+
+### Parallel tasks
+
+**Agent Workspace** lets two agents work on the same file in different branches. In **Code**, enable Git in **Commit**, open the repository root and choose **Tasks → New task**. Enter a goal and a local branch or commit. Git creates a new branch and folder from that commit. Your uncommitted changes stay where they are.
+
+Choose a model and team, check permissions and send the draft in the task chat. Repeat for another task. Use **Tasks** to switch, stop one agent, open Agent Studio or check command results. After a restart open **Tasks** in the original project. Interrupted local answers stay stopped.
+
+**Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged. Close a finished task before removing its folder under **Details**. Even ignored files block removal. The branch remains.
+
+Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces and MCP are unavailable here. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
+
+![Three Daybreak tasks with separate branches and links to each chat, review and command results](docs/tasks.png)
+
+*The screenshots use the interface from `main`. Daybreak is a sample project.*
+
+### Task overlaps
+
+> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps or the Pull Requests tab.
+
+Two tasks changed `src/booking.js`. Both also plan to edit the same test. **Tasks → Overlaps** shows those matches separately. The agents keep working while you decide whether to compare their changes.
+
+![The two booking tasks share a changed file and a planned test. The order form only shares a planned path](docs/overlaps.png)
+
+<details>
+<summary>Specify a scope and interpret the results</summary>
+
+In **Tasks → New task**, optionally list one relative path per line. Use `src/booking/` for a folder or `src/booking/Order.kt` for a file. Plans stay on this computer and do not change agent permissions.
+
+**Tasks → Overlaps** lists pairs of tasks in the project. **Review** compares each task with its own starting commit. A confirmed overlap means both tasks changed the same path, even on different lines. A potential overlap involves at least one plan. Failed Git checks appear as unknown. An empty result means no shared paths were detected. Only a merge check can establish a Git conflict. Run tests to check how the changes work together.
+
+The open panel checks paths in the background, including uncommitted changes, deletions, both names of a rename and eligible new files. Use **Refresh** for an immediate check after external edits. Undoing all changes to a file removes the actual match. A planned overlap can remain. Agents keep working.
+
+</details>
+
+### Pull Requests
+
+In `main`, open **Pull Requests → Checks** to see which CI jobs passed for the selected GitHub request. Local commands and GitHub checks have separate results.
+
+![GitHub pull request 3 in yuphy IDE with successful Windows, macOS and Linux checks and a skipped release job](docs/pull-requests.png)
+
+<details>
+<summary>Connect GitHub CLI, review changes and publish a pull request</summary>
+
+Enable Git in **Commit**. Install GitHub CLI and sign in to GitHub.com using `gh auth login` in your terminal. Open **Pull Requests** from the left rail, Git Flow or a task. Choose a repository if there are several HTTPS or SSH remotes. The tab reads the existing GitHub CLI session. No token goes into IDE settings.
+
+Search loaded requests by number, title, author or branch, filter by task, agent or CI, and open the files, commits, checks, discussion and merge decision. Use **Load more** for older requests. The visible tab refreshes every 90 seconds when idle. A failed refresh leaves cached results marked as such. Check GitHub for complete history and large patches.
+
+For a new PR, commit changes in the local task and sync the destination branch in the main checkout. Select the source remote and review the commits. Pushing the task branch, creating the PR, publishing comments and merging each require separate confirmation. A review comment can become an unsent chat draft. Treat external text as untrusted. Merge checks use GitHub's current revisions, permissions, rules and CI. Local command history and file overlaps are separate signals. A GitHub merge leaves local branches and worktrees in place.
+
+</details>
+
+### User guide
+
+<details>
+<summary>Chats, models, permissions, editing and commits</summary>
 
 [Message queue](#requests-and-the-queue) · [Editor tabs](#editor-tabs) · [Themes](#themes-and-layout) · [Keyboard shortcuts](#keyboard-shortcuts) · [bb chat recovery](#resuming-a-bb-chat)
 
@@ -207,6 +250,11 @@ Right-click any tab to act on it, or click **…** in the editor toolbar for the
 - **Branches.** Press the name of the branch at the top, or Ctrl+B: find, switch, create, update, push, merge, rename, delete. See [below](#branches).
 - **Git Flow.** The icon with branches on the left: a picture of all the branches, and the way of a change step by step. See [below](#git-flow).
 
+</details>
+
+<details>
+<summary>Documents, themes and keyboard shortcuts</summary>
+
 ### Working with documents
 
 In **Chat**, attach a file using the paperclip. In **Code**, you can also drag it from the **Project** tree. Name the output format in your request, for example “Make a one-page Word report from Signups.xlsx”. To keep the original, ask for a new filename.
@@ -277,6 +325,11 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 | Ctrl+J, Ctrl+W | terminal, close the tab |
 | Ctrl+Tab / Ctrl+Shift+Tab (also on macOS) | cycle forward / backward through open editor tabs, including previews |
 | Esc | stop the agent |
+
+</details>
+
+<details>
+<summary>Agent Studio, branches and Git Flow</summary>
 
 ### A team of agents
 
@@ -360,6 +413,11 @@ The top of the tab shows the next step for your branch. Use the expand button be
 - The names of branches are taken from the settings of `git flow`, if your team has them. Without `develop` everything goes from `main` and back; “Turn Git Flow on” makes that branch.
 - With the branch template `{type}/{task}`, enter `TASK-004` or `[TASK-004]` to preview `feature/TASK-004`. Even if your team captures the ID inside brackets, the brackets stay out of the branch name. “Begin” stays disabled until the ID matches.
 
+</details>
+
+<details>
+<summary>bb, project memory and local storage</summary>
+
 ### bb on a server
 
 bb is an IDE for agents that stands on a server. The program talks to it through its own command `bb`, so the rights and limits of bb stay in force. Choose it under the text of a chat, where the models are, and change it back at any moment.
@@ -412,6 +470,8 @@ All agents read the `AGENTS.md` of a project before every task. When the work ha
 
 `~/.yuphy` (`~/.digital-agent` if you came from Digital Agent): settings, chats, skills. Keys and MCP settings are in the protected storage of the system: Keychain on macOS, encryption for your account on Windows, Secret Service on Linux (`secret-tool`, package `libsecret-tools`). If it does not answer, the key goes to a file only you can read, and the program says so.
 
+</details>
+
 ## If something goes wrong
 
 **Feedback.** Use **Feedback** at the bottom of the window or **Settings → About → Feedback**. Report a bug or suggest a feature. Review the text, remove private details and correct the version or OS if needed. **Open GitHub** passes the preview in the browser address, which can appear in its history. For a long report, copy the text and paste it into the empty form. You decide whether to publish on GitHub. The IDE attaches no files, chats or logs.
@@ -460,9 +520,9 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Чаты](#порядок-в-чатах) · [Codex CLI](#подключение-codex-cli) · [Документы](#работа-с-документами) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
+[**English**](#yuphy-ide) · [Скачать 1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
-**yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Работайте с одним агентом или командой. Попросите исправить ошибку, проверьте изменения рядом с перепиской и выберите файлы для коммита. Без проекта можно перейти в режим «Чат», подготовить отчёт или собрать презентацию по таблице.
+**yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Поручите исправление ошибки одному агенту или разделите работу между несколькими. Следите за обсуждением, проверяйте код рядом с чатом и выбирайте, какие правки сохранить. Для работы с документами можно открыть чат без проекта.
 
 Подключите [Codex CLI](#подключение-codex-cli), [сервер bb](#bb-на-сервере) или OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Для локальных моделей подойдут Ollama и LM Studio. В IDE нет рекламы и телеметрии. Регистрироваться в yuphy не нужно.
 
@@ -470,35 +530,9 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 *В учебном проекте гость мог забронировать два места, когда оставалось одно. Из чата можно перейти к исправлению и тесту, а в Студии видно, кто проверил правку. Переписки и расход токенов на снимках приведены для примера.*
 
-### Что нового в [1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0)
+**Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**.
 
-**Agent Workspace** позволяет двум агентам работать над одним файлом в разных ветках. В режиме **«Код»** включите Git в разделе **«Коммит»**, откройте корень репозитория и нажмите **«Задачи → Новая задача»**. Укажите цель и локальную ветку или коммит. Git создаст новую ветку и папку от выбранного коммита. Незакоммиченные правки останутся на месте.
-
-Выберите модель и команду, проверьте права и отправьте черновик в чате задачи. Так же запустите вторую задачу. Через **«Задачи»** можно переключить чат, остановить одного агента, открыть студию или проверить результаты команд. После перезапуска откройте **«Задачи»** в исходном проекте. Прерванный запрос сам не возобновится.
-
-Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния. Для удаления папки закройте задачу и откройте **«Подробности»**. Даже игнорируемые файлы блокируют удаление. Ветка сохранится.
-
-Задачи используют локальные рабочие деревья Git и инструменты IDE. В этом режиме недоступны bb, удалённые рабочие пространства и MCP. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
-
-**Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Посмотрите, как Орбита, Мята, Искра и Призма вместе исправляют ошибку.
-
-[Переход с «Цифрового агента» с сохранением чатов и настроек](INSTALL.ru.md#переход-с-цифрового-агента) · [История выпусков](CHANGELOG.md)
-
-### Пересечения задач · предварительная версия 1.7.0
-
-В форме **«Задачи → Новая задача»** можно указать область работы. Запишите по одному пути от корня проекта на строку. Для папки добавьте в конце `/`, например `src/booking/`. Для файла укажите путь целиком, например `src/booking/Order.kt`. План остаётся на компьютере и не меняет права агента.
-
-Вкладка **«Задачи → Пересечения»** показывает пары задач проекта. Кнопка **«Сравнить»** открывает правки задачи от её начального коммита. Пересечение по файлам означает, что обе задачи изменили один путь, даже если правили разные строки. При возможном пересечении хотя бы одна сторона указала путь в плане. Если Git не смог проверить задачу, результат неизвестен. Отсутствие совпадений по путям не гарантирует совместимость кода. Конфликты проверяет Git при слиянии.
-
-Пока панель открыта, IDE в фоне учитывает незакоммиченные правки, удаления, оба имени при переименовании и допустимые новые файлы. Для немедленной проверки внешних изменений нажмите **«Обновить»**. После полного отката файла фактическое пересечение исчезает. Совпадение по плану может остаться. Агенты продолжают работу.
-
-### Pull Requests · предварительная версия 1.7.0
-
-Включите Git на панели **«Коммит»**. Установите GitHub CLI и войдите на GitHub.com командой `gh auth login` в терминале. Откройте **Pull Requests** на левой панели, из Git Flow или из карточки задачи. Если подключено несколько репозиториев по HTTPS или SSH, выберите нужный. IDE использует текущий сеанс GitHub CLI и не сохраняет токен в настройках.
-
-Ищите среди загруженных запросов по номеру, названию, автору или ветке. Можно отфильтровать список по задаче, агенту и CI. В карточке доступны файлы, коммиты, проверки, обсуждение и приёмка. Для старых запросов нажмите **«Показать ещё»**. Открытая вкладка обновляется каждые 90 секунд, пока свободна. При ошибке обновления она пометит сохранённые данные. Полную историю и большие изменения смотрите на GitHub.
-
-Для нового PR сделайте коммит в локальной задаче и синхронизируйте целевую ветку в основной папке. Выберите исходный репозиторий и проверьте коммиты. Отправка ветки, создание PR, публикация комментария и слияние требуют отдельных подтверждений. Замечание из ревью можно перенести в черновик чата без отправки. Проверяйте текст из внешних источников. Перед слиянием IDE сверяет коммиты, права, правила ветки и CI на GitHub. История локальных команд и пересечения путей показаны отдельно. После слияния на GitHub локальные ветки и рабочие папки сохраняются.
+[Переход с «Цифрового агента»](INSTALL.ru.md#переход-с-цифрового-агента) · [История изменений](CHANGELOG.md) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
 
 ### Запуск
 
@@ -516,6 +550,9 @@ yuphy .
 `yuphy .` открывает текущую папку как проект. Команда `yuphy` просто запускает IDE. На Windows x64, Linux x64 и Mac с чипом Apple при первом запуске программа скачивается из выпуска и проверяется по контрольной сумме.
 
 На Mac с процессором Intel, Windows ARM64 и Linux ARM64 программа при первом запуске собирается на вашем компьютере. Понадобится несколько минут и около 1,5 ГБ на диске.
+
+<details>
+<summary>Запуск из исходников и сборка установщика</summary>
 
 **Из исходников.** Программу собирает на вашем компьютере один скрипт. Первый запуск занимает несколько минут и требует интернета, следующие открывают программу сразу.
 
@@ -537,9 +574,75 @@ yuphy .
 
 **Один exe.** В Windows дважды щёлкните `make-exe.bat`: рядом появится `yuphy.exe` со своей Java внутри. Первый запуск чуть дольше: файл распаковывает себя в `%LOCALAPPDATA%\yuphy`.
 
-Программа открывается на английском. Русский включается кнопкой **EN** справа вверху. Нажмите шестерёнку слева внизу, чтобы открыть настройки (`Ctrl+,` или `⌘,` на macOS). В разделе «Модели» выберите провайдера, введите ключ и модель и нажмите «Проверить подключение».
+</details>
+
+Чтобы включить русский язык, нажмите **EN** справа вверху. Откройте **«Настройки → Модели»** сочетанием `Ctrl+,` (`⌘,` на macOS). Выберите провайдера, укажите ключ, если он нужен, и нажмите **«Проверить подключение»**.
 
 ### Что умеет
+
+| Задача | С чего начать |
+|---|---|
+| Подключить модель | [Настройте Codex CLI](#подключение-codex-cli), [продолжите чат с bb](#продолжение-чата-с-bb) или выберите модель в чате. |
+| Сохранить историю проекта | [Закрепите чаты и разложите их по папкам](#порядок-в-чатах), [выгрузите в Markdown или PDF](#экспорт-и-восстановление-чатов) или восстановите из архива. |
+| Проверить исправление | [Задайте права](#работа-с-файлами-и-доступ), просмотрите правки и [выберите файлы для коммита](#от-правки-до-коммита). |
+| Распределить работу | [Назначьте роли в команде](#команда-агентов) или [запустите задачи в отдельных ветках](#параллельные-задачи). |
+| Подготовить документы | [Соберите отчёт и презентацию по таблице](#работа-с-документами) и откройте их в редакторе. |
+| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач) и [проверить PR на GitHub](#запросы-на-слияние). |
+
+### Параллельные задачи
+
+**Agent Workspace** позволяет двум агентам работать над одним файлом в разных ветках. В режиме **«Код»** включите Git в разделе **«Коммит»**, откройте корень репозитория и нажмите **«Задачи → Новая задача»**. Укажите цель и локальную ветку или коммит. Git создаст новую ветку и папку от выбранного коммита. Незакоммиченные правки останутся на месте.
+
+Выберите модель и команду, проверьте права и отправьте черновик в чате задачи. Так же запустите вторую задачу. Через **«Задачи»** можно переключить чат, остановить одного агента, открыть студию или проверить результаты команд. После перезапуска откройте **«Задачи»** в исходном проекте. Прерванный запрос сам не возобновится.
+
+Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния. Для удаления папки закройте задачу и откройте **«Подробности»**. Даже игнорируемые файлы блокируют удаление. Ветка сохранится.
+
+Задачи используют локальные рабочие деревья Git и инструменты IDE. В этом режиме недоступны bb, удалённые рабочие пространства и MCP. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
+
+![Три задачи проекта Daybreak в отдельных ветках с переходом к чату, сравнению и результатам команд](docs/tasks.ru.png)
+
+*На снимках показан интерфейс из ветки `main`. Daybreak — учебный проект.*
+
+### Пересечения задач
+
+> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач и вкладки Pull Requests.
+
+Две задачи уже изменили `src/booking.js`. В планах обеих указан один и тот же тест. Вкладка **«Задачи → Пересечения»** показывает эти совпадения отдельно. Пока вы сравниваете правки, агенты продолжают работу.
+
+![У двух задач совпали изменённый файл и запланированный тест. У формы заказа совпадает только путь из плана](docs/overlaps.ru.png)
+
+<details>
+<summary>Как указать область работы и прочитать результаты</summary>
+
+В форме **«Задачи → Новая задача»** можно указать область работы. Запишите по одному пути от корня проекта на строку. Для папки добавьте в конце `/`, например `src/booking/`. Для файла укажите путь целиком, например `src/booking/Order.kt`. План остаётся на компьютере и не меняет права агента.
+
+Вкладка **«Задачи → Пересечения»** показывает пары задач проекта. Кнопка **«Сравнить»** открывает правки задачи от её начального коммита. Пересечение по файлам означает, что обе задачи изменили один путь, даже если правили разные строки. При возможном пересечении хотя бы одна сторона указала путь в плане. Если Git не смог проверить задачу, результат неизвестен. Отсутствие совпадений по путям не гарантирует совместимость кода. Конфликты проверяет Git при слиянии.
+
+Пока панель открыта, IDE в фоне учитывает незакоммиченные правки, удаления, оба имени при переименовании и допустимые новые файлы. Для немедленной проверки внешних изменений нажмите **«Обновить»**. После полного отката файла фактическое пересечение исчезает. Совпадение по плану может остаться. Агенты продолжают работу.
+
+</details>
+
+### Запросы на слияние
+
+В версии из `main` откройте **Pull Requests → Проверки**, чтобы увидеть результаты CI для выбранного запроса на GitHub. Результаты локальных команд показаны отдельно.
+
+![В запросе №3 на GitHub пройдены проверки Windows, macOS и Linux. Публикация релиза пропущена](docs/pull-requests.ru.png)
+
+<details>
+<summary>Как подключить GitHub CLI, проверить изменения и опубликовать PR</summary>
+
+Включите Git на панели **«Коммит»**. Установите GitHub CLI и войдите на GitHub.com командой `gh auth login` в терминале. Откройте **Pull Requests** на левой панели, из Git Flow или из карточки задачи. Если подключено несколько репозиториев по HTTPS или SSH, выберите нужный. IDE использует текущий сеанс GitHub CLI и не сохраняет токен в настройках.
+
+Ищите среди загруженных запросов по номеру, названию, автору или ветке. Можно отфильтровать список по задаче, агенту и CI. В карточке доступны файлы, коммиты, проверки, обсуждение и приёмка. Для старых запросов нажмите **«Показать ещё»**. Открытая вкладка обновляется каждые 90 секунд, пока свободна. При ошибке обновления она пометит сохранённые данные. Полную историю и большие изменения смотрите на GitHub.
+
+Для нового PR сделайте коммит в локальной задаче и синхронизируйте целевую ветку в основной папке. Выберите исходный репозиторий и проверьте коммиты. Отправка ветки, создание PR, публикация комментария и слияние требуют отдельных подтверждений. Замечание из ревью можно перенести в черновик чата без отправки. Проверяйте текст из внешних источников. Перед слиянием IDE сверяет коммиты, права, правила ветки и CI на GitHub. История локальных команд и пересечения путей показаны отдельно. После слияния на GitHub локальные ветки и рабочие папки сохраняются.
+
+</details>
+
+### Руководство
+
+<details>
+<summary>Чаты, модели, права, редактор и коммиты</summary>
 
 [Очередь сообщений](#запросы-и-очередь) · [Вкладки редактора](#вкладки-редактора) · [Темы](#темы-и-панели) · [Горячие клавиши](#горячие-клавиши) · [Восстановление чата с bb](#продолжение-чата-с-bb)
 
@@ -659,6 +762,11 @@ IDE передаёт переписку и список доступных ин�
 - **Ветки.** Нажмите на имя ветки вверху или Ctrl+B: найти, перейти, создать, обновить, отправить, влить, переименовать, удалить. Подробнее [ниже](#ветки).
 - **Git Flow.** Значок с ветками слева: схема всех веток и путь правки по шагам. Подробнее [ниже](#git-flow-1).
 
+</details>
+
+<details>
+<summary>Документы, темы и горячие клавиши</summary>
+
 ### Работа с документами
 
 В **Чате** прикрепите файл скрепкой. В режиме **Код** его можно перетащить из дерева **Проект**. Назовите нужный формат в запросе, например «Сделай в Word отчёт на одну страницу по таблице Заявки.xlsx». Чтобы сохранить исходник, укажите новое имя для результата.
@@ -729,6 +837,11 @@ IDE передаёт переписку и список доступных ин�
 | Ctrl+J, Ctrl+W | Показать или скрыть терминал, закрыть вкладку |
 | Ctrl+Tab / Ctrl+Shift+Tab (включая macOS) | По кругу перейти к следующей или предыдущей вкладке редактора, включая предпросмотр |
 | Esc | Остановить агента |
+
+</details>
+
+<details>
+<summary>Студия агентов, ветки и Git Flow</summary>
 
 ### Команда агентов
 
@@ -812,6 +925,11 @@ IDE передаёт переписку и список доступных ин�
 - Имена веток берутся из настроек `git flow`, если они есть у команды. Без `develop` всё идёт от `main` и обратно, а «Включить Git Flow» создаёт эту ветку.
 - Если шаблон ветки — `{type}/{task}`, введите `TASK-004` или `[TASK-004]`. Для функции получится `feature/TASK-004`. Даже если команда выделяет номер скобками в коммитах, в имя ветки скобки не попадут. Пока номер не подходит под шаблон, кнопка «Начать» недоступна.
 
+</details>
+
+<details>
+<summary>Сервер bb, память проекта и локальные данные</summary>
+
 ### bb на сервере
 
 bb – это IDE для агентов, которая стоит на сервере. Программа говорит с ней через её же команду `bb`, поэтому права и ограничения bb остаются в силе. Выбирается bb под полем ввода, там же, где модели, и в любой момент меняется обратно.
@@ -863,6 +981,8 @@ bb – это IDE для агентов, которая стоит на серв
 ### Где что лежит
 
 `~/.yuphy` (после перехода с «Цифрового агента» `~/.digital-agent`): настройки, чаты, навыки. Ключи и настройки MCP хранятся в защищённом хранилище системы: Keychain в macOS, шифрование под вашей учётной записью в Windows, Secret Service в Linux (`secret-tool`, пакет `libsecret-tools`). Если оно не отвечает, ключ попадёт в файл, доступный только вам, и программа об этом скажет.
+
+</details>
 
 ### Если не получилось
 
