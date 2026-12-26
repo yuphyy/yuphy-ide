@@ -80,6 +80,9 @@ class Message {
 class Chat {
     var id = ""
     var title = ""
+    var pinned = false
+    var folder = ""
+    var archived = false
     /** Id of the connection; empty in a chat of an older version. */
     var connection = ""
     /** One of the models of the connection; empty for its main one. */

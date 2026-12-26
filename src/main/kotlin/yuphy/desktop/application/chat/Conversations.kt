@@ -75,12 +75,67 @@ class Conversations(private val scope: ProjectScope) {
     fun rename(chat: Chat, title: String) {
         if (title.isBlank()) return
         chat.title = title.trim().take(120)
+        changed()
+    }
+
+    /** Folder names are labels, never paths. An empty folder needs no saved record. */
+    val folders: List<String>
+        get() =
+            all.map { it.folder }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sortedWith(String.CASE_INSENSITIVE_ORDER)
+
+    /** Keep recency within each group without changing the order of the stored history. */
+    fun groups(archived: Boolean): Map<String, List<Chat>> =
+        all.filter { it.archived == archived }
+            .sortedByDescending { it.pinned }
+            .groupBy { it.folder }
+            .toSortedMap(
+                compareBy<String> { it.isEmpty() }.then(String.CASE_INSENSITIVE_ORDER).thenBy { it }
+            )
+
+    fun pin(chat: Chat, pinned: Boolean) {
+        chat.pinned = pinned
+        changed()
+    }
+
+    fun archive(chat: Chat, archived: Boolean) {
+        chat.archived = archived
+        changed()
+    }
+
+    fun move(chat: Chat, name: String) {
+        val label = folderName(name)
+        if (label.isEmpty() && name.isNotEmpty()) return
+        chat.folder = folders.firstOrNull { it.equals(label, ignoreCase = true) } ?: label
+        changed()
+    }
+
+    fun renameFolder(folder: String, name: String) {
+        val label = folderName(name)
+        if (folder.isEmpty() || label.isEmpty()) return
+        if (folders.any { it != folder && it.equals(label, ignoreCase = true) }) {
+            scope.flash(
+                tr("A folder with this name already exists.", "Папка с таким именем уже есть.")
+            )
+            return
+        }
+        all.filter { it.folder == folder }.forEach { it.folder = label }
+        changed()
+    }
+
+    private fun folderName(name: String) =
+        name.trim().replace(Regex("\\s+"), " ").take(60).trimEnd()
+
+    private fun changed() {
         save()
         scope.changed()
     }
 
     /** Adds a question with the beginning of its answer; the chat becomes the first one. */
     fun add(chat: Chat, question: Message, answer: Message) {
+        chat.archived = false
         chat.messages.add(question)
         chat.messages.add(answer)
         if (chat.title.isEmpty())

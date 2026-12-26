@@ -98,6 +98,9 @@ BbTask.team: String
 BbTask.thread: String
 BbTask.tree: String
 Chat.access: String
+Chat.archived: boolean
+Chat.folder: String
+Chat.pinned: boolean
 Chat.alone: boolean
 Chat.teamId: String
 Chat.bbModes: Map<String, String>

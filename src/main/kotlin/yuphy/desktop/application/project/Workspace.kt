@@ -223,6 +223,20 @@ class Workspace(
         return true
     }
 
+    fun archiveChat(chat: Chat) {
+        if (answers.busy(chat)) {
+            scope.flash(
+                tr(
+                    "Wait for the answer before archiving.",
+                    "Дождитесь ответа, чтобы убрать чат в архив.",
+                )
+            )
+            return
+        }
+        if (chat === conversations.current) openChat(null)
+        conversations.archive(chat, true)
+    }
+
     fun deleteChat(chat: Chat) {
         answers.forget(chat)
         val wasOpen = chat === conversations.current
