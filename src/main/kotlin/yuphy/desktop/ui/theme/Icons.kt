@@ -71,6 +71,15 @@ object Icons {
             "M1 9.500v2.500",
             "M17 9.500v2.500",
         )
+    val pulls =
+        Icon(
+            18f,
+            1.5f,
+            circle(4f, 4f, 1.75f),
+            circle(4f, 14f, 1.75f),
+            circle(14f, 14f, 1.75f),
+            "M4 6v6M14 12V7q0-3-3-3H8m2-2L8 4l2 2",
+        )
     val flow =
         Icon(
             18f,

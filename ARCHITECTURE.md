@@ -137,3 +137,13 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 `TaskCatalog` supplies the task rows. The optional `planned` field in the receipt holds relative paths, with a trailing slash for directories. Old receipts have no plan. While the board is open, `OverlapWatch` coalesces file, Git and task status changes. It reuses unchanged path sets and periodically checks for external edits. Closing or refreshing the board cancels the scan separately from agent requests.
 
 `TaskOverlaps` compares tasks from one original checkout and common Git directory. `TaskReview` verifies each worktree and reads net changes from its own pinned SHA. It shares NUL parsing and exact path matching with `CommitOverlaps`. A failed read produces an unknown result. `TaskOverlapTests` and `OverlapWatchTests` exercise real Git and a delayed scan.
+
+## Pull requests
+
+`PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.
+
+`PullWorkspace` checks the task receipt, source and target remotes, head and task base ancestry. The project stores links separately in `pulls.json`. They survive worktree removal and retain the original revisions until verified again. `TaskCatalog` and `TaskOverlaps` supply local context. Comments are inert text and only become drafts through a user action.
+
+`PullActions` separates a normal single-branch push, PR creation, comments and merging. It checks for an existing PR before creating one and after a lost response. A merge re-reads the PR and pins its head SHA on GitHub. The base and permissions can still change between the read and GitHub's decision. There is no rule override, local reset, queue management or automatic cleanup. GitHub determines eligibility. A stale approval, incomplete CI or an unknown gate blocks merging here. Skipped optional jobs are shown separately.
+
+The list loads 20 requests at a time. Details bound checks to 50, commits to 100, comments, reviews and threads to 50 each and replies to 20 per thread. GitHub patches may be incomplete and the tab loads at most 500 files. `PullTests`, `PullActionTests` and `GithubPullTests` use real temporary Git repositories and simulated GitHub responses without network access.

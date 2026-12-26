@@ -34,6 +34,14 @@ In **Tasks → New task**, optionally list one relative path per line. Use `src/
 
 The open panel checks paths in the background, including uncommitted changes, deletions, both names of a rename and eligible new files. Use **Refresh** for an immediate check after external edits. Undoing all changes to a file removes the actual match. A planned overlap can remain. Agents keep working.
 
+### Pull Requests · 1.7.0 preview
+
+Enable Git in **Commit**. Install GitHub CLI and sign in to GitHub.com using `gh auth login` in your terminal. Open **Pull Requests** from the left rail, Git Flow or a task. Choose a repository if there are several HTTPS or SSH remotes. The tab reads the existing GitHub CLI session. No token goes into IDE settings.
+
+Search loaded requests by number, title, author or branch, filter by task, agent or CI, and open the files, commits, checks, discussion and merge decision. Use **Load more** for older requests. The visible tab refreshes every 90 seconds when idle. A failed refresh leaves cached results marked as such. Check GitHub for complete history and large patches.
+
+For a new PR, commit changes in the local task and sync the destination branch in the main checkout. Select the source remote and review the commits. Pushing the task branch, creating the PR, publishing comments and merging each require separate confirmation. A review comment can become an unsent chat draft. Treat external text as untrusted. Merge checks use GitHub's current revisions, permissions, rules and CI. Local command history and file overlaps are separate signals. A GitHub merge leaves local branches and worktrees in place.
+
 ## Start
 
 See [INSTALL.md](INSTALL.md) for installation, updates, removal and troubleshooting.
@@ -483,6 +491,14 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 Вкладка **«Задачи → Пересечения»** показывает пары задач проекта. Кнопка **«Сравнить»** открывает правки задачи от её начального коммита. Пересечение по файлам означает, что обе задачи изменили один путь, даже если правили разные строки. При возможном пересечении хотя бы одна сторона указала путь в плане. Если Git не смог проверить задачу, результат неизвестен. Отсутствие совпадений по путям не гарантирует совместимость кода. Конфликты проверяет Git при слиянии.
 
 Пока панель открыта, IDE в фоне учитывает незакоммиченные правки, удаления, оба имени при переименовании и допустимые новые файлы. Для немедленной проверки внешних изменений нажмите **«Обновить»**. После полного отката файла фактическое пересечение исчезает. Совпадение по плану может остаться. Агенты продолжают работу.
+
+### Pull Requests · предварительная версия 1.7.0
+
+Включите Git на панели **«Коммит»**. Установите GitHub CLI и войдите на GitHub.com командой `gh auth login` в терминале. Откройте **Pull Requests** на левой панели, из Git Flow или из карточки задачи. Если подключено несколько репозиториев по HTTPS или SSH, выберите нужный. IDE использует текущий сеанс GitHub CLI и не сохраняет токен в настройках.
+
+Ищите среди загруженных запросов по номеру, названию, автору или ветке. Можно отфильтровать список по задаче, агенту и CI. В карточке доступны файлы, коммиты, проверки, обсуждение и приёмка. Для старых запросов нажмите **«Показать ещё»**. Открытая вкладка обновляется каждые 90 секунд, пока свободна. При ошибке обновления она пометит сохранённые данные. Полную историю и большие изменения смотрите на GitHub.
+
+Для нового PR сделайте коммит в локальной задаче и синхронизируйте целевую ветку в основной папке. Выберите исходный репозиторий и проверьте коммиты. Отправка ветки, создание PR, публикация комментария и слияние требуют отдельных подтверждений. Замечание из ревью можно перенести в черновик чата без отправки. Проверяйте текст из внешних источников. Перед слиянием IDE сверяет коммиты, права, правила ветки и CI на GitHub. История локальных команд и пересечения путей показаны отдельно. После слияния на GitHub локальные ветки и рабочие папки сохраняются.
 
 ### Запуск
 

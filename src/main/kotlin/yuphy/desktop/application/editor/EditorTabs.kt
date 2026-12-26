@@ -158,6 +158,7 @@ class EditorTabs(
         val previous = content(tab)
         val load: () -> TabContent =
             when (tab) {
+                is Tab.Pulls -> return
                 is Tab.GitFlow -> return onShown(tab)
                 is Tab.OpenFile -> ({ TabContent.refresh(tab.file, scope, previous) })
                 is Tab.Compare -> ({ TabContent.read(tab.file, tab.before, scope, tab.journal) })

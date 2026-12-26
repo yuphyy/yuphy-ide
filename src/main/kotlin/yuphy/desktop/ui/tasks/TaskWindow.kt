@@ -247,6 +247,16 @@ private fun TaskCard(app: App, row: TaskRow) {
                 board.open(job, true)
             }
             Action(tr("Review", "Сравнить"), enabled = enabled, small = true) { board.inspect(job) }
+            val pulls =
+                row.pulls.joinToString { "#" + it.revision.number + " · " + it.state.label() }
+            Action(
+                if (pulls.isBlank()) "Pull Requests" else pulls,
+                enabled = enabled,
+                small = true,
+            ) {
+                board.close()
+                app.workspace?.showPulls(job)
+            }
             Action(tr("Results", "Результаты"), small = true) { results = !results }
             Action(tr("Details", "Подробности"), Look.QUIET, small = true) { details = !details }
         }

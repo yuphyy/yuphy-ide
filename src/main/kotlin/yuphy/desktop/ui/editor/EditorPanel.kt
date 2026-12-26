@@ -114,7 +114,8 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             }
         }
         Divider()
-        if (tab is Tab.GitFlow) GitFlowTab(app, w, history)
+        if (tab is Tab.Pulls) yuphy.desktop.ui.pulls.PullTab(app, w)
+        else if (tab is Tab.GitFlow) GitFlowTab(app, w, history)
         else
             key(tab.key) {
                 val draft = (tab as? Tab.OpenFile)?.draft
@@ -197,6 +198,7 @@ private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean, menu: Tab
             is Tab.OpenFile -> t.name
             is Tab.Compare -> t.name
             is Tab.Versions -> t.name
+            is Tab.Pulls -> "Pull Requests"
             is Tab.GitFlow -> tr("Branches as a picture", "Ветки на схеме")
         },
         Modifier.bringIntoViewRequester(reveal).pointerInput(menu, t) {
