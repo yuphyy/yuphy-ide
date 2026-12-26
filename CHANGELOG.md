@@ -175,14 +175,14 @@ The files are unsigned. · Файлы без цифровой подписи.
 - If the connection to bb drops, choose **Continue**. Confirmed clarifications stay in order, even if two have the same text. They remain in the chat after you reopen the project. The IDE does not send them again.
 - Right-click a file, preview or comparison tab, or open **…** in the editor toolbar. Choose **Close tab**, **Close other tabs** or **Close all tabs**. The IDE asks about each file with unsaved changes. If you cancel or a save fails, the tabs and unsaved drafts stay open.
 - Press `Ctrl+Tab` to switch to the next tab or `Ctrl+Shift+Tab` to go back. Both shortcuts wrap around the tab bar and scroll the selected tab into view, including on macOS.
-- When redistributing source or builds covered by [NOTICE.md](https://github.com/yuphyy/yuphy-ide/blob/v1.4.1/NOTICE.md), preserve the credit **yuphy IDE — Abibulla Akimov** under GPLv3 §7(b). Previously distributed copies, including 1.4.0, keep their original terms.
+- Added [NOTICE.md](https://github.com/yuphyy/yuphy-ide/blob/v1.4.1/NOTICE.md) with the requirement to preserve the credit **yuphy IDE — Abibulla Akimov** under GPLv3 §7(b) when redistributing source or builds.
 
 ### Продолжение чата с bb и управление вкладками редактора
 
 - Если связь с bb оборвалась, нажмите **Продолжить**. Подтверждённые уточнения останутся в прежнем порядке, даже если у двух сообщений одинаковый текст. Они сохранятся и после повторного открытия проекта. IDE не отправит их заново.
 - Щёлкните правой кнопкой по вкладке файла, предпросмотра или сравнения либо нажмите **…** в панели редактора. Выберите **Закрыть вкладку**, **Закрыть все, кроме этой** или **Закрыть все вкладки**. IDE спросит о каждом изменённом файле. При отмене или ошибке сохранения вкладки с несохранёнными правками останутся открытыми.
 - Нажмите `Ctrl+Tab` для перехода к следующей вкладке или `Ctrl+Shift+Tab` для перехода к предыдущей. Сочетания работают по кругу, в том числе на macOS. Если выбранная вкладка за пределами экрана, IDE прокрутит панель до неё.
-- При распространении исходников и сборок, на которые распространяется [NOTICE.md](https://github.com/yuphyy/yuphy-ide/blob/v1.4.1/NOTICE.md), сохраняйте подпись **yuphy IDE — Abibulla Akimov** по пункту 7(b) GPLv3. Для ранее распространённых копий, включая 1.4.0, условия остаются прежними.
+- В [NOTICE.md](https://github.com/yuphyy/yuphy-ide/blob/v1.4.1/NOTICE.md) добавили требование сохранять подпись **yuphy IDE — Abibulla Akimov** при распространении исходников и сборок по пункту 7(b) GPLv3.
 
 ### Download · Скачать
 
