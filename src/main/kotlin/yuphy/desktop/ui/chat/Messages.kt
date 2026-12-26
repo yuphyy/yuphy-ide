@@ -156,7 +156,7 @@ internal fun AgentMessage(
         PlanCard(m.todo, m.done)
         val status = m.status
         val again = last && m.done
-        val worked = m.worked
+        val continues = again && w.answers.willContinue(m)
         if (status != null) AnswerStatus(status, m.since)
         for (n in m.notes) Note(n)
         val error = m.error
@@ -168,7 +168,7 @@ internal fun AgentMessage(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (again)
                         Action(
-                            if (worked) tr("Continue", "Продолжить")
+                            if (continues) tr("Continue", "Продолжить")
                             else tr("Try again", "Повторить"),
                             Look.MAIN,
                         ) {
@@ -188,7 +188,8 @@ internal fun AgentMessage(
                 Note(tr("Stopped.", "Остановлено."))
                 if (again)
                     Action(
-                        if (worked) tr("Continue", "Продолжить") else tr("Try again", "Повторить"),
+                        if (continues) tr("Continue", "Продолжить")
+                        else tr("Try again", "Повторить"),
                         small = true,
                     ) {
                         w.answers.retry()

@@ -114,7 +114,7 @@ class BbModelCatalog(
             try {
                 got = app.bb.connect(b).use { it.catalog() }
             } catch (e: IOException) {
-                problem = e.message ?: e.toString()
+                problem = bbProblem(e.message ?: e.toString())
             } catch (e: RuntimeException) {
                 app.log("Models of bb were not read", e)
                 problem =

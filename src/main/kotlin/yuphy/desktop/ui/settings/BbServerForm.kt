@@ -10,20 +10,26 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbServer
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Choice
+import yuphy.desktop.ui.kit.CopyButton
 import yuphy.desktop.ui.kit.Dropdown
 import yuphy.desktop.ui.kit.Field
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.WrapRow
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.VERSION
+import yuphy.desktop.ui.system.SystemClipboard
 import yuphy.desktop.ui.theme.c
 
 @Composable
 internal fun BbServerForm(app: App, server: BbServer, change: (BbServer) -> Unit) {
     val now by rememberUpdatedState(server)
     val apply by rememberUpdatedState(change)
-    val check = remember { BbServerCheck(app, { now }) { apply(it) } }
-    LaunchedEffect(server.address) { check.lookForSignIn() }
+    val check =
+        remember(server.ssh, server.address, server.host, server.program) {
+            BbServerCheck(app, { now }) { apply(it) }
+        }
+    LaunchedEffect(check) { check.lookForSignIn() }
     Item(tr("Name in the list", "Название в списке")) {
         Field(
             server.name,
@@ -62,6 +68,13 @@ internal fun BbServerForm(app: App, server: BbServer, change: (BbServer) -> Unit
             }
     }
     Said(check.verdict)
+    check.diagnostics?.let { diagnostics ->
+        if (check.options != null)
+            Label(diagnostics.summary(), color = if (diagnostics.mismatch) c.warn else c.mute)
+        CopyButton(tr("Copy diagnostic report", "Скопировать отчёт диагностики")) {
+            SystemClipboard.copy(diagnostics.report(VERSION))
+        }
+    }
     BbWorkFields(server, check, change)
 }
 

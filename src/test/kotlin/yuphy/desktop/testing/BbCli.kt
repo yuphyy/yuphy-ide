@@ -28,6 +28,7 @@ internal class BbCli(
 
     private fun answer(): String =
         when (scenario) {
+            "diagnostics" -> diagnostics()
             "compat" -> compatibility()
             "steer" -> steering()
             "task",
@@ -41,8 +42,32 @@ internal class BbCli(
         Files.writeString(root.resolve("calls"), args.joinToString(" ") + "\n", CREATE, APPEND)
     }
 
+    private fun diagnostics(): String {
+        call()
+        return when (command) {
+            "--version" -> if (Files.exists(root.resolve("dirty"))) "0.52.0 private" else "0.52.0"
+            "project list" ->
+                if (Files.exists(root.resolve("denied")))
+                    """{"ok":false,"error":{"code":"forbidden","message":"private"}}"""
+                else """[{"id":"proj_private","name":"private"}]"""
+            "provider list" -> """[{"id":"agent_private","displayName":"private"}]"""
+            "machine list" -> """[{"id":"host_private","name":"private"}]"""
+            "updates status" -> {
+                val version = root.resolve("version")
+                if (!Files.exists(version)) fail("unknown_command", "private")
+                """{"app":{"currentVersion":${JsonPrimitive(Files.readString(version))},"latestVersion":"0.52.0"},"machines":["private"]}"""
+            }
+            else -> fail("unknown_command", "unexpected command")
+        }
+    }
+
     private fun compatibility(): String {
         call()
+        if (command == "thread log" && Files.exists(root.resolve("stale"))) {
+            if (Files.readAllLines(root.resolve("calls")).count { it.startsWith("thread log") } > 2)
+                fail("error", "asked again")
+            return """[{"seq":1,"type":"turn/completed","data":{"status":"completed"}}]"""
+        }
         val done = Files.exists(root.resolve("done"))
         return when (command) {
             "thread log" ->

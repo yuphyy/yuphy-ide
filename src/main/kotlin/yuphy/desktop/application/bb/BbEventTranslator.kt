@@ -28,7 +28,9 @@ class BbEventTranslator(
         private set
 
     var problem: String? = null
-        private set
+        private set(value) {
+            field = value?.let(::bbProblem)
+        }
 
     var began = false
         private set

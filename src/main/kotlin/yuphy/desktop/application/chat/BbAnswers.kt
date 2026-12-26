@@ -8,6 +8,7 @@ import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.bb.BbTaskRun
 import yuphy.desktop.application.bb.ProjectMirror
 import yuphy.desktop.application.bb.bbModelName
+import yuphy.desktop.application.bb.bbProblem
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbServer
 import yuphy.desktop.domain.bb.BbTask
@@ -320,7 +321,7 @@ internal class BbAnswers(
         } catch (e: Cancel.Cancelled) {
             "stopped"
         } catch (e: IOException) {
-            e.message ?: e.toString()
+            bbProblem(e.message ?: e.toString())
         } catch (e: Exception) {
             app.log("The question to bb failed", e)
             tr("The answer was cut off. Try again.", "Ответ оборвался. Попробуйте ещё раз.")

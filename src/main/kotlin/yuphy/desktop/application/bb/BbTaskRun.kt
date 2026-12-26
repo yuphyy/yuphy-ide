@@ -2,6 +2,7 @@
 package yuphy.desktop.application.bb
 
 import com.google.gson.JsonObject
+import java.io.IOException
 import java.nio.file.Path
 import yuphy.desktop.application.Abortable
 import yuphy.desktop.application.AnswerChangeRecorder
@@ -193,6 +194,10 @@ class BbTaskRun(
                 log.again()
             }
             tellEnd(status)
+        } catch (e: BbException) {
+            val message = bbProblem(e.message.orEmpty())
+            if (message == e.message || e is ConnectionLostException) throw e
+            throw BbException(message, e.code)
         } finally {
             client.close()
         }
@@ -329,8 +334,14 @@ class BbTaskRun(
             if (!made.isEmpty) listener(event("files") { add("files", made) })
         } catch (e: ConnectionLostException) {
             throw e
-        } catch (e: BbException) {
-            app.log("Files of bb were not taken: ${e.message}", null)
+        } catch (e: IOException) {
+            // Keep the original task open. Continue can collect its files without a new turn.
+            throw BbException(
+                tr(
+                    "Could not retrieve all the files. Check the task in bb, then choose Continue in this chat.",
+                    "Не удалось получить все файлы. Проверьте задачу в bb и нажмите «Продолжить» в этом чате.",
+                )
+            )
         }
     }
 

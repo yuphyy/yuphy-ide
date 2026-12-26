@@ -53,9 +53,9 @@ internal class BbTaskWatcher(
         }
     }
 
-    private fun records(after: Long): List<JsonObject> =
-        client
-            .ask(
+    private fun records(after: Long): List<JsonObject> {
+        val page =
+            client.ask(
                 "thread",
                 "log",
                 task.thread,
@@ -64,7 +64,24 @@ internal class BbTaskWatcher(
                 "--limit",
                 PAGE.toString(),
             )
-            .objects()
+        if (page !is JsonArray) throw unreadableLog()
+        val records = page.objects()
+        // A server that repeats a page must not trap the final read in an endless loop.
+        if (
+            records.size != page.size() ||
+                records.any { (it.text("seq").toLongOrNull() ?: 0) <= after }
+        )
+            throw unreadableLog()
+        return records
+    }
+
+    private fun unreadableLog() =
+        BbException(
+            tr(
+                "Could not read the task history. Check the task in bb, then choose Continue in this chat.",
+                "Не удалось прочитать историю задачи. Проверьте её в bb и нажмите «Продолжить» в этом чате.",
+            )
+        )
 
     /** Returns the status of the task at its end. */
     fun watch(): String {
@@ -84,7 +101,7 @@ internal class BbTaskWatcher(
                 cancel.check()
                 // the work goes on there, so the program only has to find its way back
                 if (e !is ConnectionLostException && !pace.broken) throw e
-                pace.failed(e)
+                pace.failed()
                 log.status(
                     tr(
                         "The connection has broken, connecting again. The agent goes on working…",
@@ -158,7 +175,15 @@ internal class BbTaskWatcher(
     private fun details(): JsonObject {
         if (detailsSource == Details.SHOW) {
             try {
-                return client.ask("thread", "show", task.thread).asJsonObject
+                val response = client.ask("thread", "show", task.thread) as? JsonObject
+                val thread = response?.let { it.get("thread") as? JsonObject ?: it }
+                if (thread != null && thread.text("status").isNotBlank()) {
+                    if (thread.text("id").isNotEmpty() && thread.text("id") != task.thread)
+                        throw missingDetails()
+                    return response
+                }
+                // A changed response shape is recoverable via the two read-only lists.
+                detailsSource = Details.LISTS
             } catch (e: BbException) {
                 detailsSource = fallback(e)
             }
@@ -283,7 +308,7 @@ internal class BbTaskWatcher(
 
         fun timeToLook(): Boolean = looks++ % 5 == 0 || quiet >= 5 && quiet % 3 == 0
 
-        fun failed(e: BbException) {
+        fun failed() {
             val now = System.currentTimeMillis()
             if (!broken) brokenAt = now
             if (now - brokenAt > PATIENCE)
@@ -291,7 +316,7 @@ internal class BbTaskWatcher(
                     tr(
                         "There is no connection with bb. The agent goes on working there: press the button when the connection is back.",
                         "Связи с bb нет. Агент там продолжает работать: нажмите кнопку, когда связь появится.",
-                    ) + "\n" + e.message
+                    )
                 )
             wait = minOf(30_000, maxOf(1000, wait) * 2)
         }

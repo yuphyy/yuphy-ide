@@ -153,7 +153,7 @@ A running command finishes before the agent receives your clarification. Attachm
 
 #### Resuming a bb chat
 
-If your connection drops, choose **Continue** in the same chat.
+If your connection drops or a document fails to download, open the task in bb to check its status. Choose **Continue** in the original chat to retrieve the result without resending your prompt.
 
 - **bb confirmed delivery.** Each clarification stays between the replies where you sent it, even after you reopen the project. You don’t need to send it again.
 - **Delivery is uncertain.** The IDE pauses the queue and puts the clarification first. Check whether the agent has already acted on it. If so, remove it from the queue before you resume.
@@ -379,7 +379,9 @@ Connecting, Settings → bb servers:
    - `https://….getbb.app`: open it in a browser → Settings → Mobile → Add mobile device and copy the code. Or run `bb connect machine-code` on the server. The code from the page of getbb.app (“Re-pair”) is for the server itself and does not fit. The program will stand among your devices there, and you can revoke it.
    - any other address: the owner of the server runs `bb access pair` and gives you the code.
 
-Press “Check the connection”: the program shows the version of bb, its projects and agents. Signing in to the page of bb with GitHub works only in a browser; a program needs a code.
+Choose **Check the connection**. The IDE lists projects and agents and automatically compares the installed bb command and server versions. If the server cannot report its version, you can still use a working connection. The check does not install updates. Signing in with GitHub only works in a browser. The IDE needs a code.
+
+Choose **Copy diagnostic report** to review the versions, operating system, connection method and check results. The report omits addresses, keys, names, file paths and chat content. The IDE sends nothing automatically.
 
 Do not open the port of bb to the Internet for this: without a required sign-in anyone could run commands on the server. If several people share the server, ask its owner first. Checked with bb 0.52.
 
@@ -592,7 +594,7 @@ yuphy .
 
 #### Продолжение чата с bb
 
-Если связь оборвалась, нажмите **Продолжить** в том же чате.
+Если связь оборвалась или документ не удалось скачать, проверьте состояние задачи в bb. Нажмите **«Продолжить»** в исходном чате, чтобы получить результат без повторной отправки запроса.
 
 - **bb подтвердил доставку.** Каждое уточнение остаётся там, где вы его отправили, даже после повторного открытия проекта. Отправлять его заново не нужно.
 - **Подтверждения нет.** IDE ставит очередь на паузу и возвращает уточнение в начало списка. Проверьте переписку. Если агент уже учёл поправку, удалите её из очереди перед запуском.
@@ -818,7 +820,9 @@ bb – это IDE для агентов, которая стоит на серв
    - `https://….getbb.app`: откройте его в браузере → Settings → Mobile → Add mobile device и скопируйте код. Или выполните на сервере `bb connect machine-code`. Код со страницы getbb.app («Re-pair») предназначен для самого сервера и не подходит. Программа появится там среди ваших устройств, её можно отключить.
    - любой другой адрес: владелец сервера выполняет `bb access pair` и даёт вам код.
 
-Нажмите «Проверить подключение»: программа покажет версию bb, проекты и агентов. Вход на страницу bb через GitHub работает только в браузере, программе нужен код.
+Нажмите **«Проверить подключение»**. IDE покажет проекты и агентов и автоматически сравнит установленные версии команды и сервера bb. Если сервер не сообщает версию, рабочим подключением можно пользоваться. Проверка не устанавливает обновления. Вход через GitHub работает только в браузере. Программе нужен код.
+
+Кнопка **«Скопировать отчёт диагностики»** копирует версии, операционную систему, способ подключения и результаты проверок. В отчёте нет адресов, ключей, имён, путей к файлам и содержимого чатов. IDE никуда его не отправляет.
 
 Не открывайте ради этого порт bb в интернет: без обязательного входа кто угодно сможет выполнять команды на сервере. Если сервером пользуются несколько человек, сначала спросите владельца. Проверено с bb 0.52.
 

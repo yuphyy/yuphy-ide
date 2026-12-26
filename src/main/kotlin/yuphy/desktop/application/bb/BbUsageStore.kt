@@ -44,7 +44,7 @@ class BbUsageStore(
             try {
                 got = app.bb.connect(b).use { it.usage(force) }
             } catch (e: IOException) {
-                problem = e.message ?: e.toString()
+                problem = bbProblem(e.message ?: e.toString())
             } catch (e: RuntimeException) {
                 app.log("Usage of bb was not read", e)
                 problem =

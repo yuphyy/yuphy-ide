@@ -54,6 +54,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Slide layout, grouped drawings and text | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |
 | An agent asks for a decision | `Host.supportsUserQuestions()` enables `agent/UserQuestion.java` → `AgentEvents.ask` or `application/bb/BbQuestionCard.kt` → `ui/bb/BbQuestionForm.kt` and `QuestionDraft` → `Answers.reply` |
 | Sending a question | `application/chat/Answers.kt` → `ModelAnswers` for models, `BbAnswers` for agents of bb |
+| Checking bb versions and copying a diagnostic report | `ui/settings/BbServerCheck.kt` → `application/bb/BbDiagnostics.kt` → `application/port/BbClient.kt` |
 | How events become an answer on the screen | `application/chat/AnswerBuilder.kt` |
 | Comments on agent edits and drafts per chat | `ui/editor/ReviewBar.kt`, `application/editor/ReviewLines.kt`, `application/project/Workspace.kt`, `application/chat/MessageDraft.kt` |
 | Edit a request in the same chat | `ui/chat/RequestEditor.kt`, `application/chat/RequestEdit.kt`, `application/chat/Answers.kt` |

@@ -3,21 +3,15 @@ package yuphy.desktop.ui.settings
 
 import androidx.compose.runtime.*
 import java.io.IOException
+import yuphy.desktop.application.bb.BbDiagnostics
+import yuphy.desktop.application.bb.ServerOptions
+import yuphy.desktop.application.bb.bbProblem
 import yuphy.desktop.application.port.BbClient
 import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
-import yuphy.desktop.domain.bb.BbMachine
-import yuphy.desktop.domain.bb.BbProject
 import yuphy.desktop.domain.bb.BbServer
 import yuphy.desktop.ui.state.App
 import yuphy.engine.common.Product
-
-/** What the server has said about itself. */
-internal class ServerOptions(
-    val projects: List<BbProject>,
-    val agents: List<Pair<String, String>>,
-    val machines: List<BbMachine>,
-)
 
 /**
  * What the program knows about a server while its settings are open.
@@ -39,6 +33,9 @@ internal class BbServerCheck(
     var options by mutableStateOf<ServerOptions?>(null)
         private set
 
+    var diagnostics by mutableStateOf<BbDiagnostics?>(null)
+        private set
+
     /** Models of the chosen agent, when the user has asked for them. */
     var models by mutableStateOf<List<Pair<String, String>>?>(null)
         private set
@@ -50,7 +47,7 @@ internal class BbServerCheck(
     var signedIn by mutableStateOf<Boolean?>(null)
         private set
 
-    private fun ask(what: String, work: (BbClient) -> Unit) {
+    private fun ask(what: String, diagnostics: BbDiagnostics? = null, work: (BbClient) -> Unit) {
         busy = true
         verdict = Verdict(what, null)
         val server = now()
@@ -58,27 +55,26 @@ internal class BbServerCheck(
             try {
                 app.services.bb.connect(server).use(work)
             } catch (e: IOException) {
-                app.ui { verdict = Verdict(e.message ?: e.toString(), false) }
+                app.ui { verdict = Verdict(bbProblem(e.message ?: e.toString()), false) }
             } finally {
-                app.ui { busy = false }
+                app.ui {
+                    if (diagnostics != null) this.diagnostics = diagnostics
+                    busy = false
+                }
             }
         }
     }
 
-    fun connect() =
-        ask(tr("Connecting…", "Подключаюсь…")) { client ->
-            val version = client.version()
-            val got =
-                ServerOptions(
-                    client.projects(),
-                    client.agents(),
-                    runCatching { client.machines() }.getOrDefault(emptyList()),
-                )
+    fun connect() {
+        forget()
+        val diagnostics = BbDiagnostics(now())
+        ask(tr("Connecting…", "Подключаюсь…"), diagnostics) { client ->
+            val got = diagnostics.check(client)
             app.ui {
                 options = got
                 verdict =
                     Verdict(
-                        tr("bb $version answers. ", "bb $version отвечает. ") +
+                        tr("Connected. ", "Подключено. ") +
                             count(
                                 got.projects.size,
                                 "project",
@@ -93,11 +89,14 @@ internal class BbServerCheck(
                     )
             }
         }
+    }
 
     /** The server is reached another way now: what it has said does not count. */
     fun forget() {
         verdict = null
         options = null
+        diagnostics = null
+        models = null
     }
 
     fun loadModels() {
@@ -132,6 +131,7 @@ internal class BbServerCheck(
 
     /** @param done is called when the code has fitted */
     fun signIn(code: String, done: () -> Unit) {
+        forget()
         val server = now()
         ask(tr("Signing in…", "Вхожу…")) { client ->
             val web = if (server.gate != null) app.services.bb.signIn(server, code) else null
@@ -154,6 +154,7 @@ internal class BbServerCheck(
     }
 
     fun signOut() {
+        forget()
         val server = now()
         signedIn = false
         app.background { app.services.bb.signOut(server) }

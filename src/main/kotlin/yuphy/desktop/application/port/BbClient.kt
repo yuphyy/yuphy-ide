@@ -8,6 +8,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.io.Closeable
 import java.nio.file.Path
+import yuphy.desktop.common.flag
 import yuphy.desktop.common.objects
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
@@ -132,7 +133,8 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
     fun ask(vararg args: String, input: String? = null, seconds: Int = 60): JsonElement {
         val out = run(bb + args + "--json", input, emptyMap(), null, seconds)
         val json = parsed(out)
-        if (out.ok && json != null) return json
+        if (out.ok && json != null && (json as? JsonObject)?.get("ok")?.toString() != "false")
+            return json
         throw failure(out, json)
     }
 
@@ -170,11 +172,23 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
             ask(*args.toTypedArray(), *plain.toTypedArray(), words, seconds = 180)
         }
 
+    private fun entries(kind: String): List<JsonObject> {
+        val answer = ask(kind, "list")
+        if (answer !is JsonArray || answer.any { it !is JsonObject })
+            throw BbException(
+                tr(
+                    "bb returned an unexpected list. Check the versions of the bb command and server.",
+                    "bb вернул список в неизвестном формате. Сверьте версии команды и сервера bb.",
+                )
+            )
+        return answer.objects()
+    }
+
     fun projects(): List<BbProject> =
-        ask("project", "list").objects().map { o ->
+        entries("project").map { o ->
             val at =
-                o.getAsJsonArray("sources")?.objects()?.let { all ->
-                    all.firstOrNull { it.get("isDefault")?.asBoolean == true } ?: all.firstOrNull()
+                o.get("sources")?.objects()?.let { all ->
+                    all.firstOrNull { it.flag("isDefault") } ?: all.firstOrNull()
                 }
             BbProject(
                 o.text("id"),
@@ -187,8 +201,7 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
 
     /** The one the server stands on comes first. */
     fun machines(): List<BbMachine> =
-        ask("machine", "list")
-            .objects()
+        entries("machine")
             .map {
                 BbMachine(
                     it.text("id"),
@@ -201,9 +214,10 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
             .sortedBy { !it.server }
 
     fun agents(): List<Pair<String, String>> =
-        ask("provider", "list")
-            .objects()
-            .filter { it.get("available")?.asBoolean != false }
+        entries("provider")
+            .filter {
+                it.get("available")?.takeIf { value -> value.isJsonPrimitive }?.asBoolean != false
+            }
             .map { it.text("id") to it.text("displayName") }
 
     fun models(agent: String): List<Pair<String, String>> = catalog(agent).map { it.id to it.name }
@@ -273,7 +287,7 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
                 tr(
                     "The command “bb” works, but the bb server does not answer. Is it running?",
                     "Команда bb работает, но сам сервер bb не отвечает. Он запущен?",
-                ) + "\n" + said
+                )
             else -> said.replace(Regex("(^|: )HTTP \\d{3}: "), "$1")
         }
 

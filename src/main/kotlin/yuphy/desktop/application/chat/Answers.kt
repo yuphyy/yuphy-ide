@@ -216,6 +216,9 @@ class Answers(
     /** Takes a waiting message back into the composer. */
     fun unqueue(message: PendingMessage) = outbox.takeBack(message)
 
+    /** bb can accept a task before its first visible step. */
+    fun willContinue(answer: Message) = goesOnInBb(answer) || answer.worked
+
     /** Continues the last answer, or asks for it once more when it has not even begun. */
     fun retry() {
         val chat = chats.current ?: return

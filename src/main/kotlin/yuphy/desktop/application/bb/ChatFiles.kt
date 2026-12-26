@@ -47,16 +47,17 @@ internal class ChatFiles(
     fun takeMade(): JsonArray {
         val list = JsonArray()
         if (task.path.isEmpty()) return list
+        val received = mutableListOf<String>()
         for ((sum, name) in listNew()) {
-            val bytes =
-                client.script("cat -- " + ShellText.quote(name), task).let {
-                    if (it.ok) it.bytes else null
-                } ?: continue
             val clean = cleanName(name) ?: continue
+            val out = client.script("cat -- " + ShellText.quote(name), task)
+            val bytes = out.bytes
+            if (!out.ok || sum.substringAfterLast('-').toLongOrNull() != bytes.size.toLong())
+                throw incomplete()
             Files.createDirectories(folder)
             val f = Files.write(folder.resolve(clean), bytes)
-            task.handed.add("$sum $name")
-            task.handed.add(mark(f)) // it has this one itself
+            received.add("$sum $name")
+            received.add(mark(f)) // it has this one itself
             list.add(
                 JsonObject().apply {
                     addProperty("name", clean)
@@ -64,8 +65,13 @@ internal class ChatFiles(
                 }
             )
         }
+        // On failure there was no files event. Include the whole batch on Continue.
+        task.handed.addAll(received)
         return list
     }
+
+    private fun incomplete() =
+        BbException(tr("bb did not return all the files.", "bb вернул не все файлы."))
 
     /** Sums and names of the files that were not taken yet. */
     private fun listNew(): List<List<String>> {
@@ -74,11 +80,14 @@ internal class ChatFiles(
                 "find . -type f -size -50000k ! -path '*/.*' ! -path './node_modules/*' ! -path '*/__pycache__/*' 2>/dev/null | head -n 60 | while IFS= read -r f; do printf '%s\\t%s\\n' \"${'$'}(cksum <\"${'$'}f\" | tr ' ' '-')\" \"${'$'}f\"; done",
                 task,
             )
-        if (!out.ok) return emptyList()
+        if (!out.ok) throw incomplete()
         return out.text
             .lines()
-            .map { it.split('\t', limit = 2) }
-            .filter { it.size == 2 && "${it[0]} ${it[1]}" !in task.handed }
+            .filter { it.isNotBlank() }
+            .map { line ->
+                line.split('\t', limit = 2).also { if (it.size != 2) throw incomplete() }
+            }
+            .filter { "${it[0]} ${it[1]}" !in task.handed }
             .take(MAX_TAKEN)
     }
 
