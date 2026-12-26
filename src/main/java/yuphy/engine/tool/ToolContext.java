@@ -54,8 +54,9 @@ public final class ToolContext {
                         this.chatDir,
                         host.skillsDir().toAbsolutePath().normalize(),
                         project.talk(),
-                        access == Access.FULL,
+                        access == Access.FULL && !host.taskWorkspace(project),
                         files);
+        this.paths.task = host.taskWorkspace(project);
         this.changes = new FileChanges(() -> host.projectChanged(project));
     }
 

@@ -1,0 +1,85 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.desktop.application.chat
+
+import java.io.IOException
+import java.nio.file.Path
+import yuphy.desktop.application.AppServices
+import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.git.TaskTrees
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.chat.Chat
+import yuphy.engine.api.*
+
+/** Snapshot shared by the lead and every member, even if the settings change mid-answer. */
+internal class TaskProvider(private val app: AppServices) : Host by app {
+    private val settings = app.settings.value
+
+    override fun taskWorkspace(project: ProjectInfo) = true
+
+    override fun gitEnabled(project: ProjectInfo) = app.gitEnabled(project)
+
+    override fun supportsUserQuestions() = app.supportsUserQuestions()
+
+    override fun remembers() = settings.memory
+
+    override fun gitStyle() = settings.gitStyle()
+
+    override fun commandOutput(project: ProjectInfo, text: String) =
+        app.commandOutput(project, text)
+
+    override fun projectChanged(project: ProjectInfo) = app.projectChanged(project)
+
+    override fun attention(project: ProjectInfo, text: String) = app.attention(project, text)
+
+    override fun connection(id: String?): ModelConnection {
+        val c = settings.connection(id)
+        return ModelConnection(settings.config(c)) {
+            app.providerKeys.keyFor(c, settings.connections())
+        }
+    }
+
+    override fun outside(
+        project: ProjectInfo,
+        chat: Path,
+        role: Role,
+        access: Access,
+        title: String,
+        rules: String,
+        memory: Path?,
+    ): OutsideAgent? = null
+
+    fun verify(scope: ProjectScope, chat: String) {
+        try {
+            val trees = TaskTrees(app)
+            val task = trees.read(chat)
+            check(task.dir == scope.base) { tr("Wrong task folder", "Неверная папка задачи") }
+            trees.verify(task)
+        } catch (e: Exception) {
+            throw TaskFailure(
+                tr("Task cannot start", "Задачу не удалось запустить") + ": " + e.message
+            )
+        }
+    }
+}
+
+internal class TaskFailure(text: String) : IOException(text)
+
+internal fun ProjectScope.canRun(chat: Chat): Boolean {
+    if (taskId == null) return true
+    val now = services.settings.value
+    val team = if (chat.alone) TeamSetup.NONE else now.team(chat.teamId)
+    val local = now.connections().filter { it.ready }.map { it.id }
+    if (
+        chat.id == taskId &&
+            chat.connection in local &&
+            team.roles().all { it.connection().isEmpty() || it.connection() in local }
+    )
+        return true
+    flash(
+        tr(
+            "Choose a model and team without bb. Remote worktrees are unavailable.",
+            "Выберите модель и команду без bb. Удалённые рабочие деревья недоступны.",
+        )
+    )
+    return false
+}

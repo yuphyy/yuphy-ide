@@ -67,6 +67,12 @@ class Conversations(private val scope: ProjectScope) {
         state.current = chat?.id
     }
 
+    internal fun bind(chat: Chat) {
+        if (chat !in state.chats) state.chats.add(0, chat)
+        open(chat)
+        save(true)
+    }
+
     fun remove(chat: Chat) {
         state.chats.remove(chat)
         if (state.current == chat.id) state.current = null

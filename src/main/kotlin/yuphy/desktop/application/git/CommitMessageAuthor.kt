@@ -21,6 +21,9 @@ internal class CommitMessageAuthor(private val app: AppServices, private val bas
     ): String {
         val settings = app.settings.value
         val author = settings.writer()
+        check(!base.startsWith(app.taskRoot) || settings.bb.none { it.id == author.place }) {
+            tr("bb is unavailable in task worktrees", "bb недоступен в рабочем дереве задачи")
+        }
         val server = settings.bb.firstOrNull { it.id == author.place && it.ready }
         if (server != null) {
             val question =

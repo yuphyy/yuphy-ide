@@ -96,13 +96,14 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     // ------------------------------------------------------------ who answers --
 
     /** A server of bb that can be used, by its id. */
-    fun server(id: String): BbServer? = settings.bb.firstOrNull { it.id == id && it.ready }
+    fun server(id: String): BbServer? =
+        if (scope.taskId != null) null else settings.bb.firstOrNull { it.id == id && it.ready }
 
     /** The server of bb that gets the next message, or null when a model answers. */
     val bb: BbServer?
         get() =
             server(provider)
-                ?: if (settings.connections().none { it.ready })
+                ?: if (scope.taskId == null && settings.connections().none { it.ready })
                     settings.bb.firstOrNull { it.ready }
                 else null
 
@@ -176,7 +177,9 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     /** Everything that can answer here: all the models of all the connections and servers of bb. */
     fun models(): List<ModelChoice> =
-        modelsOfProviders() + settings.bb.filter { it.ready }.flatMap(::modelsOf)
+        modelsOfProviders() +
+            if (scope.taskId != null) emptyList()
+            else settings.bb.filter { it.ready }.flatMap(::modelsOf)
 
     private fun modelsOfProviders(): List<ModelChoice> {
         val all = settings.connections().filter { it.ready }
@@ -313,6 +316,12 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     private fun useMain() {
         val main = settings.main()
+        if (scope.taskId != null && !exists(main.place)) {
+            provider = settings.connections().firstOrNull { it.ready }?.id.orEmpty()
+            model = ""
+            effort = ""
+            return
+        }
         provider = main.place
         model = main.model
         effort = main.effort
@@ -337,7 +346,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
             chat.teamId = ""
             chat.alone = true
         }
-        if (exists(chat.connection)) return
+        if (scope.taskId != null || exists(chat.connection)) return
         val main = settings.main()
         if (main.place == chat.connection) return
         chat.connection = main.place

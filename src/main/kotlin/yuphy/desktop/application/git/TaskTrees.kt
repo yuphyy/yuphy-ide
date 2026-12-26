@@ -102,7 +102,7 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
                     "GIT_INDEX_FILE",
                     "GIT_OBJECT_DIRECTORY",
                 )
-                .none { System.getenv(it) != null }
+                .none { app.environment().containsKey(it) }
         ) {
             tr("Git environment overrides the project", "Переменные Git переопределяют проект")
         }

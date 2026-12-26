@@ -39,8 +39,12 @@ interface AppServices : Host {
 
     override fun supportsUserQuestions() = true
 
+    val taskRoot: Path
+
+    override fun taskWorkspace(project: ProjectInfo) = project.base().startsWith(taskRoot)
+
     override fun gitEnabled(project: ProjectInfo) =
-        !project.talk() && project.key() in settings.value.gitProjects
+        !project.talk() && (taskWorkspace(project) || project.key() in settings.value.gitProjects)
 
     /** Something waits for the user or has ended. */
     fun callUser()

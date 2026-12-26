@@ -24,6 +24,7 @@ internal class BlockReview(
     class Result(val remaining: TabContent?, val kept: Boolean, val sizes: Diff.Result?)
 
     fun decide(tab: Tab.Compare, content: TabContent, index: Int, accept: Boolean): Result {
+        if (scope.taskId != null) yuphy.engine.file.TaskFiles.check(scope.base, file)
         val block = content.blocks[index]
         if (tab.journal != pending || tab.file != file || !content.blocksAvailable) changed()
         val baseline = pending.before() ?: changed()

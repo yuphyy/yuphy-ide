@@ -108,6 +108,18 @@ public final class AgentEngine implements AutoCloseable {
             Supplier<String> guidance,
             Consumer<JsonObject> events)
             throws IOException {
+        ask(p, chat, q, roster, guidance, events, host);
+    }
+
+    public void ask(
+            ProjectInfo p,
+            String chat,
+            Question q,
+            TeamSetup roster,
+            Supplier<String> guidance,
+            Consumer<JsonObject> events,
+            Host host)
+            throws IOException {
         if (q.prompt().isBlank()) throw new EngineException("empty prompt");
         ModelConnection connection = host.connection(q.connection());
         AgentConfig settings = connection.config();
@@ -134,7 +146,7 @@ public final class AgentEngine implements AutoCloseable {
                                             settings.allowing(access(p, q)),
                                             dir,
                                             endpoint,
-                                            servers,
+                                            host.taskWorkspace(p) ? null : servers,
                                             run,
                                             run.cancel()));
                     if (q.team()) agent.lead(roster);
@@ -323,6 +335,7 @@ public final class AgentEngine implements AutoCloseable {
                     Lang.t(
                             "The agent is still working. Stop it and try again.",
                             "Агент ещё работает. Остановите его и повторите."));
+        if (host.taskWorkspace(p)) yuphy.engine.file.TaskFiles.check(p.base(), c.file());
         String problem = FileJournal.restore(dir, c);
         if (problem != null) throw new EngineException(problem);
         host.projectChanged(p);

@@ -66,6 +66,11 @@ public interface Host extends ProcessLauncher {
     /** Folder with the installed skills, one subfolder per skill. */
     Path skillsDir();
 
+    /** Managed checkout with local-only tools and stricter path checks. */
+    default boolean taskWorkspace(ProjectInfo project) {
+        return false;
+    }
+
     /** Whether the user has asked to work with Git in this project. */
     default boolean gitEnabled(ProjectInfo project) {
         return !project.talk();

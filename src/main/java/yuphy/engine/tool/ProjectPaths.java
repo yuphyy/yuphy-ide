@@ -14,6 +14,7 @@ import java.util.List;
 
 /** Paths in calls: what they mean and whether the agent may read or change what is there. */
 public final class ProjectPaths {
+    boolean task;
     private final Path base;
     private final Path chatDir;
     private final Path skillsDir;
@@ -116,6 +117,10 @@ public final class ProjectPaths {
     Path writable(String s) {
         Path p = resolve(s);
         Path r = real(p);
+        if (task
+                && !yuphy.engine.file.TaskFiles.safe(base, p)
+                && !yuphy.engine.file.TaskFiles.safe(chatDir, p))
+            throw new ToolError("Access denied: unsafe task path " + s);
         if (!within(r, base) && !within(r, chatDir)) {
             throw new ToolError(
                     "Access denied: "

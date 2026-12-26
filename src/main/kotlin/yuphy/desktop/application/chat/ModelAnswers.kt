@@ -34,6 +34,7 @@ internal class ModelAnswers(
     private val attached = AttachedFiles(engine, scope.project)
 
     fun send(chat: Chat, sent: PendingMessage) {
+        val fixed = scope.taskId?.let { TaskProvider(app) }
         val connection = app.settings.value.connection(chat.connection)
         chat.connection = connection.id
         if (connection.models().none { it.id() == chat.model }) chat.model = ""
@@ -58,6 +59,8 @@ internal class ModelAnswers(
         scope.changed()
         scope.execute {
             val problem = problemOf {
+                fixed?.verify(scope, chat.id)
+                run.checkStopped()
                 val before =
                     if (sent.again != null) question.pre
                     else moved + attached.forModel(chat, sent.files)
@@ -74,7 +77,7 @@ internal class ModelAnswers(
                         team,
                         title,
                     )
-                ask(chat.id, run, chosen, roster)
+                ask(chat.id, run, chosen, roster, fixed)
             }
             scope.ui { ended(chat, problem) }
         }
@@ -112,9 +115,23 @@ internal class ModelAnswers(
         return missedMessages(before, known) { it.bbTask == null }
     }
 
-    private fun ask(chatId: String, run: RunningAnswer, question: Question, roster: TeamSetup) {
+    private fun ask(
+        chatId: String,
+        run: RunningAnswer,
+        question: Question,
+        roster: TeamSetup,
+        fixed: TaskProvider?,
+    ) {
         val call = EngineCall { events ->
-            engine.ask(scope.project, chatId, question, roster, { run.guidance.take() }, events)
+            engine.ask(
+                scope.project,
+                chatId,
+                question,
+                roster,
+                { run.guidance.take() },
+                events,
+                fixed ?: app,
+            )
         }
         run.question = call
         run.checkStopped()
@@ -133,7 +150,7 @@ internal class ModelAnswers(
             null
         } catch (e: Exception) {
             if (e !is IOException) app.log("The question failed", e)
-            if (e is EngineException) e.message
+            if (e is EngineException || e is TaskFailure) e.message
             else tr("The answer was cut off. Try again.", "Ответ оборвался. Попробуйте ещё раз.")
         }
 }

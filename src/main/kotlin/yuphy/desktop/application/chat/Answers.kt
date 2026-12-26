@@ -191,6 +191,10 @@ class Answers(
                     chats.open(it)
                     outbox.began(it)
                 }
+        if (!scope.canRun(chat)) {
+            draft.putBack(listOf(message.withoutGrant()))
+            return
+        }
         // a chat stays with its provider, whatever becomes the main one later
         selection.settle(chat)
         val server = selection.server(chat.connection)
@@ -222,6 +226,7 @@ class Answers(
     /** Continues the last answer, or asks for it once more when it has not even begun. */
     fun retry(expected: Message? = null) {
         val chat = chats.current ?: return
+        if (!scope.canRun(chat)) return
         val n = chat.messages.size
         if (busy(chat) || n < 2) return
         val answer = chat.messages[n - 1]
@@ -235,7 +240,7 @@ class Answers(
         )
             return
         when {
-            goesOnInBb(answer) -> bb.resume(chat, answer)
+            goesOnInBb(answer) && scope.taskId == null -> bb.resume(chat, answer)
             answer.worked ->
                 send(
                     chat,
@@ -385,7 +390,8 @@ class Answers(
         val alive = ArrayList<Pair<Chat, Message>>()
         for (chat in chats.all) for (m in chat.messages) if (m.byAgent) {
             if (
-                !m.done &&
+                scope.taskId == null &&
+                    !m.done &&
                     m === chat.messages.last() &&
                     m.bbTask?.let { it.open && selection.server(it.server) != null } == true
             )

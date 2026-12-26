@@ -95,9 +95,23 @@ class Workspace(
 
     // ------------------------------------------------- the beginning and the end --
 
-    fun load() {
+    private fun fixedChat() =
+        scope.flash(tr("This task has one dedicated chat.", "У этой задачи один постоянный чат."))
+
+    fun load(task: yuphy.desktop.application.git.WorkTask? = null) {
         conversations.load()
         selection.beginWithMain()
+        scope.taskId?.let { id ->
+            val linked =
+                conversations.all.firstOrNull { it.id == id }
+                    ?: Chat().also {
+                        it.id = id
+                        it.title = task?.title ?: id
+                        selection.writeTo(it)
+                    }
+            conversations.bind(linked)
+            if (linked.messages.isEmpty() && task != null) draft.replace(task.goal)
+        }
         selection.recall()
         answers.restore()
         if (scope.gitEnabled) refreshGit()
@@ -206,6 +220,7 @@ class Workspace(
 
     /** Opens a chat; null begins a new one. */
     fun openChat(chat: Chat?) {
+        if (scope.taskId != null && chat !== conversations.current) return fixedChat()
         if (chat !== conversations.current && answers.editing != null) answers.cancelEdit()
         selection.takeGrant()
         draft.switchChat(conversations.current?.id, chat?.id)
@@ -226,6 +241,7 @@ class Workspace(
     }
 
     fun archiveChat(chat: Chat) {
+        if (scope.taskId != null) return fixedChat()
         if (answers.busy(chat)) {
             scope.flash(
                 tr(
@@ -240,6 +256,7 @@ class Workspace(
     }
 
     fun deleteChat(chat: Chat) {
+        if (scope.taskId != null) return fixedChat()
         answers.forget(chat)
         val wasOpen = chat === conversations.current
         if (wasOpen) draft.switchChat(chat.id, null)
