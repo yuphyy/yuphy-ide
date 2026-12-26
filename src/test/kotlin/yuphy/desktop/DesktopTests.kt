@@ -39,6 +39,7 @@ import yuphy.desktop.application.git.gitFlowTests
 import yuphy.desktop.application.git.historyTests
 import yuphy.desktop.application.git.overlapTests
 import yuphy.desktop.application.git.parallelTaskTests
+import yuphy.desktop.application.git.taskReviewTests
 import yuphy.desktop.application.git.worktreeTests
 import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.projectTests
@@ -95,6 +96,7 @@ fun main() {
     architectureTests()
     repositoryTests()
     worktreeTests()
+    taskReviewTests()
     parallelTaskTests()
     taskCatalogTests()
     feedbackTests()

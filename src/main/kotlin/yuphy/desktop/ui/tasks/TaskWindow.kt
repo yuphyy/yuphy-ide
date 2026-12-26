@@ -41,12 +41,18 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 )
             board.error?.let { Label(it, Modifier.padding(12.dp), color = c.bad, lines = 5) }
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
+                Modifier.fillMaxWidth()
+                    .verticalScroll(
+                        key(board.creating, board.review?.task?.id) { rememberScrollState() }
+                    )
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val owner = board.repository
                 if (owner != null) {
-                    if (board.creating) CreateTask(board)
+                    val review = board.review
+                    if (review != null) ReviewTask(app, review)
+                    else if (board.creating) CreateTask(board)
                     else {
                         WrapRow {
                             Action(
@@ -216,6 +222,7 @@ private fun TaskCard(app: App, row: TaskRow) {
             Action(tr("Agent Studio", "Студия агентов"), enabled = enabled, small = true) {
                 board.open(job, true)
             }
+            Action(tr("Review", "Сравнить"), enabled = enabled, small = true) { board.inspect(job) }
             Action(tr("Results", "Результаты"), small = true) { results = !results }
             Action(tr("Details", "Подробности"), Look.QUIET, small = true) { details = !details }
         }

@@ -93,7 +93,10 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
         }
     }
 
-    internal fun run(dir: Path, vararg args: String): String {
+    internal fun run(dir: Path, vararg args: String): String =
+        raw(dir, *args).text().removeSuffix("\n").removeSuffix("\r")
+
+    internal fun raw(dir: Path, vararg args: String): Git.Raw {
         check(
             listOf(
                     "GIT_DIR",
@@ -119,7 +122,7 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
                 " (${result.code()}): " +
                 Secrecy.mask(result.err().ifEmpty { result.text() }).take(1500)
         }
-        return result.text().removeSuffix("\n").removeSuffix("\r")
+        return result
     }
 
     internal fun head(dir: Path) = run(dir, "rev-parse", "--verify", "HEAD")

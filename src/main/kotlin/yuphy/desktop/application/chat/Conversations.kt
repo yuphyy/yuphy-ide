@@ -25,6 +25,7 @@ class Conversations(private val scope: ProjectScope) {
     val current: Chat?
         get() = state.chats.firstOrNull { it.id == state.current }
 
+    @JvmOverloads
     fun load(restored: ChatState? = null) {
         if (restored != null) {
             state = restored

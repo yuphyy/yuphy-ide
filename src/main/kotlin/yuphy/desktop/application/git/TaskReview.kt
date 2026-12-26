@@ -1,0 +1,192 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.desktop.application.git
+
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import yuphy.desktop.common.tr
+import yuphy.engine.common.Secrecy
+import yuphy.engine.file.TaskFiles
+import yuphy.engine.file.TextFile
+
+internal data class TaskDiff(
+    val task: WorkTask,
+    val source: String,
+    val targetBranch: String,
+    val target: String,
+    val paths: List<String>,
+    val dirty: Boolean,
+    val integrated: Boolean,
+)
+
+internal class TaskReview(private val git: TaskTrees) {
+    private val outdated
+        get() =
+            tr(
+                "The review is out of date. Refresh and compare again.",
+                "Сравнение устарело. Обновите и проверьте заново.",
+            )
+
+    private fun paths(dir: Path, vararg args: String) =
+        git.run(dir, *args).split('\u0000').filter { it.isNotEmpty() }
+
+    fun inspect(task: WorkTask): TaskDiff {
+        git.verify(task)
+        val here = task.dir
+        val target = git.head(task.origin)
+        val branch = git.branch(task.origin)
+        val source = git.head(here)
+        val modified =
+            paths(
+                here,
+                "diff",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--no-renames",
+                "--name-only",
+                "-z",
+                task.base,
+                "--",
+            )
+        val added = paths(here, "ls-files", "--others", "--exclude-standard", "-z")
+        val dirty =
+            git.run(here, "status", "--porcelain=v1", "-z", "--ignore-submodules=none").isNotEmpty()
+        val integrated =
+            source != task.base && git.run(task.origin, "merge-base", source, target) == source
+        check(
+            git.head(here) == source &&
+                git.head(task.origin) == target &&
+                git.branch(task.origin) == branch
+        ) {
+            outdated
+        }
+        return TaskDiff(
+            task,
+            source,
+            branch,
+            target,
+            (modified + added).distinct().sorted(),
+            dirty,
+            integrated,
+        )
+    }
+
+    /**
+     * The editor renders the same two-version view as Git history. No filters or link traversal.
+     */
+    fun versions(review: TaskDiff, path: String): Pair<String, String> {
+        val task = review.task
+        check(path in review.paths && inspect(task) == review) { outdated }
+        val dir = task.dir
+        val file = dir.resolve(path)
+        TaskFiles.check(dir, file)
+        val unsupported =
+            tr(
+                "Open this large, private or binary file locally.",
+                "Откройте этот большой, закрытый или двоичный файл локально.",
+            )
+        check(!Secrecy.isSecretFile(path)) { unsupported }
+        val max = 2L * 1024 * 1024
+        fun decode(bytes: ByteArray): String {
+            check(!bytes.contains(0)) { unsupported }
+            return checkNotNull(TextFile.decode(bytes)?.text()) { unsupported }
+        }
+        val old = git.run(dir, "--literal-pathspecs", "ls-tree", "-z", task.base, "--", path)
+        val before =
+            if (old.isEmpty()) ""
+            else {
+                val blob = old.substringBefore('\t').substringAfterLast(' ')
+                check(
+                    " blob " in old.substringBefore('\t') &&
+                        git.run(dir, "cat-file", "-s", blob).toLong() <= max
+                ) {
+                    unsupported
+                }
+                decode(git.raw(dir, "cat-file", "blob", blob).out())
+            }
+        val after =
+            if (Files.notExists(file, NOFOLLOW_LINKS)) ""
+            else {
+                check(Files.isRegularFile(file, NOFOLLOW_LINKS) && Files.size(file) <= max) {
+                    unsupported
+                }
+                decode(Files.readAllBytes(file))
+            }
+        return before to after
+    }
+
+    private fun validate(view: TaskDiff) {
+        val t = view.task
+        check(!view.dirty && view.source != t.base && !view.integrated && view.paths.isNotEmpty()) {
+            tr(
+                "Commit the changes in the task folder first.",
+                "Сначала сделайте коммит в папке задачи.",
+            )
+        }
+        check(inspect(t) == view && t.branch != view.targetBranch) { outdated }
+        git.idle(t.origin)
+        git.clean(t.dir)
+        git.clean(t.origin)
+        check(git.run(t.origin, "merge-base", t.base, view.target) == t.base) {
+            tr(
+                "The destination no longer includes the task base.",
+                "В целевой ветке больше нет основы задачи.",
+            )
+        }
+    }
+
+    /** Prepare in the object database only. No index changes, stashing or conflict resolution. */
+    fun accept(view: TaskDiff, confirmed: Boolean) {
+        check(confirmed) { tr("Confirm the merge first", "Подтвердите слияние") }
+        validate(view)
+        val dir = view.task.origin
+        val next =
+            if (git.run(dir, "merge-base", view.target, view.source) == view.target) view.source
+            else {
+                val tree =
+                    try {
+                        git.run(dir, "merge-tree", "--write-tree", view.target, view.source)
+                    } catch (e: IllegalStateException) {
+                        throw IllegalStateException(
+                            tr(
+                                "Merge check failed. Check conflicts and Git version (2.38+).",
+                                "Проверка слияния не прошла. Проверьте конфликты и версию Git (2.38+).",
+                            ) + "\n" + e.message,
+                            e,
+                        )
+                    }
+                check(tree.matches(Regex("[a-f0-9]{40}|[a-f0-9]{64}"))) { outdated }
+                git.run(
+                    dir,
+                    "commit-tree",
+                    tree,
+                    "-p",
+                    view.target,
+                    "-p",
+                    view.source,
+                    "-m",
+                    "Merge ${view.task.branch} into ${view.targetBranch}",
+                )
+            }
+        // Protect ignored local data as well, even on versions where a fast-forward drops it.
+        val ignored = paths(dir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+        if (ignored.isNotEmpty()) {
+            val touched =
+                paths(dir, "diff", "--no-renames", "--name-only", "-z", view.target, next, "--")
+            val local = ignored.map { dir.resolve(it) }.toSet()
+            check(
+                touched.none { path ->
+                    val file = dir.resolve(path)
+                    file in local ||
+                        (Files.exists(file, NOFOLLOW_LINKS) && local.any { it.startsWith(file) }) ||
+                        generateSequence(file.parent) { it.parent }.any { it in local }
+                }
+            ) {
+                tr("Ignored files are in the way", "Мешают игнорируемые файлы")
+            }
+        }
+        validate(view)
+        git.run(dir, "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", "--", next)
+        check(git.head(dir) == next && git.branch(dir) == view.targetBranch) { outdated }
+    }
+}

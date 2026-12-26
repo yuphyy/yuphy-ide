@@ -3,6 +3,9 @@ package yuphy.desktop.ui.state
 
 import androidx.compose.runtime.*
 import java.nio.file.Path
+import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.git.TaskDiff
+import yuphy.desktop.application.git.TaskReview
 import yuphy.desktop.application.git.TaskTrees
 import yuphy.desktop.application.git.WorkTask
 import yuphy.desktop.application.project.*
@@ -39,6 +42,13 @@ internal class TaskBoard(private val app: App) {
     fun show(w: Workspace) {
         if (busy) return
         shown = true
+        review = null
+        confirming = false
+        if (repository != w.base) {
+            title = ""
+            goal = ""
+            branch = ""
+        }
         creating = false
         removing = null
         jobs = emptyList()
@@ -96,10 +106,47 @@ internal class TaskBoard(private val app: App) {
         }
     }
 
+    var review by mutableStateOf<TaskDiff?>(null)
+    var confirming by mutableStateOf(false)
+
+    fun inspect(task: WorkTask) {
+        confirming = false
+        work({ TaskReview(it).inspect(task) }) { review = it }
+    }
+
+    fun compare(view: TaskDiff, path: String) {
+        work({ TaskReview(it).versions(view, path) }) { (before, after) ->
+            open(view.task) { it.editor.show(Tab.Versions(path, view.task.base, before, after)) }
+        }
+    }
+
+    fun accept(view: TaskDiff) {
+        if (view != review || !confirming) return
+        confirming = false
+        val task = view.task
+        val owner = app.projects.firstOrNull { it.base == task.origin }
+        if (owner?.inUse == true || live(task)?.inUse == true) {
+            error =
+                tr(
+                    "Finish active work and save edits in both folders.",
+                    "Завершите работу и сохраните правки в обеих папках.",
+                )
+            return
+        }
+        work({ TaskReview(it).accept(view, true) }) {
+            owner?.filesChanged()
+            owner?.refreshGit()
+            inspect(task)
+        }
+    }
+
     fun remove(task: WorkTask) {
         if (removing != task) return
         removing = null
-        work({ it.remove(task, true) }) { jobs = jobs.filterNot { it.task == task } }
+        work({ it.remove(task, true) }) {
+            review = null
+            jobs = jobs.filterNot { it.task == task }
+        }
     }
 
     fun cancel() {
