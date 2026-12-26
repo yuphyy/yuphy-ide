@@ -52,6 +52,17 @@ fun parallelTaskTests() {
             waitFor("both requests for permission", 55) {
                 first.answers.needsUser(first.chat) && second.answers.needsUser(second.chat)
             }
+            val before = onUi { listOf(first.chat!!.access, second.chat!!.access) }
+            val report = TaskOverlaps(TaskReview(trees)).scan(repo, listOf(a, z))
+            same(listOf("Example.kt"), report.pairs.single().actual)
+            same(a.branch, trees.branch(a.dir))
+            same(z.branch, trees.branch(z.dir))
+            onUi {
+                yes(first.answers.needsUser(first.chat) && second.answers.needsUser(second.chat))
+                same("read", first.chat!!.access)
+                same(before, listOf(first.chat!!.access, second.chat!!.access))
+                same("ask", second.chat!!.access.ifBlank { b.settings.value.access })
+            }
             same("mine", Files.readString(repo.resolve("Example.kt")))
             same("alpha", Files.readString(a.dir.resolve("Example.kt")).trim())
             same("beta", Files.readString(z.dir.resolve("Example.kt")).trim())

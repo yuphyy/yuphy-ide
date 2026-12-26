@@ -133,3 +133,7 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 `TaskReview` pins both heads and reuses the editor’s comparison and journal review. Acceptance requires committed work, clean checkouts and a fresh comparison. For diverged heads it prepares the tree with `merge-tree --write-tree` and a two-parent commit with `commit-tree`. The only checkout update is a confirmed fast-forward. Existing Git hooks, signing policies and external writers can affect outcomes. After interruption inspect Git before retrying.
 
 `WorktreeTests`, `ParallelTaskTests`, `TaskCatalogTests` and `TaskReviewTests` use temporary repositories. Parallel model responses come from FakeProvider. Tests include denied access, independent cancellation, restart, conflicts and stale approvals.
+
+`TaskCatalog` supplies the task rows. The optional `planned` field in the receipt holds relative paths, with a trailing slash for directories. Old receipts have no plan. While the board is open, `OverlapWatch` coalesces file, Git and task status changes. It reuses unchanged path sets and periodically checks for external edits. Closing or refreshing the board cancels the scan separately from agent requests.
+
+`TaskOverlaps` compares tasks from one original checkout and common Git directory. `TaskReview` verifies each worktree and reads net changes from its own pinned SHA. It shares NUL parsing and exact path matching with `CommitOverlaps`. A failed read produces an unknown result. `TaskOverlapTests` and `OverlapWatchTests` exercise real Git and a delayed scan.

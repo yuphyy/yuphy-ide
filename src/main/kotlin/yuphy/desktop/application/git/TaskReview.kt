@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.application.git
 
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
@@ -27,15 +28,16 @@ internal class TaskReview(private val git: TaskTrees) {
                 "Сравнение устарело. Обновите и проверьте заново.",
             )
 
-    private fun paths(dir: Path, vararg args: String) =
-        git.run(dir, *args).split('\u0000').filter { it.isNotEmpty() }
+    private fun paths(dir: Path, vararg args: String): Sequence<String> {
+        val raw = git.raw(dir, *args).out()
+        val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(raw)).toString()
+        check(text.isEmpty() || text.endsWith('\u0000')) { outdated }
+        return CommitOverlaps.names(text)
+    }
 
-    fun inspect(task: WorkTask): TaskDiff {
-        git.verify(task)
+    /** Net changes since this task's base, including both names of a rename. */
+    private fun changes(task: WorkTask, overlaps: Boolean): Set<String> {
         val here = task.dir
-        val target = git.head(task.origin)
-        val branch = git.branch(task.origin)
-        val source = git.head(here)
         val modified =
             paths(
                 here,
@@ -49,6 +51,26 @@ internal class TaskReview(private val git: TaskTrees) {
                 "--",
             )
         val added = paths(here, "ls-files", "--others", "--exclude-standard", "-z")
+        if (!overlaps) return (modified + added).toSet()
+        val allowed = added.filter { !it.endsWith('/') && TaskFiles.safe(here, here.resolve(it)) }
+        return (modified + allowed).filterNot { Secrecy.isSecretFile(it) }.toSet()
+    }
+
+    fun touched(task: WorkTask): Set<String> {
+        git.verify(task)
+        val source = git.head(task.dir)
+        val paths = changes(task, true)
+        check(git.head(task.dir) == source && git.branch(task.dir) == task.branch) { outdated }
+        return paths
+    }
+
+    fun inspect(task: WorkTask): TaskDiff {
+        git.verify(task)
+        val here = task.dir
+        val target = git.head(task.origin)
+        val branch = git.branch(task.origin)
+        val source = git.head(here)
+        val touched = changes(task, false)
         val dirty =
             git.run(here, "status", "--porcelain=v1", "-z", "--ignore-submodules=none").isNotEmpty()
         val integrated =
@@ -60,15 +82,7 @@ internal class TaskReview(private val git: TaskTrees) {
         ) {
             outdated
         }
-        return TaskDiff(
-            task,
-            source,
-            branch,
-            target,
-            (modified + added).distinct().sorted(),
-            dirty,
-            integrated,
-        )
+        return TaskDiff(task, source, branch, target, touched.sorted(), dirty, integrated)
     }
 
     /**
@@ -169,7 +183,8 @@ internal class TaskReview(private val git: TaskTrees) {
                 )
             }
         // Protect ignored local data as well, even on versions where a fast-forward drops it.
-        val ignored = paths(dir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+        val ignored =
+            paths(dir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z").toList()
         if (ignored.isNotEmpty()) {
             val touched =
                 paths(dir, "diff", "--no-renames", "--name-only", "-z", view.target, next, "--")

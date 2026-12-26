@@ -26,6 +26,14 @@ Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces a
 
 Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [All release notes](CHANGELOG.md)
 
+### Task overlaps · 1.7.0 preview
+
+In **Tasks → New task**, optionally list one relative path per line. Use `src/booking/` for a folder or `src/booking/Order.kt` for a file. Plans stay on this computer and do not change agent permissions.
+
+**Tasks → Overlaps** lists pairs of tasks in the project. **Review** compares each task with its own starting commit. A confirmed overlap means both tasks changed the same path, even on different lines. A potential overlap involves at least one plan. Failed Git checks appear as unknown. An empty result means no shared paths were detected. Only a merge check can establish a Git conflict. Run tests to check how the changes work together.
+
+The open panel checks paths in the background, including uncommitted changes, deletions, both names of a rename and eligible new files. Use **Refresh** for an immediate check after external edits. Undoing all changes to a file removes the actual match. A planned overlap can remain. Agents keep working.
+
 ## Start
 
 See [INSTALL.md](INSTALL.md) for installation, updates, removal and troubleshooting.
@@ -467,6 +475,14 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Посмотрите, как Орбита, Мята, Искра и Призма вместе исправляют ошибку.
 
 [Переход с «Цифрового агента» с сохранением чатов и настроек](INSTALL.ru.md#переход-с-цифрового-агента) · [История выпусков](CHANGELOG.md)
+
+### Пересечения задач · предварительная версия 1.7.0
+
+В форме **«Задачи → Новая задача»** можно указать область работы. Запишите по одному пути от корня проекта на строку. Для папки добавьте в конце `/`, например `src/booking/`. Для файла укажите путь целиком, например `src/booking/Order.kt`. План остаётся на компьютере и не меняет права агента.
+
+Вкладка **«Задачи → Пересечения»** показывает пары задач проекта. Кнопка **«Сравнить»** открывает правки задачи от её начального коммита. Пересечение по файлам означает, что обе задачи изменили один путь, даже если правили разные строки. При возможном пересечении хотя бы одна сторона указала путь в плане. Если Git не смог проверить задачу, результат неизвестен. Отсутствие совпадений по путям не гарантирует совместимость кода. Конфликты проверяет Git при слиянии.
+
+Пока панель открыта, IDE в фоне учитывает незакоммиченные правки, удаления, оба имени при переименовании и допустимые новые файлы. Для немедленной проверки внешних изменений нажмите **«Обновить»**. После полного отката файла фактическое пересечение исчезает. Совпадение по плану может остаться. Агенты продолжают работу.
 
 ### Запуск
 

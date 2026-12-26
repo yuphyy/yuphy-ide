@@ -16,6 +16,8 @@ import yuphy.engine.common.Secrecy
 /** Owned by the window so a redraw cannot start another Git operation. */
 internal class TaskBoard(private val app: App) {
     private val catalog = TaskCatalog(app.services)
+    val overlaps = OverlapWatch(app, this)
+    var showOverlaps by mutableStateOf(false)
     var shown by mutableStateOf(false)
         private set
 
@@ -35,18 +37,22 @@ internal class TaskBoard(private val app: App) {
     var base by mutableStateOf("")
     var title by mutableStateOf("")
     var goal by mutableStateOf("")
+    var scope by mutableStateOf("")
     var branch by mutableStateOf("")
 
     fun live(task: WorkTask) = app.projects.firstOrNull { it.base == task.dir }
 
     fun show(w: Workspace) {
         if (busy) return
+        overlaps.stop()
+        if (!shown) showOverlaps = false
         shown = true
         review = null
         confirming = false
         if (repository != w.base) {
             title = ""
             goal = ""
+            scope = ""
             branch = ""
         }
         creating = false
@@ -60,6 +66,7 @@ internal class TaskBoard(private val app: App) {
         }) { (owner, rows) ->
             jobs = rows
             repository = owner
+            overlaps.start()
             base =
                 app.projects
                     .firstOrNull { it.base == owner }
@@ -73,6 +80,7 @@ internal class TaskBoard(private val app: App) {
 
     fun close() {
         if (busy) return
+        overlaps.stop()
         shown = false
         app.focusComposer()
     }
@@ -82,14 +90,17 @@ internal class TaskBoard(private val app: App) {
         val ref = base.trim()
         val name = title
         val prompt = goal
+        val plan = scope
         val newBranch = branch
-        work({ it.create(owner, ref, name, prompt, newBranch) }) {
+        work({ it.create(owner, ref, name, prompt, newBranch, plan) }) {
             title = ""
             goal = ""
+            scope = ""
             branch = ""
             creating = false
             jobs = listOf(TaskRow(it, null)) + jobs
             open(it)
+            overlaps.start()
         }
     }
 
@@ -146,6 +157,7 @@ internal class TaskBoard(private val app: App) {
         work({ it.remove(task, true) }) {
             review = null
             jobs = jobs.filterNot { it.task == task }
+            overlaps.start()
         }
     }
 
