@@ -26,6 +26,7 @@ interface AppServices : Host {
     val keys: KeyStore
     val providerKeys: ProviderKeys
     val system: SystemShell
+    val pulls: yuphy.desktop.application.port.PullRequests
     val bb: BbConnector
     val projects: ProjectRegistry
     val editorStorage: EditorStorage

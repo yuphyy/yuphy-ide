@@ -45,6 +45,8 @@ class DesktopServices(override val home: Path, processes: ProcessLauncher = User
     override val keys: KeyStore = ProtectedKeyStore(home.resolve("secrets"))
     override val providerKeys = ProviderKeys(keys)
     override val system: SystemShell = DesktopShell()
+    override val pulls: yuphy.desktop.application.port.PullRequests =
+        yuphy.desktop.infrastructure.github.GithubPulls(processes, home)
     override val bb: BbConnector = BbConnections(this, BbCredentials(keys, ::httpClient))
     override val projects: ProjectRegistry = OpenProjects(dataDir())
     override val editorStorage: EditorStorage = LocalEditorStorage()

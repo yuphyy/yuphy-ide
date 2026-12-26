@@ -33,7 +33,12 @@ internal enum class TaskStatus {
 internal fun AnswerPart.failedCommand() =
     command && state !in listOf("run", "wait") && (timedOut || exitCode != 0 || state != "ok")
 
-internal class TaskRow(val task: WorkTask, val saved: Chat?, val problem: String? = null) {
+internal class TaskRow(
+    val task: WorkTask,
+    val saved: Chat?,
+    val problem: String? = null,
+    val pulls: List<PullLink> = emptyList(),
+) {
     fun status(chat: Chat?, busy: Boolean, waiting: Boolean): TaskStatus {
         val last = chat?.messages?.lastOrNull { it.byAgent }
         return when {
@@ -64,13 +69,20 @@ internal class TaskCatalog(private val app: AppServices) {
         return state
     }
 
-    fun rows(trees: TaskTrees, repository: Path): List<TaskRow> =
-        trees.list(repository).map { task ->
+    fun rows(trees: TaskTrees, repository: Path): List<TaskRow> {
+        val links = runCatching { PullLinks(app, repository).read() }.getOrDefault(emptyList())
+        return trees.list(repository).map { task ->
             val history = runCatching { history(task).chats.singleOrNull() }
             val failure =
                 history.exceptionOrNull() ?: runCatching { trees.verify(task) }.exceptionOrNull()
-            TaskRow(task, history.getOrNull(), failure?.message)
+            TaskRow(
+                task,
+                history.getOrNull(),
+                failure?.message,
+                links.filter { it.belongsTo(task) },
+            )
         }
+    }
 }
 
 internal val Workspace.inUse: Boolean

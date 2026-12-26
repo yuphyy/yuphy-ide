@@ -63,6 +63,7 @@ class Workspace(
     // git
     val branches: Branches =
         Branches(scope, ::whyFilesAreBusy, { commits.refresh() }, ::branchChanged)
+    internal val pulls = PullCenter(scope)
     val gitFlow = GitFlow(scope, branches)
     val commits: CommitPanel =
         CommitPanel(scope, { branches.doing != null }, ::treeRead, editor::closeUncommitted)
@@ -126,6 +127,7 @@ class Workspace(
     }
 
     fun dispose() {
+        pulls.stop()
         answers.dispose()
         console.stop()
         commits.cancelMessage()
@@ -176,6 +178,15 @@ class Workspace(
         if (!scope.gitEnabled) return
         commits.refresh()
         branches.refresh()
+    }
+
+    internal fun showPulls(task: yuphy.desktop.application.git.WorkTask? = null) {
+        if (!scope.gitEnabled)
+            return scope.flash(
+                tr("Enable Git in Commit first.", "Сначала включите Git на панели «Коммит».")
+            )
+        pulls.task = task
+        editor.show(Tab.Pulls())
     }
 
     fun showGitFlow() {

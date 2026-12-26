@@ -111,6 +111,7 @@ private fun CurrentBranch(
                     }
                 },
             )
+        Action("Pull Requests", Look.SOFT, small = true) { w.showPulls() }
         IconButton(
             Icons.refresh,
             tr("Check the server", "Проверить сервер"),

@@ -60,6 +60,10 @@ private fun WorkRow(app: App, w: Workspace, sizes: PanelSizes, modifier: Modifie
         app.live()
         val panel = if (w.talk) Side.CHATS else app.panels.lastLeft
         val showEditor = w.editor.visible
+        if (showEditor && w.editor.current is Tab.Pulls) {
+            EditorPanel(app, w, Modifier.fillMaxSize())
+            return@BoxWithConstraints
+        }
         val leftLimit = leftLimit(maxWidth, showEditor)
         val side = sizes.left.coerceIn(LEFT_MIN, leftLimit)
         Row(Modifier.fillMaxSize()) {
@@ -190,6 +194,17 @@ private fun Rail(app: App, w: Workspace) {
                     if (t is Tab.GitFlow && w.editor.visible) app.toggleRightPanel(w)
                     else w.showGitFlow()
                 }
+            }
+        if (!w.talk && w.scope.gitEnabled)
+            IconButton(
+                Icons.pulls,
+                "Pull Requests",
+                active = w.editor.visible && w.editor.current is Tab.Pulls,
+                size = 34,
+                glyph = 18,
+            ) {
+                if (w.editor.visible && w.editor.current is Tab.Pulls) app.toggleRightPanel(w)
+                else w.showPulls()
             }
         if (w.talk)
             IconButton(

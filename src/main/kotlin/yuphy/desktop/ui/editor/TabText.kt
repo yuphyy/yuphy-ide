@@ -135,6 +135,7 @@ private fun fileOf(tab: Tab): Path? =
         is Tab.OpenFile -> tab.file
         is Tab.Compare -> tab.file
         is Tab.Versions,
+        is Tab.Pulls,
         is Tab.GitFlow -> null
     }
 

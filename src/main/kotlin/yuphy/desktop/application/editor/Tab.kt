@@ -60,6 +60,10 @@ sealed class Tab(val title: String) {
         override val key = if (draftFile == null) "far:$name" else "draft:$name"
     }
 
+    class Pulls : Tab("Pull Requests") {
+        override val key = "pulls"
+    }
+
     /** The picture of branches and the way of a change through them. */
     class GitFlow : Tab("Git Flow") {
         override val key = "flow"
