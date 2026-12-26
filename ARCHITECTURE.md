@@ -123,3 +123,13 @@ The bb task, team and project sync tests run on Windows, Linux and macOS. `FakeB
 `BbGateTests` uses a loopback HTTP server, an in-memory credential store and the same JVM fixture. A missing local task path forces the terminal and Git bundle transfer even on loopback. `BbConnectionsTests` checks the opposite case, a known machine editing a project directly.
 
 `BbTaskWatcher` retries only interrupted log and status reads for a running task. Each read has its own retry budget. The watcher leaves message delivery, permissions and file operations outside the retry loop. `CodexProtocol` interprets the final CLI failure without displaying the raw error stream.
+
+## Agent Workspace
+
+`application/git/TaskTrees` uses the existing Git launcher. It persists a local receipt in `task-links/<id>.json` before creating `worktrees/<id>` in the application data folder. A marker in the linked checkout’s Git administration directory confirms completion. Incomplete or mismatched registrations require inspection. Removal uses ordinary Git, preserves the branch and never prunes other worktrees.
+
+The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads the saved chat for closed projects. `ui/state/TaskBoard` prefers live state and runs Git on a worker. `TaskProvider` holds connection settings for one request and team. Managed projects use local tools without bb or MCP. `TaskFiles` checks file paths including link components. This is not a security sandbox for processes or shared Git metadata.
+
+`TaskReview` pins both heads and reuses the editor’s comparison and journal review. Acceptance requires committed work, clean checkouts and a fresh comparison. For diverged heads it prepares the tree with `merge-tree --write-tree` and a two-parent commit with `commit-tree`. The only checkout update is a confirmed fast-forward. Existing Git hooks, signing policies and external writers can affect outcomes. After interruption inspect Git before retrying.
+
+`WorktreeTests`, `ParallelTaskTests`, `TaskCatalogTests` and `TaskReviewTests` use temporary repositories. Parallel model responses come from FakeProvider. Tests include denied access, independent cancellation, restart, conflicts and stale approvals.

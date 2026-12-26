@@ -12,11 +12,15 @@ Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-com
 
 *In this sample project, a guest could book two seats when only one was left. Follow the links in the chat to the fix and its test. Studio shows who reviewed the change. The conversations and token counts are examples.*
 
-### What's new in [1.5.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.2)
+### What's new in [1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0)
 
-In **Code**, the Linux launcher can open `Проект` even with `LC_ALL=C`. Hover over the workspace indicator to check the folder and branch when known. Each approval belongs to one pending command in one chat. Long chat and folder names keep complete Unicode characters.
+**Agent Workspace** lets two agents work on the same file in different branches. In **Code**, enable Git in **Commit**, open the repository root and choose **Tasks → New task**. Enter a goal and a local branch or commit. Git creates a new branch and folder from that commit. Your uncommitted changes stay where they are.
 
-[Continue a bb task](#resuming-a-bb-chat) after a disconnect. The IDE checks the task’s workspace and keeps the previous steps visible if the connection drops again. If bb cannot confirm the task ID or a saved environment, check the original task in bb before continuing. A completed reply alone cannot mark a test command as passed.
+Choose a model and team, check permissions and send the draft in the task chat. Repeat for another task. Use **Tasks** to switch, stop one agent, open Agent Studio or check command results. After a restart open **Tasks** in the original project. Interrupted local answers stay stopped.
+
+**Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged. Close a finished task before removing its folder under **Details**. Even ignored files block removal. The branch remains.
+
+Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces and MCP are unavailable here. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
 
 **Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Follow Orbit, Mint, Spark and Prism as they work through a bug.
 
@@ -35,7 +39,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.2/yuphy-ide-1.5.2.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.6.0/yuphy-ide-1.6.0.tgz
 yuphy .
 ```
 
@@ -450,11 +454,15 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 *В учебном проекте гость мог забронировать два места, когда оставалось одно. Из чата можно перейти к исправлению и тесту, а в Студии видно, кто проверил правку. Переписки и расход токенов на снимках приведены для примера.*
 
-### Что нового в [1.5.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.2)
+### Что нового в [1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0)
 
-В режиме **«Код»** сборка для Linux открывает папку `Проект` даже при `LC_ALL=C`. Наведите указатель на индикатор окружения, чтобы проверить папку и ветку, если они известны. Подтверждение действует только на ожидающую команду в её чате. В длинных названиях папок и чатов сохраняются целые символы.
+**Agent Workspace** позволяет двум агентам работать над одним файлом в разных ветках. В режиме **«Код»** включите Git в разделе **«Коммит»**, откройте корень репозитория и нажмите **«Задачи → Новая задача»**. Укажите цель и локальную ветку или коммит. Git создаст новую ветку и папку от выбранного коммита. Незакоммиченные правки останутся на месте.
 
-[Продолжите задачу bb](#продолжение-чата-с-bb) после обрыва связи. IDE сверяет рабочее окружение и сохраняет прежние шаги при повторном сбое. Если bb не подтверждает ID или сохранённое окружение, проверьте исходную задачу в bb перед продолжением. Для успешного результата команды нужен подтверждённый код выхода.
+Выберите модель и команду, проверьте права и отправьте черновик в чате задачи. Так же запустите вторую задачу. Через **«Задачи»** можно переключить чат, остановить одного агента, открыть студию или проверить результаты команд. После перезапуска откройте **«Задачи»** в исходном проекте. Прерванный запрос сам не возобновится.
+
+Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния. Для удаления папки закройте задачу и откройте **«Подробности»**. Даже игнорируемые файлы блокируют удаление. Ветка сохранится.
+
+Задачи используют локальные рабочие деревья Git и инструменты IDE. В этом режиме недоступны bb, удалённые рабочие пространства и MCP. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Посмотрите, как Орбита, Мята, Искра и Призма вместе исправляют ошибку.
 
@@ -469,7 +477,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.2/yuphy-ide-1.5.2.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.6.0/yuphy-ide-1.6.0.tgz
 yuphy .
 ```
 

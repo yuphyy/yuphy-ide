@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.6.0
+
+### Agent Workspace
+
+- Start parallel local tasks from a chosen Git commit or branch. Each gets a separate checkout, branch, chat, team selection, permissions and command history.
+- Open **Tasks** to see progress, decisions and actual command results. Stop one agent without stopping others. Interrupted work stays stopped after restart.
+- Compare against the original commit, review agent edits by block and commit what you want to keep. Confirm a local merge after checking the destination. Conflicts and stale comparisons stop the transfer. Removing a clean folder needs separate confirmation and keeps the branch.
+- Task worktrees exclude bb, remote workspaces and MCP. Git metadata is shared. Shell commands have no additional sandbox. Divergent branches require Git 2.38 or later.
+
+### Задачи агентов
+
+- Запускайте параллельные локальные задачи от выбранного коммита или ветки Git. У каждой своя папка, ветка, чат, состав команды, права и история команд.
+- В разделе **«Задачи»** видны ход работы, запросы решения и реальные результаты команд. Одного агента можно остановить независимо от остальных. Прерванная работа не запускается заново при старте IDE.
+- Сравните результат с исходным коммитом, проверьте блоки правок и сделайте коммит нужных файлов. Подтвердите перенос в выбранную локальную ветку. Конфликты и устаревшее сравнение останавливают перенос. Удаление чистой папки подтверждается отдельно, ветка сохраняется.
+- В рабочих деревьях задач недоступны bb, удалённые окружения и MCP. Метаданные Git общие, у команд оболочки нет дополнительной песочницы. Для слияния разошедшихся веток нужен Git 2.38 или новее.
+
 ## 1.5.2
 
 ### Projects, chats and exports
