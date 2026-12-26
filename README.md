@@ -10,9 +10,18 @@ Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, O
 
 ![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
 
-### What's new in [1.4.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.6)
+### What's new in [1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
+
+If the connection drops while the IDE checks a running [bb task](#resuming-a-bb-chat), it reconnects to that task without sending the prompt again. [Codex CLI](#codex-cli) errors now distinguish model access, sign-in and connection problems.
+
+<details>
+<summary>Codex CLI and bb chat recovery in 1.4.6</summary>
+
+[Release notes for 1.4.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.6)
 
 **[Connect Codex CLI](#codex-cli)** in Settings → Models with your existing sign-in. The IDE handles tool permissions and undo. For bb, check both versions in Settings and [resume a document download](#resuming-a-bb-chat) in the same chat.
+
+</details>
 
 <details>
 <summary>Recovering files from bb in 1.4.5</summary>
@@ -93,7 +102,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 ### macOS, Linux and Windows with Node.js
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.6/yuphy-ide-1.4.6.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-ide-1.4.7.tgz
 yuphy .
 ```
 
@@ -168,9 +177,13 @@ A running command finishes before the agent receives your clarification. Attachm
 
 The IDE passes the conversation and available tools to the local CLI. Codex uses your sign-in and contacts its model service. The IDE never asks for your Codex credentials. Each step uses an ephemeral `codex exec` process with a read-only sandbox and without your CLI configuration. The IDE manages chat history, permissions, edits and undo. Results appear after each step. If your CLI does not support `--ignore-user-config`, update it before use.
 
+If Codex cannot use the selected model, try `default`. For a 403 response, check your account permissions and network or proxy restrictions. For a sign-in error, run `codex login status` and sign in again if needed.
+
 #### Resuming a bb chat
 
-If your connection drops or a document fails to download, open the task in bb to check its status. Choose **Continue** in the original chat to retrieve the result without resending your prompt.
+If the connection drops while reading the log or status of an existing task, the IDE retries the read for up to ten minutes. It keeps your place in the log and never resends the prompt during reconnection. Press **Stop** to stop waiting. A sign-in or permission error needs your attention right away.
+
+If the IDE cannot reconnect or a document fails to download, open the task in bb to check its status. Choose **Continue** in the original chat to retrieve the result without resending your prompt.
 
 - **bb confirmed delivery.** Each clarification stays between the replies where you sent it, even after you reopen the project. You don’t need to send it again.
 - **Delivery is uncertain.** The IDE pauses the queue and puts the clarification first. Check whether the agent has already acted on it. If so, remove it from the queue before you resume.
@@ -472,9 +485,18 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
 
-### Что нового в [1.4.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.6)
+### Что нового в [1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
+
+Если связь оборвалась во время проверки [задачи bb](#продолжение-чата-с-bb), IDE снова подключится к ней без повторной отправки запроса. При ошибке [Codex CLI](#подключение-codex-cli) теперь проще понять, что проверить — вход, доступ к модели или сеть.
+
+<details>
+<summary>Codex CLI и восстановление чата bb в 1.4.6</summary>
+
+[Описание выпуска 1.4.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.6)
 
 **[Подключите Codex CLI](#подключение-codex-cli)** через «Настройки → Модели» с уже выполненным входом. Разрешениями и откатом правок управляет IDE. Для bb можно сверить версии в настройках и [продолжить получение документа](#продолжение-чата-с-bb) в том же чате.
+
+</details>
 
 <details>
 <summary>Получение файлов из bb в 1.4.5</summary>
@@ -553,7 +575,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js:**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.6/yuphy-ide-1.4.6.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-ide-1.4.7.tgz
 yuphy .
 ```
 
@@ -626,9 +648,13 @@ yuphy .
 
 IDE передаёт переписку и список доступных инструментов локальной команде Codex. Команда использует ваш вход и обращается к сервису модели. Вводить ключи Codex в IDE не нужно. Для каждого шага IDE запускает отдельный временный сеанс `codex exec` в режиме чтения без пользовательской конфигурации CLI. Историей чата, разрешениями, правками и откатом управляет IDE. Результат появляется после каждого шага. Если команда не поддерживает `--ignore-user-config`, обновите Codex CLI.
 
+Если выбранная модель Codex недоступна, попробуйте `default`. При отказе 403 проверьте права аккаунта и ограничения сети или прокси. При ошибке входа выполните `codex login status` и при необходимости войдите снова.
+
 #### Продолжение чата с bb
 
-Если связь оборвалась или документ не удалось скачать, проверьте состояние задачи в bb. Нажмите **«Продолжить»** в исходном чате, чтобы получить результат без повторной отправки запроса.
+Если при чтении истории или статуса текущей задачи пропала связь, IDE повторяет чтение до десяти минут. Чат продолжается с последней полученной записи. Повторно отправлять запрос не нужно. Ожидание можно прервать кнопкой «Остановить». Об ошибке входа или нехватке прав IDE сообщит сразу.
+
+Если связь не восстановилась или документ не удалось скачать, проверьте состояние задачи в bb. Нажмите **«Продолжить»** в исходном чате, чтобы получить результат без повторной отправки запроса.
 
 - **bb подтвердил доставку.** Каждое уточнение остаётся там, где вы его отправили, даже после повторного открытия проекта. Отправлять его заново не нужно.
 - **Подтверждения нет.** IDE ставит очередь на паузу и возвращает уточнение в начало списка. Проверьте переписку. Если агент уже учёл поправку, удалите её из очереди перед запуском.

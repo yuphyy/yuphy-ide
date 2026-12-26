@@ -2,6 +2,31 @@
 
 The section of a version becomes the description of its release.
 
+## 1.4.7
+
+### Reconnecting to bb and diagnosing Codex CLI errors
+
+- The IDE now recognizes more connection failures when checking the status or history of a bb task. It retries the interrupted read without sending the request again. If access is denied, the chat shows the error immediately.
+- Codex CLI now explains access denials, unavailable models, network failures and temporary service outages. The IDE uses the final error and keeps private diagnostic details out of the chat.
+- Automated tests now cover signing in to bb and working in the selected computer’s folder without copying the project on Windows, macOS and Linux.
+
+### Восстановление связи с bb и диагностика Codex CLI
+
+- IDE распознаёт больше сетевых сбоев при проверке статуса и истории задачи bb. Она повторяет прерванное чтение без повторной отправки запроса. При отказе в доступе ошибка появляется сразу.
+- При сбое Codex CLI чат подсказывает, что проверить, если нет доступа, модель недоступна, прервалось соединение или временно не отвечает сервис. IDE разбирает итоговую ошибку и скрывает личные данные из журнала.
+- Автотесты проверяют вход в bb и работу в папке выбранного компьютера без копирования проекта на Windows, macOS и Linux.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-1.4.7-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.4.7-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-1.4.7-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.4.7-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-1.4.7-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.7/yuphy-ide-1.4.7.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.4.6
 
 ### Codex CLI and more reliable bb chats
