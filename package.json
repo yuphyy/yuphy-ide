@@ -1,6 +1,6 @@
 {
   "name": "yuphy-ide",
-  "version": "1.4.5",
+  "version": "1.4.6",
   "description": "A coding agent for your computer that works with any OpenAI-compatible model",
   "author": "Abibulla Akimov",
   "license": "GPL-3.0-only",

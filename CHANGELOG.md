@@ -2,6 +2,33 @@
 
 The section of a version becomes the description of its release.
 
+## 1.4.6
+
+### Codex CLI and more reliable bb chats
+
+- Install or update the optional Codex CLI with `npm install -g @openai/codex`, run `codex login` and select **Codex CLI** in **Settings → Models**. Choose `default` or a model available to your account. Checking the connection sends a short request.
+- The CLI uses your sign-in. The IDE runs tools under the chat’s permissions, keeps chat history and lets you undo edits. Each request uses a temporary CLI session without custom CLI configuration.
+- **Settings → bb servers** compares the installed command and server versions. Copy a diagnostic report without keys, addresses or chat text. The check does not install updates.
+- If bb returns a partial document, choose **Continue** in the original chat to retrieve it without resending the request. The IDE explains unexpected replies and stops waiting when bb repeats the same history page.
+
+### Codex CLI и стабильная работа чатов bb
+
+- Чтобы подключить Codex CLI, установите или обновите его командой `npm install -g @openai/codex`, выполните `codex login` и выберите **Codex CLI** в «Настройки → Модели». Оставьте `default` или укажите доступную вам модель. Проверка подключения отправит короткий запрос.
+- CLI использует ваш вход. IDE выполняет действия с учётом разрешений чата, сохраняет историю и позволяет откатывать правки. Каждый запрос выполняется во временном сеансе без пользовательской конфигурации CLI.
+- В «Настройки → Серверы bb» можно сверить версии команды и сервера и скопировать отчёт без ключей, адресов и текста чатов. Проверка не устанавливает обновления.
+- Если документ получен не полностью, нажмите «Продолжить» в исходном чате. IDE заберёт файл без повторной отправки запроса, объяснит ошибку при неожиданном ответе и остановит ожидание, если bb повторяет одну страницу истории.
+
+### Download · Скачать
+
+| Platform · Платформа | Install · Установка |
+|---|---|
+| Windows x64 | [yuphy.exe](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.6/yuphy.exe) · [ZIP](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.6/yuphy-1.4.6-windows-x64.zip) |
+| macOS Apple Silicon | [yuphy-1.4.6-mac-arm64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.6/yuphy-1.4.6-mac-arm64.tar.gz) |
+| Linux x64 | [yuphy-1.4.6-linux-x64.tar.gz](https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.6/yuphy-1.4.6-linux-x64.tar.gz) |
+| Node.js 18+ | `npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.4.6/yuphy-ide-1.4.6.tgz` |
+
+The files are unsigned. · Файлы без цифровой подписи.
+
 ## 1.4.5
 
 ### Recover files from a bb task
