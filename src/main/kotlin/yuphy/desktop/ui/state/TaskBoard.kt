@@ -17,6 +17,7 @@ import yuphy.engine.common.Secrecy
 internal class TaskBoard(private val app: App) {
     private val catalog = TaskCatalog(app.services)
     val overlaps = OverlapWatch(app, this)
+    val trials = TrialPanel(app, this)
     var showOverlaps by mutableStateOf(false)
     var shown by mutableStateOf(false)
         private set
@@ -103,6 +104,7 @@ internal class TaskBoard(private val app: App) {
     fun show(w: Workspace) {
         if (busy) return
         overlaps.stop()
+        trials.close()
         if (!shown) showOverlaps = false
         shown = true
         review = null
@@ -141,6 +143,7 @@ internal class TaskBoard(private val app: App) {
     fun close() {
         if (busy) return
         overlaps.stop()
+        trials.close()
         shown = false
         app.focusComposer()
     }

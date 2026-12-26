@@ -20,6 +20,8 @@ internal data class TaskDiff(
     val integrated: Boolean,
 )
 
+internal data class MergeResult(val commit: String?, val tree: String, val conflicts: List<String>)
+
 internal class TaskReview(private val git: TaskTrees) {
     private val outdated
         get() =
@@ -149,6 +151,59 @@ internal class TaskReview(private val git: TaskTrees) {
         }
     }
 
+    fun compare(dir: Path, base: String, head: String) =
+        paths(
+                dir,
+                "diff",
+                "--no-renames",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--name-only",
+                "-z",
+                base,
+                head,
+                "--",
+            )
+            .toList()
+
+    /**
+     * Git's code 1 and NUL-separated paths identify conflicts without parsing localized
+     * diagnostics.
+     */
+    fun mergeObjects(dir: Path, left: String, right: String, message: String): MergeResult {
+        val result =
+            git.result(
+                dir,
+                "merge-tree",
+                "--write-tree",
+                "-z",
+                "--name-only",
+                "--no-messages",
+                left,
+                right,
+            )
+        check(result.code() in 0..1) {
+            tr(
+                "Cannot merge these commits. Check Git (2.38+) and local objects.",
+                "Не удалось объединить коммиты. Проверьте Git (2.38+) и локальные объекты.",
+            ) + " (" + result.code() + ") " + Secrecy.mask(result.err()).take(500)
+        }
+        val text = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(result.out())).toString()
+        check(text.endsWith('\u0000')) { outdated }
+        val fields = CommitOverlaps.names(text).toList()
+        val tree = fields.firstOrNull()
+        check(tree != null && tree.matches(Regex("[a-f0-9]{40}|[a-f0-9]{64}"))) { outdated }
+        if (result.code() == 1) {
+            check(fields.size > 1) { outdated }
+            return MergeResult(null, tree, fields.drop(1).distinct())
+        }
+        check(fields.size == 1) { outdated }
+        val commit =
+            if (left == right) left
+            else git.run(dir, "commit-tree", tree, "-p", left, "-p", right, "-m", message)
+        return MergeResult(commit, tree, emptyList())
+    }
+
     /** Prepare in the object database only. No index changes, stashing or conflict resolution. */
     fun accept(view: TaskDiff, confirmed: Boolean) {
         check(confirmed) { tr("Confirm the merge first", "Подтвердите слияние") }
@@ -156,32 +211,21 @@ internal class TaskReview(private val git: TaskTrees) {
         val dir = view.task.origin
         val next =
             if (git.run(dir, "merge-base", view.target, view.source) == view.target) view.source
-            else {
-                val tree =
-                    try {
-                        git.run(dir, "merge-tree", "--write-tree", view.target, view.source)
-                    } catch (e: IllegalStateException) {
-                        throw IllegalStateException(
-                            tr(
-                                "Merge check failed. Check conflicts and Git version (2.38+).",
-                                "Проверка слияния не прошла. Проверьте конфликты и версию Git (2.38+).",
-                            ) + "\n" + e.message,
-                            e,
+            else
+                checkNotNull(
+                    mergeObjects(
+                            dir,
+                            view.target,
+                            view.source,
+                            "Merge ${view.task.branch} into ${view.targetBranch}",
                         )
-                    }
-                check(tree.matches(Regex("[a-f0-9]{40}|[a-f0-9]{64}"))) { outdated }
-                git.run(
-                    dir,
-                    "commit-tree",
-                    tree,
-                    "-p",
-                    view.target,
-                    "-p",
-                    view.source,
-                    "-m",
-                    "Merge ${view.task.branch} into ${view.targetBranch}",
-                )
-            }
+                        .commit
+                ) {
+                    tr(
+                        "Merge conflict. Review the files before continuing.",
+                        "Конфликт слияния. Проверьте файлы перед продолжением.",
+                    )
+                }
         // Protect ignored local data as well, even on versions where a fast-forward drops it.
         val ignored =
             paths(dir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z").toList()

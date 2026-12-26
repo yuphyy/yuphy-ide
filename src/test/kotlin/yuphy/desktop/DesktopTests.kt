@@ -47,6 +47,7 @@ import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.project.sharedContextTests
 import yuphy.desktop.application.project.taskCatalogTests
 import yuphy.desktop.application.project.taskDependencyTests
+import yuphy.desktop.application.project.trialTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
 import yuphy.desktop.domain.git.branchNameTests
@@ -88,6 +89,7 @@ import yuphy.desktop.ui.side.projectFileDragTests
 import yuphy.desktop.ui.tasks.contextPanelTests
 import yuphy.desktop.ui.tasks.dependencyBoardTests
 import yuphy.desktop.ui.tasks.overlapWatchTests
+import yuphy.desktop.ui.tasks.trialPanelTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
@@ -108,12 +110,14 @@ fun main() {
     yuphy.desktop.application.project.pullActionTests()
     yuphy.desktop.infrastructure.github.githubPullTests()
     dependencyBoardTests()
+    trialPanelTests()
     contextPanelTests()
     overlapWatchTests()
     parallelTaskTests()
     taskCatalogTests()
     taskDependencyTests()
     sharedContextTests()
+    trialTests()
     feedbackTests()
     feedbackWindowTests()
     teamPageTests()
