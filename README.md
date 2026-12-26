@@ -2,113 +2,35 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Chat](#requests-and-the-queue) · [Tabs](#editor-tabs) · [Documents](#working-with-documents) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Themes](#themes-and-layout) · [Contribute](CONTRIBUTING.md)
+[**По-русски**](#по-русски) · [Download](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Setup](#start) · [Chats](#organizing-chats) · [Codex CLI](#codex-cli) · [Documents](#working-with-documents) · [Agent Studio](#a-team-of-agents) · [Git Flow](#git-flow) · [Contribute](CONTRIBUTING.md)
 
-**Work on a project with one agent or a team.** Ask for a fix, watch the team hand it off for review, then inspect the changes and commit the files you choose. You can also turn a spreadsheet into a report or presentation and review it beside the chat.
+**yuphy IDE is a free desktop app for Windows, macOS and Linux.** Work with one agent or a team. Ask for a fix, review the changes alongside the conversation and choose what to commit. For work without a project, switch to Chat to draft a report or turn a spreadsheet into slides.
 
-Use your choice of OpenAI-compatible provider, including Z.ai (GLM), DeepSeek, OpenAI, OpenRouter and Yandex AI Studio. Run a local model with Ollama or LM Studio, or connect your own [bb server](#bb-on-a-server). Free for Windows, macOS and Linux. No account, ads or telemetry.
+Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-compatible provider such as Z.ai (GLM), DeepSeek, OpenAI, OpenRouter or Yandex AI Studio. For local models, use Ollama or LM Studio. The IDE has no ads or telemetry and requires no yuphy account.
 
-![The Midnight theme with a chat, Search.kt and SearchTest.kt tabs, and four agents reviewing the search fix in Studio](docs/window.png)
+![A pinned booking chat in the Daybreak project, Workshop.kt in the editor and four agents in Studio](docs/window.png)
+
+*In this sample project, a guest could book two seats when only one was left. Follow the links in the chat to the fix and its test. Studio shows who reviewed the change. The conversations and token counts are examples.*
 
 ### What's new in [1.5.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.0)
 
-[Organize your chats](#organizing-chats). Pin conversations, group them in folders, archive them and bring them back. Save a copy as Markdown or PDF from the same menu.
+[Keep chats organized](#organizing-chats) with folders and pins. [Export a conversation](#exporting-and-restoring-chats) as Markdown or PDF, then archive it. When you restore the chat, it returns to its folder with its pin intact.
 
-<details>
-<summary>bb and Codex CLI in 1.4.7</summary>
+**Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Follow Orbit, Mint, Spark and Prism as they work through a bug.
 
-[Release notes for 1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
-
-If the connection drops while the IDE checks a running [bb task](#resuming-a-bb-chat), it reconnects to that task without sending the prompt again. [Codex CLI](#codex-cli) errors now distinguish model access, sign-in and connection problems.
-
-</details>
-
-<details>
-<summary>Codex CLI and bb chat recovery in 1.4.6</summary>
-
-[Release notes for 1.4.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.6)
-
-**[Connect Codex CLI](#codex-cli)** in Settings → Models with your existing sign-in. The IDE handles tool permissions and undo. For bb, check both versions in Settings and [resume a document download](#resuming-a-bb-chat) in the same chat.
-
-</details>
-
-<details>
-<summary>Recovering files from bb in 1.4.5</summary>
-
-[Release notes for 1.4.5](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.5)
-
-**[Recover files from a bb task](#resuming-a-bb-chat).** If the chat stopped with an error mentioning `additionalPaths` or `statusMessage`, update the IDE and choose **Continue** in the original chat. The IDE can now find the task’s folder even when bb omits these fields.
-
-</details>
-
-<details>
-<summary>Compatibility with bb 0.51 and 0.52 in 1.4.4</summary>
-
-[Release notes for 1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
-
-**[Continue a bb task](#resuming-a-bb-chat).** With the bb 0.52 command and a 0.51 server, the chat now follows the agent through to the end. If you saw a `map` error, update the IDE and choose **Continue** in the original chat.
-
-</details>
-
-<details>
-<summary>Agent questions, teams and projects without Git in 1.4.3</summary>
-
-[Release notes for 1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
-
-- **[Answer an agent’s question](#requests-and-the-queue).** Choose an option or write your own answer to continue the task in the same chat.
-- **[Choose a team for each chat](#a-team-of-agents).** Save several teams, customize agent portraits and switch between the current team and the last reply in Studio.
-- **[Start in an empty folder](#from-edit-to-commit).** Search files and work with bb before enabling Git.
-
-</details>
-
-<details>
-<summary>Reviewing edits one block at a time in 1.4.2</summary>
-
-[Release notes for 1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
-
-- **[Review agent edits one block at a time](#from-edit-to-commit).** Select a block with the arrows or click a changed line number. **Accept block** and **Revert block** apply only to that part of the file.
-- **Resume a review after reopening the project.** The IDE remembers accepted blocks, even if you revert all remaining edits in the file.
-
-</details>
-
-<details>
-<summary>Resuming bb chats and managing tabs in 1.4.1</summary>
-
-[Release notes for 1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
-
-- **[Resume a bb chat](#resuming-a-bb-chat).** Choose **Continue** after a disconnect. Confirmed clarifications stay in order and the IDE sends them only once.
-- **[Close tabs](#editor-tabs).** Right-click a tab to close it, close all other tabs or close them all. You can review unsaved changes in each file.
-- **Switch tabs with the keyboard.** Use `Ctrl+Tab` to move forward and `Ctrl+Shift+Tab` to go back, including in document previews.
-
-</details>
-
-<details>
-<summary>Chat and document features introduced in 1.4.0</summary>
-
-[Release notes for 1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
-
-- **Edit a sent request.** Change text or attachments with the pencil. Continue in the same chat and keep your draft and earlier replies.
-- **Manage the [message queue](#requests-and-the-queue).** Prepare several requests, edit or reorder them, send one next, pause or resume.
-- **Steer the current task.** Send a clarification from your draft or the queue while the agent is working.
-- **Ask about this.** Select text or code in a reply to quote it in a follow-up.
-- **[Preview documents](#working-with-documents).** View PDFs, images, presentations, reports and spreadsheets beside the chat. Browse pages, zoom, switch to text or choose a simplified view. Switching windows keeps your place.
-- **Save files from replies.** Download a copy or open the file in the IDE, including from older bb chats.
-
-</details>
-
-**Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Step through a search bug with Orbit, Mint, Spark and Prism. The screenshots use a sample project and the built-in demo.
-
-Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [Release notes](CHANGELOG.md)
+Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [All release notes](CHANGELOG.md)
 
 ## Start
 
-All the ways step by step, updating, removing and problems: [INSTALL.md](INSTALL.md).
+See [INSTALL.md](INSTALL.md) for installation, updates, removal and troubleshooting.
 
 ### Windows
 
 Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/releases/latest) and double-click it. It is the whole program in one file, nothing to install. The file is not signed, so Windows may show a warning: “More info” → “Run anyway”.
 
 ### macOS, Linux and Windows with Node.js
+
+Use Node.js 18 or later.
 
 ```
 npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.0/yuphy-ide-1.5.0.tgz
@@ -145,6 +67,8 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 ## What it can do
 
+[Message queue](#requests-and-the-queue) · [Editor tabs](#editor-tabs) · [Themes](#themes-and-layout) · [Keyboard shortcuts](#keyboard-shortcuts) · [bb chat recovery](#resuming-a-bb-chat)
+
 #### Chats, models and tools
 
 - **Chat and Code.** The switch at the top left. “Chat” is for ordinary questions, texts, translations and ideas: no project is needed, the model sees only the files you attach and runs no commands. “Code” works with a project.
@@ -159,12 +83,25 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 #### Organizing chats
 
-Open **…** beside a conversation in the sidebar. Each project has its own chat list.
+Each project has its own chat list. Hover over a conversation and open **…**. In this example, a pinned chat in **Workshops** holds a stargazing plan for 12 guests.
 
-- **Pin** keeps the chat at the top of its group. **Unpin** returns it to its place by date.
-- **Move to folder…** lets you pick a folder or create one. Click its name to collapse it or the pencil to rename it. Choose **No folder** to take a chat out. Empty folders disappear.
-- **Archive** hides a finished chat from the list. Click the archive icon beside **New**, then choose **… → Restore**. The chat keeps its folder and pin. Sending another message also restores it.
-- **Export to Markdown** or **Export to PDF** saves a local copy, including clarifications and attachment names. Attachments, internal steps and logs stay out of the copy. Choose a new file name and review the text before sharing.
+![The Workshops folder with a pinned chat and its menu open to the Markdown, PDF and archive commands](docs/chats.png)
+
+| To do this | Choose |
+|---|---|
+| Keep a conversation at the top of its group | **Pin**. Choose **Unpin** to return it to date order. |
+| Create a folder with this chat in it | **Move to folder… → New folder…**. Type the name and press Enter. |
+| Move the chat again | **Move to folder…**, then a folder name or **No folder**. Empty folders disappear. |
+
+Click a folder name to collapse or expand it. Click the pencil beside the name to rename the folder. These folders organize conversations inside the IDE and leave project files in place.
+
+#### Exporting and restoring chats
+
+1. **Save a local copy.** Open **… → Export to Markdown** for editable text or **Export to PDF** for a document to share or print. Choose a new file name. The copy includes messages, clarifications and file names. It leaves out attachments, internal steps and tool logs. Review the text before sharing.
+2. **Archive the chat.** Once the answer is complete, choose **… → Archive**. The archive icon appears beside **New** when the archive contains a chat.
+3. **Bring it back.** Click the archive icon and open **… → Restore**. Sending a new message also restores the conversation. You can read or export an archived chat without restoring it.
+
+![The archived stargazing chat with Restore in its menu and the exported Workshop.pdf open alongside the conversation](docs/archive.png)
 
 #### Requests and the queue
 
@@ -192,6 +129,8 @@ A running command finishes before the agent receives your clarification. Attachm
 1. Install the official CLI with `npm install -g @openai/codex` or use an existing installation. Run `codex login` in a terminal, then check `codex login status`. Restart the IDE if it was already running during installation.
 2. In **Settings → Models**, add a model and choose **Codex CLI** as the provider. Keep `default` or enter a model name available to your account.
 3. **Check the connection** sends a short request using your Codex allowance. Save and select the model below the chat input. Try “Explain this project” with read-only access.
+
+![Settings → Models with Codex CLI selected, the default model and the Check the connection button](docs/codex.png)
 
 The IDE passes the conversation and available tools to the local CLI. Codex uses your sign-in and contacts its model service. The IDE never asks for your Codex credentials. Each step uses an ephemeral `codex exec` process with a read-only sandbox and without your CLI configuration. The IDE manages chat history, permissions, edits and undo. Results appear after each step. If your CLI does not support `--ignore-user-config`, update it before use.
 
@@ -495,111 +434,31 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Чат](#запросы-и-очередь) · [Вкладки](#вкладки-редактора) · [Документы](#работа-с-документами) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Темы](#темы-и-панели) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
+[**English**](#yuphy-ide) · [Скачать](https://github.com/yuphyy/yuphy-ide/releases/latest) · [Установка](#запуск) · [Чаты](#порядок-в-чатах) · [Codex CLI](#подключение-codex-cli) · [Документы](#работа-с-документами) · [Студия агентов](#команда-агентов) · [Git Flow](#git-flow-1) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
 
-**Работайте над проектом с одним агентом или целой командой.** Попросите исправить ошибку, проследите, кто взял задачу и кому её передали на проверку. Сравните правки и выберите файлы для коммита. А ещё можно подготовить по таблице отчёт или презентацию и проверить результат рядом с чатом.
+**yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Работайте с одним агентом или командой. Попросите исправить ошибку, проверьте изменения рядом с перепиской и выберите файлы для коммита. Без проекта можно перейти в режим «Чат», подготовить отчёт или собрать презентацию по таблице.
 
-Выбирайте любой OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Можно запустить модель на своём компьютере через Ollama или LM Studio либо подключить [сервер bb](#bb-на-сервере). Бесплатно для Windows, macOS и Linux. Без регистрации, рекламы и телеметрии.
+Подключите [Codex CLI](#подключение-codex-cli), [сервер bb](#bb-на-сервере) или OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Для локальных моделей подойдут Ollama и LM Studio. В IDE нет рекламы и телеметрии. Регистрироваться в yuphy не нужно.
 
-![Тема «Полночь». Открыты чат и вкладки Search.kt и SearchTest.kt. В Студии четыре агента проверяют исправление поиска](docs/window.ru.png)
+![В проекте Daybreak закреплён чат о бронировании, в редакторе открыт Workshop.kt, в Студии видна команда из четырёх агентов](docs/window.ru.png)
+
+*В учебном проекте гость мог забронировать два места, когда оставалось одно. Из чата можно перейти к исправлению и тесту, а в Студии видно, кто проверил правку. Переписки и расход токенов на снимках приведены для примера.*
 
 ### Что нового в [1.5.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.0)
 
-[Наведите порядок в чатах](#порядок-в-чатах). Закрепляйте важные разговоры, собирайте их в папки, убирайте в архив и возвращайте обратно. Из того же меню можно сохранить переписку в Markdown или PDF.
+[Разложите чаты по папкам](#порядок-в-чатах) и закрепите важные. [Сохраните переписку](#экспорт-и-восстановление-чатов) в Markdown или PDF и уберите её в архив. При восстановлении чат вернётся в свою папку и сохранит закрепление.
 
-<details>
-<summary>bb и Codex CLI в 1.4.7</summary>
+**Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Посмотрите, как Орбита, Мята, Искра и Призма вместе исправляют ошибку.
 
-[Описание выпуска 1.4.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.7)
-
-Если связь оборвалась во время проверки [задачи bb](#продолжение-чата-с-bb), IDE снова подключится к ней без повторной отправки запроса. При ошибке [Codex CLI](#подключение-codex-cli) теперь проще понять, что проверить — вход, доступ к модели или сеть.
-
-</details>
-
-<details>
-<summary>Codex CLI и восстановление чата bb в 1.4.6</summary>
-
-[Описание выпуска 1.4.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.6)
-
-**[Подключите Codex CLI](#подключение-codex-cli)** через «Настройки → Модели» с уже выполненным входом. Разрешениями и откатом правок управляет IDE. Для bb можно сверить версии в настройках и [продолжить получение документа](#продолжение-чата-с-bb) в том же чате.
-
-</details>
-
-<details>
-<summary>Получение файлов из bb в 1.4.5</summary>
-
-[Описание выпуска 1.4.5](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.5)
-
-**[Получайте файлы из задачи bb](#продолжение-чата-с-bb).** Если чат остановился с ошибкой `additionalPaths` или `statusMessage`, обновите IDE и нажмите **«Продолжить»** в исходном чате. Теперь IDE находит папку задачи, даже если bb пропустил эти поля.
-
-</details>
-
-<details>
-<summary>Совместимость с bb 0.51 и 0.52 в 1.4.4</summary>
-
-[Описание выпуска 1.4.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.4)
-
-**[Продолжайте задачу в bb](#продолжение-чата-с-bb).** С командой bb 0.52 и сервером 0.51 чат теперь показывает работу агента до конца. Если видели ошибку `map`, обновите IDE и нажмите **«Продолжить»** в исходном чате.
-
-</details>
-
-<details>
-<summary>Вопросы агента, команды и проекты без Git в 1.4.3</summary>
-
-[Описание выпуска 1.4.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.3)
-
-- **[Отвечайте на вопросы агента](#запросы-и-очередь).** Выберите вариант или напишите свой ответ, чтобы продолжить задачу в том же чате.
-- **[Выбирайте команду для каждого чата](#команда-агентов).** Сохраните несколько команд, настройте облики агентов и переключайтесь между текущим составом и последним ответом в Студии.
-- **[Начинайте с пустой папки](#от-правки-до-коммита).** Можно искать текст в файлах и работать с bb ещё до включения Git.
-
-</details>
-
-<details>
-<summary>Проверка правок по блокам в 1.4.2</summary>
-
-[Описание выпуска 1.4.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.2)
-
-- **[Проверяйте правки агента по блокам](#от-правки-до-коммита).** Выберите блок стрелками или нажмите на номер изменённой строки. Кнопки **«Принять блок»** и **«Откатить блок»** действуют только на этот фрагмент.
-- **Продолжайте проверку после перезапуска.** IDE запоминает принятые блоки. Если откатить все оставшиеся правки в файле, принятые изменения сохранятся.
-
-</details>
-
-<details>
-<summary>Продолжение чата с bb и управление вкладками в 1.4.1</summary>
-
-[Описание выпуска 1.4.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.1)
-
-- **[Продолжайте чат с bb](#продолжение-чата-с-bb).** Если связь оборвалась, нажмите **Продолжить**. Подтверждённые уточнения останутся в прежнем порядке. IDE не отправит их повторно.
-- **[Закрывайте вкладки](#вкладки-редактора) по одной или группой.** Щёлкните правой кнопкой по вкладке, чтобы закрыть её, все остальные или все сразу. IDE спросит о несохранённых правках.
-- **Переключайтесь с клавиатуры.** Нажмите `Ctrl+Tab` для перехода к следующей вкладке или `Ctrl+Shift+Tab` для перехода к предыдущей. Это работает и в предпросмотре документов.
-
-</details>
-
-<details>
-<summary>Что появилось в чате и в работе с документами в 1.4.0</summary>
-
-[Описание выпуска 1.4.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.4.0)
-
-- **Правьте отправленные запросы.** Карандаш позволяет изменить текст и вложения. Разговор продолжится в том же чате, предыдущие ответы и черновик сохранятся.
-- **Управляйте [очередью сообщений](#запросы-и-очередь).** Подготовьте несколько запросов, меняйте текст и порядок, выбирайте следующий запрос, ставьте очередь на паузу и запускайте снова.
-- **Уточняйте текущую задачу.** Передайте поправку из черновика или очереди, пока агент работает.
-- **Спрашивайте о фрагменте ответа.** Выделите текст или код и нажмите **Спросить об этом**, чтобы вставить цитату в черновик.
-- **[Смотрите документы](#работа-с-документами) рядом с чатом.** Открывайте PDF, изображения, презентации, отчёты и таблицы. Листайте страницы, меняйте масштаб, переключайтесь на текст или упрощённый вид. При смене окна место чтения сохраняется.
-- **Сохраняйте файлы из ответов.** Скачайте копию или откройте документ в IDE. Ссылки работают и в старых чатах bb.
-
-</details>
-
-**Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Вместе с Орбитой, Мятой, Искрой и Призмой разберите ошибку в поиске. На скриншотах показаны учебный проект и встроенное демо.
-
-[Переход с «Цифрового агента» с сохранением чатов и настроек](INSTALL.ru.md#переход-с-цифрового-агента) · [Что изменилось в версии](CHANGELOG.md)
+[Переход с «Цифрового агента» с сохранением чатов и настроек](INSTALL.ru.md#переход-с-цифрового-агента) · [История выпусков](CHANGELOG.md)
 
 ### Запуск
 
-Все способы по шагам, обновление, удаление и решение проблем: [INSTALL.ru.md](INSTALL.ru.md).
+В [INSTALL.ru.md](INSTALL.ru.md) есть пошаговые инструкции по установке, обновлению, удалению и решению проблем.
 
 **Windows.** Скачайте `yuphy.exe` из [последнего выпуска](https://github.com/yuphyy/yuphy-ide/releases/latest) и дважды щёлкните. Это вся программа в одном файле, ставить ничего не нужно. Подписи у файла нет, поэтому Windows может предупредить: «Подробнее» → «Выполнить в любом случае».
 
-**macOS, Linux и Windows с Node.js:**
+**macOS, Linux и Windows с Node.js 18+**
 
 ```
 npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.0/yuphy-ide-1.5.0.tgz
@@ -634,6 +493,8 @@ yuphy .
 
 ### Что умеет
 
+[Очередь сообщений](#запросы-и-очередь) · [Вкладки редактора](#вкладки-редактора) · [Темы](#темы-и-панели) · [Горячие клавиши](#горячие-клавиши) · [Восстановление чата с bb](#продолжение-чата-с-bb)
+
 #### Чаты, модели и инструменты
 
 - **Чат и Код.** Переключатель слева вверху. «Чат» для обычных вопросов, текстов, переводов и идей: проект не нужен, модель видит только прикреплённые файлы и не запускает команд. «Код» работает с проектом.
@@ -648,12 +509,25 @@ yuphy .
 
 #### Порядок в чатах
 
-Нажмите **…** рядом с разговором в боковой панели. У каждого проекта свой список чатов.
+У каждого проекта свой список чатов. Наведите указатель на разговор и нажмите **…**. На снимке в папке «Мастерские» закреплён чат с планом наблюдений за звёздами для 12 гостей.
 
-- **Закрепить** поднимает чат в начало своей группы. Команда **Открепить** возвращает его на место по дате.
-- **Переместить в папку…** позволяет выбрать папку или создать новую. Нажмите на имя папки, чтобы свернуть её, или на карандаш, чтобы переименовать. Чтобы вынести чат из папки, выберите **Без папки**. Пустые папки исчезают.
-- **В архив** убирает завершённый разговор из списка. Чтобы вернуть его, нажмите на значок архива рядом с кнопкой **Новый** и выберите **… → Восстановить**. Папка и закрепление сохранятся. Новое сообщение также вернёт чат из архива.
-- **Экспорт в Markdown** и **Экспорт в PDF** сохраняют локальную копию переписки с уточнениями и именами вложений. Сами вложения, служебные шаги и журналы в копию не попадают. Выберите новое имя файла и проверьте текст перед отправкой другим людям.
+![В папке «Мастерские» открыт закреплённый чат. В меню видны команды экспорта в Markdown и PDF и переноса в архив](docs/chats.ru.png)
+
+| Что хотите сделать | Как это сделать |
+|---|---|
+| Оставить важный чат в начале группы | Нажмите **Закрепить**. Команда **Открепить** вернёт чат на место по дате. |
+| Создать папку для чата | Выберите **Переместить в папку… → Новая папка…**, введите имя и нажмите Enter. |
+| Перенести чат | Нажмите **Переместить в папку…** и выберите имя папки или **Без папки**. Пустые папки исчезают. |
+
+Нажмите на имя папки, чтобы свернуть или развернуть её. Для переименования нажмите на карандаш рядом с именем. Папки чатов существуют только в IDE. Файлы проекта остаются на месте.
+
+#### Экспорт и восстановление чатов
+
+1. **Сохраните копию на компьютере.** Выберите **… → Экспорт в Markdown**, чтобы отредактировать текст, или **Экспорт в PDF**, чтобы поделиться документом или распечатать его. Укажите новое имя файла. В копию входят сообщения, уточнения и имена файлов. Сами вложения, служебные шаги и журналы инструментов в неё не попадают. Перед отправкой проверьте текст.
+2. **Уберите чат в архив.** Дождитесь окончания ответа и выберите **… → В архив**. Когда в архиве есть чаты, рядом с кнопкой **Новый** появляется значок архива.
+3. **Верните чат.** Нажмите на значок архива и выберите **… → Восстановить**. Отправка нового сообщения тоже вернёт чат в основной список. Для чтения и экспорта восстанавливать чат не нужно.
+
+![В меню архивного чата «Вечер под звёздами» видна команда «Восстановить». Справа видна копия переписки в файле «Мастерская.pdf»](docs/archive.ru.png)
 
 #### Запросы и очередь
 
@@ -681,6 +555,8 @@ yuphy .
 1. Если официальная команда Codex ещё не установлена, выполните `npm install -g @openai/codex`. В терминале выполните `codex login` и проверьте вход командой `codex login status`. Если IDE была открыта во время установки, перезапустите её.
 2. В «Настройки → Модели» добавьте модель и выберите провайдера **Codex CLI**. Оставьте `default` для автоматического выбора или укажите имя доступной вам модели.
 3. Кнопка **«Проверить подключение»** отправит короткий запрос за счёт лимита Codex. Сохраните настройки и выберите модель под полем ввода. Для начала можно попросить «Объясни устройство проекта» в режиме чтения.
+
+![В настройках моделей выбраны Codex CLI и модель default. Ниже находится кнопка «Проверить подключение»](docs/codex.ru.png)
 
 IDE передаёт переписку и список доступных инструментов локальной команде Codex. Команда использует ваш вход и обращается к сервису модели. Вводить ключи Codex в IDE не нужно. Для каждого шага IDE запускает отдельный временный сеанс `codex exec` в режиме чтения без пользовательской конфигурации CLI. Историей чата, разрешениями, правками и откатом управляет IDE. Результат появляется после каждого шага. Если команда не поддерживает `--ignore-user-config`, обновите Codex CLI.
 
