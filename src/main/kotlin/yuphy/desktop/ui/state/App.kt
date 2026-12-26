@@ -103,12 +103,14 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     fun showTalk(on: Boolean) {
         branchesShown = false
+        if (talking != on) sharing.close()
         if (talking != on) workspace?.selection?.takeGrant()
         if (talking != on) update { it.copy(mode = if (on) "chat" else "code") }
         focusComposer()
     }
 
     internal val tasks = TaskBoard(this)
+    internal val sharing = ContextPanel(this)
 
     private fun workspaceOf(
         project: ProjectInfo,
@@ -147,6 +149,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         val info = services.projects.open(dir)
         val path = info.base().toString()
         if (workspace?.project?.key() != info.key()) workspace?.selection?.takeGrant()
+        sharing.close()
         project = workspaceOf(info, task, history)
         update {
             it.copy(
@@ -176,6 +179,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
         closing.request(listOf(workspace)) {
             workspace.dispose()
+            if (sharing.owner === workspace) sharing.close()
             open.values.remove(workspace)
             if (project === workspace) project = projects.lastOrNull()
         }
@@ -316,6 +320,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     }
 
     fun stop() {
+        sharing.close()
         tasks.overlaps.stop()
         for (w in open.values.toList()) w.dispose()
         engine.close()

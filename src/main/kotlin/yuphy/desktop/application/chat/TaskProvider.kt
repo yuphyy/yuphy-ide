@@ -11,7 +11,10 @@ import yuphy.desktop.domain.chat.Chat
 import yuphy.engine.api.*
 
 /** Snapshot shared by the lead and every member, even if the settings change mid-answer. */
-internal class TaskProvider(private val app: AppServices) : Host by app {
+internal class TaskProvider(
+    private val app: AppServices,
+    private val shared: SharedSnapshot? = null,
+) : Host by app {
     private val settings = app.settings.value
 
     override fun taskWorkspace(project: ProjectInfo) = true
@@ -48,12 +51,27 @@ internal class TaskProvider(private val app: AppServices) : Host by app {
         memory: Path?,
     ): OutsideAgent? = null
 
+    override fun sharedTaskContext(): String {
+        val snapshot = shared ?: return ""
+        return if (
+            snapshot.fresh() && ContextPreference(app, snapshot.task).read() == snapshot.preference
+        )
+            snapshot.json
+        else ""
+    }
+
     fun verify(scope: ProjectScope, chat: String) {
         try {
             val trees = TaskTrees(app)
             val task = trees.read(chat)
             check(task.dir == scope.base) { tr("Wrong task folder", "Неверная папка задачи") }
             trees.verify(task)
+            check(shared == null || (shared.task == task && sharedTaskContext().isNotEmpty())) {
+                tr(
+                    "Sharing is off or the preview expired. Review again.",
+                    "Общий контекст выключен или снимок устарел. Проверьте его заново.",
+                )
+            }
         } catch (e: Exception) {
             throw TaskFailure(
                 tr("Task cannot start", "Задачу не удалось запустить") + ": " + e.message

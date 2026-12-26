@@ -75,7 +75,7 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 | Review a fix | [Set permissions](#project-files-and-permissions), inspect the edits and [select files for a commit](#from-edit-to-commit). |
 | Divide the work | [Assign team roles](#a-team-of-agents) or [run tasks in separate branches](#parallel-tasks). |
 | Work with documents | [Turn a spreadsheet into a report and slides](#working-with-documents) and preview them in the editor. |
-| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies) and [review GitHub PRs](#pull-requests). |
+| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context) and [review GitHub PRs](#pull-requests). |
 
 ### Parallel tasks
 
@@ -93,7 +93,7 @@ Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces a
 
 ### Task overlaps
 
-> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies or the Pull Requests tab.
+> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context or the Pull Requests tab.
 
 Two tasks changed `src/booking.js`. Both also plan to edit the same test. **Tasks → Overlaps** shows those matches separately. The agents keep working while you decide whether to compare their changes.
 
@@ -119,6 +119,16 @@ In **Tasks**, open **Dependencies** on the task that needs another result. Choos
 A finished reply still needs review. Open **Review**, check the files and command results, then **Accept result** or **Reject result**. Commit file edits before accepting. A confirmed local merge also records acceptance for a successfully reviewed result. The decision alone leaves Git untouched. Only accepted results can clear a chain of dependencies. A new reply, changed commit or uncommitted edits require another check.
 
 **Dependencies → Unlink** removes a link. **Details → Archive task** keeps the branch, folder, chat and links of a closed task. You can restore it. Archiving or removing a predecessor leaves a visible broken link. Links stay on this computer and only affect readiness. You choose when to start or stop agents.
+
+### Shared context
+
+In a local worktree chat, write a request without attachments. Open **Shared context → Enable → Preview**. Check the recipient and the exact snapshot. **Send draft and snapshot once** sends it to the lead model with this request. Sharing starts off. Enabling it applies to this project and survives restart. Ordinary sends, queued messages and retries never attach a snapshot.
+
+![Preview of the other Daybreak tasks before sending a request](docs/shared-context.png)
+
+The snapshot includes up to six other tasks, direct dependencies first. It lists goals, progress, dependencies, human decisions, command counts and up to six planned and six changed paths per task. It has a source, a UTC timestamp and a 6,000 character limit. **Refresh** reads local data at most once every five seconds. A preview expires in five minutes.
+
+The IDE filters known secrets and omits conversations, instructions, attachments, file contents and command output. Check names, goals and paths for private information before sending. The snapshot grants no permissions. **Disable** stops future sharing. A provider may retain or quote data it has already received.
 
 ### Pull Requests
 
@@ -597,7 +607,7 @@ yuphy .
 | Проверить исправление | [Задайте права](#работа-с-файлами-и-доступ), просмотрите правки и [выберите файлы для коммита](#от-правки-до-коммита). |
 | Распределить работу | [Назначьте роли в команде](#команда-агентов) или [запустите задачи в отдельных ветках](#параллельные-задачи). |
 | Подготовить документы | [Соберите отчёт и презентацию по таблице](#работа-с-документами) и откройте их в редакторе. |
-| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач) и [проверить PR на GitHub](#запросы-на-слияние). |
+| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст) и [проверить PR на GitHub](#запросы-на-слияние). |
 
 ### Параллельные задачи
 
@@ -615,7 +625,7 @@ yuphy .
 
 ### Пересечения задач
 
-> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей и вкладки Pull Requests.
+> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста и вкладки Pull Requests.
 
 Две задачи уже изменили `src/booking.js`. В планах обеих указан один и тот же тест. Вкладка **«Задачи → Пересечения»** показывает эти совпадения отдельно. Пока вы сравниваете правки, агенты продолжают работу.
 
@@ -641,6 +651,16 @@ yuphy .
 Когда агент ответит, нажмите **«Сравнить»**. Проверьте файлы и результаты команд, затем выберите **«Принять результат»** или **«Отклонить результат»**. Перед приёмкой сделайте коммит правок. Подтверждённое локальное слияние тоже фиксирует приёмку успешно проверенного результата. Само решение не меняет Git. Для готовности нужны принятые результаты по всей цепочке. Новый ответ, смена коммита или незакоммиченные правки требуют повторной проверки.
 
 Ненужную связь можно убрать через **«Зависимости → Убрать связь»**. Команда **«Подробности → В архив»** сохраняет ветку, папку, чат и связи закрытой задачи. Задачу можно восстановить. Если предшественник в архиве или удалён, в карточке видна разорванная связь. Зависимости хранятся на этом компьютере и влияют только на готовность. Агенты запускаются и останавливаются вручную.
+
+### Общий контекст
+
+В чате локальной задачи напишите запрос без вложений. Выберите **«Общий контекст → Включить → Предпросмотр»**. Проверьте получателя и точный состав снимка. Кнопка **«Отправить запрос и снимок один раз»** передаст сводку основной модели вместе с запросом. По умолчанию общий контекст выключен. Настройка действует для проекта и сохраняется после перезапуска. Обычная отправка, очередь и повтор обходятся без снимка.
+
+![Сводка соседних задач Daybreak перед отправкой запроса](docs/shared-context.ru.png)
+
+В снимок попадает до шести соседних задач. Первыми идут прямые предшественники. Видны цели, ход работы, зависимости, решения человека, итоги команд и до шести запланированных и шести изменённых путей по каждой задаче. В снимке указаны источник и время по UTC. Объём ограничен 6 000 знаков. Кнопка **«Обновить»** читает локальные данные не чаще раза в пять секунд. Снимок действителен пять минут.
+
+IDE отфильтровывает известные секреты и исключает переписку, инструкции, вложения, содержимое файлов и вывод команд. Проверьте названия, цели и пути на наличие личных данных. Снимок не даёт агенту дополнительных прав. Кнопка **«Выключить»** прекращает дальнейшую передачу. Уже полученные данные могут остаться у провайдера или попасть в ответ модели.
 
 ### Запросы на слияние
 

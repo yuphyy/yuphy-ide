@@ -60,6 +60,30 @@ public final class LlmClient {
                 .followRedirects(HttpClient.Redirect.NEVER);
     }
 
+    /** A one-time data grant does not authorize retrying or adapting the same payload. */
+    public ModelReply chatOnce(
+            Endpoint endpoint,
+            List<JsonObject> messages,
+            JsonArray tools,
+            AnswerListener listener,
+            Cancel cancel)
+            throws LlmException {
+        cancel.check();
+        if (Provider.CODEX.equals(endpoint.baseUrl()))
+            return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel);
+        try {
+            return once(
+                    endpoint,
+                    ProviderQuirks.of(endpoint),
+                    messages,
+                    tools,
+                    new AnswerAssembler(listener),
+                    cancel);
+        } catch (Refused r) {
+            throw r.error;
+        }
+    }
+
     /** Asks the model; repeats the request after temporary failures. */
     public ModelReply chat(
             Endpoint endpoint,

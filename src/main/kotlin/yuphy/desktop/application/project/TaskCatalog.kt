@@ -39,17 +39,25 @@ internal class TaskRow(
     val problem: String? = null,
     val pulls: List<PullLink> = emptyList(),
 ) {
-    fun status(chat: Chat?, busy: Boolean, waiting: Boolean): TaskStatus {
-        val last = chat?.messages?.lastOrNull { it.byAgent }
-        return when {
-            waiting -> TaskStatus.WAITING
-            busy -> TaskStatus.RUNNING
-            problem != null -> TaskStatus.FAILED
-            last == null -> TaskStatus.READY
-            last.stopped || !last.done -> TaskStatus.STOPPED
-            last.error != null || last.parts.any { it.failedCommand() } -> TaskStatus.FAILED
-            else -> TaskStatus.DONE
-        }
+    fun status(chat: Chat?, busy: Boolean, waiting: Boolean) =
+        taskStatus(chat, busy, waiting, problem)
+}
+
+internal fun taskStatus(
+    chat: Chat?,
+    busy: Boolean,
+    waiting: Boolean,
+    problem: String?,
+): TaskStatus {
+    val last = chat?.messages?.lastOrNull { it.byAgent }
+    return when {
+        waiting -> TaskStatus.WAITING
+        busy -> TaskStatus.RUNNING
+        problem != null -> TaskStatus.FAILED
+        last == null -> TaskStatus.READY
+        last.stopped || !last.done -> TaskStatus.STOPPED
+        last.error != null || last.parts.any { it.failedCommand() } -> TaskStatus.FAILED
+        else -> TaskStatus.DONE
     }
 }
 
