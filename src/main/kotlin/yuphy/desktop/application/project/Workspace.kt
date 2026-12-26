@@ -11,6 +11,7 @@ import yuphy.desktop.application.chat.AnswerFiles
 import yuphy.desktop.application.chat.Answers
 import yuphy.desktop.application.chat.BbResults
 import yuphy.desktop.application.chat.ChatCommands
+import yuphy.desktop.application.chat.ChatExport
 import yuphy.desktop.application.chat.Conversations
 import yuphy.desktop.application.chat.MessageDraft
 import yuphy.desktop.application.chat.ModelSelection
@@ -68,6 +69,7 @@ class Workspace(
 
     // conversations
     val conversations = Conversations(scope)
+    internal val chatExport = ChatExport(scope)
     val selection = ModelSelection(scope, conversations)
     val commands = ChatCommands(scope, selection)
     val draft = MessageDraft(scope)

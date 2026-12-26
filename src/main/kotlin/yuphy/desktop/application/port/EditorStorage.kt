@@ -14,6 +14,9 @@ interface EditorStorage {
     /** Copy a file of this chat to a new location chosen by the user. */
     fun saveCopy(folder: Path, source: Path, destination: Path)
 
+    /** Save a new document without overwriting an existing file. */
+    fun saveDocument(destination: Path, bytes: ByteArray)
+
     fun previewVersion(file: Path): PreviewVersion?
 
     fun original(file: Path, withWindow: Boolean): OriginalPreview

@@ -13,6 +13,7 @@ import yuphy.desktop.application.bb.bbTokenUsageTests
 import yuphy.desktop.application.bb.fileMirrorTests
 import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.blockDecisionTests
+import yuphy.desktop.application.chat.chatExportTests
 import yuphy.desktop.application.chat.chatLibraryTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.codexTests
@@ -97,6 +98,7 @@ fun main() {
     questionDraftTests()
     messageQueueTests()
     chatLibraryTests()
+    chatExportTests()
     bbGuidanceTests()
     bbCompatibilityTests()
     bbStabilityTests()

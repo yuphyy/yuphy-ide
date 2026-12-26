@@ -20,6 +20,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import yuphy.desktop.application.chat.ChatFormat
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Chat
@@ -38,6 +39,7 @@ import yuphy.desktop.ui.kit.day
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.system.FileDialogs
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 
@@ -247,12 +249,13 @@ private fun ChatRow(app: App, w: Workspace, chat: Chat, expand: (String) -> Unit
             Label(chat.title, lines = 1)
             Label(note, color = if (waits) p.warn else p.mute, size = 12.sp, lines = 1)
         }
-        ChatMenu(w, chat, over, action, { action = it }, ::move)
+        ChatMenu(app, w, chat, over, action, { action = it }, ::move)
     }
 }
 
 @Composable
 private fun ChatMenu(
+    app: App,
     w: Workspace,
     chat: Chat,
     over: Boolean,
@@ -276,6 +279,16 @@ private fun ChatMenu(
                         choose(ChatAction.FOLDER)
                     },
                     Choice(tr("Rename", "Переименовать")) { choose(ChatAction.RENAME) },
+                    Choice(tr("Export to Markdown", "Экспорт в Markdown")) {
+                        w.chatExport.save(
+                            chat,
+                            ChatFormat.MARKDOWN,
+                            FileDialogs(app.window)::saveCopy,
+                        )
+                    },
+                    Choice(tr("Export to PDF", "Экспорт в PDF")) {
+                        w.chatExport.save(chat, ChatFormat.PDF, FileDialogs(app.window)::saveCopy)
+                    },
                     if (chat.archived)
                         Choice(tr("Restore", "Восстановить")) { history.archive(chat, false) }
                     else Choice(tr("Archive", "В архив")) { w.archiveChat(chat) },

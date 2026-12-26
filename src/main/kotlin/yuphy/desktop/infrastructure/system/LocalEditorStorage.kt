@@ -33,13 +33,23 @@ internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayou
     EditorStorage {
     private val previews = PreviewCache()
 
-    override fun saveCopy(folder: Path, source: Path, destination: Path) {
-        try {
+    override fun saveCopy(folder: Path, source: Path, destination: Path) =
+        saveNew(destination) { temporary ->
             if (
                 !Files.isRegularFile(source, NOFOLLOW_LINKS) ||
                     !source.toRealPath().startsWith(folder.toRealPath())
             )
                 throw IOException("Missing chat file")
+            Files.newInputStream(source, NOFOLLOW_LINKS).use {
+                Files.copy(it, temporary, REPLACE_EXISTING)
+            }
+        }
+
+    override fun saveDocument(destination: Path, bytes: ByteArray) =
+        saveNew(destination) { Files.write(it, bytes) }
+
+    private fun saveNew(destination: Path, write: (Path) -> Unit) {
+        try {
             val temporary =
                 Files.createTempFile(
                     destination.toAbsolutePath().parent,
@@ -47,9 +57,7 @@ internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayou
                     ".tmp",
                 )
             try {
-                Files.newInputStream(source, NOFOLLOW_LINKS).use {
-                    Files.copy(it, temporary, REPLACE_EXISTING)
-                }
+                write(temporary)
                 Files.move(temporary, destination)
             } finally {
                 Files.deleteIfExists(temporary)
