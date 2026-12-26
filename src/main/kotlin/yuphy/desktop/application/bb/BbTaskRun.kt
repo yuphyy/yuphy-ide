@@ -176,6 +176,13 @@ class BbTaskRun(
         listener = events
         log.continued = task.thread.isNotEmpty() && (words != null || task.from > 0)
         try {
+            if (words == null && task.thread.isBlank())
+                throw BbException(
+                    tr(
+                        "The saved bb task has no ID. Check the task in bb before starting again.",
+                        "У сохранённой задачи нет ID. Проверьте её в bb перед повторным запуском.",
+                    )
+                )
             if (task.machine != null && task.machine != server.machine)
                 throw BbException(
                     tr(
@@ -184,11 +191,7 @@ class BbTaskRun(
                     )
                 )
             exchange?.checkFolder()
-            if (
-                task.thread.isNotEmpty() &&
-                    (task.path.isNotEmpty() || task.environment.isNotEmpty())
-            )
-                watcher.verify(resuming = words == null)
+            if (task.thread.isNotEmpty()) watcher.verify(resuming = words == null)
             task.machine = server.machine
             var next = words
             var status: String

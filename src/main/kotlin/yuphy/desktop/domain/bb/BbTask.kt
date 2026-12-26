@@ -20,7 +20,7 @@ class RemoteFile {
 class BbTask {
     /** Id of the server in the settings. */
     @SerializedName("place") var server = ""
-    /** The selection when the task started. Null for chats saved before 1.5.1. */
+    /** The selection when the task started. Null for chats saved before 1.5.2. */
     var machine: String? = null
     var project = ""
     var thread = ""

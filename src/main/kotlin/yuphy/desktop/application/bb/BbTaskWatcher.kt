@@ -41,6 +41,7 @@ internal class BbTaskWatcher(
         LISTS,
     }
 
+    private var initialStatus: String? = null
     private var known = false
     private var detailsSource = Details.SHOW
 
@@ -100,27 +101,35 @@ internal class BbTaskWatcher(
     fun watch(): String {
         val pace = Pace()
         while (true) {
-            val more = read { records(maxOf(task.from, log.seq)) }
+            val more = read(logPage = true) { records(maxOf(task.from, log.seq)) }
             more.forEach(log::take)
             pace.read(more.isEmpty())
             if (more.size >= PAGE) continue
-            if (pace.timeToLook() || log.outcome != null)
-                ended(read { look() }, pace)?.let {
+            if (pace.timeToLook() || log.outcome != null) {
+                val status = initialStatus ?: read { look() }
+                initialStatus = null
+                ended(status, pace)?.let {
                     return it
                 }
+            }
             cancel.sleep(pace.pause())
         }
     }
 
     // Retry only the failed read. A successful log poll must not reset the deadline for a
     // failing status request, and delivering a clarification must never be replayed.
-    private fun <T> read(fetch: () -> T): T {
+    private fun <T> read(logPage: Boolean = false, fetch: () -> T): T {
         val started = System.nanoTime()
         var wait = 0L
         while (true) {
             cancel.check()
             try {
                 val result = fetch()
+                // Old servers can omit both IDs in log entries. Check the binding before replay.
+                if (wait > 0 && logPage) {
+                    checkedDetails()
+                    initialStatus = null
+                }
                 if (wait > 0) log.status(tr("Reconnected to bb.", "Связь с bb восстановлена."))
                 return result
             } catch (lost: ConnectionLostException) {
@@ -156,7 +165,7 @@ internal class BbTaskWatcher(
             if (log.outcome == null && status == "idle" && ++pace.idle < IDLE_LOOKS) return null
             // the last records may have come after the previous look at the log
             while (true) {
-                val rest = read { records(maxOf(task.from, log.seq)) }
+                val rest = read(logPage = true) { records(maxOf(task.from, log.seq)) }
                 if (rest.isEmpty()) {
                     if (
                         status == "idle" &&
@@ -200,6 +209,16 @@ internal class BbTaskWatcher(
         }
         val project = thread.text("projectId")
         val id = thread.text("environmentId")
+        // New personal tasks may not have an environment yet. Once bound, require evidence.
+        if (
+            thread.text("id") != task.thread ||
+                task.thread.isBlank() ||
+                task.environment.isNotEmpty() &&
+                    id.isBlank() &&
+                    environment?.text("id").isNullOrBlank() ||
+                task.path.isNotEmpty() && environment?.text("path").isNullOrBlank()
+        )
+            throw missingDetails()
         match(task.project, project)
         match(task.environment, id)
         match(machine, thread.text("hostId"))
@@ -227,13 +246,18 @@ internal class BbTaskWatcher(
 
     fun verify(resuming: Boolean) {
         // A new message will set its own mode. The old turn may have had one-time full access.
-        read { checkedDetails(checkAccess = resuming) }
+        if (!resuming) read { checkedDetails(checkAccess = false) }
+        else if (task.path.isEmpty() && task.environment.isEmpty()) {
+            // Interrupted just after spawn. Obtain the first binding before reading any records.
+            initialStatus = read { look() }
+        } else read { checkedDetails() }
     }
 
     /** Asks bb about the task itself. */
     private fun look(): String {
         val o = checkedDetails()
         val thread = o.get("thread") as? JsonObject ?: o
+        if (task.environment.isEmpty()) task.environment = thread.text("environmentId")
         (o.get("environment") as? JsonObject)?.let { e ->
             task.path = e.text("path").ifEmpty { task.path }
             task.environment = e.text("id").ifEmpty { task.environment }
@@ -260,8 +284,6 @@ internal class BbTaskWatcher(
                 val response = client.ask("thread", "show", task.thread) as? JsonObject
                 val thread = response?.let { it.get("thread") as? JsonObject ?: it }
                 if (thread != null && thread.text("status").isNotBlank()) {
-                    if (thread.text("id").isNotEmpty() && thread.text("id") != task.thread)
-                        throw missingDetails()
                     return response
                 }
                 // A changed response shape is recoverable via the two read-only lists.

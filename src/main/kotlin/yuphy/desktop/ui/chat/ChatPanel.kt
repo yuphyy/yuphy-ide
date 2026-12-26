@@ -59,7 +59,7 @@ fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
                 weight = FontWeight.SemiBold,
                 lines = 1,
             )
-            if (place != null) WorkPlaceIndicator(place, w.answers.busy, w.answers.activeFullOnce)
+            if (place != null) WorkPlaceIndicator(place, w)
         }
         val was = chat?.branch ?: ""
         if (

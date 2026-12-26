@@ -17,6 +17,107 @@ import yuphy.desktop.testing.*
 import yuphy.engine.AgentEngine
 
 internal fun bbGuidanceTests() {
+    test("bb: two restored chats keep independent task IDs, notes and command results") {
+        val bb = FakeBb()
+        val services = DesktopServices(Files.createTempDirectory("bb-pair"), bb)
+        val server = BbServer(id = "first", program = "fake-bb steer", ssh = false, mirror = false)
+        services.settings.update { it.copy(bb = listOf(server)) }
+        val engine = AgentEngine(services)
+        val w = Workspace(services, engine, services.projects.talk(), ::runOnUi, {})
+        try {
+            val state = ChatState()
+            for ((i, name) in listOf("live", "second").withIndex()) {
+                val suffix = if (i == 0) "" else "-second"
+                val thread = "thr_$name"
+                val env = "env_$name"
+                val chat =
+                    Chat().apply {
+                        id = "chat-$name"
+                        connection = server.id
+                        title = "Same"
+                    }
+                val task =
+                    BbTask().also {
+                        it.server = server.id
+                        it.thread = thread
+                        it.open = true
+                        it.environment = env
+                        it.path = "/work/$name"
+                        it.project = "proj"
+                        it.access = "auto"
+                    }
+                chat.messages.add(
+                    Message().apply {
+                        role = Message.USER
+                        text = name
+                    }
+                )
+                chat.messages.add(
+                    Message().apply {
+                        role = Message.ASSISTANT
+                        bbTask = task
+                        parts.add(
+                            AnswerPart().apply {
+                                type = "guidance"
+                                text = "note-$name"
+                                bbAfter = 0
+                            }
+                        )
+                    }
+                )
+                state.chats.add(chat)
+                Files.writeString(
+                    bb.root.resolve("details" + suffix),
+                    """{"thread":{"id":"$thread","projectId":"proj","status":"idle"},"environment":{"id":"$env","path":"/work/$name"}}""",
+                )
+                val records =
+                    listOf(
+                        bbRecord(
+                            1,
+                            "item/completed",
+                            """{"item":{"id":"command","type":"commandExecution","status":"completed","command":"test $name","exitCode":$i}}""",
+                        ),
+                        bbRecord(
+                            2,
+                            "item/agentMessage/delta",
+                            """{"itemId":"m","delta":"answer-$name"}""",
+                        ),
+                        bbRecord(3, "turn/completed", """{"status":"completed"}"""),
+                    )
+                Files.write(
+                    bb.root.resolve("replay" + suffix),
+                    records.map { it.replace("thr_1", thread) },
+                )
+            }
+            Files.createDirectories(w.scope.dataDir)
+            Files.writeString(w.scope.dataDir.resolve("state.json"), ChatJson.write(state))
+            onUi {
+                w.load()
+                yes(w.conversations.all.all { w.answers.busy(it) })
+                w.openChat(w.conversations.all.last())
+            }
+            waitFor("both bb tasks", 45) { !w.answers.anyBusy }
+            onUi {
+                same("chat-second", w.chat!!.id)
+                for ((i, chat) in w.conversations.all.withIndex()) {
+                    w.openChat(chat)
+                    val name = chat.messages.first().text
+                    val reply = w.chat!!.messages.last()
+                    same("thr_$name", reply.bbTask!!.thread)
+                    same("env_$name", reply.bbTask!!.environment)
+                    same("answer-$name", reply.plain)
+                    same("note-$name", reply.parts.single { it.type == "guidance" }.text)
+                    same(i, reply.parts.single { it.type == "step" }.exitCode)
+                    yes(reply.done && !reply.bbTask!!.open && reply.error == null)
+                }
+            }
+            yes(Files.readAllLines(bb.root.resolve("calls")).none { "spawn" in it || "tell" in it })
+        } finally {
+            onUi { w.dispose() }
+            engine.close()
+        }
+    }
+
     test("bb: steer the active thread once via standard input and keep one answer") {
         val bb = FakeBb()
         val services = DesktopServices(Files.createTempDirectory("bb-steer"), bb)

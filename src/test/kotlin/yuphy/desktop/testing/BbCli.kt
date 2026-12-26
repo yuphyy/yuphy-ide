@@ -152,12 +152,22 @@ internal class BbCli(
     private fun steering(): String {
         call()
         val sent = root.resolve("sent")
+        val suffix = if (args.getOrNull(2) == "thr_second") "-second" else ""
+        val moved = root.resolve("switch-after-drop")
+        if (command == "thread log" && Files.exists(moved)) {
+            Files.move(
+                moved,
+                root.resolve("details"),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            )
+            fail("error", "Cannot connect to BB server. Ensure it is running: fetch failed")
+        }
         return when (command) {
             "thread interactions" -> """{"ok":true}"""
             "thread spawn" -> """{"id":"thr_live","status":"starting"}"""
             "thread show" -> {
                 if (Files.exists(root.resolve("slow"))) Thread.sleep(20_000)
-                val details = root.resolve("details")
+                val details = root.resolve("details" + suffix)
                 if (Files.exists(details)) return Files.readString(details)
                 val status = if (Files.exists(sent)) "idle" else "running"
                 """{"thread":{"id":"thr_live","status":"$status"}}"""
@@ -169,7 +179,8 @@ internal class BbCli(
             }
             "thread log" ->
                 if (Files.exists(root.resolve("offline"))) fail("unavailable", "offline")
-                else if (Files.exists(root.resolve("replay"))) records(root.resolve("replay"))
+                else if (Files.exists(root.resolve("replay" + suffix)))
+                    records(root.resolve("replay" + suffix))
                 else if (!Files.exists(sent) || option("--after-seq") != "0") "[]"
                 else """[{"seq":1,"type":"turn/completed","data":{"status":"completed"}}]"""
             else -> fail("unknown_command", "unexpected command")

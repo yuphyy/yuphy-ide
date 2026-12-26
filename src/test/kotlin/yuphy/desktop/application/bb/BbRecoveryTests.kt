@@ -14,6 +14,63 @@ import yuphy.desktop.infrastructure.DesktopServices
 import yuphy.desktop.testing.*
 
 internal fun bbRecoveryTests() {
+    test("bb: recheck the environment before showing log entries after reconnect") {
+        val run = Recovery()
+        Files.writeString(
+            run.fake.root.resolve("switch-after-drop"),
+            run.details.toString().replace("env_live", "env_foreign"),
+        )
+        run.log.add(
+            0,
+            run.record(1, "item/agentMessage/delta", """{"itemId":"m","delta":"foreign"}"""),
+        )
+        run.rejected()
+        same("", run.reply.plain)
+        same("env_live", run.task.environment)
+    }
+
+    test("bb: a task interrupted before the first status check verifies the ID before replay") {
+        val run = Recovery()
+        run.task.environment = ""
+        run.task.path = ""
+        run.details.getAsJsonObject("thread").addProperty("id", "other")
+        run.log.add(
+            0,
+            run.record(1, "item/agentMessage/delta", """{"itemId":"m","delta":"foreign"}"""),
+        )
+        run.rejected()
+        same("", run.reply.plain)
+        yes(Files.readAllLines(run.fake.root.resolve("calls")).none { it.startsWith("thread log") })
+    }
+
+    test("bb: a saved task without a thread ID cannot select the server default") {
+        val run = Recovery()
+        run.task.thread = ""
+        val problem = runCatching { run.resume() }.exceptionOrNull()
+        yes(problem is BbException && run.task.open)
+        yes(!Files.exists(run.fake.root.resolve("calls")))
+    }
+
+    for (missing in listOf("thread", "environment", "path")) test(
+        "bb: Continue refuses unconfirmed $missing before reading the log"
+    ) {
+        val run = Recovery()
+        when (missing) {
+            "thread" -> run.details.getAsJsonObject("thread").remove("id")
+            "environment" -> {
+                run.details.getAsJsonObject("thread").remove("environmentId")
+                run.details.getAsJsonObject("environment").remove("id")
+            }
+            "path" -> run.details.getAsJsonObject("environment").remove("path")
+        }
+        run.log.add(
+            0,
+            run.record(1, "item/agentMessage/delta", """{"itemId":"m","delta":"foreign"}"""),
+        )
+        run.rejected()
+        same("", run.reply.plain)
+    }
+
     for ((field, value) in
         listOf(
             "projectId" to "other",

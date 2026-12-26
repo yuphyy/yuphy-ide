@@ -34,14 +34,28 @@ internal fun rememberWorkPlace(app: App, w: Workspace): WorkPlace? {
 }
 
 @Composable
-internal fun WorkPlaceIndicator(place: WorkPlace, busy: Boolean, once: Boolean) {
+internal fun WorkPlaceIndicator(place: WorkPlace, w: Workspace) {
+    val busy = w.answers.busy
+    val once = w.answers.activeFullOnce
     val info = description(place)
     val color = if (once) c.warn else if (busy) c.accent else c.mute
     val whenUsed =
         if (once) onceLabel()
         else if (busy) tr("Current task", "Текущая задача")
         else tr("Next message", "Следующее сообщение")
-    Tip("$whenUsed · ${info.hint}") {
+    val task = if (busy) w.chat?.messages?.lastOrNull()?.bbTask else null
+    val local = place == WorkPlace.COMPUTER || place == WorkPlace.BB_COMPUTER
+    val folder = task?.path?.ifBlank { null } ?: if (local) w.base.toString() else ""
+    val branch =
+        if (task != null) task.branch else if (local) w.commits.tree?.branch.orEmpty() else ""
+    val hint = buildString {
+        append("$whenUsed · ${info.hint}")
+        if (folder.isNotEmpty())
+            append("\n").append(tr("Folder", "Папка")).append(" · ").append(folder)
+        if (branch.isNotEmpty())
+            append("\n").append(tr("Branch", "Ветка")).append(" · ").append(branch)
+    }
+    Tip(hint) {
         Row(
             Modifier.background(
                     if (once) c.warn.copy(alpha = 0.12f) else if (busy) c.soft else c.raise,
