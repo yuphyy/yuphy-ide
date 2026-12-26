@@ -44,6 +44,11 @@ public interface Host extends ProcessLauncher {
         return false;
     }
 
+    /** Optional, explicitly previewed data for the first model call of one local task. */
+    default String sharedTaskContext() {
+        return "";
+    }
+
     /** The user wants agents to propose what to keep in AGENTS.md. */
     default boolean remembers() {
         return false;

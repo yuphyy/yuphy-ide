@@ -84,7 +84,7 @@ public final class Agent {
                         context.cancel());
         this.tools = new Toolbox(work, skills);
         this.progress = new Progress(context.events());
-        this.conversation = new Conversation(context, history, progress);
+        this.conversation = new Conversation(context, history, progress, role == null);
         this.calls = new ToolCalls(context, tools, history.permissions(), progress);
         this.openedSkills = new OpenedSkills(skills, context.config(), history, progress);
         this.proposals = new MemoryProposals(project.base(), context.events());

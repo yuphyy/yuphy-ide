@@ -33,8 +33,8 @@ internal class ModelAnswers(
     private val app = scope.services
     private val attached = AttachedFiles(engine, scope.project)
 
-    fun send(chat: Chat, sent: PendingMessage) {
-        val fixed = scope.taskId?.let { TaskProvider(app) }
+    fun send(chat: Chat, sent: PendingMessage, snapshot: SharedSnapshot? = null) {
+        val fixed = scope.taskId?.let { TaskProvider(app, snapshot) }
         val connection = app.settings.value.connection(chat.connection)
         chat.connection = connection.id
         if (connection.models().none { it.id() == chat.model }) chat.model = ""

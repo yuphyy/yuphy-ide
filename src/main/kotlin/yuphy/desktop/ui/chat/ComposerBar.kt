@@ -71,6 +71,10 @@ internal fun ComposerBar(
                 ThinkingMenu(app, w)
             }
             AccessMenu(app, w)
+            if (w.scope.taskId != null)
+                Action(tr("Shared context", "Общий контекст"), Look.QUIET, small = true) {
+                    app.sharing.show(w)
+                }
             if (w.selection.teams.isNotEmpty() && server?.mirror != false) TeamMenu(app, w)
             val servers = w.mcpServers ?: 0
             if (servers > 0 && server == null)

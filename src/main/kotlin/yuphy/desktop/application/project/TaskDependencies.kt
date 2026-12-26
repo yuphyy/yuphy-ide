@@ -74,10 +74,18 @@ internal data class TaskProgress(
         }
 }
 
-internal fun TaskRow.progress(chat: Chat?, busy: Boolean, waiting: Boolean): TaskProgress {
+internal fun TaskRow.progress(chat: Chat?, busy: Boolean, waiting: Boolean) =
+    taskProgress(chat, busy, waiting, problem)
+
+internal fun taskProgress(
+    chat: Chat?,
+    busy: Boolean,
+    waiting: Boolean,
+    problem: String? = null,
+): TaskProgress {
     val last = chat?.messages?.lastOrNull { it.byAgent }
     return TaskProgress(
-        status(chat, busy, waiting),
+        taskStatus(chat, busy, waiting, problem),
         ReplyStamp(chat?.messages?.size ?: 0, last?.started ?: 0, last?.took ?: 0),
         chat?.archived == true,
         problem != null,

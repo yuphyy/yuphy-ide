@@ -142,6 +142,12 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 
 `TaskDependencies` checks for cycles iteratively and propagates accepted results through the graph. `TaskBoard` combines live or restored answer status with the decision for a specific commit and reply. `OverlapWatch` checks the worktree and commit in the background. An interrupted answer, unavailable checkout or unverified result keeps dependents waiting. These links never control execution or grant access. `TaskDependencyTests` and `DependencyBoardTests` cover graph rules, local decisions, restart, invalidation and navigation.
 
+## Shared context
+
+`ContextPanel` collects live status and command counts on the UI thread. On a manual refresh, `SharedContext` verifies each selected local worktree against the original checkout and common Git directory. It reads closed task status via `TaskCatalog`, paths via `TaskReview` and links and decisions via `DependencyStore`. It filters free text and paths with `Secrecy` and provider keys before building the bounded v1 JSON preview. No model call, new tool or chat write is needed to refresh.
+
+`ContextPreference` stores a revocable opt-in ID in the original project's `shared-context` file. `ContextPreview` binds one in-memory snapshot to the task, draft, recipient, team and access mode. `TaskProvider` rechecks project consent and expiry. Only the lead's first `Conversation.ask` can add the separate untrusted data message. It stays outside history, compaction and the queue. `LlmClient.chatOnce` skips automatic retries for that call. Model replies may quote the data. `SharedContextTests` and `ContextPanelTests` exercise isolation, opt-in, revocation, permissions and delivery.
+
 ## Pull requests
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.

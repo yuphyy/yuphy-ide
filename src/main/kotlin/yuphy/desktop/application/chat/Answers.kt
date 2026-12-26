@@ -182,7 +182,16 @@ class Answers(
         submit(text)
     }
 
-    private fun send(to: Chat?, message: PendingMessage) {
+    internal fun submitShared(preview: ContextPreview): Boolean {
+        val chat = chats.current ?: return false
+        if (busy(chat) || !scope.canRun(chat)) return false
+        selection.settle(chat)
+        if (!preview.claim(scope, chat, selection, draft)) return false
+        send(chat, draft.take(draft.text.trim(), selection.takeGrant()), preview)
+        return true
+    }
+
+    private fun send(to: Chat?, message: PendingMessage, preview: ContextPreview? = null) {
         val chat =
             to
                 ?: Chat().also {
@@ -208,7 +217,8 @@ class Answers(
                 )
                 message.withoutGrant()
             } else message
-        if (server != null) bb.send(chat, sent, server) else models.send(chat, sent)
+        if (server != null) bb.send(chat, sent, server)
+        else models.send(chat, sent, preview?.snapshot)
         running[chat]?.let {
             it.target = selection.target(chat)
             it.access = chat.access.ifEmpty { scope.services.settings.value.access }
