@@ -15,6 +15,22 @@ class OpenProjects(private val dataDir: Path) : ProjectRegistry {
 
     override fun exists(dir: Path): Boolean = Files.isDirectory(dir)
 
+    private val reserved = mutableSetOf<Path>()
+
+    override fun whileClosed(dir: Path, action: () -> Unit) {
+        synchronized(this) {
+            check(open.none { it.base().startsWith(dir) } && reserved.add(dir)) {
+                tr("Close the task first", "Сначала закройте задачу")
+            }
+        }
+        try {
+            action()
+        } finally {
+            synchronized(this) { reserved.remove(dir) }
+        }
+    }
+
+    @Synchronized
     override fun open(dir: Path): ProjectInfo {
         val base = dir.toAbsolutePath().normalize()
         open
@@ -22,8 +38,14 @@ class OpenProjects(private val dataDir: Path) : ProjectRegistry {
             ?.let {
                 return it
             }
+        check(reserved.none { base.startsWith(it) }) { tr("Folder in use", "Папка занята") }
+        return add(describe(base))
+    }
+
+    override fun describe(dir: Path): ProjectInfo {
+        val base = dir.toAbsolutePath().normalize()
         val name = base.fileName?.toString() ?: base.toString()
-        return add(ProjectInfo(keyOf(base, name), name, base))
+        return ProjectInfo(keyOf(base, name), name, base)
     }
 
     /**

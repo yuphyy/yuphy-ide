@@ -38,6 +38,7 @@ import yuphy.desktop.application.git.commitTests
 import yuphy.desktop.application.git.gitFlowTests
 import yuphy.desktop.application.git.historyTests
 import yuphy.desktop.application.git.overlapTests
+import yuphy.desktop.application.git.worktreeTests
 import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.settings.installedSkillsTests
@@ -91,6 +92,7 @@ fun main() {
     Lang.set("en")
     architectureTests()
     repositoryTests()
+    worktreeTests()
     feedbackTests()
     feedbackWindowTests()
     teamPageTests()
