@@ -10,9 +10,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.nio.file.Path
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.MAC
+import yuphy.desktop.common.projectPath
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.git.arrows
 import yuphy.desktop.ui.kit.Action
@@ -229,7 +229,7 @@ private fun ModeSwitch(app: App) {
 }
 
 private fun projectChoices(app: App, w: Workspace?): List<Choice> {
-    val now = w?.base?.toString()
+    val now = w?.base
     val opened =
         app.projects.map { o ->
             Choice(
@@ -242,10 +242,11 @@ private fun projectChoices(app: App, w: Workspace?): List<Choice> {
         }
     val recent =
         app.settings.recent
-            .filter { r -> r != now && app.projects.none { it.base.toString() == r } }
+            .mapNotNull(::projectPath)
+            .filter { r -> r != now && app.projects.none { it.base == r } }
             .take(8)
             .map { r ->
-                Choice(Path.of(r).fileName?.toString() ?: r, r) { app.openProject(Path.of(r)) }
+                Choice(r.fileName?.toString() ?: r.toString(), r.toString()) { app.openProject(r) }
             }
     val close =
         if (w == null) emptyList()

@@ -31,6 +31,9 @@ case "$(uname -s)" in
   Linux) os=linux; app="build/compose/binaries/main/app/yuphy"; start="$app/bin/yuphy" ;;
   *) echo "This script is for macOS and Linux. On Windows run start.bat."; exit 1 ;;
 esac
+if [ "$os" = linux ] && [ "$(locale charmap 2>/dev/null)" != UTF-8 ] && [ "$(LC_ALL=C.UTF-8 locale charmap 2>/dev/null)" = UTF-8 ]; then
+  export LC_ALL=C.UTF-8
+fi
 case "$(uname -m)" in
   x86_64 | amd64) arch=x64 ;;
   arm64 | aarch64) arch=aarch64 ;;

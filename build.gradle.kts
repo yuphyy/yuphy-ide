@@ -76,6 +76,18 @@ compose.desktop {
 // any folder is fine then. When WiX is downloaded, the plugin puts its own folder here.
 tasks.withType<AbstractJPackageTask>().configureEach {
     wixToolsetDir.convention(layout.projectDirectory.dir("icons"))
+    if (name == "createDistributable" && System.getProperty("os.name") == "Linux") {
+        val launcher = layout.projectDirectory.file("scripts/launch-linux.sh").asFile
+        val app = layout.buildDirectory.dir("compose/binaries/main/app/yuphy")
+        inputs.file(launcher)
+        doLast {
+            val executable = app.get().file("bin/yuphy").asFile
+            val native = app.get().file("lib/yuphy").asFile
+            check(executable.renameTo(native))
+            launcher.copyTo(executable)
+            check(executable.setExecutable(true, false))
+        }
+    }
 }
 
 // Tests of the engine, of the program without a window and of the rules of ARCHITECTURE.md: ./gradlew selfTest

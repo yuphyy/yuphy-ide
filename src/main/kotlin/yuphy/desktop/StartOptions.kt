@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop
 
-import java.nio.file.Path
+import yuphy.desktop.common.projectPath
 import yuphy.desktop.ui.window.CHAT
 
 /**
@@ -12,10 +12,9 @@ import yuphy.desktop.ui.window.CHAT
 class StartOptions(args: Array<String>) {
     val chat = "--chat" in args
     val check = "--check" in args
-    val folder: String? =
-        args
-            .firstOrNull { !it.startsWith("--") }
-            ?.let { Path.of(it).toAbsolutePath().normalize().toString() }
+    private val argument = args.firstOrNull { !it.startsWith("--") }
+    val folder: String? = argument?.let(::projectPath)?.toAbsolutePath()?.normalize()?.toString()
+    val invalidFolder = argument != null && folder == null
 
     /**
      * What a second start asks the open program for; an empty string only brings the window to the

@@ -16,7 +16,6 @@ import java.awt.GraphicsEnvironment
 import java.awt.Taskbar
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
-import java.nio.file.Path
 import javax.swing.JFrame
 import javax.swing.Timer
 import kotlin.math.min
@@ -24,6 +23,7 @@ import kotlin.system.exitProcess
 import kotlinx.coroutines.delay
 import yuphy.desktop.common.MAC
 import yuphy.desktop.common.WINDOWS
+import yuphy.desktop.common.projectPath
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.ui.frame.Root
 import yuphy.desktop.ui.frame.globalKey
@@ -75,7 +75,7 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
                 app.window = window
                 prepare(app, window)
                 if (start.chat) app.showTalk(true)
-                folder?.let(Path::of)?.takeIf(app.services.projects::exists)?.let {
+                folder?.let(::projectPath)?.takeIf(app.services.projects::exists)?.let {
                     app.openProject(it, show = start.folder != null)
                 }
                 Timer(500) { request()?.let { answer(app, window, it) } }.start()
@@ -140,7 +140,7 @@ private fun prepare(app: App, window: JFrame) {
 
 private fun answer(app: App, window: Frame, request: String) {
     if (request == CHAT) app.showTalk(true)
-    else if (request.isNotEmpty()) app.openProject(Path.of(request))
+    else if (request.isNotEmpty()) projectPath(request)?.let { app.openProject(it) }
     if (window.extendedState and Frame.ICONIFIED != 0)
         window.extendedState = window.extendedState and Frame.ICONIFIED.inv()
     window.toFront()

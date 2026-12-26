@@ -34,7 +34,7 @@ Main.kt собирает всё вместе, и больше никто не з
 
 | Что | Где |
 |---|---|
-| Запуск программы | `Main.kt`, затем `ui/window/MainWindow.kt` |
+| Запуск программы | `StartOptions.kt`, `Main.kt`, `ui/window/MainWindow.kt`. В сборке для Linux `scripts/launch-linux.sh` выбирает локаль UTF-8 до запуска JVM. |
 | Состояние всей программы | `ui/state/App.kt` |
 | Левая и нижняя панели, видимость редактора и размеры панелей | `ui/state/Navigation.kt`, `application/editor/EditorTabs.kt`, `ui/frame/WorkArea.kt` |
 | Анимации при открытии, сворачивании и переключении панелей | `ui/kit/Transitions.kt` |

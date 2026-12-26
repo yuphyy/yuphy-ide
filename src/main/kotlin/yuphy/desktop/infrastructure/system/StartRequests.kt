@@ -19,7 +19,7 @@ class StartRequests(home: Path) {
     fun take(): String? =
         try {
             if (!Files.exists(file)) null
-            else Files.readString(file).trim().also { Files.deleteIfExists(file) }
+            else Files.readString(file).also { Files.deleteIfExists(file) }
         } catch (e: IOException) {
             null // it is being written or read right now: the next look will find it
         }

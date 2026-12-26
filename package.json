@@ -25,6 +25,7 @@
     "settings.gradle.kts",
     "gradle.properties",
     "start.sh",
+    "scripts/launch-linux.sh",
     "start.ps1",
     "README.md",
     "CONTRIBUTING.md",

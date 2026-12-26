@@ -4,8 +4,10 @@ package yuphy.desktop.ui.system
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import javax.swing.JFileChooser
+import javax.swing.JOptionPane
 import yuphy.desktop.common.MAC
 import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.common.tr
@@ -26,9 +28,20 @@ class FileDialogs(private val window: Frame?) {
         val dialog = JFileChooser(near?.toFile() ?: File(System.getProperty("user.home")))
         dialog.dialogTitle = title
         dialog.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-        return if (dialog.showOpenDialog(window) == JFileChooser.APPROVE_OPTION)
-            dialog.selectedFile?.toPath()
-        else null
+        return try {
+            if (dialog.showOpenDialog(window) == JFileChooser.APPROVE_OPTION)
+                dialog.selectedFile?.toPath()
+            else null
+        } catch (_: InvalidPathException) {
+            JOptionPane.showMessageDialog(
+                window,
+                tr(
+                    "Cannot read this folder name. Check the system encoding and select the folder again.",
+                    "Не удалось прочитать имя папки. Проверьте кодировку системы и выберите папку снова.",
+                ),
+            )
+            null
+        }
     }
 
     /** @param ending only files with it are offered, ".zip" */

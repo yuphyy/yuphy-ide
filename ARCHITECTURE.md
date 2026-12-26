@@ -34,7 +34,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 
 | What | Where |
 |---|---|
-| Start of the program | `Main.kt`, then `ui/window/MainWindow.kt` |
+| Start of the program | `StartOptions.kt`, `Main.kt`, `ui/window/MainWindow.kt`. On Linux, `scripts/launch-linux.sh` selects a UTF-8 locale before the packaged JVM starts. |
 | State of the whole program | `ui/state/App.kt` |
 | Left and bottom panels, editor visibility and resizing | `ui/state/Navigation.kt`, `application/editor/EditorTabs.kt`, `ui/frame/WorkArea.kt` |
 | Transitions when opening, hiding or switching panels | `ui/kit/Transitions.kt` |

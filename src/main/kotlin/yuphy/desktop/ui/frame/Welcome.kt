@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.nio.file.Path
+import yuphy.desktop.common.projectPath
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Label
@@ -71,22 +71,21 @@ internal fun Welcome(app: App) {
                     app.settingsPage = if (ready) Page.GENERAL else Page.MODEL
                 }
             }
-            if (app.settings.recent.isNotEmpty()) {
+            val recent = app.settings.recent.mapNotNull(::projectPath)
+            if (recent.isNotEmpty()) {
                 Label(
                     tr("Recent projects", "Недавние проекты"),
                     Modifier.padding(top = 10.dp),
                     weight = FontWeight.SemiBold,
                 )
                 Column {
-                    for (r in app.settings.recent) Column(
+                    for (r in recent) Column(
                         Modifier.fillMaxWidth()
-                            .press(round(8), Color.Transparent, p.raise) {
-                                app.openProject(Path.of(r))
-                            }
+                            .press(round(8), Color.Transparent, p.raise) { app.openProject(r) }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Label(Path.of(r).fileName?.toString() ?: r, size = 14.sp, lines = 1)
-                        Note(r)
+                        Label(r.fileName?.toString() ?: r.toString(), size = 14.sp, lines = 1)
+                        Note(r.toString())
                     }
                 }
             }

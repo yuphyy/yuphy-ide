@@ -19,6 +19,11 @@ import yuphy.engine.common.Product
 /** Puts the parts of the program together and opens the window. Nothing else knows all of them. */
 fun main(args: Array<String>) {
     val options = StartOptions(args)
+    if (options.invalidFolder) {
+        System.err.println(
+            "Cannot decode the project path. Use a UTF-8 locale and open the folder again."
+        )
+    }
     prepareSystem()
     val home = HomeFolder.find(System.getenv(), Path.of(System.getProperty("user.home")))
     val services = DesktopServices(home)
@@ -26,7 +31,7 @@ fun main(args: Array<String>) {
     val requests = StartRequests(home)
     if (!InstanceLock(home).also { instance = it }.first) {
         // the second one hands its folder over to the first and leaves
-        requests.send(options.request)
+        if (!options.invalidFolder) requests.send(options.request)
         exitProcess(0)
     }
     requests.take() // what nobody has read in time is not for this start
@@ -38,7 +43,11 @@ fun main(args: Array<String>) {
         System.err.println("${Product.NAME} did not start: $e")
         exitProcess(1)
     }
-    showWindow(app, WindowStart(options.folder, options.chat, options.check), requests::take)
+    showWindow(
+        app,
+        WindowStart(if (options.invalidFolder) "" else options.folder, options.chat, options.check),
+        requests::take,
+    )
 }
 
 /** Must live as long as the program does. */
