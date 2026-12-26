@@ -172,7 +172,7 @@ internal fun AgentMessage(
                             else tr("Try again", "Повторить"),
                             Look.MAIN,
                         ) {
-                            w.answers.retry()
+                            w.answers.retry(m)
                         }
                     if (settings)
                         Action(tr("Open settings", "Открыть настройки")) {
@@ -192,7 +192,7 @@ internal fun AgentMessage(
                         else tr("Try again", "Повторить"),
                         small = true,
                     ) {
-                        w.answers.retry()
+                        w.answers.retry(m)
                     }
             }
         if (m.done) {

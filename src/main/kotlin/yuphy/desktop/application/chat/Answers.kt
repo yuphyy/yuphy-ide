@@ -220,11 +220,20 @@ class Answers(
     fun willContinue(answer: Message) = goesOnInBb(answer) || answer.worked
 
     /** Continues the last answer, or asks for it once more when it has not even begun. */
-    fun retry() {
+    fun retry(expected: Message? = null) {
         val chat = chats.current ?: return
         val n = chat.messages.size
         if (busy(chat) || n < 2) return
         val answer = chat.messages[n - 1]
+        if (expected != null && answer !== expected) return
+        if (
+            answer.bbTask != null &&
+                !goesOnInBb(answer) &&
+                answer.done &&
+                answer.error == null &&
+                !answer.stopped
+        )
+            return
         when {
             goesOnInBb(answer) -> bb.resume(chat, answer)
             answer.worked ->
@@ -314,7 +323,11 @@ class Answers(
 
     /** The user's answer to a request of the agent: "yes", "always" or "no". */
     fun approve(step: AnswerPart, answer: String) {
-        if (step.asksForAnswer) return
+        val run = running[chats.current] ?: return
+        if (
+            run.stopping || step.asksForAnswer || step.state != "wait" || step !in run.message.parts
+        )
+            return
         // a member of the team asks through the engine, also when it works in bb
         if (step.kind.startsWith("bb") && step.parent.isEmpty())
             answerBb(step) {

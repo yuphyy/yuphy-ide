@@ -74,7 +74,7 @@ class Conversations(private val scope: ProjectScope) {
 
     fun rename(chat: Chat, title: String) {
         if (title.isBlank()) return
-        chat.title = title.trim().take(120)
+        chat.title = title.trim().clipLabel(120)
         changed()
     }
 
@@ -126,7 +126,7 @@ class Conversations(private val scope: ProjectScope) {
     }
 
     private fun folderName(name: String) =
-        name.trim().replace(Regex("\\s+"), " ").take(60).trimEnd()
+        name.trim().replace(Regex("\\s+"), " ").clipLabel(60).trimEnd()
 
     private fun changed() {
         save()
@@ -164,6 +164,10 @@ class Conversations(private val scope: ProjectScope) {
                 .replace(Regex("[`~]"), "")
                 .trim()
                 .replace(Regex("\\s+"), " ")
-                .take(60)
+                .clipLabel(60)
     }
 }
+
+/** Keep the existing UTF-16 length limit without leaving half a character in state.json. */
+internal fun String.clipLabel(limit: Int): String =
+    take(limit).dropLastWhile { it.isHighSurrogate() }

@@ -74,13 +74,15 @@ internal fun QueueList(
             val title = if (paused) tr("Paused", "На паузе") else tr("Queue", "Очередь")
             val total =
                 count(messages.size, "message", "messages", "сообщение", "сообщения", "сообщений")
-            Label(
-                "$title · $total",
+            Tip(
+                tr(
+                    "The queue is cleared when the project closes.",
+                    "При закрытии проекта очередь очищается.",
+                ),
                 Modifier.weight(1f),
-                size = 12.sp,
-                weight = FontWeight.SemiBold,
-                lines = 1,
-            )
+            ) {
+                Label("$title · $total", size = 12.sp, weight = FontWeight.SemiBold, lines = 1)
+            }
             if (paused)
                 Action(tr("Start queue", "Запустить очередь"), Look.SOFT, small = true) {
                     send { queue.resume() }
