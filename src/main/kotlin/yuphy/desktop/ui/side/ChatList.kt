@@ -67,11 +67,14 @@ internal fun ColumnScope.ChatList(app: App, w: Workspace) {
             }
             Spacer(Modifier.width(4.dp))
         }
-        Action(tr("New", "Новый"), Look.RAISED, small = true) {
-            archive = false
-            w.openChat(null)
-            app.focusComposer()
-        }
+        if (w.scope.taskId != null)
+            Action(tr("Tasks", "Задачи"), Look.RAISED, small = true) { app.tasks.show(w) }
+        else
+            Action(tr("New", "Новый"), Look.RAISED, small = true) {
+                archive = false
+                w.openChat(null)
+                app.focusComposer()
+            }
     }
     val groups = history.groups(inArchive)
     if (groups.isEmpty())
@@ -271,7 +274,7 @@ private fun ChatMenu(
             Menu(
                 true,
                 { choose(null) },
-                listOf(
+                listOfNotNull(
                     Choice(if (chat.pinned) tr("Unpin", "Открепить") else tr("Pin", "Закрепить")) {
                         history.pin(chat, !chat.pinned)
                     },
@@ -289,12 +292,15 @@ private fun ChatMenu(
                     Choice(tr("Export to PDF", "Экспорт в PDF")) {
                         w.chatExport.save(chat, ChatFormat.PDF, FileDialogs(app.window)::saveCopy)
                     },
-                    if (chat.archived)
+                    if (w.scope.taskId != null) null
+                    else if (chat.archived)
                         Choice(tr("Restore", "Восстановить")) { history.archive(chat, false) }
                     else Choice(tr("Archive", "В архив")) { w.archiveChat(chat) },
-                    Choice(tr("Delete the chat", "Удалить чат"), danger = true) {
-                        w.deleteChat(chat)
-                    },
+                    if (w.scope.taskId != null) null
+                    else
+                        Choice(tr("Delete the chat", "Удалить чат"), danger = true) {
+                            w.deleteChat(chat)
+                        },
                 ),
                 toRight = true,
             )

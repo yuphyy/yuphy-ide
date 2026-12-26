@@ -346,7 +346,13 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
             chat.teamId = ""
             chat.alone = true
         }
-        if (scope.taskId != null || exists(chat.connection)) return
+        if (scope.taskId != null) {
+            if (chat.connection.isEmpty() && chat.messages.isEmpty()) {
+                chat.connection = settings.connections().firstOrNull { it.ready }?.id.orEmpty()
+            }
+            return
+        }
+        if (exists(chat.connection)) return
         val main = settings.main()
         if (main.place == chat.connection) return
         chat.connection = main.place

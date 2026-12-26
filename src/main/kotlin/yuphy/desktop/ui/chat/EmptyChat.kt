@@ -42,6 +42,7 @@ internal fun EmptyChat(app: App, w: Workspace, place: WorkPlace?) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Label(
                     if (w.talk) tr("What would you like to talk about?", "О чём поговорим?")
+                    else if (w.scope.taskId != null) w.displayName
                     else
                         tr(
                             "What shall we do in ${w.project.name()}?",
@@ -50,7 +51,7 @@ internal fun EmptyChat(app: App, w: Workspace, place: WorkPlace?) {
                     size = 20.sp,
                     weight = FontWeight.SemiBold,
                 )
-                if (!w.selection.configured) ConnectFirst(app)
+                if (!w.selection.configured) ConnectFirst(app, w.scope.taskId != null)
                 IdeaList(ideasFor(w)) {
                     w.draft.replace(it.draft)
                     app.focusComposer()
@@ -87,22 +88,28 @@ internal fun EmptyChat(app: App, w: Workspace, place: WorkPlace?) {
 }
 
 @Composable
-private fun ConnectFirst(app: App) =
+private fun ConnectFirst(app: App, task: Boolean) =
     Card(c.accent) {
         Label(
             tr("Connect a model first", "Сначала подключите модель"),
             weight = FontWeight.SemiBold,
         )
         Label(
-            tr(
-                "You need the address of any OpenAI-compatible provider, a key and the name of a model. Or a bb server, if you have one.",
-                "Нужны адрес любого OpenAI-совместимого провайдера, ключ и имя модели. Или сервер bb, если он у вас есть.",
-            ),
+            if (task)
+                tr(
+                    "Choose a model in Settings. bb is unavailable for local tasks.",
+                    "Выберите модель в настройках. Для локальных задач bb недоступен.",
+                )
+            else
+                tr(
+                    "You need the address of any OpenAI-compatible provider, a key and the name of a model. Or a bb server, if you have one.",
+                    "Нужны адрес любого OpenAI-совместимого провайдера, ключ и имя модели. Или сервер bb, если он у вас есть.",
+                ),
             color = c.mute,
         )
         WrapRow {
             Action(tr("Set up", "Настроить"), Look.MAIN) { app.settingsPage = Page.MODEL }
-            Action(tr("Connect bb", "Подключить bb")) { app.settingsPage = Page.BB }
+            if (!task) Action(tr("Connect bb", "Подключить bb")) { app.settingsPage = Page.BB }
         }
     }
 

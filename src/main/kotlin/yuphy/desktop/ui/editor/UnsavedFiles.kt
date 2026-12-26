@@ -32,7 +32,7 @@ internal fun UnsavedFiles(closing: CloseEdits) {
                     tr("Save changes before closing?", "Сохранить изменения перед закрытием?"),
                     weight = FontWeight.SemiBold,
                 )
-                Note(prompt.workspace.project.name() + " / " + prompt.tab.name)
+                Note(prompt.workspace.displayName + " / " + prompt.tab.name)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Action(tr("Discard", "Не сохранять"), Look.QUIET, onClick = closing::discard)
                     Spacer(Modifier.weight(1f))

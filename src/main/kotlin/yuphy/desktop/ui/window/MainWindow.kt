@@ -116,7 +116,7 @@ private fun sizeFor(settings: Settings): DpSize {
 }
 
 private fun titleFor(app: App): String {
-    val project = if (app.talking) null else app.project?.project?.name()
+    val project = if (app.talking) null else app.project?.displayName
     return if (project == null) Product.NAME else "$project – ${Product.NAME}"
 }
 

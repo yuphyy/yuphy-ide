@@ -238,7 +238,7 @@ private fun projectChoices(app: App, w: Workspace?): List<Choice> {
     val opened =
         app.projects.map { o ->
             Choice(
-                o.project.name() + if (o.answers.anyBusy) tr("  · working", "  · работает") else "",
+                o.displayName + if (o.answers.anyBusy) tr("  · working", "  · работает") else "",
                 o.base.toString(),
                 o === w,
             ) {

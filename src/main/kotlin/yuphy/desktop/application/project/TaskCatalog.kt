@@ -31,8 +31,7 @@ internal enum class TaskStatus {
 }
 
 internal fun AnswerPart.failedCommand() =
-    command &&
-        (timedOut || (exitCode != null && exitCode != 0) || state == "error" || state == "denied")
+    command && state !in listOf("run", "wait") && (timedOut || exitCode != 0 || state != "ok")
 
 internal class TaskRow(val task: WorkTask, val saved: Chat?, val problem: String? = null) {
     fun status(chat: Chat?, busy: Boolean, waiting: Boolean): TaskStatus {

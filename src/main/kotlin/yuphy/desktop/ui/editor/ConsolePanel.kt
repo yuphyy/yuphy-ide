@@ -61,7 +61,7 @@ internal fun ConsolePanel(app: App, w: Workspace, draft: ConsoleDraft, modifier:
             Label(tr("Terminal", "Терминал"), weight = FontWeight.SemiBold)
             Spacer(Modifier.width(12.dp))
             Label(
-                w.files.relative(w.console.dir).ifEmpty { w.project.name() },
+                w.files.relative(w.console.dir).ifEmpty { w.displayName },
                 Modifier.weight(1f),
                 color = p.mute,
                 size = 12.sp,

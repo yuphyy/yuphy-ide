@@ -222,7 +222,9 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
         check(admin.parent == common.resolve("worktrees") && admin != admin(task.origin)) {
             mismatch
         }
-        check(Path.of(Files.readString(admin.resolve("gitdir")).trimEnd()).toRealPath() == link) {
+        check(
+            admin.resolve(Files.readString(admin.resolve("gitdir")).trimEnd()).toRealPath() == link
+        ) {
             mismatch
         }
         return admin

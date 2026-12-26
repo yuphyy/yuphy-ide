@@ -95,6 +95,9 @@ class Workspace(
 
     // ------------------------------------------------- the beginning and the end --
 
+    val displayName: String
+        get() = if (scope.taskId != null) chat?.title ?: project.name() else project.name()
+
     private fun fixedChat() =
         scope.flash(tr("This task has one dedicated chat.", "У этой задачи один постоянный чат."))
 
@@ -112,6 +115,7 @@ class Workspace(
                         it.title = task?.title ?: id
                         selection.writeTo(it)
                     }
+            if (linked.updated == 0L) linked.updated = System.currentTimeMillis()
             conversations.bind(linked)
             if (linked.messages.isEmpty() && task != null) draft.replace(task.goal)
         }
@@ -348,12 +352,14 @@ class Workspace(
     fun countMcpServers() =
         scope.background({}) {
             val n =
-                runCatching {
-                        McpConfig.parse(services.mcpServers(), services.environment()).count {
-                            it.enabled()
+                if (scope.taskId != null) 0
+                else
+                    runCatching {
+                            McpConfig.parse(services.mcpServers(), services.environment()).count {
+                                it.enabled()
+                            }
                         }
-                    }
-                    .getOrDefault(0)
+                        .getOrDefault(0)
             scope.ui {
                 mcpServers = n
                 scope.changed()

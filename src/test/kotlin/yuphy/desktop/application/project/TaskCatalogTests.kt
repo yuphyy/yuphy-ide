@@ -8,6 +8,14 @@ import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
 
 fun taskCatalogTests() {
+    test("No exit code cannot count as success on the board") {
+        val step =
+            AnswerPart().apply {
+                tool = "Bash"
+                state = "err"
+            }
+        yes(step.failedCommand())
+    }
     test(
         "Board reads original chats after restart, marks interruptions and failed tests honestly"
     ) {
@@ -22,6 +30,8 @@ fun taskCatalogTests() {
             onUi {
                 w.load(a)
                 same("first", w.draft.text)
+                same("A", w.displayName)
+                yes(w.chat!!.updated > 0, "task chat needs its creation time")
                 w.chat!!.messages.add(Message().apply { role = Message.ASSISTANT })
                 w.conversations.saveAtOnce()
             }
@@ -47,6 +57,8 @@ fun taskCatalogTests() {
                         exitCode = 1
                     }
                 last.parts.add(step)
+                same(TaskStatus.FAILED, one.status(restored.chat, false, false))
+                step.exitCode = null
                 same(TaskStatus.FAILED, one.status(restored.chat, false, false))
                 step.exitCode = 0
                 same(TaskStatus.DONE, one.status(restored.chat, false, false))
