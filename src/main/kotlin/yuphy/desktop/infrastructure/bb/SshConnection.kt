@@ -113,7 +113,7 @@ internal class SshConnection(private val app: AppServices, private val server: B
             p.destroyForcibly()
             process = null
             if (limit.isOver)
-                throw BbException(
+                throw ConnectionLostException(
                     tr(
                         "The server did not answer in $seconds seconds.",
                         "Сервер не ответил за $seconds секунд.",
@@ -122,7 +122,8 @@ internal class SshConnection(private val app: AppServices, private val server: B
             Thread.sleep(150) // the reason comes by another way
             val said =
                 generateSequence { errors.poll() }.filter { mark !in it }.joinToString("\n").trim()
-            throw if (first) BbException(SshProblems.explain(server, said))
+            throw if (first && !SshProblems.temporary(said))
+                BbException(SshProblems.explain(server, said))
             else ConnectionLostException(SshProblems.explain(server, said))
         } finally {
             limit.close()

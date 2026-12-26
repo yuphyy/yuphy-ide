@@ -95,7 +95,7 @@ class LocalBbClient(
             val code = p.waitFor()
             reading.join(1000)
             if (limit.isOver)
-                throw BbException(
+                throw ConnectionLostException(
                     tr(
                         "bb did not answer in $seconds seconds.",
                         "bb не ответил за $seconds секунд.",

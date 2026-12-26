@@ -6,6 +6,21 @@ import yuphy.desktop.domain.bb.BbServer
 
 /** What the words of ssh mean for the user. */
 internal object SshProblems {
+    fun temporary(said: String): Boolean {
+        if (
+            "Permission denied" in said ||
+                "authentication failures" in said ||
+                "host key" in said.lowercase()
+        )
+            return false
+        return "timed out" in said ||
+            "refused" in said ||
+            "unreachable" in said ||
+            "No route" in said ||
+            "Connection reset" in said ||
+            "Temporary failure in name resolution" in said
+    }
+
     fun explain(server: BbServer, said: String): String {
         val host = server.host.trim()
         val to =
@@ -33,10 +48,7 @@ internal object SshProblems {
                     )
                 "Could not resolve hostname" in said ->
                     tr("There is no server with the name $host.", "Сервера с именем $host нет.")
-                "timed out" in said ||
-                    "refused" in said ||
-                    "unreachable" in said ||
-                    "No route" in said ->
+                temporary(said) ->
                     tr(
                         "$host does not answer. Is the VPN on, is the port right?",
                         "$host не отвечает. Включён ли VPN, верный ли порт?",

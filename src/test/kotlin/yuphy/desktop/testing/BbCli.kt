@@ -28,6 +28,7 @@ internal class BbCli(
 
     private fun answer(): String =
         when (scenario) {
+            "gate" -> gate()
             "diagnostics" -> diagnostics()
             "compat" -> compatibility()
             "steer" -> steering()
@@ -40,6 +41,29 @@ internal class BbCli(
 
     private fun call() {
         Files.writeString(root.resolve("calls"), args.joinToString(" ") + "\n", CREATE, APPEND)
+    }
+
+    private fun gate(): String {
+        if (
+            System.getenv("BB_SERVER_URL") != Files.readString(root.resolve("address")) ||
+                System.getenv("BB_SERVER_HEADERS") != """{"x-bb-connect-machine":"pass-1"}"""
+        )
+            fail("http_401", "HTTP 401: Unauthorized")
+        return when (command) {
+            "project list" -> {
+                val name = Path.of(System.getenv("BB_DATA_DIR")).fileName.toString()
+                """[{"id":"p","name":"$name"}]"""
+            }
+            "terminal run" -> {
+                // bb can exit with the terminal's code even when it delivered the whole answer.
+                val answer = JsonParser.parseString(terminal.run(args)).asJsonObject
+                check(answer["exitCode"].asInt == 0)
+                answer.addProperty("exitCode", 143)
+                println(answer)
+                exitProcess(143)
+            }
+            else -> fail("unknown_command", "unexpected command")
+        }
     }
 
     private fun diagnostics(): String {
@@ -63,6 +87,8 @@ internal class BbCli(
 
     private fun compatibility(): String {
         call()
+        if (Files.deleteIfExists(root.resolve("drop-" + command.replace(' ', '-'))))
+            fail("error", "Cannot connect to BB server. Ensure it is running: fetch failed")
         if (command == "thread log" && Files.exists(root.resolve("stale"))) {
             if (Files.readAllLines(root.resolve("calls")).count { it.startsWith("thread log") } > 2)
                 fail("error", "asked again")

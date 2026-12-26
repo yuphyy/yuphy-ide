@@ -4,6 +4,7 @@ package yuphy.desktop.application.bb
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.util.concurrent.TimeUnit
 import yuphy.desktop.application.port.BbClient
 import yuphy.desktop.common.flag
 import yuphy.desktop.common.objects
@@ -87,29 +88,48 @@ internal class BbTaskWatcher(
     fun watch(): String {
         val pace = Pace()
         while (true) {
+            val more = read { records(maxOf(task.from, log.seq)) }
+            more.forEach(log::take)
+            pace.read(more.isEmpty())
+            if (more.size >= PAGE) continue
+            if (pace.timeToLook() || log.outcome != null)
+                ended(read { look() }, pace)?.let {
+                    return it
+                }
+            cancel.sleep(pace.pause())
+        }
+    }
+
+    // Retry only the failed read. A successful log poll must not reset the deadline for a
+    // failing status request, and delivering a clarification must never be replayed.
+    private fun <T> read(fetch: () -> T): T {
+        val started = System.nanoTime()
+        var wait = 0L
+        while (true) {
             cancel.check()
             try {
-                val more = records(maxOf(task.from, log.seq))
-                more.forEach(log::take)
-                pace.read(more.isEmpty())
-                if (more.size >= PAGE) continue
-                if (pace.timeToLook() || log.outcome != null)
-                    ended(look(), pace)?.let {
-                        return it
-                    }
-            } catch (e: BbException) {
+                val result = fetch()
+                if (wait > 0) log.status(tr("Reconnected to bb.", "Связь с bb восстановлена."))
+                return result
+            } catch (lost: ConnectionLostException) {
                 cancel.check()
-                // the work goes on there, so the program only has to find its way back
-                if (e !is ConnectionLostException && !pace.broken) throw e
-                pace.failed()
+                val elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+                wait = minOf(30_000L, maxOf(1000L, wait) * 2)
+                if (elapsed + wait > PATIENCE)
+                    throw BbException(
+                        tr(
+                            "Could not reconnect to bb. When the connection is back, choose Continue in this chat to check the original task.",
+                            "Не удалось восстановить связь с bb. Когда связь появится, нажмите «Продолжить» в этом чате, чтобы проверить исходную задачу.",
+                        )
+                    )
                 log.status(
                     tr(
-                        "The connection has broken, connecting again. The agent goes on working…",
-                        "Связь оборвалась, подключаюсь снова. Агент продолжает работать…",
+                        "Connection to bb lost. Reconnecting to the same task…",
+                        "Связь с bb оборвалась. Снова подключаюсь к той же задаче…",
                     )
                 )
+                cancel.sleep(wait)
             }
-            cancel.sleep(pace.pause())
         }
     }
 
@@ -124,7 +144,7 @@ internal class BbTaskWatcher(
             if (log.outcome == null && status == "idle" && ++pace.idle < IDLE_LOOKS) return null
             // the last records may have come after the previous look at the log
             while (true) {
-                val rest = records(log.seq)
+                val rest = read { records(maxOf(task.from, log.seq)) }
                 if (rest.isEmpty()) return status
                 rest.forEach(log::take)
             }
@@ -295,33 +315,14 @@ internal class BbTaskWatcher(
         var idle = 0
         private var looks = 0
         private var quiet = 0
-        private var brokenAt = 0L
-        private var wait = 0L
-        val broken
-            get() = brokenAt != 0L
 
         fun read(nothing: Boolean) {
             quiet = if (nothing) quiet + 1 else 0
-            brokenAt = 0
-            wait = 0
         }
 
         fun timeToLook(): Boolean = looks++ % 5 == 0 || quiet >= 5 && quiet % 3 == 0
 
-        fun failed() {
-            val now = System.currentTimeMillis()
-            if (!broken) brokenAt = now
-            if (now - brokenAt > PATIENCE)
-                throw BbException(
-                    tr(
-                        "There is no connection with bb. The agent goes on working there: press the button when the connection is back.",
-                        "Связи с bb нет. Агент там продолжает работать: нажмите кнопку, когда связь появится.",
-                    )
-                )
-            wait = minOf(30_000, maxOf(1000, wait) * 2)
-        }
-
-        fun pause(): Long = maxOf(wait, if (quiet > 10) 4000 else if (looks > 12) 2500 else 1000)
+        fun pause(): Long = if (quiet > 10) 4000 else if (looks > 12) 2500 else 1000
     }
 
     private companion object {

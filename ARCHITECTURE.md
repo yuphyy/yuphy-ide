@@ -118,4 +118,6 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 The bb task, team and project sync tests run on Windows, Linux and macOS. `FakeBb` starts `BbCli` in a separate JVM for each command. It uses a temporary folder with spaces and Cyrillic letters in its name. Only the bb executable is replaced. The IDE still runs its own Git and terminal commands against local repositories. On Windows these commands use the shell from Git for Windows.
 
-The sign-in test (`BbGateTests`) still skips Windows and macOS. It starts an executable `/bin/sh` script and binds its local HTTP server to `127.0.0.2`. That address must be available separately from `127.0.0.1` so the client treats the server as remote.
+`BbGateTests` uses a loopback HTTP server, an in-memory credential store and the same JVM fixture. A missing local task path forces the terminal and Git bundle transfer even on loopback. `BbConnectionsTests` checks the opposite case, a known machine editing a project directly.
+
+`BbTaskWatcher` retries only interrupted log and status reads for a running task. Each read has its own retry budget. The watcher leaves message delivery, permissions and file operations outside the retry loop. `CodexProtocol` interprets the final CLI failure without displaying the raw error stream.

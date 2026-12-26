@@ -157,7 +157,20 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
                     .map { it.removePrefix("Error: ").removePrefix("error: ").trim() }
                     .firstOrNull { it.isNotEmpty() }
                 ?: out.text.trim().take(400)
-        return BbException(explain(said, out.code), error?.let { it.text("code") } ?: "")
+        val code = error?.text("code").orEmpty()
+        // bb 0.52 wraps a failed server connection in a generic "error".
+        if (
+            code in setOf("server_unreachable", "http_502", "http_503", "http_504") ||
+                (code.isEmpty() || code == "error") &&
+                    said.startsWith("Cannot connect to BB server")
+        )
+            return ConnectionLostException(
+                tr(
+                    "The bb server is not responding. Check the connection and server status.",
+                    "Сервер bb не отвечает. Проверьте подключение и состояние сервера.",
+                )
+            )
+        return BbException(explain(said, out.code), code)
     }
 
     /**
@@ -283,7 +296,7 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
                     "The server asks to sign in with a code: Settings → bb servers → Sign in.",
                     "Сервер просит войти по коду: «Настройки → Серверы bb → Вход».",
                 )
-            "Cannot connect to BB server" in said || "server_unreachable" in said ->
+            "server_unreachable" in said ->
                 tr(
                     "The command “bb” works, but the bb server does not answer. Is it running?",
                     "Команда bb работает, но сам сервер bb не отвечает. Он запущен?",

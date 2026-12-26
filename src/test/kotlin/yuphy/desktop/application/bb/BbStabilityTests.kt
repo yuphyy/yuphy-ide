@@ -82,6 +82,58 @@ internal fun bbStabilityTests() {
         same("Access denied", bbProblem("Access denied"))
     }
 
+    test("bb: a dropped status read is retried without replaying the log or the prompt") {
+        val bb = FakeBb()
+        Files.createFile(bb.root.resolve("done"))
+        Files.createFile(bb.root.resolve("drop-thread-show"))
+        val services = DesktopServices(Files.createTempDirectory("bb-retry"), bb)
+        val task = liveTask()
+        val events = mutableListOf<String>()
+        BbTaskRun(services, testServer(), task)
+            .run(
+                null,
+                LocalProjectState.unknown(true),
+                "Slides",
+                GitAuthor.PROGRAM,
+                { error("sent twice") },
+                { events.add(it["type"].asString) },
+            )
+        val calls = Files.readAllLines(bb.root.resolve("calls"))
+        same(2, calls.count { it.startsWith("thread show thr_live") })
+        same(1, calls.count { it.startsWith("thread log thr_live --after-seq 0 ") })
+        yes(calls.none { it.startsWith("thread spawn") || it.startsWith("thread tell") })
+        same(1, events.count { it == "done" })
+        yes(!task.open && task.last == 1L)
+    }
+
+    test("bb: stop during reconnection prevents any further reads") {
+        val bb = FakeBb()
+        Files.createFile(bb.root.resolve("drop-thread-log"))
+        val services = DesktopServices(Files.createTempDirectory("bb-stop"), bb)
+        val task = liveTask()
+        val cancel = Cancel()
+        val log = BbEventTranslator { cancel.cancel() }
+        services.bb.connect(testServer()).use { client ->
+            val failure =
+                runCatching { BbTaskWatcher(client, task, log, cancel).watch() }.exceptionOrNull()
+            yes(failure is Cancel.Cancelled && task.open)
+        }
+        same(1, Files.readAllLines(bb.root.resolve("calls")).size)
+    }
+
+    test("bb: access denied after an outage stops retries") {
+        val bb = FakeBb()
+        for (file in listOf("drop-thread-log", "denied")) Files.createFile(bb.root.resolve(file))
+        val services = DesktopServices(Files.createTempDirectory("bb-denied"), bb)
+        val task = liveTask()
+        services.bb.connect(testServer()).use { client ->
+            val watcher = BbTaskWatcher(client, task, BbEventTranslator {}, Cancel())
+            val error = runCatching { watcher.watch() }.exceptionOrNull()
+            yes(error is BbException && error.code == "forbidden" && task.open)
+        }
+        same(3, Files.readAllLines(bb.root.resolve("calls")).size)
+    }
+
     test("bb: a repeated last page does not hang the chat") {
         val bb = FakeBb()
         Files.createFile(bb.root.resolve("stale"))
