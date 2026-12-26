@@ -77,7 +77,8 @@ internal fun chatLibraryTests() {
     test("Code: the second launch preserves the exact project path including spaces") {
         val home = Files.createTempDirectory("Папка с пробелами")
         val requests = StartRequests(home)
-        val folder = home.resolve("Проект ").toString()
+        // The request is text. Windows rejects a trailing space in a Path before send().
+        val folder = home.resolve("Проект").toString() + " "
         requests.send(folder)
         same(folder, requests.take())
     }

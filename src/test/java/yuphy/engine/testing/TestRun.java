@@ -21,6 +21,10 @@ public final class TestRun {
         } catch (Throwable e) {
             failed++;
             System.out.println("FAIL  " + name);
+            if ("true".equals(System.getenv("GITHUB_ACTIONS"))) {
+                // Identify a failing check without copying its arguments into the job summary.
+                System.out.println("::error::" + name + " (" + e.getClass().getSimpleName() + ")");
+            }
             e.printStackTrace(System.out);
         }
     }
