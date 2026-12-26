@@ -43,6 +43,7 @@ import yuphy.desktop.application.git.taskOverlapTests
 import yuphy.desktop.application.git.taskReviewTests
 import yuphy.desktop.application.git.worktreeTests
 import yuphy.desktop.application.project.documentTests
+import yuphy.desktop.application.project.gateTests
 import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.project.sharedContextTests
 import yuphy.desktop.application.project.taskCatalogTests
@@ -88,6 +89,7 @@ import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
 import yuphy.desktop.ui.tasks.contextPanelTests
 import yuphy.desktop.ui.tasks.dependencyBoardTests
+import yuphy.desktop.ui.tasks.gatePanelTests
 import yuphy.desktop.ui.tasks.overlapWatchTests
 import yuphy.desktop.ui.tasks.trialPanelTests
 import yuphy.desktop.ui.theme.appearanceTests
@@ -111,6 +113,7 @@ fun main() {
     yuphy.desktop.infrastructure.github.githubPullTests()
     dependencyBoardTests()
     trialPanelTests()
+    gatePanelTests()
     contextPanelTests()
     overlapWatchTests()
     parallelTaskTests()
@@ -118,6 +121,7 @@ fun main() {
     taskDependencyTests()
     sharedContextTests()
     trialTests()
+    gateTests()
     feedbackTests()
     feedbackWindowTests()
     teamPageTests()

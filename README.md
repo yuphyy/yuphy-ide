@@ -75,7 +75,7 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 | Review a fix | [Set permissions](#project-files-and-permissions), inspect the edits and [select files for a commit](#from-edit-to-commit). |
 | Divide the work | [Assign team roles](#a-team-of-agents) or [run tasks in separate branches](#parallel-tasks). |
 | Work with documents | [Turn a spreadsheet into a report and slides](#working-with-documents) and preview them in the editor. |
-| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration) and [review GitHub PRs](#pull-requests). |
+| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration), [test the candidate](#required-checks) and [review GitHub PRs](#pull-requests). |
 
 ### Parallel tasks
 
@@ -93,7 +93,7 @@ Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces a
 
 ### Task overlaps
 
-> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context, trial integration or the Pull Requests tab.
+> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context, trial integration, required checks or the Pull Requests tab.
 
 Two tasks changed `src/booking.js`. Both also plan to edit the same test. **Tasks → Overlaps** shows those matches separately. The agents keep working while you decide whether to compare their changes.
 
@@ -139,6 +139,18 @@ Choose **Build trial candidate**. A conflict stops the trial at that step and sh
 ![Two Daybreak tasks merge without conflicts in a detached worktree. Tests have not run](docs/trial.png)
 
 Reopen the panel or use **Refresh** to recheck the saved result. Each project keeps one candidate until you confirm **Remove temporary folder**. If the folder has changed or its ownership is uncertain, inspect Git worktrees and keep any local files before trying again.
+
+### Required checks
+
+In the trial panel, enter the checks that matter for this combination of tasks. For example, run the test that calls a changed API from the client. Enter one command per line (1–12 commands) and set a timeout of 1–3,600 seconds per command. Git and command access must be enabled for this project and the selected tasks.
+
+**Review commands** shows the exact list and working folder. **Confirm and run** starts them there in order. The shell has your system permissions and can reach outside the folder. Run only trusted code. Keep secrets out of commands and output. The IDE stores commands and a short, filtered output locally.
+
+The first failure, timeout, cancellation or missing exit code blocks acceptance. Once every check returns `0`, inspect the files and results. Mark the review complete, then choose **Accept verified candidate**. Check the local branch and commits before confirming. The original checkout must be clean and on the selected target. Git advances that branch to the tested commit without pushing.
+
+![Successful checks for the Daybreak candidate and the separate local merge confirmation](docs/gate.png)
+
+Reopening the panel keeps the report. Enter and confirm the checks again before accepting. If a branch tip, task order, candidate tree, command list or timeout changes, remove the old candidate and build a new one. Save your files first. Even ignored build output blocks removal until you move or clear it yourself.
 
 ### Pull Requests
 
@@ -617,7 +629,7 @@ yuphy .
 | Проверить исправление | [Задайте права](#работа-с-файлами-и-доступ), просмотрите правки и [выберите файлы для коммита](#от-правки-до-коммита). |
 | Распределить работу | [Назначьте роли в команде](#команда-агентов) или [запустите задачи в отдельных ветках](#параллельные-задачи). |
 | Подготовить документы | [Соберите отчёт и презентацию по таблице](#работа-с-документами) и откройте их в редакторе. |
-| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение) и [проверить PR на GitHub](#запросы-на-слияние). |
+| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение), [запустить проверки](#обязательные-проверки) и [проверить PR на GitHub](#запросы-на-слияние). |
 
 ### Параллельные задачи
 
@@ -635,7 +647,7 @@ yuphy .
 
 ### Пересечения задач
 
-> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста, пробного объединения и вкладки Pull Requests.
+> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста, пробного объединения, обязательных проверок и вкладки Pull Requests.
 
 Две задачи уже изменили `src/booking.js`. В планах обеих указан один и тот же тест. Вкладка **«Задачи → Пересечения»** показывает эти совпадения отдельно. Пока вы сравниваете правки, агенты продолжают работу.
 
@@ -681,6 +693,18 @@ IDE отфильтровывает известные секреты и искл
 ![Две задачи Daybreak объединились без конфликтов в отдельном рабочем дереве. Тесты ещё не запускались](docs/trial.ru.png)
 
 Откройте панель заново или нажмите **«Обновить»**, чтобы перепроверить сохранённый результат. Каждый проект хранит один кандидат до подтверждения действия **«Удалить временную папку»**. Если папка изменилась или принадлежность не подтверждается, проверьте рабочие деревья Git и сохраните свои файлы перед повторной попыткой.
+
+### Обязательные проверки
+
+В панели пробного объединения укажите проверки, которые важны для выбранных задач. Например, запустите тест, в котором клиент обращается к изменённому API. Введите от 1 до 12 команд по одной на строку. Задайте таймаут от 1 до 3 600 секунд на каждую. В проекте и выбранных задачах нужны доступ к Git и разрешение на запуск команд.
+
+Нажмите **«Проверить команды»** и сверьте список и папку. Кнопка **«Подтвердить и запустить»** запускает команды по порядку в этой папке. Оболочка работает с вашими системными правами и может менять файлы за пределами папки. Запускайте только доверенный код. Исключите секреты из команд и вывода. IDE хранит команды и часть отфильтрованного вывода на вашем компьютере.
+
+Первая ошибка, таймаут, отмена или отсутствие кода выхода блокируют приёмку. Когда все команды вернут `0`, проверьте файлы и результаты. Отметьте, что провели ревью, и нажмите **«Принять проверенный кандидат»**. Перед подтверждением сверьте локальную ветку и коммиты. В исходной папке должна быть открыта выбранная ветка без незакоммиченных правок. Git передвинет её на проверенный коммит без отправки на сервер.
+
+![Успешные проверки кандидата Daybreak и отдельное подтверждение локального слияния](docs/gate.ru.png)
+
+После повторного открытия панели отчёт сохранится. Для приёмки заново введите и подтвердите команды. Если изменились вершина любой ветки, порядок задач, дерево кандидата, список команд или таймаут, удалите старый кандидат и соберите новый. Сначала сохраните свои файлы. Даже игнорируемые результаты сборки нужно самостоятельно перенести или убрать перед удалением папки.
 
 ### Запросы на слияние
 

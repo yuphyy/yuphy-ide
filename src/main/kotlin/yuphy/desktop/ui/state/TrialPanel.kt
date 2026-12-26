@@ -7,6 +7,12 @@ import yuphy.desktop.common.tr
 
 /** Select immutable source heads. A refresh never repeats a trial. */
 internal class TrialPanel(private val app: App, private val board: TaskBoard) {
+    val gate = GatePanel(app, board, this)
+
+    fun received(value: TrialResult) {
+        result = value
+    }
+
     var shown by mutableStateOf(false)
         private set
 
@@ -25,6 +31,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
     var removing by mutableStateOf(false)
 
     fun close() {
+        gate.reset()
         shown = false
         result = null
         target = null
@@ -120,6 +127,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         if (board.busy || !removing) return
         removing = false
         board.work({ TrialIntegration(app.services, owner, it.cancel).discard(previous, true) }) {
+            gate.reset()
             result = null
             selected = emptyList()
             target = null
