@@ -128,6 +128,22 @@ fun parallelTaskTests() {
                 same("keep", w.draft.text)
                 yes(w.chat!!.messages.isEmpty())
                 w.chat!!.connection = model
+                b.settings.update {
+                    it.copy(
+                        team = true,
+                        members =
+                            listOf(
+                                yuphy.desktop.domain.settings.TeamMember(
+                                    "a",
+                                    "Remote",
+                                    connection = "remote",
+                                )
+                            ),
+                    )
+                }
+                w.answers.submit("no remote team")
+                yes(w.chat!!.messages.isEmpty())
+                w.selection.workAlone(true)
                 w.selection.choose(access = "read")
             }
             sh(t.dir, "git", "switch", "-c", "wrong")
@@ -135,11 +151,24 @@ fun parallelTaskTests() {
             waitFor("wrong checkout") { !w.answers.busy }
             yes(w.chat!!.messages.last().error != null && b.provider.requests.isEmpty())
             sh(t.dir, "git", "switch", t.branch)
+            val outside = repo.resolve("another.txt")
+            b.provider.then(
+                calls("Write", args("file_path", outside.toString(), "content", "escape")),
+                text("denied"),
+            )
+            onUi {
+                w.selection.choose(access = "edit")
+                w.answers.submit("write to a different folder")
+            }
+            waitFor("denied write") { !w.answers.busy }
+            yes(Files.notExists(outside))
+            yes(w.chat!!.messages.last().parts.any { it.tool == "Write" && it.state == "err" })
+            onUi { w.selection.choose(access = "read") }
             b.provider.fallback = FakeProvider.error(401, "test provider rejected request")
             onUi { w.answers.submit("failed request") }
             waitFor("provider error") { !w.answers.busy }
             yes(w.chat!!.messages.last().error != null)
-            yes("\"name\":\"Write\"" !in b.provider.last().toString())
+            yes("\"name\":\"Write\"" !in b.provider.last().getAsJsonArray("tools").toString())
         } finally {
             onUi { w.dispose() }
             b.close()

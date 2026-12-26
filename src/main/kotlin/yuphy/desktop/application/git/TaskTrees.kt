@@ -110,13 +110,18 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
             tr("Git environment overrides the project", "Переменные Git переопределяют проект")
         }
         val result =
-            git.rawCancellable(
-                dir,
-                mapOf("GIT_OPTIONAL_LOCKS" to "0", "GIT_TERMINAL_PROMPT" to "0"),
-                null,
-                cancel,
-                *args,
-            )
+            try {
+                git.rawCancellable(
+                    dir,
+                    mapOf("GIT_OPTIONAL_LOCKS" to "0", "GIT_TERMINAL_PROMPT" to "0"),
+                    null,
+                    cancel,
+                    *args,
+                )
+            } catch (e: java.io.IOException) {
+                cancel.check()
+                throw e
+            }
         check(result.ok()) {
             tr("Git failed", "Ошибка Git") +
                 " (${result.code()}): " +

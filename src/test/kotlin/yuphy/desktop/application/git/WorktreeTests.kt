@@ -26,6 +26,7 @@ internal fun blocked(action: () -> Unit) {
 }
 
 fun worktreeTests() {
+    interruptedTaskTest()
     val b = Bench(FakeProvider(0))
     try {
         val repo = b.taskRepo()
@@ -91,3 +92,47 @@ fun worktreeTests() {
         b.provider.close()
     }
 }
+
+/** Interrupt exactly after Git creates a checkout but before the IDE can mark it complete. */
+private class InterruptAdd(
+    val cancel: Cancel,
+    private val launcher: yuphy.engine.process.ProcessLauncher =
+        yuphy.desktop.infrastructure.system.UserProcesses(),
+) : yuphy.engine.process.ProcessLauncher by launcher {
+    override fun startSeparate(
+        command: List<String>,
+        env: Map<String, String>,
+        workDir: Path,
+    ): Process {
+        val process = launcher.startSeparate(command, env, workDir)
+        if ("worktree" in command && "add" in command) {
+            same(0, process.waitFor())
+            cancel.cancel()
+        }
+        return process
+    }
+}
+
+private fun interruptedTaskTest() =
+    test("Interruption after git worktree add never retries or deletes the partial checkout") {
+        val stop = Cancel()
+        val b = Bench(FakeProvider(0), InterruptAdd(stop))
+        try {
+            val repo = b.taskRepo()
+            val trees = TaskTrees(b.services, stop)
+            yes(
+                runCatching { trees.create(repo, "main", "unfinished", "test") }.exceptionOrNull()
+                    is Cancel.Cancelled
+            )
+            val again = TaskTrees(b.services)
+            val receipt = again.list(repo).single()
+            same("main", again.branch(repo))
+            same("base\n", Files.readString(receipt.dir.resolve("Example.kt")))
+            blocked { again.verify(receipt) }
+            blocked { again.remove(receipt, true) }
+            same(receipt, again.list(repo).single())
+        } finally {
+            b.close()
+            b.provider.close()
+        }
+    }
