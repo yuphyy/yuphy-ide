@@ -138,6 +138,10 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 
 `TaskOverlaps` compares tasks from one original checkout and common Git directory. `TaskReview` verifies each worktree and reads net changes from its own pinned SHA. It shares NUL parsing and exact path matching with `CommitOverlaps`. A failed read produces an unknown result. `TaskOverlapTests` and `OverlapWatchTests` exercise real Git and a delayed scan.
 
+`DependencyStore` saves task ID pairs, archive flags and local review decisions atomically in the original project’s `dependencies.json`. Existing task receipts and chat files keep their original format. A missing file means no dependencies. Removed tasks leave their ID and a masked title on each incoming link.
+
+`TaskDependencies` checks for cycles iteratively and propagates accepted results through the graph. `TaskBoard` combines live or restored answer status with the decision for a specific commit and reply. `OverlapWatch` checks the worktree and commit in the background. An interrupted answer, unavailable checkout or unverified result keeps dependents waiting. These links never control execution or grant access. `TaskDependencyTests` and `DependencyBoardTests` cover graph rules, local decisions, restart, invalidation and navigation.
+
 ## Pull requests
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.

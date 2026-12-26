@@ -87,7 +87,12 @@ internal fun TaskWindow(app: App, w: Workspace) {
                                     "У каждой задачи своя папка, ветка и чат.",
                                 )
                             )
-                        else board.jobs.forEach { row -> key(row.task.id) { TaskCard(app, row) } }
+                        else {
+                            val report = board.dependencyReport()
+                            board.jobs.forEach { row ->
+                                key(row.task.id) { TaskCard(app, row, report) }
+                            }
+                        }
                     }
                 }
             }
@@ -173,14 +178,37 @@ private fun CreateTask(board: TaskBoard) {
 }
 
 @Composable
-private fun TaskCard(app: App, row: TaskRow) {
+private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
     app.live()
     val board = app.tasks
     val job = row.task
     val live = board.live(job)
     val chat = live?.chat ?: row.saved
-    val status =
-        row.status(chat, live?.answers?.anyBusy == true, live?.answers?.needsUser(chat) == true)
+    if (job.id in board.dependencies.archived) {
+        Card(c.line) {
+            WrapRow {
+                Label(
+                    tr("Archived", "В архиве") +
+                        "  ·  " +
+                        Secrecy.mask(job.title) +
+                        "  ·  " +
+                        job.id.take(8),
+                    color = c.mute,
+                )
+                Action(
+                    tr("Restore task", "Восстановить задачу"),
+                    small = true,
+                    enabled = !board.busy,
+                ) {
+                    board.archive(job, false)
+                }
+            }
+        }
+        return
+    }
+    val status = board.progress(row).status
+    val outcome = report.outcome(job.id)
+    var editing by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf(false) }
     val tone =
@@ -199,7 +227,23 @@ private fun TaskCard(app: App, row: TaskRow) {
                 size = 15.sp,
                 lines = 2,
             )
-            Label(status.label(), color = tone, weight = FontWeight.SemiBold)
+            val blocked =
+                job.id in report.blocked &&
+                    (status == TaskStatus.READY || status == TaskStatus.DONE)
+            val label =
+                when {
+                    blocked -> TaskOutcome.BLOCKED.label()
+                    outcome == TaskOutcome.ARCHIVED || outcome == TaskOutcome.BROKEN ->
+                        tr("Unavailable", "Недоступна")
+                    job.id in board.dependencies.decisions -> outcome.label()
+                    else -> status.label()
+                }
+            Label(
+                label,
+                color =
+                    if (blocked) c.warn else if (outcome == TaskOutcome.REJECTED) c.bad else tone,
+                weight = FontWeight.SemiBold,
+            )
         }
         Label(Secrecy.mask(job.goal), lines = if (details) 30 else 2)
         val answer = chat?.messages?.lastOrNull { it.byAgent }
@@ -217,6 +261,7 @@ private fun TaskCard(app: App, row: TaskRow) {
                 .joinToString("  ·  "),
             color = c.mute,
         )
+        DependencyPanel(board, job, report, editing)
         OverlapHint(board, job)
         val problem = row.problem ?: answer?.error
         if (problem != null) Label(Secrecy.mask(problem), color = c.bad, lines = 5)
@@ -258,6 +303,14 @@ private fun TaskCard(app: App, row: TaskRow) {
                 app.workspace?.showPulls(job)
             }
             Action(tr("Results", "Результаты"), small = true) { results = !results }
+            Action(
+                if (editing) tr("Done", "Готово") else tr("Dependencies", "Зависимости"),
+                if (editing) Look.SOFT else Look.OUTLINE,
+                small = true,
+                enabled = !board.busy,
+            ) {
+                editing = !editing
+            }
             Action(tr("Details", "Подробности"), Look.QUIET, small = true) { details = !details }
         }
         if (results) CommandResults(chat)
@@ -266,6 +319,10 @@ private fun TaskCard(app: App, row: TaskRow) {
                 Label(tr("Planned", "В плане") + "  ·  " + it.joinToString("  ·  "), color = c.mute)
             }
             Label(job.path + "\n" + job.base + "\nID  " + job.id, color = c.mute)
+            if (live == null && board.removing != job)
+                Action(tr("Archive task", "В архив"), small = true, enabled = !board.busy) {
+                    board.archive(job, true)
+                }
             if (live != null)
                 Action(
                     tr("Close task folder", "Закрыть папку задачи"),

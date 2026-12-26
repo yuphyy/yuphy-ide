@@ -42,6 +42,64 @@ internal class TaskBoard(private val app: App) {
 
     fun live(task: WorkTask) = app.projects.firstOrNull { it.base == task.dir }
 
+    var dependencies by mutableStateOf(TaskDependencies())
+        private set
+
+    private var reviewProgress: TaskProgress? = null
+
+    fun progress(row: TaskRow): TaskProgress {
+        val workspace = live(row.task)
+        val chat = workspace?.chat ?: row.saved
+        return row.progress(
+            chat,
+            workspace?.answers?.anyBusy == true,
+            workspace?.answers?.needsUser(chat) == true,
+        )
+    }
+
+    fun dependencyReport(): DependencyReport {
+        val current =
+            jobs.associate { row ->
+                val progress = progress(row)
+                val invalid = row.task in overlaps.report?.unknown.orEmpty()
+                row.task.id to if (invalid) progress.copy(unavailable = true) else progress
+            }
+        return dependencies.evaluate(current, overlaps.verified)
+    }
+
+    fun archive(task: WorkTask, archived: Boolean) {
+        val owner = repository ?: return
+        if (jobs.none { it.task == task } || live(task) != null) return
+        work({ DependencyStore(app.services, owner).archive(it, task, archived) }) {
+            removing = null
+            dependencies = it
+            overlaps.start()
+        }
+    }
+
+    fun link(task: WorkTask, predecessor: WorkTask) {
+        val owner = repository ?: return
+        if (
+            listOf(task, predecessor).any { candidate ->
+                jobs.none { it.task == candidate && it.problem == null && !progress(it).archived }
+            }
+        ) {
+            error =
+                tr("Task unavailable. Refresh the board.", "Задача недоступна. Обновите список.")
+            return
+        }
+        work({ DependencyStore(app.services, owner).add(it, task, predecessor) }) {
+            dependencies = it
+            overlaps.start()
+        }
+    }
+
+    fun unlink(task: WorkTask, link: Dependency) {
+        val owner = repository ?: return
+        if (jobs.none { it.task == task }) return
+        work({ DependencyStore(app.services, owner).remove(task, link) }) { dependencies = it }
+    }
+
     fun show(w: Workspace) {
         if (busy) return
         overlaps.stop()
@@ -57,13 +115,15 @@ internal class TaskBoard(private val app: App) {
         }
         creating = false
         removing = null
+        dependencies = TaskDependencies()
         jobs = emptyList()
         repository = null
         val id = w.scope.taskId
         work({ trees ->
             val owner = if (id == null) w.base else trees.read(id).origin
-            owner to catalog.rows(trees, owner)
-        }) { (owner, rows) ->
+            Triple(owner, catalog.rows(trees, owner), DependencyStore(app.services, owner).read())
+        }) { (owner, rows, data) ->
+            dependencies = data
             jobs = rows
             repository = owner
             overlaps.start()
@@ -122,7 +182,27 @@ internal class TaskBoard(private val app: App) {
 
     fun inspect(task: WorkTask) {
         confirming = false
-        work({ TaskReview(it).inspect(task) }) { review = it }
+        val current = jobs.firstOrNull { it.task == task }?.let(::progress) ?: return
+        work({ TaskReview(it).inspect(task) }) {
+            reviewProgress = current
+            review = it
+        }
+    }
+
+    fun decide(view: TaskDiff, accepted: Boolean) {
+        val task = view.task
+        if (review != view || confirming) return
+        val current = jobs.firstOrNull { it.task == task }?.let(::progress) ?: return
+        if (reviewProgress != current || live(task)?.inUse == true) {
+            error = tr("Finish work and compare again.", "Завершите работу и сравните заново.")
+            return
+        }
+        work({ DependencyStore(app.services, task.origin).decide(it, view, current, accepted) }) {
+            dependencies = it
+            review = null
+            showOverlaps = false
+            overlaps.start()
+        }
     }
 
     fun compare(view: TaskDiff, path: String) {
@@ -144,10 +224,32 @@ internal class TaskBoard(private val app: App) {
                 )
             return
         }
-        work({ TaskReview(it).accept(view, true) }) {
+        val current = jobs.firstOrNull { it.task == task }?.let(::progress) ?: return
+        val reviewed = reviewProgress
+        work({ trees ->
+            val checker = TaskReview(trees)
+            checker.accept(view, true)
+            runCatching {
+                if (current.reviewable && current == reviewed) {
+                    val merged = checker.inspect(task)
+                    check(merged.integrated && merged.source == view.source)
+                    DependencyStore(app.services, task.origin).decide(trees, merged, current, true)
+                } else null
+            }
+        }) { result ->
             owner?.filesChanged()
             owner?.refreshGit()
-            inspect(task)
+            result.getOrNull()?.let { dependencies = it }
+            review = null
+            overlaps.start()
+            if (result.isSuccess) inspect(task)
+            else {
+                error =
+                    tr(
+                        "Merged locally. Could not save the decision. Refresh and review again.",
+                        "Локальное слияние выполнено. Решение не сохранено. Обновите список и проверьте результат.",
+                    )
+            }
         }
     }
 
