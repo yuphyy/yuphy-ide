@@ -30,8 +30,8 @@ internal fun TrialWindow(board: TaskBoard) {
     }
     Note(
         tr(
-            "Git combines accepted commits in order. Each branch and all local edits stay in place. No tests run and nothing is published.",
-            "Git объединяет принятые коммиты по порядку. Ветки и локальные правки останутся на месте. Тесты не запускаются, публикации нет.",
+            "Building a trial leaves branches unchanged. Running checks and accepting a candidate each require confirmation.",
+            "Пробное объединение не меняет ветки. Запуск проверок и приёмку кандидата нужно подтвердить по отдельности.",
         )
     )
     if (previous != null) TrialDetails(board, previous, report)
@@ -157,7 +157,8 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
         else run.state
     val color =
         when (state) {
-            TrialState.READY -> c.accent
+            TrialState.READY,
+            TrialState.ACCEPTED -> c.accent
             TrialState.CONFLICT,
             TrialState.FAILED -> c.bad
             else -> c.warn
@@ -166,6 +167,7 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
         Label(
             when (state) {
                 TrialState.READY -> tr("Merges without conflicts", "Объединяется без конфликтов")
+                TrialState.ACCEPTED -> tr("Accepted locally", "Принято локально")
                 TrialState.CONFLICT -> tr("Git found conflicts", "Git обнаружил конфликты")
                 TrialState.INTERRUPTED,
                 TrialState.BUILDING -> tr("Trial interrupted", "Проверка прервана")
@@ -216,13 +218,6 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
                 )
             )
         }
-        if (state == TrialState.READY)
-            Note(
-                tr(
-                    "Tests have not run. Candidate not accepted.",
-                    "Тесты не запускались. Кандидат не принят.",
-                )
-            )
         if (run.folder != null) {
             SelectionContainer {
                 Column {
@@ -233,7 +228,6 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
                     Note(Secrecy.mask(run.folder))
                 }
             }
-            RemoveTrial(panel, board.busy)
         }
         if (run.paths.isNotEmpty()) {
             Label(
@@ -245,6 +239,10 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
             )
             run.paths.forEach { Note(Secrecy.mask(it)) }
         }
+    }
+    if (run.folder != null) {
+        if (run.candidate != null || run.checks != null) GateWindow(board, run, state)
+        if (!panel.gate.confirmingRun && !panel.gate.confirmingMerge) RemoveTrial(panel, board.busy)
     }
 }
 

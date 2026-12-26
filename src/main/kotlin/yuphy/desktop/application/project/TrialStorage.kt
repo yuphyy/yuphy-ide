@@ -55,13 +55,26 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
             val r = Gson().fromJson(Files.readString(file), TrialResult::class.java)
             val dir = location(r.id)
             check(
-                r.plan.repository == origin.toString() &&
+                r.state in TrialState.entries &&
+                    r.plan.repository == origin.toString() &&
                     r.plan.sources.size >= 2 &&
                     (r.folder == null || r.folder == dir.toString()) &&
                     r.steps.size <= r.plan.sources.size &&
-                    (r.state != TrialState.READY || (r.candidate != null && r.folder != null)) &&
+                    (r.state !in listOf(TrialState.READY, TrialState.ACCEPTED) ||
+                        (r.candidate != null && r.folder != null)) &&
+                    (r.state != TrialState.ACCEPTED ||
+                        (r.checks?.passed == true && r.checks.acceptedAt != null)) &&
                     (r.state != TrialState.CONFLICT || r.steps.size < r.plan.sources.size)
             )
+            r.checks?.let { report ->
+                check(r.folder != null && report.started.isNotBlank() && report.id.isNotBlank())
+                check(CheckInput(report.commands.map { it.command }, report.seconds).valid)
+                check(
+                    report.commands.all {
+                        it.state in TrialCheckState.entries && it.output.length <= 3000
+                    }
+                )
+            }
             r
         } catch (e: Exception) {
             throw IllegalStateException(
@@ -116,7 +129,7 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
         return admin.resolve("yuphy-trial")
     }
 
-    fun checkTree(result: TrialResult) {
+    fun checkTree(result: TrialResult, allowIgnored: Boolean = false) {
         val marker = marker(result)
         check(
             Files.isRegularFile(marker, NOFOLLOW_LINKS) && Files.readString(marker) == result.id
@@ -125,7 +138,7 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
         }
         val dir = location(result.id)
         git.idle(dir)
-        git.clean(dir, ignored = true)
+        git.clean(dir, ignored = !allowIgnored)
     }
 
     /**

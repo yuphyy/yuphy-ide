@@ -226,12 +226,25 @@ internal class TaskReview(private val git: TaskTrees) {
                         "Конфликт слияния. Проверьте файлы перед продолжением.",
                     )
                 }
+        fastForward(dir, view.targetBranch, view.target, next) { validate(view) }
+    }
+
+    /**
+     * Last revalidation happens after checking ignored paths, immediately before the local update.
+     */
+    fun fastForward(
+        dir: Path,
+        branch: String,
+        expected: String,
+        next: String,
+        validate: () -> Unit,
+    ) {
         // Protect ignored local data as well, even on versions where a fast-forward drops it.
         val ignored =
             paths(dir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z").toList()
         if (ignored.isNotEmpty()) {
             val touched =
-                paths(dir, "diff", "--no-renames", "--name-only", "-z", view.target, next, "--")
+                paths(dir, "diff", "--no-renames", "--name-only", "-z", expected, next, "--")
             val local = ignored.map { dir.resolve(it) }.toSet()
             check(
                 touched.none { path ->
@@ -244,8 +257,9 @@ internal class TaskReview(private val git: TaskTrees) {
                 tr("Ignored files are in the way", "Мешают игнорируемые файлы")
             }
         }
-        validate(view)
+        validate()
+        check(git.branch(dir) == branch && git.head(dir) == expected) { outdated }
         git.run(dir, "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore", "--", next)
-        check(git.head(dir) == next && git.branch(dir) == view.targetBranch) { outdated }
+        check(git.head(dir) == next && git.branch(dir) == branch) { outdated }
     }
 }

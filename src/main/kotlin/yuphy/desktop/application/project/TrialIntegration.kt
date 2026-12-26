@@ -37,6 +37,7 @@ internal enum class TrialState {
     INTERRUPTED,
     FAILED,
     STALE,
+    ACCEPTED,
 }
 
 internal data class TrialResult(
@@ -47,11 +48,13 @@ internal data class TrialResult(
     val steps: List<TrialStep> = emptyList(),
     val paths: List<String> = emptyList(),
     val folder: String? = null,
+    val checks: GateReport? = null,
 ) {
     val gitCode
         get() =
             when (state) {
-                TrialState.READY -> 0
+                TrialState.READY,
+                TrialState.ACCEPTED -> 0
                 TrialState.CONFLICT -> 1
                 else -> null
             }
@@ -59,7 +62,8 @@ internal data class TrialResult(
     val candidate
         get() =
             steps.lastOrNull()?.takeIf {
-                state == TrialState.READY && steps.size == plan.sources.size
+                state in listOf(TrialState.READY, TrialState.ACCEPTED) &&
+                    steps.size == plan.sources.size
             }
 }
 
@@ -67,14 +71,14 @@ internal fun WorkTask.trialSource(decision: TaskDecision) =
     TrialSource(id, branch, base, decision.commit, decision.reply)
 
 internal class TrialIntegration(
-    private val app: AppServices,
+    internal val app: AppServices,
     owner: Path,
-    private val token: Cancel = Cancel(),
+    internal val token: Cancel = Cancel(),
 ) {
-    private val origin = owner.toRealPath()
-    private val git = TaskTrees(app, token, localOnly = true)
+    internal val origin = owner.toRealPath()
+    internal val git = TaskTrees(app, token, localOnly = true)
     private val review = TaskReview(git)
-    private val storage = TrialStorage(app, origin)
+    internal val storage = TrialStorage(app, origin)
     private val stale
         get() =
             tr(
@@ -234,6 +238,36 @@ internal class TrialIntegration(
         return trial.copy(steps = steps, paths = review.compare(origin, plan.target.head, head))
     }
 
+    internal fun verifyCandidate(current: TrialResult) {
+        val candidate = checkNotNull(current.candidate) { stale }
+        check(current.state == TrialState.READY && current == storage.read()) { stale }
+        verify(current.plan)
+        storage.checkTree(current, allowIgnored = current.checks != null)
+        val plan = current.plan
+        var previous = plan.target.head
+        for ((index, step) in current.steps.withIndex()) {
+            val source = plan.sources[index].head
+            val parents =
+                git.run(
+                    origin,
+                    "show",
+                    "-s",
+                    "--no-show-signature",
+                    "--format=%T %P",
+                    "--no-notes",
+                    step.commit,
+                )
+            check(
+                (previous == source && step.commit == previous) ||
+                    parents == "${step.tree} $previous $source"
+            ) {
+                stale
+            }
+            previous = step.commit
+        }
+        check(review.compare(origin, plan.target.head, candidate.commit) == current.paths) { stale }
+    }
+
     fun latest(): TrialResult? =
         storage.exclusive {
             val previous = storage.read() ?: return@exclusive null
@@ -243,7 +277,8 @@ internal class TrialIntegration(
                 TrialState.CONFLICT ->
                     try {
                         verify(previous.plan)
-                        if (previous.state == TrialState.READY) storage.checkTree(previous)
+                        if (previous.state == TrialState.READY)
+                            storage.checkTree(previous, allowIgnored = previous.checks != null)
                         previous
                     } catch (problem: Exception) {
                         token.check()

@@ -154,6 +154,12 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 
 `TrialStorage` saves the plan, intermediate commits and trees, comparison paths and checkout state atomically in the project's `trial.json`. On restart an incomplete record stays interrupted. Reopening revalidates saved inputs. Cleanup checks the canonical directory under the IDE worktree root, Git backlinks, a private marker, detached HEAD, tree, locks and clean files including ignored paths. A stop during checkout takes effect after registration. Unverified folders are left for inspection. As with normal worktrees, use trusted Git settings and filters. `TrialTests` and `TrialPanelTests` use disposable Git repositories.
 
+## Required checks
+
+`GatePanel` starts with an empty editor. Only explicit confirmation sends a fixed `CheckInput` to `CheckedTrial.run` through the task board worker. `TrialChecks` checks Git and command access, then uses the existing `Shell` in the detached folder. The shell has ordinary system privileges. `GateReport` in `trial.json` records the run ID, UTC start, per-command timeout, ordered commands, states, exit codes, durations and bounded output filtered with `Secrecy` and known keys. A saved running command is shown as interrupted. A successful exit only counts after final validation. `TrialIntegration` rechecks source decisions and heads, target, candidate parents, tree, paths, checkout identity and cleanliness. Ignored build products stay local and still block cleanup.
+
+Review and pending approval live only in memory. A new configuration requires a new trial. `TrialAcceptance` consumes the reviewed result once, checks the inputs, access and clean checked-out target again, then calls `TaskReview.fastForward` with the tested commit. Once the final validation finishes, Git completes the local update without interruption. The receipt records local acceptance. `GateTests` and `GatePanelTests` exercise Git and shell processes in disposable projects and inject a launch failure.
+
 ## Pull requests
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.
