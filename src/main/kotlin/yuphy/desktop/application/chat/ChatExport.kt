@@ -23,13 +23,51 @@ internal enum class ChatFormat(val ending: String) {
  */
 internal class ChatExport(private val scope: ProjectScope) {
     fun save(chat: Chat, format: ChatFormat, saveAs: (String) -> Path?) {
-        val title = Secrecy.mask(chat.title).ifBlank { tr("Chat", "Чат") }
-        val name = title.replace(Regex("""[^\p{L}\p{N} _-]+"""), " ").trim().take(60)
-        val choice = saveAs(tr("Chat", "Чат") + " - " + name + format.ending) ?: return
+        val title = chat.title
+        val entries = chat.messages.flatMap(::display)
+        val app = scope.services
+        val settings = app.settings.value
+        scope.background {
+            // Never pass a key to the file chooser, even as part of a suggested name.
+            val keys = buildSet {
+                for (connection in settings.connections()) {
+                    val key = app.providerKeys.keyFor(connection, listOf(connection))
+                    if (key.isNotBlank()) add(key)
+                }
+                for (server in settings.bb) {
+                    if (server.web == null) continue
+                    val token = app.keys.get(server.secret).substringAfter('\n', "")
+                    if (token.isNotBlank()) add(token)
+                }
+            }
+            fun mask(text: String) = keys.fold(text) { safe, key -> Secrecy.mask(safe, key) }
+            val masker = Secrecy.Masker()
+            val transcript =
+                Transcript(
+                    Secrecy.mask(mask(title)).ifBlank { tr("Chat", "Чат") },
+                    entries.map { entry ->
+                        val visible =
+                            if (entry.answer) DelegationProtocol.hide(entry.text) else entry.text
+                        entry.copy(text = mask(masker.mask(visible)).trimEnd())
+                    },
+                )
+            scope.ui { choose(transcript, format, saveAs) }
+        }
+    }
+
+    private fun choose(transcript: Transcript, format: ChatFormat, saveAs: (String) -> Path?) {
+        val name =
+            transcript.title.replace(Regex("""[^\p{L}\p{N} _-]+"""), " ").trim().clipLabel(60)
+        val label = tr("Chat", "Чат") + if (name.isBlank()) "" else " - $name"
+        val choice = saveAs(label + format.ending) ?: return
+        val selected = choice.fileName?.toString()
+        if (selected.isNullOrBlank() || selected == "." || selected == "..") {
+            scope.flash(tr("Choose a file name.", "Выберите имя файла."))
+            return
+        }
         val destination =
-            if (choice.fileName.toString().endsWith(format.ending, true)) choice
-            else choice.resolveSibling(choice.fileName.toString() + format.ending)
-        val transcript = Transcript(title, chat.messages.flatMap(::display))
+            if (selected.endsWith(format.ending, true)) choice
+            else choice.resolveSibling(selected + format.ending)
         scope.background {
             val notes = mutableListOf<String>()
             val bytes =
@@ -58,10 +96,21 @@ internal class ChatExport(private val scope: ProjectScope) {
         val speaker = if (message.byAgent) agent else you
         if (message.role == Message.USER) add(Entry(you, message.text))
         if (message.byAgent) {
-            for (part in message.parts) when (part.type) {
-                "text" -> add(Entry(agent, part.text, answer = true))
-                "guidance" -> add(Entry(you, part.text))
+            // A streaming boundary can fall in the middle of a private block or a secret.
+            val text = StringBuilder()
+            fun flush() {
+                if (text.isNotEmpty()) add(Entry(agent, text.toString(), answer = true))
+                text.clear()
             }
+            for (part in message.parts) when (part.type) {
+                "text" -> text.append(part.text)
+                "guidance" -> {
+                    flush()
+                    add(Entry(you, part.text))
+                }
+                else -> if (text.isNotEmpty() && text.last() != '\n') text.append('\n')
+            }
+            flush()
             if (message.error != null) add(Entry(agent, tr("Reply failed", "Ошибка ответа")))
             else if (message.stopped) add(Entry(agent, tr("Stopped", "Ответ остановлен")))
             else if (!message.done) add(Entry(agent, tr("In progress", "Ответ ещё не завершён")))
@@ -78,13 +127,10 @@ internal class ChatExport(private val scope: ProjectScope) {
 
     private class Transcript(val title: String, val entries: List<Entry>) {
         private fun sections(emit: (String, String) -> Unit) {
-            val masker = Secrecy.Masker()
             var previous = ""
             for (entry in entries) {
-                val visible = if (entry.answer) DelegationProtocol.hide(entry.text) else entry.text
-                val body = masker.mask(visible).trimEnd()
-                if (body.isBlank()) continue
-                emit(if (entry.speaker == previous) "" else entry.speaker, body)
+                if (entry.text.isBlank()) continue
+                emit(if (entry.speaker == previous) "" else entry.speaker, entry.text)
                 previous = entry.speaker
             }
         }
