@@ -65,9 +65,9 @@ final class CodexCli {
                     LlmException.Kind.CONFIG,
                     Lang.t(
                             "Cannot prepare a temporary folder for Codex CLI. Check disk space and"
-                                + " permissions.",
+                                    + " permissions.",
                             "Не удалось подготовить временную папку для Codex CLI. Проверьте место"
-                                + " на диске и права доступа."));
+                                    + " на диске и права доступа."));
         } finally {
             if (dir != null)
                 try {
@@ -84,9 +84,9 @@ final class CodexCli {
                 LlmException.Kind.CONFIG,
                 Lang.t(
                         "Cannot start Codex CLI. Install @openai/codex, check codex --version in a"
-                            + " terminal, then restart the IDE.",
+                                + " terminal, then restart the IDE.",
                         "Не удалось запустить Codex CLI. Установите @openai/codex, проверьте codex"
-                            + " --version в терминале и перезапустите IDE."));
+                                + " --version в терминале и перезапустите IDE."));
     }
 
     private static List<String> command(Endpoint ep) throws LlmException {
@@ -189,7 +189,7 @@ final class CodexCli {
                     Lang.t(
                             "Codex CLI did not finish in time or the connection closed. Try again.",
                             "Codex CLI не успел ответить или соединение оборвалось. Повторите"
-                                + " запрос."));
+                                    + " запрос."));
         } finally {
             cancel.remove(stop);
             if (process.isAlive()) stop.run();

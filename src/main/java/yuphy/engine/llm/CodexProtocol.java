@@ -139,9 +139,9 @@ final class CodexProtocol {
                 LlmException.Kind.BAD_REQUEST,
                 Lang.t(
                         "Codex CLI returned an incomplete or unexpected answer. Update the CLI and"
-                            + " try again.",
+                                + " try again.",
                         "Codex CLI вернул неполный ответ или неизвестный формат. Обновите CLI и"
-                            + " повторите запрос."));
+                                + " повторите запрос."));
     }
 
     // The CLI can include private paths, HTTP headers and server payloads in diagnostic messages.
@@ -157,7 +157,7 @@ final class CodexProtocol {
                     LlmException.Kind.AUTH,
                     Lang.t(
                             "Sign in with codex login in a terminal, then check the connection"
-                                + " again.",
+                                    + " again.",
                             "Выполните codex login в терминале и снова проверьте подключение."));
         if (error.contains("429") || error.contains("usage limit") || error.contains("rate limit"))
             return new LlmException(
@@ -176,15 +176,15 @@ final class CodexProtocol {
                     LlmException.Kind.CONFIG,
                     Lang.t(
                             "This version of Codex CLI lacks a required option. Update"
-                                + " @openai/codex.",
+                                    + " @openai/codex.",
                             "Эта версия Codex CLI не поддерживает нужный параметр. Обновите"
-                                + " @openai/codex."));
+                                    + " @openai/codex."));
         return new LlmException(
                 LlmException.Kind.CONFIG,
                 Lang.t(
                         "Codex CLI failed. Check codex login status, the model name and your"
-                            + " connection.",
+                                + " connection.",
                         "Ошибка Codex CLI. Проверьте codex login status, имя модели и подключение к"
-                            + " сети."));
+                                + " сети."));
     }
 }
