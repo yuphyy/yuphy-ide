@@ -151,6 +151,14 @@ Click the gear at the bottom left to open Settings (`Ctrl+,` or `⌘,` on macOS)
 
 A running command finishes before the agent receives your clarification. Attachments, slash commands and one-time access require a separate message. On bb, the agent must support **Steer**.
 
+#### Codex CLI
+
+1. Install the official CLI with `npm install -g @openai/codex` or use an existing installation. Run `codex login` in a terminal, then check `codex login status`. Restart the IDE if it was already running during installation.
+2. In **Settings → Models**, add a model and choose **Codex CLI** as the provider. Keep `default` or enter a model name available to your account.
+3. **Check the connection** sends a short request using your Codex allowance. Save and select the model below the chat input. Try “Explain this project” with read-only access.
+
+The IDE passes the conversation and available tools to the local CLI. Codex uses your sign-in and contacts its model service. The IDE never asks for your Codex credentials. Each step uses an ephemeral `codex exec` process with a read-only sandbox and without your CLI configuration. The IDE manages chat history, permissions, edits and undo. Results appear after each step. If your CLI does not support `--ignore-user-config`, update it before use.
+
 #### Resuming a bb chat
 
 If your connection drops or a document fails to download, open the task in bb to check its status. Choose **Continue** in the original chat to retrieve the result without resending your prompt.
@@ -591,6 +599,14 @@ yuphy .
 | Уточнить текущую задачу | **Уточнить** рядом с черновиком или сообщением в очереди |
 
 Агент получит уточнение после завершения уже запущенной команды. Вложения, команды с `/` и разовый доступ требуют отдельного сообщения. В bb кнопка **Уточнить** доступна, если агент поддерживает уточнения во время работы.
+
+#### Подключение Codex CLI
+
+1. Если официальная команда Codex ещё не установлена, выполните `npm install -g @openai/codex`. В терминале выполните `codex login` и проверьте вход командой `codex login status`. Если IDE была открыта во время установки, перезапустите её.
+2. В «Настройки → Модели» добавьте модель и выберите провайдера **Codex CLI**. Оставьте `default` для автоматического выбора или укажите имя доступной вам модели.
+3. Кнопка **«Проверить подключение»** отправит короткий запрос за счёт лимита Codex. Сохраните настройки и выберите модель под полем ввода. Для начала можно попросить «Объясни устройство проекта» в режиме чтения.
+
+IDE передаёт переписку и список доступных инструментов локальной команде Codex. Команда использует ваш вход и обращается к сервису модели. Вводить ключи Codex в IDE не нужно. Для каждого шага IDE запускает отдельный временный сеанс `codex exec` в режиме чтения без пользовательской конфигурации CLI. Историей чата, разрешениями, правками и откатом управляет IDE. Результат появляется после каждого шага. Если команда не поддерживает `--ignore-user-config`, обновите Codex CLI.
 
 #### Продолжение чата с bb
 

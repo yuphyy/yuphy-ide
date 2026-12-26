@@ -32,6 +32,11 @@ public final class Provider {
         }
     }
 
+    /** Local transport identifier. It is never an HTTP address or a key store entry. */
+    public static final String CODEX = "codex://local";
+
+    public static final String CODEX_DEFAULT = "default";
+
     public static final List<Preset> PRESETS =
             List.of(
                     new Preset(
@@ -55,6 +60,18 @@ public final class Provider {
                                     "model name from your OpenAI account",
                                     "имя модели из кабинета OpenAI"),
                             ""),
+                    new Preset(
+                            "codex",
+                            "Codex CLI",
+                            CODEX,
+                            "default",
+                            Lang.both(
+                                    "Install Codex CLI and run codex login in a terminal. The IDE"
+                                        + " uses your CLI sign-in. Checking sends a short request."
+                                        + " Leave default to let Codex choose the model.",
+                                    "Установите Codex CLI и выполните codex login в терминале. IDE"
+                                        + " использует вход через CLI. Проверка отправит короткий"
+                                        + " запрос. Оставьте default, чтобы Codex выбрал модель.")),
                     new Preset(
                             "openrouter",
                             "OpenRouter",
@@ -105,7 +122,7 @@ public final class Provider {
 
     /** The preset an address belongs to ("custom" when it is not a known one). */
     public static Preset byUrl(String baseUrl) {
-        String n = normalize(baseUrl);
+        String n = endpoint(baseUrl);
         if (n != null) {
             for (Preset p : PRESETS)
                 if (!p.baseUrl().isEmpty() && p.baseUrl().equalsIgnoreCase(n)) return p;
@@ -140,6 +157,10 @@ public final class Provider {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    public static String endpoint(String address) {
+        return CODEX.equals(address) ? CODEX : normalize(address);
     }
 
     private static boolean isLocalName(String s) {

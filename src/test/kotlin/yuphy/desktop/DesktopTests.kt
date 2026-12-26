@@ -14,6 +14,7 @@ import yuphy.desktop.application.bb.fileMirrorTests
 import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.blockDecisionTests
 import yuphy.desktop.application.chat.chatTests
+import yuphy.desktop.application.chat.codexTests
 import yuphy.desktop.application.chat.languageTests
 import yuphy.desktop.application.chat.messageDraftTests
 import yuphy.desktop.application.chat.messageQueueTests
@@ -97,6 +98,7 @@ fun main() {
     bbGuidanceTests()
     bbCompatibilityTests()
     bbStabilityTests()
+    codexTests()
     settingsTests()
     installedSkillsTests()
     systemTests()

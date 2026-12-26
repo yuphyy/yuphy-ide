@@ -34,7 +34,7 @@ import yuphy.engine.llm.Provider
 internal fun Welcome(app: App) {
     val p = c
     val ready =
-        Provider.normalize(app.settings.baseUrl) != null && app.settings.model.isNotBlank() ||
+        Provider.endpoint(app.settings.baseUrl) != null && app.settings.model.isNotBlank() ||
             app.settings.bb.any { it.ready }
     Box(
         Modifier.fillMaxSize().padding(horizontal = 6.dp).background(p.panel, round(11)),

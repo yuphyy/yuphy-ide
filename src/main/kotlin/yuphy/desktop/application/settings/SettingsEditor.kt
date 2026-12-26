@@ -38,7 +38,7 @@ class SettingsEditor(
     private fun wrongAddress(edited: Settings): Problem? {
         val wrong =
             edited.connections().firstOrNull {
-                it.baseUrl.isNotBlank() && Provider.normalize(it.baseUrl) == null
+                it.baseUrl.isNotBlank() && Provider.endpoint(it.baseUrl) == null
             } ?: return null
         return Problem(
             Part.MODEL,

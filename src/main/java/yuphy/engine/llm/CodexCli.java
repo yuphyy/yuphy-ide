@@ -1,0 +1,215 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.engine.llm;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
+import yuphy.engine.common.Cancel;
+import yuphy.engine.common.Lang;
+import yuphy.engine.file.Folders;
+import yuphy.engine.process.ProcessLauncher;
+import yuphy.engine.process.Shell;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+/** The CLI is the model, not a second executor. Only the IDE runs the requested tools. */
+final class CodexCli {
+    private static final int MAX_OUTPUT = 8 * 1024 * 1024;
+    private static final int MAX_ERRORS = 64 * 1024;
+    private static final int MINUTES = 10;
+    private static final String SCHEMA_FILE = "reply.json";
+
+    private CodexCli() {}
+
+    static ModelReply chat(
+            ProcessLauncher launcher,
+            Endpoint ep,
+            List<JsonObject> messages,
+            JsonArray tools,
+            AnswerListener listener,
+            Cancel cancel)
+            throws LlmException {
+        cancel.check();
+        if (launcher == null) throw unavailable();
+        List<String> command = command(ep);
+        String prompt = CodexProtocol.prompt(messages, tools);
+        Path dir = null;
+        try {
+            // No project config, instructions, attachments or credentials in the working folder.
+            dir = Files.createTempDirectory("codex-");
+            Files.writeString(dir.resolve(SCHEMA_FILE), CodexProtocol.SCHEMA);
+            cancel.check();
+            Process process;
+            try {
+                process = launcher.startSeparate(command, Map.of(), dir);
+            } catch (IOException e) {
+                throw unavailable();
+            }
+            Output out = exchange(process, prompt, cancel);
+            cancel.check();
+            return CodexProtocol.reply(out.code, out.output, out.errors, tools, listener);
+        } catch (IOException e) {
+            throw new LlmException(
+                    LlmException.Kind.CONFIG,
+                    Lang.t(
+                            "Cannot prepare a temporary folder for Codex CLI. Check disk space and"
+                                + " permissions.",
+                            "Не удалось подготовить временную папку для Codex CLI. Проверьте место"
+                                + " на диске и права доступа."));
+        } finally {
+            if (dir != null)
+                try {
+                    Folders.delete(dir);
+                } catch (IOException ignored) {
+                    // Windows may still hold the static response schema. No chat data was written
+                    // here.
+                }
+        }
+    }
+
+    private static LlmException unavailable() {
+        return new LlmException(
+                LlmException.Kind.CONFIG,
+                Lang.t(
+                        "Cannot start Codex CLI. Install @openai/codex, check codex --version in a"
+                            + " terminal, then restart the IDE.",
+                        "Не удалось запустить Codex CLI. Установите @openai/codex, проверьте codex"
+                            + " --version в терминале и перезапустите IDE."));
+    }
+
+    private static List<String> command(Endpoint ep) throws LlmException {
+        List<String> command =
+                new ArrayList<>(
+                        List.of(
+                                "codex",
+                                "exec",
+                                "--json",
+                                "--ephemeral",
+                                "--ignore-user-config",
+                                "--sandbox",
+                                "read-only",
+                                "--skip-git-repo-check",
+                                "--output-schema",
+                                SCHEMA_FILE,
+                                "-c",
+                                "approval_policy=never",
+                                "-c",
+                                "web_search=disabled",
+                                "-c",
+                                "analytics.enabled=false",
+                                "-c",
+                                "check_for_update_on_startup=false"));
+        for (String feature :
+                List.of(
+                        "shell_tool",
+                        "unified_exec",
+                        "shell_snapshot",
+                        "apps",
+                        "plugins",
+                        "hooks",
+                        "multi_agent",
+                        "multi_agent_v2",
+                        "memories",
+                        "skill_search",
+                        "view_image",
+                        "computer_use",
+                        "image_generation",
+                        "goals",
+                        "code_mode")) {
+            command.add("-c");
+            command.add("features." + feature + "=false");
+        }
+        if (!Provider.CODEX_DEFAULT.equals(ep.model())) {
+            // npm on Windows may resolve to a .cmd shim. Never pass shell syntax to it.
+            if (ep.model() == null || !ep.model().matches("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}"))
+                throw invalidModel();
+            command.add("--model");
+            command.add(ep.model());
+        }
+        if (ep.effort() != null && !ep.effort().isBlank()) {
+            if (!List.of("none", "minimal", "low", "medium", "high", "xhigh", "max")
+                    .contains(ep.effort())) throw invalidModel();
+            command.add("-c");
+            command.add("model_reasoning_effort=" + ep.effort());
+        }
+        command.add("-");
+        return command;
+    }
+
+    private static LlmException invalidModel() {
+        return new LlmException(
+                LlmException.Kind.CONFIG,
+                Lang.t(
+                        "Check the Codex model name and reasoning level.",
+                        "Проверьте имя модели Codex и уровень размышления."));
+    }
+
+    private record Output(int code, String output, String errors) {}
+
+    private static Output exchange(Process process, String prompt, Cancel cancel)
+            throws LlmException {
+        Runnable stop = () -> Shell.kill(process);
+        cancel.onCancel(stop);
+        try {
+            var read = async(() -> capture(process.getInputStream(), MAX_OUTPUT));
+            var errors = async(() -> capture(process.getErrorStream(), MAX_ERRORS));
+            var write =
+                    async(() -> {
+                        try (var input = process.getOutputStream()) {
+                            input.write(prompt.getBytes(StandardCharsets.UTF_8));
+                        }
+                        return true;
+                    });
+            if (!process.waitFor(MINUTES, TimeUnit.MINUTES)) throw new TimeoutException();
+            cancel.check();
+            if (process.exitValue() == 0) write.get(5, TimeUnit.SECONDS);
+            return new Output(
+                    process.exitValue(),
+                    read.get(5, TimeUnit.SECONDS),
+                    errors.get(5, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Cancel.Cancelled();
+        } catch (ExecutionException | TimeoutException e) {
+            cancel.check();
+            throw new LlmException(
+                    LlmException.Kind.NETWORK,
+                    Lang.t(
+                            "Codex CLI did not finish in time or the connection closed. Try again.",
+                            "Codex CLI не успел ответить или соединение оборвалось. Повторите"
+                                + " запрос."));
+        } finally {
+            cancel.remove(stop);
+            if (process.isAlive()) stop.run();
+        }
+    }
+
+    private static <T> FutureTask<T> async(Callable<T> work) {
+        FutureTask<T> task = new FutureTask<>(work);
+        Thread.startVirtualThread(task);
+        return task;
+    }
+
+    private static String capture(InputStream stream, int limit) throws IOException {
+        try (stream) {
+            byte[] data = stream.readNBytes(limit + 1);
+            if (data.length > limit) {
+                stream.transferTo(java.io.OutputStream.nullOutputStream());
+                if (limit == MAX_OUTPUT) return "";
+            }
+            return new String(data, StandardCharsets.UTF_8);
+        }
+    }
+}

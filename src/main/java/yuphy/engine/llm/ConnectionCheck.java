@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import yuphy.engine.api.AgentConfig;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
+import yuphy.engine.process.ProcessLauncher;
 
 import java.net.http.HttpClient;
 import java.util.List;
@@ -26,6 +27,11 @@ public final class ConnectionCheck {
     private ConnectionCheck() {}
 
     public static Result run(HttpClient http, AgentConfig cfg, String key) {
+        return run(http, cfg, key, null);
+    }
+
+    public static Result run(
+            HttpClient http, AgentConfig cfg, String key, ProcessLauncher launcher) {
         Endpoint ep;
         try {
             ep = EndpointFactory.create(cfg, key, cfg.model(), cfg.effort());
@@ -33,7 +39,7 @@ public final class ConnectionCheck {
             return new Result(false, e.getMessage(), null);
         }
         try {
-            return new Result(true, ask(http, ep), null);
+            return new Result(true, ask(http, ep, launcher), null);
         } catch (LlmException e) {
             // the usual mistake is an address without the version
             if (e.kind() == LlmException.Kind.NOT_FOUND && !ep.baseUrl().matches(".*/v\\d+.*")) {
@@ -49,7 +55,7 @@ public final class ConnectionCheck {
                 try {
                     return new Result(
                             true,
-                            ask(http, v1)
+                            ask(http, v1, launcher)
                                     + Lang.t(
                                             " The address was corrected: /v1 was added to it.",
                                             " Адрес исправлен: к нему добавлено /v1."),
@@ -62,7 +68,8 @@ public final class ConnectionCheck {
         }
     }
 
-    private static String ask(HttpClient http, Endpoint ep) throws LlmException {
+    private static String ask(HttpClient http, Endpoint ep, ProcessLauncher launcher)
+            throws LlmException {
         boolean[] dropped = {false};
         AnswerListener sink =
                 new AnswerListener() {
@@ -73,7 +80,7 @@ public final class ConnectionCheck {
                 };
         long started = System.currentTimeMillis();
         ModelReply r =
-                new LlmClient(http)
+                new LlmClient(http, launcher)
                         .chat(
                                 ep,
                                 List.of(

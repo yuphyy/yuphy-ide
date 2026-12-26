@@ -105,7 +105,7 @@ public final class CommitWriter {
             ModelReply r;
             try {
                 r =
-                        new LlmClient(host.httpClient())
+                        new LlmClient(host.httpClient(), host)
                                 .chat(ep, ask, null, AnswerListener.SILENT, cancel);
             } catch (LlmException e) {
                 if (e.kind() != LlmException.Kind.CONTEXT || tries > 2) throw e;

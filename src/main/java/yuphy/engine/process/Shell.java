@@ -198,7 +198,7 @@ public final class Shell {
         }
     }
 
-    static void kill(Process p) {
+    public static void kill(Process p) {
         try {
             p.toHandle().descendants().forEach(ProcessHandle::destroyForcibly);
         } catch (RuntimeException ignored) {

@@ -75,10 +75,12 @@ internal class ProviderCheck(
      * corrected.
      */
     fun run() = ask { config, key ->
-        val outcome = ConnectionCheck.run(app.services.httpClient(), config, key)
+        val outcome = ConnectionCheck.run(app.services.httpClient(), config, key, app.services)
         app.ui {
-            verdict = Verdict(outcome.text(), outcome.ok())
             val connection = now().connection
+            if (connection.baseUrl != config.baseUrl() || connection.model != config.model())
+                return@ui
+            verdict = Verdict(outcome.text(), outcome.ok())
             if (
                 outcome.ok() && outcome.baseUrl() != null && outcome.baseUrl() != connection.baseUrl
             )

@@ -25,8 +25,11 @@ data class Connection(
     val extraHeaders: String = "",
     val extraParams: String = "",
 ) {
+    val codex: Boolean
+        get() = baseUrl == Provider.CODEX
+
     val ready: Boolean
-        get() = Provider.normalize(baseUrl) != null && Models.valid(model.trim())
+        get() = Provider.endpoint(baseUrl) != null && Models.valid(model.trim())
 
     val empty: Boolean
         get() = baseUrl.isBlank() && model.isBlank()
@@ -34,9 +37,11 @@ data class Connection(
     /** "api.z.ai" */
     val host: String
         get() =
-            Provider.normalize(baseUrl)?.let {
-                runCatching { URI.create(it).authority }.getOrNull()
-            } ?: baseUrl.trim()
+            if (codex) "Codex CLI"
+            else
+                Provider.normalize(baseUrl)?.let {
+                    runCatching { URI.create(it).authority }.getOrNull()
+                } ?: baseUrl.trim()
 
     val title: String
         get() =
@@ -44,7 +49,13 @@ data class Connection(
                 models().firstOrNull()?.label() ?: host.ifEmpty { tr("New model", "Новая модель") }
             }
 
-    fun models(): List<Models.Option> = Models.all(model, extraModels)
+    fun models(): List<Models.Option> {
+        val options = Models.all(model, extraModels)
+        if (!codex) return options
+        return options.map {
+            if (it.id() == Provider.CODEX_DEFAULT) Models.Option(it.id(), "Codex CLI") else it
+        }
+    }
 
     companion object {
         /** The connection that older versions had as the only one. */

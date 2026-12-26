@@ -13,6 +13,7 @@ import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Dropdown
 import yuphy.desktop.ui.kit.Field
+import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Menu
 import yuphy.desktop.ui.kit.Tick
@@ -33,7 +34,8 @@ internal fun ConnectionForm(
 ) {
     val now by rememberUpdatedState(ConnectionCheckInput(all.config(one), key?.trim() ?: "", one))
     val apply by rememberUpdatedState(change)
-    val check = remember { ProviderCheck(app, { now }) { apply(it) } }
+    val check =
+        remember(one.id, one.baseUrl, one.model) { ProviderCheck(app, { now }) { apply(it) } }
     if (all.more.isNotEmpty())
         Item(tr("Name in the list", "Название в списке")) {
             Field(
@@ -44,7 +46,7 @@ internal fun ConnectionForm(
             )
         }
     ProviderFields(one, change, reloadKey)
-    KeyField(one, key, setKey)
+    if (!one.codex) KeyField(one, key, setKey)
     ModelField(one, check, change)
     Action(
         tr("Check the connection", "Проверить подключение"),
@@ -54,13 +56,16 @@ internal fun ConnectionForm(
         check.run()
     }
     Said(check.verdict)
-    ThinkingField(one, change)
+    if (!one.codex || one.model != Provider.CODEX_DEFAULT) ThinkingField(one, change)
     Item(
         tr("More models of this provider", "Ещё модели этого провайдера"),
-        tr(
-            "With the same address and key. One per line: name, or name | label",
-            "С тем же адресом и ключом. По одной в строке: имя или имя | подпись",
-        ),
+        if (one.codex)
+            tr("One Codex model name per line.", "По одному имени модели Codex в строке.")
+        else
+            tr(
+                "With the same address and key. One per line: name, or name | label",
+                "С тем же адресом и ключом. По одной в строке: имя или имя | подпись",
+            ),
     ) {
         Field(
             one.extraModels,
@@ -70,7 +75,7 @@ internal fun ConnectionForm(
             code = true,
         )
     }
-    LimitsAndExtras(one, change)
+    if (!one.codex) LimitsAndExtras(one, change)
 }
 
 @Composable
@@ -85,8 +90,25 @@ private fun ProviderFields(
             preset?.label() ?: "",
             {
                 Provider.PRESETS.map { x ->
-                    Choice(x.label(), x.baseUrl(), x.id() == preset?.id()) {
-                        one.copy(baseUrl = x.baseUrl()).let {
+                    Choice(
+                        x.label(),
+                        if (x.baseUrl() == Provider.CODEX) "" else x.baseUrl(),
+                        x.id() == preset?.id(),
+                    ) {
+                        val next =
+                            when {
+                                x.baseUrl() == one.baseUrl -> one
+                                x.baseUrl() == Provider.CODEX ->
+                                    Connection(
+                                        one.id,
+                                        one.name,
+                                        Provider.CODEX,
+                                        Provider.CODEX_DEFAULT,
+                                    )
+                                one.codex -> Connection(one.id, one.name, x.baseUrl())
+                                else -> one.copy(baseUrl = x.baseUrl())
+                            }
+                        next.let {
                             change(it)
                             reloadKey(it)
                         }
@@ -96,6 +118,10 @@ private fun ProviderFields(
             Modifier.fillMaxWidth(),
             framed = true,
         )
+    }
+    if (one.codex) {
+        Label(preset?.note().orEmpty())
+        return
     }
     Item(tr("Address", "Адрес"), preset?.note() ?: "") {
         Field(
@@ -155,20 +181,21 @@ private fun ModelField(one: Connection, check: ProviderCheck, change: (Connectio
                 presetOf(one)?.modelHint() ?: "",
                 code = true,
             )
-            Box {
-                Action(tr("Choose from the list", "Выбрать из списка"), enabled = !check.busy) {
-                    check.loadModels()
+            if (!one.codex)
+                Box {
+                    Action(tr("Choose from the list", "Выбрать из списка"), enabled = !check.busy) {
+                        check.loadModels()
+                    }
+                    val list = check.models ?: emptyList()
+                    Menu(
+                        list.isNotEmpty(),
+                        { check.closeModels() },
+                        list.map { m ->
+                            Choice(m, chosen = m == one.model) { change(one.copy(model = m)) }
+                        },
+                        toRight = true,
+                    )
                 }
-                val list = check.models ?: emptyList()
-                Menu(
-                    list.isNotEmpty(),
-                    { check.closeModels() },
-                    list.map { m ->
-                        Choice(m, chosen = m == one.model) { change(one.copy(model = m)) }
-                    },
-                    toRight = true,
-                )
-            }
         }
     }
 }

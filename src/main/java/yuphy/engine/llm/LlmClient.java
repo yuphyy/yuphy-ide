@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Json;
 import yuphy.engine.common.Lang;
+import yuphy.engine.process.ProcessLauncher;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,8 +37,14 @@ public final class LlmClient {
     private static final int MAX_ERROR_BODY = 64 * 1024;
 
     private final HttpClient http;
+    private final ProcessLauncher launcher;
 
     public LlmClient(HttpClient http) {
+        this(http, null);
+    }
+
+    public LlmClient(HttpClient http, ProcessLauncher launcher) {
+        this.launcher = launcher;
         this.http = http;
     }
 
@@ -61,6 +68,8 @@ public final class LlmClient {
             AnswerListener listener,
             Cancel cancel)
             throws LlmException {
+        if (Provider.CODEX.equals(endpoint.baseUrl()))
+            return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel);
         ProviderQuirks quirks = ProviderQuirks.of(endpoint);
         int failures = 0, adaptations = 0;
         while (true) {
@@ -214,6 +223,7 @@ public final class LlmClient {
 
     /** Model names the provider lists at GET /models. */
     public List<String> models(Endpoint endpoint, Cancel cancel) throws LlmException {
+        if (Provider.CODEX.equals(endpoint.baseUrl())) return List.of(Provider.CODEX_DEFAULT);
         HttpResponse<InputStream> resp =
                 send(
                         ChatRequest.to(endpoint, "/models")

@@ -13,7 +13,7 @@ public final class EndpointFactory {
     /** Puts the settings together; the mistakes in them become messages for the user. */
     public static Endpoint create(AgentConfig cfg, String key, String model, String effort)
             throws LlmException {
-        String url = Provider.normalize(cfg.baseUrl());
+        String url = Provider.endpoint(cfg.baseUrl());
         if (url == null)
             throw new LlmException(
                     LlmException.Kind.CONFIG,
@@ -26,6 +26,8 @@ public final class EndpointFactory {
                     Lang.t(
                             "The model is not set. Enter the model name in the settings.",
                             "Не указана модель. Введите Model URI в настройках."));
+        if (Provider.CODEX.equals(url))
+            return new Endpoint(url, "", model, effort, 0, "", new JsonObject());
         return new Endpoint(
                 url,
                 key == null ? "" : key.trim(),

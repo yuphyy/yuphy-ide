@@ -43,7 +43,7 @@ final class Conversation {
         this.history = history;
         this.config = context.config();
         this.endpoint = context.endpoint();
-        this.llm = new LlmClient(context.host().httpClient());
+        this.llm = new LlmClient(context.host().httpClient(), context.host());
         this.progress = progress;
         this.cancel = context.cancel();
     }
