@@ -29,8 +29,30 @@ internal class MirrorExchange(
     /** The answer to the question whether the project may leave this computer. */
     val agreed = CompletableFuture<Boolean>()
 
+    fun checkFolder() {
+        if (
+            task.thread.isNotEmpty() &&
+                task.path.isNotEmpty() &&
+                client.here != (task.path == mirror.project.base().toString())
+        )
+            throw BbException(
+                tr(
+                    "The bb computer or project folder has changed. Restore the original settings to continue.",
+                    "Компьютер или папка проекта bb изменились. Для продолжения верните прежние настройки.",
+                )
+            )
+    }
+
     /** The first time the user is asked: a whole project leaves this computer. */
     fun send(status: (String) -> Unit) {
+        // bb 0.51 and 0.52 allow edits even in their least permissive execution mode.
+        if (client.here && (task.access == "read" || task.look))
+            throw BbException(
+                tr(
+                    "bb cannot enforce read-only access in the open folder. Choose a local read-only model.",
+                    "bb не может запретить изменения в открытой папке. Выберите локальную модель с доступом только для чтения.",
+                )
+            )
         task.mirror = true
         status(tr("Looking at the files of the project…", "Смотрю файлы проекта…"))
         val shot = mirror.shot(task.filesOnly)

@@ -24,6 +24,7 @@ internal class BbTaskWatcher(
     private val task: BbTask,
     private val log: BbEventTranslator,
     private val cancel: Cancel,
+    private val machine: String = "",
     private val whileRunning: () -> Unit = {},
 ) {
     /** The branch the work will be compared with. */
@@ -68,11 +69,22 @@ internal class BbTaskWatcher(
         if (page !is JsonArray) throw unreadableLog()
         val records = page.objects()
         // A server that repeats a page must not trap the final read in an endless loop.
-        if (
-            records.size != page.size() ||
-                records.any { (it.text("seq").toLongOrNull() ?: 0) <= after }
-        )
-            throw unreadableLog()
+        if (records.size != page.size()) throw unreadableLog()
+        var previous = after
+        for (record in records) {
+            val seq = record.text("seq").toLongOrNull() ?: throw unreadableLog()
+            val thread = record.text("threadId")
+            val environment = record.text("environmentId")
+            if (
+                seq <= previous ||
+                    thread.isNotEmpty() && thread != task.thread ||
+                    task.environment.isNotEmpty() &&
+                        environment.isNotEmpty() &&
+                        environment != task.environment
+            )
+                throw unreadableLog()
+            previous = seq
+        }
         return records
     }
 
@@ -145,7 +157,16 @@ internal class BbTaskWatcher(
             // the last records may have come after the previous look at the log
             while (true) {
                 val rest = read { records(maxOf(task.from, log.seq)) }
-                if (rest.isEmpty()) return status
+                if (rest.isEmpty()) {
+                    if (
+                        status == "idle" &&
+                            log.problem == null &&
+                            (log.outcome !in setOf("completed", "failed", "interrupted") ||
+                                log.outcome == "completed" && log.unfinishedCommand)
+                    )
+                        throw unreadableLog()
+                    return status
+                }
                 rest.forEach(log::take)
             }
         }
@@ -168,14 +189,55 @@ internal class BbTaskWatcher(
         return null
     }
 
+    // Older versions omit some identifiers. A missing field must never erase an existing binding.
+    private fun checkedDetails(checkAccess: Boolean = true): JsonObject {
+        val response = details()
+        val thread = response.get("thread") as? JsonObject ?: response
+        val environment = response.get("environment") as? JsonObject
+        fun match(expected: String, actual: String) {
+            if (expected.isNotEmpty() && actual.isNotEmpty() && expected != actual)
+                throw missingDetails()
+        }
+        val project = thread.text("projectId")
+        val id = thread.text("environmentId")
+        match(task.project, project)
+        match(task.environment, id)
+        match(machine, thread.text("hostId"))
+        if (environment != null) {
+            match(task.project.ifEmpty { project }, environment.text("projectId"))
+            match(task.environment.ifEmpty { id }, environment.text("id"))
+            match(machine, environment.text("hostId"))
+            match(task.path, environment.text("path"))
+        }
+        val mode = (response.get("executionOptions") as? JsonObject)?.text("permissionMode")
+        if (
+            checkAccess &&
+                mode == "full" &&
+                task.access != "full" &&
+                (task.mirror || task.access in listOf("auto", "accept-edits"))
+        )
+            throw BbException(
+                tr(
+                    "bb reports full access for a restricted task. Check its permissions in bb before continuing.",
+                    "bb сообщил о полном доступе для задачи с ограничениями. Перед продолжением проверьте права в bb.",
+                )
+            )
+        return response
+    }
+
+    fun verify(resuming: Boolean) {
+        // A new message will set its own mode. The old turn may have had one-time full access.
+        read { checkedDetails(checkAccess = resuming) }
+    }
+
     /** Asks bb about the task itself. */
     private fun look(): String {
-        val o = details()
+        val o = checkedDetails()
         val thread = o.get("thread") as? JsonObject ?: o
         (o.get("environment") as? JsonObject)?.let { e ->
-            task.path = e.text("path")
-            task.environment = e.text("id")
-            task.branch = e.text("branchName")
+            task.path = e.text("path").ifEmpty { task.path }
+            task.environment = e.text("id").ifEmpty { task.environment }
+            task.branch = e.text("branchName").ifEmpty { task.branch }
             mergeBase = e.text("mergeBaseBranch")
             log.root = task.path
         }
@@ -301,8 +363,8 @@ internal class BbTaskWatcher(
     private fun missingDetails() =
         BbException(
             tr(
-                "bb did not return the requested task or its environment. Check the task in bb.",
-                "bb не вернул нужную задачу или её рабочую среду. Проверьте задачу в bb.",
+                "Cannot confirm the original bb task. Check its project, computer and folder in bb.",
+                "Не удалось подтвердить исходную задачу bb. Проверьте проект, компьютер и папку в bb.",
             )
         )
 

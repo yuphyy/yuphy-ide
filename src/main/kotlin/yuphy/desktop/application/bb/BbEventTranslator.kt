@@ -61,6 +61,9 @@ class BbEventTranslator(
     private val texts = HashMap<String, StringBuilder>()
     private val outputs = HashMap<String, StringBuilder>()
     private val open = LinkedHashMap<String, JsonObject>()
+    internal val unfinishedCommand: Boolean
+        get() = open.values.any { it.text("tool") == "Bash" && it.text("state") == "run" }
+
     private val helpers = HashMap<String, String>()
     internal var continued = false
     private val counters = HashMap<String, BbTokenUsage>()
@@ -88,10 +91,13 @@ class BbEventTranslator(
                     status(tr("Thinking…", "Думает…"))
                 }
             "turn/completed" -> {
-                outcome = d.text("status").ifEmpty { "completed" }
+                if (d.text("parentToolCallId").isNotEmpty()) return
+                outcome = d.text("status")
                 (d.get("error") as? JsonObject)?.let { problem = it.text("message") }
                 if (outcome == "completed")
-                    for (s in open.values.toList()) if (s.text("state") == "run")
+                    for (s in open.values.toList()) if (
+                        s.text("state") == "run" && s.text("tool") != "Bash"
+                    )
                         step(s) { addProperty("state", "ok") }
             }
             "item/started",
@@ -278,7 +284,13 @@ class BbEventTranslator(
         val reported = state(item, ended)
         val code = d.exitCode
         if (code != null) s.addProperty("exitCode", code)
-        val state = if (reported == "ok" && code != null && code != 0) "err" else reported
+        val state =
+            when {
+                reported != "ok" -> reported
+                code != null && code != 0 -> "err"
+                kind == "commandExecution" && code == null -> "run"
+                else -> "ok"
+            }
         said = ""
         step(s) { addProperty("state", state) }
         if (state == "run") status(tr("Working…", "Работает…"))

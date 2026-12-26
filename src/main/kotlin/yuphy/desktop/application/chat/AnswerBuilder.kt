@@ -24,13 +24,17 @@ class AnswerBuilder(private val answer: Message) {
     // reconnection fails halfway through replay, or the project closes before the first record.
     private val waiting = ArrayDeque<IndexedValue<AnswerPart>>()
 
+    // Rebuild the log separately. A second interruption must not truncate the saved history.
+    private var replay: MutableList<AnswerPart>? = null
+
     internal fun replayBb(kept: Int) {
         val start = kept.coerceIn(0, answer.parts.size)
         for (index in start until answer.parts.size) {
             val part = answer.parts[index]
             if (part.type == "guidance") waiting.add(IndexedValue(index, part))
         }
-        answer.parts.subList(start, answer.parts.size).removeAll { it.type != "guidance" }
+        if (start < answer.parts.size)
+            replay = (answer.parts.take(start) + waiting.map { it.value }).toMutableList()
     }
 
     internal fun beforeBbRecord(sequence: Long) {
@@ -45,9 +49,10 @@ class AnswerBuilder(private val answer: Message) {
     }
 
     private val parts: MutableList<AnswerPart>
-        get() =
-            if (waiting.isEmpty()) answer.parts
-            else answer.parts.subList(0, answer.parts.size - waiting.size)
+        get() {
+            val all = replay ?: answer.parts
+            return if (waiting.isEmpty()) all else all.subList(0, all.size - waiting.size)
+        }
 
     /** The agent has said that nothing more will come. */
     var finished = false
@@ -55,6 +60,17 @@ class AnswerBuilder(private val answer: Message) {
 
     /** Returns true when a permission is asked: the user must see it. */
     fun take(event: JsonObject, now: Long = System.currentTimeMillis()): Boolean {
+        val ask = applyEvent(event, now)
+        replay?.let { rebuilt ->
+            if (ask || finished || rebuilt.size > answer.parts.size) {
+                answer.parts = rebuilt
+                replay = null
+            }
+        }
+        return ask
+    }
+
+    private fun applyEvent(event: JsonObject, now: Long): Boolean {
         val type = event.text("type")
         if (type in ENDS_THOUGHT) endThought(now)
         when (type) {

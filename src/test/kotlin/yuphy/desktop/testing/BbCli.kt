@@ -153,8 +153,12 @@ internal class BbCli(
         call()
         val sent = root.resolve("sent")
         return when (command) {
+            "thread interactions" -> """{"ok":true}"""
             "thread spawn" -> """{"id":"thr_live","status":"starting"}"""
             "thread show" -> {
+                if (Files.exists(root.resolve("slow"))) Thread.sleep(20_000)
+                val details = root.resolve("details")
+                if (Files.exists(details)) return Files.readString(details)
                 val status = if (Files.exists(sent)) "idle" else "running"
                 """{"thread":{"id":"thr_live","status":"$status"}}"""
             }
@@ -290,7 +294,8 @@ internal class BbCli(
             "thread show" -> {
                 val id = args[2]
                 val path = JsonPrimitive(Files.readString(root.resolve("$id/env")))
-                """{"thread":{"id":"$id","status":"idle","projectId":"proj_9"},"executionOptions":{"model":"m"},"environment":{"id":"env_$id","path":$path}}"""
+                val project = Files.readString(root.resolve("$id/project"))
+                """{"thread":{"id":"$id","status":"idle","projectId":"$project"},"executionOptions":{"model":"m"},"environment":{"id":"env_$id","path":$path}}"""
             }
             else -> fail("unknown_command", "no such command")
         }
@@ -316,6 +321,7 @@ internal class BbCli(
                 check(option("--new-environment") == "personal")
                 Files.createDirectories(terminal.home.resolve("personal")).toString()
             } else option("--environment")
+        Files.writeString(thread.resolve("project"), option("--project"))
         Files.writeString(thread.resolve("env"), env)
         work(thread)
         return """{"id":"$id","status":"starting"}"""

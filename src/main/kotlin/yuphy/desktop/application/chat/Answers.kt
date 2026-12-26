@@ -246,8 +246,7 @@ class Answers(
         }
     }
 
-    private fun goesOnInBb(answer: Message) =
-        answer.bbTask?.let { it.open && selection.server(it.server) != null } == true
+    private fun goesOnInBb(answer: Message) = answer.bbTask?.open == true
 
     // ------------------------------------------------------------- the end --
 
@@ -372,7 +371,12 @@ class Answers(
     fun restore() {
         val alive = ArrayList<Pair<Chat, Message>>()
         for (chat in chats.all) for (m in chat.messages) if (m.byAgent) {
-            if (!m.done && m === chat.messages.last() && goesOnInBb(m)) alive.add(chat to m)
+            if (
+                !m.done &&
+                    m === chat.messages.last() &&
+                    m.bbTask?.let { it.open && selection.server(it.server) != null } == true
+            )
+                alive.add(chat to m)
             else {
                 if (!m.done) m.stopped = true
                 m.finish()

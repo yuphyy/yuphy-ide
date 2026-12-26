@@ -204,6 +204,21 @@ class ProjectMirror(private val app: AppServices, val project: ProjectInfo, serv
     /** The project of bb that stands on this folder. */
     private fun register(client: BbClient, folder: String, task: BbTask) {
         val known = client.projects()
+        if (client.here) {
+            val matches = known.filter { samePlace(it.path, folder) && it.machine.isNotEmpty() }
+            if (matches.isNotEmpty()) {
+                val computer =
+                    client.machine().getOrNull(1)
+                        ?: client.machines().singleOrNull { it.server }?.id
+                if (matches.any { it.machine != computer })
+                    throw BbException(
+                        tr(
+                            "This folder is registered on another bb computer. Check the selected computer and folder.",
+                            "Эта папка зарегистрирована на другом компьютере bb. Проверьте выбранный компьютер и папку.",
+                        )
+                    )
+            }
+        }
         if (
             notes.project.isEmpty() ||
                 known.none {

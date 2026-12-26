@@ -54,7 +54,7 @@ class BbTaskRun(
         get() = maxOf(task.from, log.seq)
 
     private val watcher =
-        BbTaskWatcher(client, task, log, cancel) {
+        BbTaskWatcher(client, task, log, cancel, server.machine) {
             takeGuidance?.invoke { words ->
                 try {
                     val reply =
@@ -117,7 +117,12 @@ class BbTaskRun(
     /** Answers a question of the agent. */
     fun decide(id: String, yes: Boolean, grant: Boolean, session: Boolean) {
         if (id == MirrorExchange.CONSENT) exchange?.agreed?.complete(yes)
-        else if (!yes) client.ask("thread", "interactions", "deny", id, task.thread)
+        else if (
+            !yes ||
+                task.mirror &&
+                    (task.access == "read" || task.look || grant && task.access == "edit")
+        )
+            client.ask("thread", "interactions", "deny", id, task.thread)
         else if (grant)
             client.ask(
                 "thread",
@@ -171,6 +176,20 @@ class BbTaskRun(
         listener = events
         log.continued = task.thread.isNotEmpty() && (words != null || task.from > 0)
         try {
+            if (task.machine != null && task.machine != server.machine)
+                throw BbException(
+                    tr(
+                        "The selected bb computer has changed. Select the original computer to continue.",
+                        "Выбран другой компьютер bb. Чтобы продолжить, выберите исходный компьютер.",
+                    )
+                )
+            exchange?.checkFolder()
+            if (
+                task.thread.isNotEmpty() &&
+                    (task.path.isNotEmpty() || task.environment.isNotEmpty())
+            )
+                watcher.verify(resuming = words == null)
+            task.machine = server.machine
             var next = words
             var status: String
             while (true) {
@@ -188,7 +207,7 @@ class BbTaskRun(
                 takeResult(project, title, author)
                 task.last = log.seq
                 task.open = false
-                if (log.outcome != "completed" && !(log.outcome == null && status == "idle")) break
+                if (status != "idle" || log.outcome != "completed" || log.problem != null) break
                 next = more?.invoke(log.words) ?: break
                 cancel.check()
                 log.again()
@@ -205,10 +224,7 @@ class BbTaskRun(
 
     private fun tellEnd(status: String) {
         val problem = log.problem
-        val failed =
-            log.outcome == "failed" ||
-                log.outcome == "interrupted" ||
-                log.outcome == null && (problem != null || status == "error")
+        val failed = status == "error" || log.outcome != "completed" || problem != null
         if (log.outcome == "interrupted" && problem == null) listener(event("stopped"))
         else if (failed)
             listener(

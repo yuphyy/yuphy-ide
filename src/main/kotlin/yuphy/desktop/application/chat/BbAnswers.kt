@@ -167,7 +167,16 @@ internal class BbAnswers(
      */
     fun resume(chat: Chat, answer: Message) {
         val task = answer.bbTask ?: return
-        val server = selection.server(task.server) ?: return
+        val server = selection.server(task.server)
+        if (server == null) {
+            answer.error =
+                tr(
+                    "Restore the original bb server in Settings to continue this task.",
+                    "Чтобы продолжить эту задачу, восстановите исходный сервер bb в настройках.",
+                )
+            scope.changed()
+            return
+        }
         if (chat in running) return
         answer.todo.clear()
         answer.notes = listOf(task.notice).filterTo(ArrayList()) { it.isNotEmpty() }
@@ -271,7 +280,7 @@ internal class BbAnswers(
                 }
             }
             scope.ui {
-                answer.model = question.model
+                if (question.model.isNotEmpty()) answer.model = question.model
                 if (System.currentTimeMillis() - answer.started > LONG_ANSWER) app.callUser()
                 ended(chat, problem)
             }

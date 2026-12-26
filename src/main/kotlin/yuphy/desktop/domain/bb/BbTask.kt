@@ -20,6 +20,8 @@ class RemoteFile {
 class BbTask {
     /** Id of the server in the settings. */
     @SerializedName("place") var server = ""
+    /** The selection when the task started. Null for chats saved before 1.5.1. */
+    var machine: String? = null
     var project = ""
     var thread = ""
     /** Number of the last record of the log before this question. */
@@ -95,6 +97,7 @@ class BbTask {
     /** The next question to the same agent: it goes on where this one has ended. */
     fun continued() =
         BbTask().also {
+            it.machine = machine
             it.filesOnly = filesOnly
             it.thread = thread
             it.normalMode = normalMode

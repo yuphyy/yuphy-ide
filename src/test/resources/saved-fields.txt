@@ -81,6 +81,7 @@ BbTask.kept: int
 BbTask.last: long
 BbTask.local: String
 BbTask.look: boolean
+BbTask.machine: String
 BbTask.filesOnly: boolean
 BbTask.mirror: boolean
 BbTask.normalMode: String

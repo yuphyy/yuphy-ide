@@ -59,6 +59,40 @@ internal fun bbGuidanceTests() {
         }
     }
 
+    test("bb: removing a server never sends Continue to a different connection") {
+        val bb = FakeBb()
+        val services = DesktopServices(Files.createTempDirectory("bb-missing"), bb)
+        val engine = AgentEngine(services)
+        val w = Workspace(services, engine, services.projects.talk(), ::runOnUi, {})
+        try {
+            onUi {
+                w.load()
+                val original = interruptedReply()
+                val chat =
+                    Chat().apply {
+                        id = "missing"
+                        connection = "first"
+                    }
+                w.conversations.add(
+                    chat,
+                    Message().apply {
+                        role = Message.USER
+                        text = "plan"
+                    },
+                    original,
+                )
+                w.conversations.open(chat)
+                yes(w.answers.willContinue(original))
+                w.answers.retry()
+                yes(!w.answers.busy && chat.messages.size == 2 && chat.messages.last() === original)
+                yes(original.error.orEmpty().contains("bb") && original.bbTask!!.open)
+            }
+        } finally {
+            onUi { w.dispose() }
+            engine.close()
+        }
+    }
+
     test("bb: three clarifications survive retry, another failure and automatic recovery") {
         val bb = FakeBb()
         val services = DesktopServices(Files.createTempDirectory("bb-resume"), bb)
@@ -101,6 +135,10 @@ internal fun bbGuidanceTests() {
             waitFor("second interruption") { !w.answers.busy }
             onUi {
                 yes(answer().error != null && answer().bbTask!!.open)
+                same(
+                    listOf("earlier", "A", "B"),
+                    answer().parts.filter { it.type == "text" }.map { it.text },
+                )
                 same(expected, notes())
                 w.answers.retry()
                 w.dispose()
@@ -115,7 +153,7 @@ internal fun bbGuidanceTests() {
                         """{"itemId":"response","delta":"$delta"}""",
                     )
                 } + bbRecord(4, "turn/completed", """{"status":"completed"}""")
-            Files.write(bb.root.resolve("replay"), log)
+            Files.write(bb.root.resolve("replay"), log.map { it.replace("thr_1", "thr_live") })
             w = workspace()
             onUi { w.load() }
             waitFor("replayed answer after reopen") { !w.answers.busy }

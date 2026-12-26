@@ -6,6 +6,7 @@ import yuphy.desktop.application.bb.bbGateTests
 import yuphy.desktop.application.bb.bbGuidanceTests
 import yuphy.desktop.application.bb.bbLogTests
 import yuphy.desktop.application.bb.bbMirrorTests
+import yuphy.desktop.application.bb.bbRecoveryTests
 import yuphy.desktop.application.bb.bbStabilityTests
 import yuphy.desktop.application.bb.bbTaskTests
 import yuphy.desktop.application.bb.bbTeamTests
@@ -102,6 +103,7 @@ fun main() {
     bbGuidanceTests()
     bbCompatibilityTests()
     bbStabilityTests()
+    bbRecoveryTests()
     codexTests()
     settingsTests()
     installedSkillsTests()
