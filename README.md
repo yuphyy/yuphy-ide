@@ -12,9 +12,9 @@ Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-com
 
 *In this sample project, a guest could book two seats when only one was left. Follow the links in the chat to the fix and its test. Studio shows who reviewed the change. The conversations and token counts are examples.*
 
-### What's new in [1.5.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.0)
+### What's new in [1.5.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.1)
 
-[Keep chats organized](#organizing-chats) with folders and pins. [Export a conversation](#exporting-and-restoring-chats) as Markdown or PDF, then archive it. When you restore the chat, it returns to its folder with its pin intact.
+[Continue a bb task](#resuming-a-bb-chat) after a disconnect. The IDE checks the task’s workspace and keeps the previous steps visible if the connection drops again. A completed reply alone cannot mark a test command as passed.
 
 **Try Studio without a model key.** In **Code**, press `Ctrl+G` and choose **Watch demo**. Follow Orbit, Mint, Spark and Prism as they work through a bug.
 
@@ -33,7 +33,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.0/yuphy-ide-1.5.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.1/yuphy-ide-1.5.1.tgz
 yuphy .
 ```
 
@@ -141,6 +141,8 @@ If Codex cannot use the selected model, try `default`. For a 403 response, check
 If the connection drops while reading the log or status of an existing task, the IDE retries the read for up to ten minutes. It keeps your place in the log and never resends the prompt during reconnection. Press **Stop** to stop waiting. A sign-in or permission error needs your attention right away.
 
 If the IDE cannot reconnect or a document fails to download, open the task in bb to check its status. Choose **Continue** in the original chat to retrieve the result without resending your prompt.
+
+If bb reports a different project, computer or folder, check the original task and restore the original connection before continuing. If a command has no exit code or the log ends mid-turn, check the result in bb. **Continue** reads the log again without running the command a second time.
 
 - **bb confirmed delivery.** Each clarification stays between the replies where you sent it, even after you reopen the project. You don’t need to send it again.
 - **Delivery is uncertain.** The IDE pauses the queue and puts the clarification first. Check whether the agent has already acted on it. If so, remove it from the queue before you resume.
@@ -357,6 +359,8 @@ bb is an IDE for agents that stands on a server. The program talks to it through
 
 **Without a copy, right on your computer.** The agent can also work in the very folder of the project, with your programs and your git. Add your computer to bb: in bb open Settings → Machines → Add machine and run the command from there on your computer (it needs Node.js; Claude Code or Codex must be installed and signed in). Then in the program press “Check the connection” and choose this computer under “Computer”. From then on the server of bb can run commands on your computer, so do this only with a server you trust. If bb itself runs on your computer, the agent works in the folder anyway.
 
+**Read-only access.** bb 0.51 and 0.52 can edit files even in their most restrictive execution mode. With **Read only** selected, the IDE blocks a new bb request in the actual folder before sending it. To inspect the folder without edits, select Codex CLI directly in the IDE and keep **Read only**.
+
 **With a project of bb.** In the settings of the server, “What it works with”, bb can work with a project of its own instead: with the code from the git server and in its own branch. Then “Take into a branch” brings everything to your computer. This suits very large projects.
 
 Connecting, Settings → bb servers:
@@ -444,9 +448,9 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 *В учебном проекте гость мог забронировать два места, когда оставалось одно. Из чата можно перейти к исправлению и тесту, а в Студии видно, кто проверил правку. Переписки и расход токенов на снимках приведены для примера.*
 
-### Что нового в [1.5.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.0)
+### Что нового в [1.5.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.5.1)
 
-[Разложите чаты по папкам](#порядок-в-чатах) и закрепите важные. [Сохраните переписку](#экспорт-и-восстановление-чатов) в Markdown или PDF и уберите её в архив. При восстановлении чат вернётся в свою папку и сохранит закрепление.
+[Продолжите задачу bb](#продолжение-чата-с-bb) после обрыва связи. IDE сверяет рабочее окружение и сохраняет прежние шаги при повторном сбое. Для успешного результата команды нужен подтверждённый код выхода.
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**. Посмотрите, как Орбита, Мята, Искра и Призма вместе исправляют ошибку.
 
@@ -461,7 +465,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.0/yuphy-ide-1.5.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.5.1/yuphy-ide-1.5.1.tgz
 yuphy .
 ```
 
@@ -567,6 +571,8 @@ IDE передаёт переписку и список доступных ин�
 Если при чтении истории или статуса текущей задачи пропала связь, IDE повторяет чтение до десяти минут. Чат продолжается с последней полученной записи. Повторно отправлять запрос не нужно. Ожидание можно прервать кнопкой «Остановить». Об ошибке входа или нехватке прав IDE сообщит сразу.
 
 Если связь не восстановилась или документ не удалось скачать, проверьте состояние задачи в bb. Нажмите **«Продолжить»** в исходном чате, чтобы получить результат без повторной отправки запроса.
+
+Если bb сообщает о другом проекте, компьютере или папке, проверьте исходную задачу и верните прежние настройки подключения. Если у команды нет кода выхода или журнал оборвался, сверьте результат в bb. Кнопка **«Продолжить»** повторяет чтение журнала без повторного запуска команды.
 
 - **bb подтвердил доставку.** Каждое уточнение остаётся там, где вы его отправили, даже после повторного открытия проекта. Отправлять его заново не нужно.
 - **Подтверждения нет.** IDE ставит очередь на паузу и возвращает уточнение в начало списка. Проверьте переписку. Если агент уже учёл поправку, удалите её из очереди перед запуском.
@@ -782,6 +788,8 @@ bb – это IDE для агентов, которая стоит на серв
 **Использование провайдеров.** Когда отвечает bb, строка внизу окна показывает его лимиты, например «5 часов 42% · Неделя 18%». Нажмите на неё, и откроется вся картина: провайдеры, тарифы, лимиты и время, когда они обновятся. Это цифры карточки Provider usage самого bb.
 
 **Без копии, прямо на вашем компьютере.** Агент может работать и в самой папке проекта, с вашими программами и вашим git. Добавьте свой компьютер в bb: откройте в bb Settings → Machines → Add machine и запустите команду оттуда у себя (нужен Node.js, а Claude Code или Codex должен быть установлен и в него нужно войти). Потом нажмите в программе «Проверить подключение» и в поле «Компьютер» выберите этот. С этого момента сервер bb может выполнять команды на вашем компьютере, поэтому делайте так только с сервером, которому доверяете. Если bb стоит на самом вашем компьютере, агент и так работает в папке.
+
+**Только чтение.** bb 0.51 и 0.52 разрешают правку файлов даже в самом строгом режиме выполнения. Если выбрано **«Только чтение»**, IDE останавливает новый запрос к bb до его отправки при работе прямо в папке проекта. Для просмотра без правок можно выбрать Codex CLI напрямую в IDE и оставить режим **«Только чтение»**.
 
 **С проектом bb.** В настройках сервера, «С чем работает», можно выбрать собственный проект bb: тогда агент берёт код с сервера git и работает в своей ветке, а «Забрать в ветку» переносит всё к вам. Подходит для очень больших проектов.
 

@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.5.1
+
+### Resuming bb tasks and checking command results
+
+- **Continue** checks the original task, project, computer and folder against the details bb returns. If the original server is missing, restore it in Settings. The IDE keeps the request in its original chat.
+- A second disconnect during replay preserves the saved steps and clarifications. The IDE rejects duplicate or foreign log records and leaves incomplete turns available to resume.
+- A successful model reply cannot mark a pending command or a command without an exit code as passed.
+- With **Read only** selected, the IDE blocks direct work in the open folder through bb 0.51 and 0.52 because those versions allow edits. You can use Codex CLI directly with read-only access.
+
+### Восстановление задач bb и проверка результатов команд
+
+- При нажатии **«Продолжить»** IDE сверяет исходную задачу, проект, компьютер и папку с данными bb. Если исходный сервер удалён, восстановите его в настройках. Запрос остаётся в исходном чате.
+- При повторном обрыве связи сохраняются прежние шаги и уточнения. IDE отклоняет дубли записей и события другой задачи. Чтение неполного ответа можно продолжить.
+- Успешный ответ модели больше не означает, что незавершённая команда или команда без кода выхода прошла успешно.
+- В режиме **«Только чтение»** IDE блокирует прямую работу с папкой через bb 0.51 и 0.52, поскольку эти версии разрешают правки. Можно подключить Codex CLI напрямую с доступом только для чтения.
+
 ## 1.5.0
 
 ### Organizing and exporting chats
