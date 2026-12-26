@@ -43,7 +43,9 @@ internal fun TaskWindow(app: App, w: Workspace) {
             Column(
                 Modifier.fillMaxWidth()
                     .verticalScroll(
-                        key(board.creating, board.review?.task?.id) { rememberScrollState() }
+                        key(board.creating, board.review?.task?.id, board.showOverlaps) {
+                            rememberScrollState()
+                        }
                     )
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -55,6 +57,7 @@ internal fun TaskWindow(app: App, w: Workspace) {
                     else if (board.creating) CreateTask(board)
                     else {
                         WrapRow {
+                            TaskTabs(board)
                             Action(
                                 tr("New task", "Новая задача"),
                                 Look.MAIN,
@@ -76,14 +79,15 @@ internal fun TaskWindow(app: App, w: Workspace) {
                             tr("On this computer", "На этом компьютере") + "  ·  " + owner,
                             color = c.mute,
                         )
-                        if (board.jobs.isEmpty())
+                        if (board.showOverlaps) OverlapPanel(board)
+                        else if (board.jobs.isEmpty())
                             Label(
                                 tr(
                                     "Each task has its own folder, branch and chat.",
                                     "У каждой задачи своя папка, ветка и чат.",
                                 )
                             )
-                        board.jobs.forEach { row -> key(row.task.id) { TaskCard(app, row) } }
+                        else board.jobs.forEach { row -> key(row.task.id) { TaskCard(app, row) } }
                     }
                 }
             }
@@ -128,6 +132,24 @@ private fun CreateTask(board: TaskBoard) {
         code = true,
     )
     Label(
+        tr("Planned scope · optional", "Область работы · необязательно"),
+        weight = FontWeight.SemiBold,
+    )
+    Field(
+        board.scope,
+        { board.scope = it },
+        Modifier.fillMaxWidth(),
+        "src/booking/\nui/Order.kt",
+        lines = 2,
+        code = true,
+    )
+    Note(
+        tr(
+            "One relative path per line. End folders with /. This only helps detect overlaps.",
+            "По одному пути от корня на строку. Для папки добавьте / в конце. Это подсказка для поиска пересечений.",
+        )
+    )
+    Label(
         tr(
             "Choose a model, team and permissions in the new chat before sending. bb and MCP are unavailable. Shell commands are not sandboxed.",
             "Перед отправкой выберите в новом чате модель, команду и права. bb и MCP недоступны. Команды оболочки работают без песочницы.",
@@ -152,6 +174,7 @@ private fun CreateTask(board: TaskBoard) {
 
 @Composable
 private fun TaskCard(app: App, row: TaskRow) {
+    app.live()
     val board = app.tasks
     val job = row.task
     val live = board.live(job)
@@ -194,6 +217,7 @@ private fun TaskCard(app: App, row: TaskRow) {
                 .joinToString("  ·  "),
             color = c.mute,
         )
+        OverlapHint(board, job)
         val problem = row.problem ?: answer?.error
         if (problem != null) Label(Secrecy.mask(problem), color = c.bad, lines = 5)
         else if (status == TaskStatus.FAILED)
@@ -228,6 +252,9 @@ private fun TaskCard(app: App, row: TaskRow) {
         }
         if (results) CommandResults(chat)
         if (details) {
+            job.planned?.let {
+                Label(tr("Planned", "В плане") + "  ·  " + it.joinToString("  ·  "), color = c.mute)
+            }
             Label(job.path + "\n" + job.base + "\nID  " + job.id, color = c.mute)
             if (live != null)
                 Action(

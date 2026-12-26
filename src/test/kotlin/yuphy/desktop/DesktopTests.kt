@@ -39,6 +39,7 @@ import yuphy.desktop.application.git.gitFlowTests
 import yuphy.desktop.application.git.historyTests
 import yuphy.desktop.application.git.overlapTests
 import yuphy.desktop.application.git.parallelTaskTests
+import yuphy.desktop.application.git.taskOverlapTests
 import yuphy.desktop.application.git.taskReviewTests
 import yuphy.desktop.application.git.worktreeTests
 import yuphy.desktop.application.project.documentTests
@@ -82,6 +83,7 @@ import yuphy.desktop.ui.git.legendTests
 import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
+import yuphy.desktop.ui.tasks.overlapWatchTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
 import yuphy.engine.testing.FakeProvider
@@ -97,6 +99,8 @@ fun main() {
     repositoryTests()
     worktreeTests()
     taskReviewTests()
+    taskOverlapTests()
+    overlapWatchTests()
     parallelTaskTests()
     taskCatalogTests()
     feedbackTests()

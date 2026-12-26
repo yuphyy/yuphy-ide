@@ -316,6 +316,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     }
 
     fun stop() {
+        tasks.overlaps.stop()
         for (w in open.values.toList()) w.dispose()
         engine.close()
     }

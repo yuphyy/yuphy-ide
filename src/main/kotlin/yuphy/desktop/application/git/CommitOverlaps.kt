@@ -104,8 +104,8 @@ internal class CommitOverlaps(private val scope: ProjectScope) {
         for (record in text.removePrefix("\u0000").splitToSequence("\u0000\u0000")) {
             val hash = record.substringBefore('\u0000')
             if (hash !in expected || !seen.add(hash)) throw IOException(unavailable())
-            val names = record.substringAfter('\u0000', "").removePrefix("\n")
-            val common = names.splitToSequence('\u0000').filterTo(linkedSetOf()) { it in paths }
+            val files = record.substringAfter('\u0000', "").removePrefix("\n")
+            val common = matching(names(files), paths)
             if (common.isNotEmpty()) matches[hash] = common
         }
         if (seen != expected) throw IOException(unavailable())
@@ -117,8 +117,14 @@ internal class CommitOverlaps(private val scope: ProjectScope) {
             "Git не смог прочитать список файлов. Обновите историю и повторите попытку.",
         )
 
-    private companion object {
-        const val BATCH = 80
-        val HASH = Regex("[0-9a-f]{40}([0-9a-f]{24})?")
+    companion object {
+        /** Both history and task diffs use --no-renames -z, preserving both sides verbatim. */
+        fun names(output: String) = output.splitToSequence('\u0000').filter { it.isNotEmpty() }
+
+        fun matching(candidates: Sequence<String>, paths: Set<String>) =
+            candidates.filterTo(linkedSetOf()) { it in paths }
+
+        private const val BATCH = 80
+        private val HASH = Regex("[0-9a-f]{40}([0-9a-f]{24})?")
     }
 }

@@ -25,6 +25,7 @@ data class WorkTask(
     val title: String,
     val goal: String,
     val environment: String = "local",
+    val planned: List<String>? = null,
 ) {
     val dir
         get() = Path.of(path)
@@ -33,7 +34,11 @@ data class WorkTask(
         get() = Path.of(repository)
 }
 
-class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cancel()) {
+class TaskTrees(
+    private val app: AppServices,
+    private val cancel: Cancel = Cancel(),
+    private val localOnly: Boolean = false,
+) {
     private val git = Git(app)
     private val home
         get() = app.home.toRealPath()
@@ -73,6 +78,7 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
             task.id == id &&
                 task.dir == root.resolve(id) &&
                 task.environment == "local" &&
+                task.planned == plannedPaths(task.planned.orEmpty().joinToString("\n")) &&
                 task.base.matches(Regex("[a-f0-9]{40}|[a-f0-9]{64}"))
         ) {
             mismatch
@@ -113,7 +119,11 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
             try {
                 git.rawCancellable(
                     dir,
-                    mapOf("GIT_OPTIONAL_LOCKS" to "0", "GIT_TERMINAL_PROMPT" to "0"),
+                    buildMap {
+                        put("GIT_OPTIONAL_LOCKS", "0")
+                        put("GIT_TERMINAL_PROMPT", "0")
+                        if (localOnly) put("GIT_NO_LAZY_FETCH", "1")
+                    },
                     null,
                     cancel,
                     *args,
@@ -161,6 +171,7 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
         title: String,
         goal: String,
         name: String = "",
+        scope: String = "",
     ): WorkTask {
         val origin = repository.toRealPath()
         require(title.isNotBlank() && goal.isNotBlank() && ref.isNotBlank()) {
@@ -203,6 +214,7 @@ class TaskTrees(private val app: AppServices, private val cancel: Cancel = Cance
                 dir.toString(),
                 title.trim(),
                 goal.trim(),
+                planned = plannedPaths(scope),
             )
         // A crash before the final marker leaves a visible, non-operable receipt. Never retry add.
         writeAtomically(receipt(id), Gson().toJson(task))
