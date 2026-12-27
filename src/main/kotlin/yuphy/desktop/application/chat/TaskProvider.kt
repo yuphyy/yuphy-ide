@@ -6,6 +6,7 @@ import java.nio.file.Path
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.git.TaskTrees
+import yuphy.desktop.application.spec.SpecStore
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Chat
 import yuphy.engine.api.*
@@ -60,12 +61,31 @@ internal class TaskProvider(
         else ""
     }
 
-    fun verify(scope: ProjectScope, chat: String) {
+    private var worker = ""
+    private var reviewer = ""
+
+    override fun taskBrief(review: Boolean) = if (review) reviewer else worker
+
+    fun verify(scope: ProjectScope, chat: String, recipient: String = "", team: String = "") {
         try {
             val trees = TaskTrees(app)
             val task = trees.read(chat)
             check(task.dir == scope.base) { tr("Wrong task folder", "Неверная папка задачи") }
             trees.verify(task)
+            SpecStore(app, task.origin).current(task)?.let { version ->
+                val target = version.outline
+                check(
+                    (target.worker.isBlank() || target.worker == recipient) &&
+                        (target.team.isBlank() || target.team == team)
+                ) {
+                    tr(
+                        "Choose the model and team approved for this task.",
+                        "Выберите модель и команду, утверждённые для этой задачи.",
+                    )
+                }
+                worker = version.brief(false)
+                reviewer = version.brief(true)
+            }
             check(shared == null || (shared.task == task && sharedTaskContext().isNotEmpty())) {
                 tr(
                     "Sharing is off or the preview expired. Review again.",

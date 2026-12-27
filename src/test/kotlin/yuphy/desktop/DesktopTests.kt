@@ -47,6 +47,7 @@ import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.gateTests
 import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.project.sharedContextTests
+import yuphy.desktop.application.project.specificationTests
 import yuphy.desktop.application.project.taskCatalogTests
 import yuphy.desktop.application.project.taskDependencyTests
 import yuphy.desktop.application.project.trialActionTests
@@ -128,6 +129,7 @@ fun main() {
     trialTests()
     gateTests()
     agentReviewTests()
+    specificationTests()
     trialActionTests()
     acceptanceTests()
     feedbackTests()

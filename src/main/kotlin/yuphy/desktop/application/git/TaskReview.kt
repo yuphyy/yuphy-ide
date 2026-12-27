@@ -205,7 +205,7 @@ internal class TaskReview(private val git: TaskTrees) {
     }
 
     /** Prepare in the object database only. No index changes, stashing or conflict resolution. */
-    fun accept(view: TaskDiff, confirmed: Boolean) {
+    fun accept(view: TaskDiff, confirmed: Boolean, checkCriteria: () -> Unit = {}) {
         check(confirmed) { tr("Confirm the merge first", "Подтвердите слияние") }
         validate(view)
         val dir = view.task.origin
@@ -226,7 +226,10 @@ internal class TaskReview(private val git: TaskTrees) {
                         "Конфликт слияния. Проверьте файлы перед продолжением.",
                     )
                 }
-        fastForward(dir, view.targetBranch, view.target, next) { validate(view) }
+        fastForward(dir, view.targetBranch, view.target, next) {
+            validate(view)
+            checkCriteria()
+        }
     }
 
     /**

@@ -32,6 +32,7 @@ internal fun TrialIntegration.accept(
             candidate.commit,
         ) {
             verifyCandidate(run)
+            requireCriteria(run)
             app.requireTrialAccess(origin, run)
             git.idle(origin)
             git.clean(origin)

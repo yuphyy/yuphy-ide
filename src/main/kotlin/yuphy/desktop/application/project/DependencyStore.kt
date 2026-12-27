@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.git.*
+import yuphy.desktop.application.spec.SpecStore
 import yuphy.desktop.common.tr
 import yuphy.desktop.common.writeAtomically
 
@@ -109,7 +110,10 @@ internal class DependencyStore(private val app: AppServices, owner: Path) {
             )
         }
         if (accepted) trees.clean(task.dir)
-        val decision = TaskDecision(accepted, view.source, progress.reply)
+        val store = SpecStore(app, task.origin)
+        if (accepted) store.requireReady(task, view.source, true)
+        val decision =
+            TaskDecision(accepted, view.source, progress.reply, store.read(task).active?.key)
         return update {
             check(task.id !in it.archived) {
                 tr("Restore the archived task first.", "Сначала восстановите задачу из архива.")
@@ -128,6 +132,18 @@ internal fun TaskDependencies.verifyDecisions(
     for ((task, paths) in report.paths) {
         val decision = decisions[task.id] ?: continue
         if (paths == null) continue
+        if (
+            !runCatching {
+                    val store = SpecStore(trees.app, task.origin)
+                    check(store.current(task)?.key == decision.specification)
+                    if (decision.accepted && decision.specification != null)
+                        store.requireReady(task, decision.commit, true)
+                }
+                .isSuccess
+        ) {
+            put(task.id, false)
+            continue
+        }
         val valid =
             cached[task.id]
                 ?: runCatching {
