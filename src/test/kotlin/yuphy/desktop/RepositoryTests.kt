@@ -33,6 +33,7 @@ import yuphy.desktop.ui.state.ATTRIBUTION
 
 /** Holds the rules of AGENTS.md that a program can check. The tests run in the project folder. */
 internal fun repositoryTests() {
+    releaseTests()
     test("repository: files saved by older versions keep opening") {
         val now = SAVED.flatMapTo(sortedSetOf(), ::savedFields)
         val agreed = read(SAVED_FIELDS).lines().filterTo(sortedSetOf(), ::isField)
