@@ -75,7 +75,7 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 | Review a fix | [Set permissions](#project-files-and-permissions), inspect the edits and [select files for a commit](#from-edit-to-commit). |
 | Divide the work | [Assign team roles](#a-team-of-agents) or [run tasks in separate branches](#parallel-tasks). |
 | Work with documents | [Turn a spreadsheet into a report and slides](#working-with-documents) and preview them in the editor. |
-| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration), [test the candidate](#required-checks) and [review GitHub PRs](#pull-requests). |
+| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration), [test the candidate](#required-checks), [ask an agent to review it](#agent-reviewer) and [review GitHub PRs](#pull-requests). |
 
 ### Parallel tasks
 
@@ -93,7 +93,7 @@ Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces a
 
 ### Task overlaps
 
-> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context, trial integration, required checks or the Pull Requests tab.
+> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context, trial integration, required checks, the agent reviewer or the Pull Requests tab.
 
 Two tasks changed `src/booking.js`. Both also plan to edit the same test. **Tasks → Overlaps** shows those matches separately. The agents keep working while you decide whether to compare their changes.
 
@@ -151,6 +151,18 @@ The first failure, timeout, cancellation or missing exit code blocks acceptance.
 ![Successful checks for the Daybreak candidate and the separate local merge confirmation](docs/gate.png)
 
 Reopening the panel keeps the report. Enter and confirm the checks again before accepting. If a branch tip, task order, candidate tree, command list or timeout changes, remove the old candidate and build a new one. Save your files first. Even ignored build output blocks removal until you move or clear it yourself.
+
+### Agent reviewer
+
+Two files pass syntax checks, but the form reads `count` from a function that now returns a number. Ask a reviewer to look for mismatches like this in the trial candidate.
+
+1. Under **Check compatibility**, choose a model or a team reviewer. Use a configured API or Codex CLI.
+2. Open **Preview review**. Check the instructions, commit IDs, diff and recorded command results for private data. Goals are included only with **Shared context** enabled. The IDE omits chat history, attachments, command output and files it cannot safely share.
+3. Choose **Send once for review**. The reviewer has no tools to edit files or run commands. **Add to draft** quotes a suggestion in the selected source task. You can edit or discard it before sending.
+
+![A demo provider flags a possible API mismatch at order.js line 2 despite two successful syntax checks](docs/reviewer.png)
+
+The IDE stores the latest report locally with the model, time and candidate commit. Refresh after changes. A different candidate or check run makes the report stale. Always verify suggestions yourself. You still need passing checks and human confirmation.
 
 ### Pull Requests
 
@@ -629,7 +641,7 @@ yuphy .
 | Проверить исправление | [Задайте права](#работа-с-файлами-и-доступ), просмотрите правки и [выберите файлы для коммита](#от-правки-до-коммита). |
 | Распределить работу | [Назначьте роли в команде](#команда-агентов) или [запустите задачи в отдельных ветках](#параллельные-задачи). |
 | Подготовить документы | [Соберите отчёт и презентацию по таблице](#работа-с-документами) и откройте их в редакторе. |
-| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение), [запустить проверки](#обязательные-проверки) и [проверить PR на GitHub](#запросы-на-слияние). |
+| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение), [запустить проверки](#обязательные-проверки), [запросить ревью агента](#агент-ревьюер) и [проверить PR на GitHub](#запросы-на-слияние). |
 
 ### Параллельные задачи
 
@@ -647,7 +659,7 @@ yuphy .
 
 ### Пересечения задач
 
-> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста, пробного объединения, обязательных проверок и вкладки Pull Requests.
+> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста, пробного объединения, обязательных проверок, агента-ревьюера и вкладки Pull Requests.
 
 Две задачи уже изменили `src/booking.js`. В планах обеих указан один и тот же тест. Вкладка **«Задачи → Пересечения»** показывает эти совпадения отдельно. Пока вы сравниваете правки, агенты продолжают работу.
 
@@ -705,6 +717,18 @@ IDE отфильтровывает известные секреты и искл
 ![Успешные проверки кандидата Daybreak и отдельное подтверждение локального слияния](docs/gate.ru.png)
 
 После повторного открытия панели отчёт сохранится. Для приёмки заново введите и подтвердите команды. Если изменились вершина любой ветки, порядок задач, дерево кандидата, список команд или таймаут, удалите старый кандидат и соберите новый. Сначала сохраните свои файлы. Даже игнорируемые результаты сборки нужно самостоятельно перенести или убрать перед удалением папки.
+
+### Агент-ревьюер
+
+Проверка синтаксиса прошла в обоих файлах, но форма читает поле `count` у функции, которая теперь возвращает число. Попросите ревьюера найти такие несоответствия в пробном кандидате.
+
+1. В разделе **«Проверить совместимость»** выберите модель или ревьюера из команды. Подходит настроенное подключение к API или Codex CLI.
+2. Нажмите **«Что увидит ревьюер…»**. Проверьте, нет ли личных данных в инструкциях, списке коммитов, изменениях и результатах команд. Цели задач попадут в запрос только при включённом **«Общем контексте»**. IDE исключает переписку, вложения, вывод команд и файлы, которые нельзя безопасно передать.
+3. Нажмите **«Отправить на ревью один раз»**. У ревьюера нет инструментов для правки файлов или запуска команд. Кнопка **«В черновик»** добавит замечание как цитату в исходную задачу. Текст можно изменить или удалить до отправки.
+
+![Тестовый провайдер указывает на возможную несовместимость API в строке 2 файла order.js после двух успешных проверок синтаксиса](docs/reviewer.ru.png)
+
+IDE хранит последний отчёт локально вместе с моделью, временем и коммитом кандидата. После изменений обновите панель. При смене кандидата или повторном запуске проверок отчёт устаревает. Проверьте предположения агента самостоятельно. Для приёмки по-прежнему нужны успешные тесты и подтверждение человека.
 
 ### Запросы на слияние
 

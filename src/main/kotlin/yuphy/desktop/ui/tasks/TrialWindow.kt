@@ -241,6 +241,14 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
         }
     }
     if (run.folder != null) {
+        if (
+            !panel.gate.confirmingRun &&
+                !panel.gate.confirmingMerge &&
+                !panel.removing &&
+                state in listOf(TrialState.READY, TrialState.STALE)
+        )
+            ReviewerWindow(board, run, state)
+        if (panel.agent.preview != null || panel.agent.running) return
         if (run.candidate != null || run.checks != null) GateWindow(board, run, state)
         if (!panel.gate.confirmingRun && !panel.gate.confirmingMerge) RemoveTrial(panel, board.busy)
     }

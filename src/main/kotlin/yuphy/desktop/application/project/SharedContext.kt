@@ -39,7 +39,7 @@ internal fun taskFacts(chat: Chat?, busy: Boolean, waiting: Boolean): TaskFacts 
     )
 }
 
-private class ContextFilter(app: AppServices) {
+internal class ContextFilter(app: AppServices) {
     private val connections = app.settings.value.connections()
     private val keys =
         connections

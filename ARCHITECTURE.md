@@ -160,6 +160,14 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 
 Review and pending approval live only in memory. A new configuration requires a new trial. `TrialAcceptance` consumes the reviewed result once, checks the inputs, access and clean checked-out target again, then calls `TaskReview.fastForward` with the tested commit. Once the final validation finishes, Git completes the local update without interruption. The receipt records local acceptance. `GateTests` and `GatePanelTests` exercise Git and shell processes in disposable projects and inject a launch failure.
 
+## Agent reviewer
+
+`ReviewerPanel` offers the reviewer role from a team or its preset with a configured model. `AgentReview` revalidates the trial before preview, before sending, after the response and before quoting a finding. The preview expires after five minutes and permits one explicit `LlmClient.chatOnce` call without tools or provider parameter overrides. No chat, tool loop, bb session or gate approval is involved.
+
+`CandidateDiff` compares the pinned target and candidate via literal Git paths. It considers the first 32 paths, checks both blobs (up to 1 MiB each) and skips ignored, sensitive, binary and non-regular files. The JSON limit is 48,000 characters. Only shared context permits filtered goals. Command states and exit codes come from the gate report. Command output stays local. Only references to changed lines can identify a file and its source tasks.
+
+`trial-review.json` stores the latest attempt atomically, including trial and check IDs, commit and tree IDs, a SHA-256 digest of the preview data, model, UTC time and up to seven validated findings. Interrupted or invalid replies and tool requests produce no usable advice. A changed snapshot invalidates the report. `AgentReviewTests` and `ReviewerPanelTests` use real Git and a test provider.
+
 ## Pull requests
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.

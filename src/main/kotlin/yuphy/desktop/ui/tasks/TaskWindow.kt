@@ -37,7 +37,9 @@ internal fun TaskWindow(app: App, w: Workspace) {
             Divider()
             if (board.busy)
                 Label(
-                    tr("Checking Git…", "Проверяю Git…"),
+                    if (board.trials.agent.running)
+                        tr("Reviewer is reading the candidate…", "Ревьюер проверяет кандидат…")
+                    else tr("Checking Git…", "Проверяю Git…"),
                     Modifier.padding(12.dp),
                     color = c.accent,
                 )
