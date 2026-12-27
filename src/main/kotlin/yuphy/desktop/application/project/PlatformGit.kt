@@ -53,6 +53,18 @@ internal fun connectionFailure(raw: String): String {
     }
 }
 
+/** Git can rewrite a literal push URL again even after remote get-url --push. */
+private fun TaskTrees.unchangedPushUrl(dir: Path, url: String): Boolean {
+    val rules = result(dir, "config", "-z", "--get-regexp", "^url[.].*[.]pushinsteadof$")
+    if (rules.code() == 1) return rules.text().isEmpty() && rules.err().isEmpty()
+    return rules.ok() &&
+        rules
+            .text()
+            .split('\u0000')
+            .filter { it.isNotEmpty() }
+            .none { url.startsWith(it.substringAfter('\n', "")) }
+}
+
 /** Do not forward Git or server diagnostics, which can contain credential helper output. */
 internal fun TaskTrees.exchange(
     dir: Path,
@@ -64,17 +76,7 @@ internal fun TaskTrees.exchange(
     val url = endpoint.address
     requirePlatform(
         run(dir, "ls-remote", "--get-url", "--", url) == url &&
-            (command != "push" ||
-                run(
-                    dir,
-                    "-c",
-                    "remote.yuphy-preview.url=$url",
-                    "remote",
-                    "get-url",
-                    "--push",
-                    "--all",
-                    "yuphy-preview",
-                ) == url),
+            (command != "push" || unchangedPushUrl(dir, url)),
         tr(
             "Git rewrites this address. Check the destination.",
             "Git подменяет адрес. Проверьте назначение.",

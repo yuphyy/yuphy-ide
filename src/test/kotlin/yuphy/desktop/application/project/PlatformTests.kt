@@ -100,6 +100,13 @@ internal fun platformTests() {
             same(listOf("Мой файл.kt"), offer.paths)
             refused { service.push(state, offer, false) }
             yes(net.transfers.none { it.startsWith("push") })
+            sh(
+                f.repo,
+                "git",
+                "config",
+                "url.https://other.example/.pushInsteadOf",
+                "https://unrelated.example/",
+            )
             service.push(state, offer, true)
             same(1, net.transfers.count { it == "push $https" })
             same("$site/team/repo/new?source=agent%2Fa&target=main", service.form(state, plan))
@@ -246,7 +253,8 @@ internal fun platformTests() {
             val plan = service.prepare(state, f.a)
             val offer = service.previewPush(state, plan)
             sh(f.repo, "git", "config", "url.https://other.example/.pushInsteadOf", https)
-            refused { service.push(state, offer, true) }
+            val rejection = runCatching { service.push(state, offer, true) }.exceptionOrNull()
+            yes(rejection is PullProblem && rejection.message != platformChanged)
             yes(net.transfers.none { it.startsWith("push") })
             sh(f.repo, "git", "config", "--unset", "url.https://other.example/.pushInsteadOf")
             val other = f.repo.resolve("Example.kt")
