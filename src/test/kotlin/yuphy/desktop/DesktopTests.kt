@@ -96,6 +96,7 @@ import yuphy.desktop.ui.tasks.dependencyBoardTests
 import yuphy.desktop.ui.tasks.gatePanelTests
 import yuphy.desktop.ui.tasks.overlapWatchTests
 import yuphy.desktop.ui.tasks.reviewerPanelTests
+import yuphy.desktop.ui.tasks.specWindowTests
 import yuphy.desktop.ui.tasks.trialPanelTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
@@ -130,6 +131,7 @@ fun main() {
     gateTests()
     agentReviewTests()
     specificationTests()
+    specWindowTests()
     trialActionTests()
     acceptanceTests()
     feedbackTests()

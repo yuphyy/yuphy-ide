@@ -117,12 +117,32 @@ internal fun ReviewDecision(board: TaskBoard, view: TaskDiff) {
         return
     val previous = board.dependencies.decisions[task.id]
     val current =
-        previous?.takeIf { it.commit == view.source && it.reply == progress.reply && !view.dirty }
+        previous?.takeIf {
+            it.commit == view.source &&
+                it.reply == progress.reply &&
+                !view.dirty &&
+                (!it.accepted || board.dependencyReport().outcome(task.id) == TaskOutcome.ACCEPTED)
+        }
     Card(c.line) {
         Label(
             tr("Result for dependent tasks", "Результат для зависимых задач"),
             weight = FontWeight.SemiBold,
         )
+        if (!board.specs.blockers[task.id].isNullOrBlank()) {
+            Note(
+                if (board.specs.preliminary[task.id] == true)
+                    tr(
+                        "Preliminary decision only. Check the remaining criteria on the candidate.",
+                        "Только предварительное решение. Оставшиеся критерии проверьте на кандидате.",
+                    )
+                else
+                    tr(
+                        "Complete the required task checks first.",
+                        "Сначала подтвердите обязательные критерии задачи.",
+                    ),
+                color = c.warn,
+            )
+        }
         if (current != null)
             Label(
                 if (current.accepted) TaskOutcome.ACCEPTED.label() else TaskOutcome.REJECTED.label()
@@ -138,7 +158,8 @@ internal fun ReviewDecision(board: TaskBoard, view: TaskDiff) {
                 Action(
                     tr("Accept result", "Принять результат"),
                     Look.SOFT,
-                    enabled = !board.busy && !view.dirty,
+                    enabled =
+                        !board.busy && !view.dirty && board.specs.preliminary[task.id] != false,
                     small = true,
                 ) {
                     board.decide(view, true)

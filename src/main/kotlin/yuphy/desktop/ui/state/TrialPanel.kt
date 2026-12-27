@@ -15,6 +15,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         acceptance.reset()
         agent.changed(value)
         result = value
+        board.specs.observe(value)
     }
 
     var shown by mutableStateOf(false)
@@ -40,6 +41,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         agent.reset()
         shown = false
         result = null
+        board.specs.observe(null)
         target = null
         selected = emptyList()
         targets = emptyList()
@@ -63,6 +65,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
             agent.restored(saved)
             targets = branches
             result = previous
+            board.specs.observe(previous)
         }
     }
 
@@ -94,6 +97,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
             selected = selected.filter { it.branch != branch.branch }
             acceptance.reset()
             result = null
+            board.specs.observe(null)
         }
     }
 
@@ -117,6 +121,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         else selected = selected + (choice(row, board.dependencyReport()) ?: return)
         acceptance.reset()
         result = null
+        board.specs.observe(null)
     }
 
     fun move(index: Int, to: Int) {
@@ -130,6 +135,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         selected = selected.toMutableList().apply { add(to, removeAt(index)) }
         acceptance.reset()
         result = null
+        board.specs.observe(null)
     }
 
     fun eligible(sources: List<TrialSource>, report: DependencyReport) =
@@ -152,10 +158,11 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         }
         acceptance.reset()
         result = null
+        board.specs.observe(null)
         board.work({
             TrialIntegration(app.services, owner, it.cancel).build(destination, sources)
         }) {
-            result = it
+            received(it)
         }
     }
 
@@ -169,6 +176,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
             agent.reset()
             acceptance.reset()
             result = null
+            board.specs.observe(null)
             selected = emptyList()
             target = null
         }
