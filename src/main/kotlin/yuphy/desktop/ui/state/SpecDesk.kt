@@ -113,7 +113,12 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
         }
     }
 
-    fun open(task: WorkTask?, tab: SpecTab = SpecTab.EDITOR, trial: TrialResult? = null) {
+    fun open(
+        task: WorkTask?,
+        tab: SpecTab = SpecTab.EDITOR,
+        trial: TrialResult? = null,
+        then: (SpecEditor) -> Unit = {},
+    ) {
         val owner = board.repository ?: return
         board.work({ trees ->
             if (task != null) {
@@ -143,11 +148,13 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
                     Materials(app.services, owner).skills(),
                     trial,
                 )
+            instance.runSettings.load(store)
             if (task != null && book.active != null) instance.refresh(trees)
             instance
         }) {
             it.tab = tab
             editor = it
+            then(it)
         }
     }
 
@@ -181,6 +188,7 @@ internal class SpecEditor(
 ) {
     val app = desk.app
     val board = desk.board
+    val runSettings = RunSettings(this)
     val services = app.services
     private val store = SpecStore(services, owner)
     private val materials = Materials(services, owner)
@@ -337,13 +345,15 @@ internal class SpecEditor(
         }
     }
 
-    fun approve() {
+    fun approve(start: Assignment? = null) {
         if (board.busy || busy || !approving || draft.raw != null || trial != null) return
         val newTask = task == null
         val branch = board.branch
         val base = board.base
         val scope = board.scope
         val data = outline
+        val options = runSettings.options
+        val recipients = runSettings.recipients()
         board.work({ trees ->
             flush()
             if (newTask) store.validate(data)
@@ -351,6 +361,7 @@ internal class SpecEditor(
                 task ?: trees.create(owner, base, data.spec.title, data.spec.goal, branch, scope)
             if (newTask) store.draft(job, draft)
             store.approve(job, data, book.active?.key, true)
+            if (options.valid) store.options(job, options, recipients)
             if (newTask) store.draft(null, null)
             job
         }) { job ->
@@ -359,7 +370,14 @@ internal class SpecEditor(
             board.creating = false
             board.review = null
             board.approved(job, newTask)
-            desk.open(job, SpecTab.RUN)
+            desk.open(job, SpecTab.RUN) { editor ->
+                if (start != null) {
+                    editor.runSettings.worker = start.worker
+                    editor.runSettings.reviewer = start.reviewer
+                    editor.runSettings.team = start.team
+                    editor.runSettings.start(start)
+                }
+            }
         }
     }
 
@@ -394,8 +412,10 @@ internal class SpecEditor(
         val job = task ?: return
         val error = board.error
         board.work({ trees ->
-            store.read(job) to SpecificationChecks(services, trees).matrix(job, trial)
-        }) {
+            runSettings.refresh(store) to
+                (store.read(job) to SpecificationChecks(services, trees).matrix(job, trial))
+        }) { (history, it) ->
+            runSettings.history = history
             book = it.first
             matrix = it.second
             board.error = error

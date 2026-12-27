@@ -47,6 +47,7 @@ class Workspace(
     interfaceThread: (() -> Unit) -> Unit,
     changed: () -> Unit,
 ) {
+    internal var developing = false
     val scope = ProjectScope(services, project, interfaceThread, changed)
     val base: Path
         get() = scope.base

@@ -177,6 +177,7 @@ internal fun Reviewer.requestText(
     rules: String,
     data: String,
     cancel: Cancel,
+    usage: (Long?) -> Unit = {},
 ): String {
     val privacy = ReviewPrivacy(app)
     check(data.length <= 48000 && privacy.safe(data) && privacy.safe(rules))
@@ -206,6 +207,16 @@ internal fun Reviewer.requestText(
     val reply =
         LlmClient(app.httpClient(), app)
             .chatOnce(restricted, messages, null, AnswerListener.SILENT, cancel)
+    usage(
+        when {
+            reply.totalTokens >= 0 -> reply.totalTokens.toLong()
+            reply.promptReported &&
+                reply.completionReported &&
+                reply.promptTokens >= 0 &&
+                reply.completionTokens >= 0 -> reply.promptTokens.toLong() + reply.completionTokens
+            else -> null
+        }
+    )
     cancel.check()
     check(reply.calls.isEmpty() && reply.finish == "stop")
     check(reply.text.length <= 32000 && privacy.safe(reply.text))

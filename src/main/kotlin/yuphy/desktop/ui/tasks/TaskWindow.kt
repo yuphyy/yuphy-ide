@@ -14,6 +14,7 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.SpecTab
 import yuphy.desktop.ui.state.TaskBoard
 import yuphy.desktop.ui.theme.c
 import yuphy.engine.common.Secrecy
@@ -118,13 +119,7 @@ internal fun TaskWindow(app: App, w: Workspace) {
                             color = c.mute,
                         )
                         if (board.showOverlaps) OverlapPanel(board)
-                        else if (board.jobs.isEmpty())
-                            Label(
-                                tr(
-                                    "Each task has its own folder, branch and chat.",
-                                    "У каждой задачи своя папка, ветка и чат.",
-                                )
-                            )
+                        else if (board.jobs.isEmpty()) EmptyWorkspace()
                         else {
                             val report = board.dependencyReport()
                             board.jobs.forEach { row ->
@@ -299,6 +294,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                 .joinToString("  ·  "),
             color = c.mute,
         )
+        DevelopmentSummary(board, row)
         DependencyPanel(board, job, report, editing)
         OverlapHint(board, job)
         val problem = row.problem ?: answer?.error
@@ -321,7 +317,11 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             )
         val enabled = !board.busy && row.problem == null
         WrapRow {
-            if (live?.answers?.anyBusy == true)
+            if (board.development.busy(job))
+                Action(tr("Stop run", "Остановить запуск"), small = true) {
+                    board.development.stop(job)
+                }
+            else if (live?.answers?.anyBusy == true)
                 Action(tr("Stop", "Остановить"), small = true) { live.answers.stop() }
             Action(
                 listOf(tr("Specification", "ТЗ"), board.specs.summaries[job.id].orEmpty())
@@ -333,6 +333,14 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             ) {
                 board.specs.open(job)
             }
+            if (
+                board.specs.summaries[job.id]?.startsWith("v") == true &&
+                    row.session == null &&
+                    board.development.latest[job] == null
+            )
+                Action(SpecTab.RUN.label(), Look.SOFT, enabled = enabled, small = true) {
+                    board.specs.open(job, SpecTab.RUN)
+                }
             Action(tr("Chat", "Чат"), Look.SOFT, enabled = enabled, small = true) {
                 board.open(job)
             }

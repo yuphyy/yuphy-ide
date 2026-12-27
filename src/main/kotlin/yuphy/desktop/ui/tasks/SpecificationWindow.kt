@@ -252,8 +252,20 @@ private fun Overview(editor: SpecEditor) {
             }
         }
     } else Note(task.branch + " · " + task.path)
-    if (editor.trial == null) Assignments(editor)
-    SummaryCard(doc)
+    if (editor.trial == null) {
+        var assigned by remember { mutableStateOf(false) }
+        Action(
+            tr("Pin models and team to this version", "Закрепить модели и команду в ТЗ") +
+                if (assigned) " ▴" else " ▾",
+            Look.QUIET,
+            small = true,
+        ) {
+            assigned = !assigned
+        }
+        if (assigned) Assignments(editor)
+        if (editor.outline != active?.outline) AutomationOptions(editor, editor.outline)
+    }
+    if (doc.title.isNotBlank() || doc.goal.isNotBlank()) SummaryCard(doc)
     if (editor.trial != null) return
     RolePreview(editor.outline)
     val issue = doc.issue(true)
@@ -267,8 +279,8 @@ private fun Overview(editor: SpecEditor) {
         if (editor.approving) {
             Note(
                 tr(
-                    "Freezes the current specification and materials. Previous checks stay in history. No message will be sent.",
-                    "ТЗ и материалы будут зафиксированы. Прошлые проверки останутся в истории. Сообщения не отправляются.",
+                    "Freezes the current specification and materials. Previous checks stay in history. Only the launch button sends a request.",
+                    "ТЗ и материалы будут зафиксированы. Проверки останутся в истории. Запрос уйдёт только при запуске.",
                 ),
                 color = c.warn,
             )
@@ -280,6 +292,14 @@ private fun Overview(editor: SpecEditor) {
                     enabled = allowed,
                 ) {
                     editor.approve()
+                }
+                val launch = editor.runSettings.assignment(editor.outline)
+                Action(
+                    tr("Approve and start", "Утвердить и запустить"),
+                    Look.SOFT,
+                    enabled = allowed && launch != null,
+                ) {
+                    editor.approve(launch)
                 }
                 Action(tr("Cancel", "Отмена")) { editor.approving = false }
             }
@@ -295,6 +315,7 @@ private fun Execution(editor: SpecEditor) {
     val task = editor.task ?: return
     val version = editor.book.active ?: return
     val outline = version.outline
+    DevelopmentPanel(editor, version)
     Card(c.line) {
         Label(outline.spec.goal, weight = FontWeight.SemiBold)
         Note(task.branch + " · " + task.path)
@@ -307,10 +328,11 @@ private fun Execution(editor: SpecEditor) {
         RolePreview(outline)
         Action(
             tr("Open task chat", "Открыть чат задачи"),
-            Look.MAIN,
-            enabled = !editor.board.busy && !editor.busy,
+            Look.SOFT,
+            enabled = !editor.board.busy,
         ) {
             editor.board.open(task) { w ->
+                if (w.inUse) return@open
                 val choice = w.selection
                 choice.takeGrant()
                 choice

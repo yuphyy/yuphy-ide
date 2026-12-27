@@ -182,6 +182,9 @@ class Answers(
         submit(text)
     }
 
+    internal fun submitApproved(request: ApprovedRequest, done: (Message, Boolean) -> Unit) =
+        editing == null && queue.isEmpty() && models.submitApproved(selection, request, done)
+
     internal fun submitShared(preview: ContextPreview): Boolean {
         val chat = chats.current ?: return false
         if (busy(chat) || !scope.canRun(chat)) return false

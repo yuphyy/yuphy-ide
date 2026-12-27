@@ -38,6 +38,7 @@ internal class TaskRow(
     val saved: Chat?,
     val problem: String? = null,
     val pulls: List<PullLink> = emptyList(),
+    val session: yuphy.desktop.domain.spec.Development? = null,
 ) {
     fun status(chat: Chat?, busy: Boolean, waiting: Boolean) =
         taskStatus(chat, busy, waiting, problem)
@@ -88,6 +89,14 @@ internal class TaskCatalog(private val app: AppServices) {
                 history.getOrNull(),
                 failure?.message,
                 links.filter { it.belongsTo(task) },
+                runCatching {
+                        yuphy.desktop.application.spec
+                            .SpecStore(app, repository)
+                            .runs(task)
+                            .sessions
+                            .lastOrNull()
+                    }
+                    .getOrNull(),
             )
         }
     }
@@ -95,7 +104,8 @@ internal class TaskCatalog(private val app: AppServices) {
 
 internal val Workspace.inUse: Boolean
     get() =
-        answers.anyBusy ||
+        developing ||
+            answers.anyBusy ||
             console.busy ||
             commits.doing != null ||
             branches.doing != null ||

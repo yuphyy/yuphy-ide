@@ -33,7 +33,39 @@ internal class ModelAnswers(
     private val app = scope.services
     private val attached = AttachedFiles(engine, scope.project)
 
-    fun send(chat: Chat, sent: PendingMessage, snapshot: SharedSnapshot? = null) {
+    private var completion: Pair<Message, (Message, Boolean) -> Unit>? = null
+
+    internal fun submitApproved(
+        selection: ModelSelection,
+        request: ApprovedRequest,
+        done: (Message, Boolean) -> Unit,
+    ): Boolean {
+        val chat = chats.current ?: return false
+        if (
+            scope.taskId != request.version.task.id ||
+                chat.id != scope.taskId ||
+                chat in running ||
+                !scope.canRun(chat) ||
+                selection.fullOnce ||
+                completion != null
+        )
+            return false
+        selection.settle(chat)
+        send(chat, PendingMessage(request.prompt, emptyList()), approved = request)
+        val run = checkNotNull(running[chat])
+        run.target = selection.target(chat)
+        run.access = chat.access.ifEmpty { scope.services.settings.value.access }
+        completion = run.message to done
+        selection.recall()
+        return true
+    }
+
+    fun send(
+        chat: Chat,
+        sent: PendingMessage,
+        snapshot: SharedSnapshot? = null,
+        approved: ApprovedRequest? = null,
+    ) {
         val fixed = scope.taskId?.let { TaskProvider(app, snapshot) }
         val connection = app.settings.value.connection(chat.connection)
         chat.connection = connection.id
@@ -44,12 +76,16 @@ internal class ModelAnswers(
         val request = commands.read(sent.text)
         val once = sent.fullOnce != null && !scope.talk
         val access =
-            if (once) Access.FULL
+            if (approved != null) approved.access
+            else if (once) Access.FULL
             else Access.of(chat.access) ?: app.settings.value.config().access()
         val model = chat.model
         val effort = chat.effort
         val team = !chat.alone && !scope.talk
-        val roster = if (team) app.settings.value.team(chat.teamId) else TeamSetup.NONE
+        val setup = if (team) app.settings.value.team(chat.teamId) else TeamSetup.NONE
+        // Specification runs have one optional review of the complete result.
+        val roster =
+            if (approved == null) setup else TeamSetup(setup.roles().filterNot { it.reviews() }, 0)
         app.rememberTeam(chat.messages.last(), chat.teamId, roster)
         val title = chat.title
         val teamKey = if (team) "team-" + chat.teamId else "alone"
@@ -61,7 +97,14 @@ internal class ModelAnswers(
         scope.changed()
         scope.execute {
             val problem = problemOf {
-                fixed?.verify(scope, chat.id, recipient, teamKey)
+                fixed?.verify(
+                    scope,
+                    chat.id,
+                    recipient,
+                    teamKey,
+                    approved?.version,
+                    approved?.head.orEmpty(),
+                )
                 run.checkStopped()
                 val before =
                     if (sent.again != null) question.pre
@@ -81,7 +124,15 @@ internal class ModelAnswers(
                     )
                 ask(chat.id, run, chosen, roster, fixed)
             }
-            scope.ui { ended(chat, problem) }
+            scope.ui {
+                ended(chat, problem)
+                completion
+                    ?.takeIf { it.first === run.message }
+                    ?.let {
+                        completion = null
+                        it.second(run.message, run.stopping)
+                    }
+            }
         }
     }
 

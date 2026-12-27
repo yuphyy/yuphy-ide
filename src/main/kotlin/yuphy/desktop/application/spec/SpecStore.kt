@@ -54,6 +54,18 @@ internal data class Notebook(
         get() = versions.lastOrNull()
 }
 
+internal data class Recipients(
+    val worker: String = "",
+    val reviewer: String = "",
+    val team: String = "alone",
+)
+
+internal data class RunBook(
+    val recipients: Recipients = Recipients(),
+    val options: Automation? = null,
+    val sessions: List<Development> = emptyList(),
+)
+
 internal data class Presets(
     val templates: Map<String, Specification> = emptyMap(),
     val profiles: Map<String, List<Resource>> = emptyMap(),
@@ -104,6 +116,54 @@ internal class SpecStore(private val app: AppServices, owner: Path) {
         check(!Files.isSymbolicLink(file)) { changedSpec }
         writeAtomically(file, text)
     }
+
+    private fun records(task: WorkTask?) =
+        path(task).let { it.resolveSibling("runs-" + it.fileName) }
+
+    fun runs(task: WorkTask?): RunBook =
+        synchronized(lock) {
+            val history = load(records(task), RunBook())
+            check(
+                history.options?.valid != false &&
+                    history.sessions.all { it.options.valid && it.turns.isNotEmpty() }
+            ) {
+                changedSpec
+            }
+            history
+        }
+
+    fun options(task: WorkTask?, value: Automation, recipients: Recipients = Recipients()) =
+        synchronized(lock) {
+            check(value.valid && privacy.safe(recipients.toString())) { changedSpec }
+            save(records(task), runs(task).copy(options = value, recipients = recipients))
+        }
+
+    fun journal(task: WorkTask, before: Development?, next: Development, recipients: Recipients) =
+        synchronized(lock) {
+            val history = runs(task)
+            check(
+                next.options.valid &&
+                    next.turns.isNotEmpty() &&
+                    (before == null || history.sessions.lastOrNull() == before)
+            ) {
+                changedSpec
+            }
+            check(
+                privacy.safe(recipients.toString()) &&
+                    next.turns.all { privacy.safe(it.note) && privacy.safe(it.model) }
+            ) {
+                changedSpec
+            }
+            val sessions = if (before == null) history.sessions else history.sessions.dropLast(1)
+            save(
+                records(task),
+                history.copy(
+                    options = next.options,
+                    recipients = recipients,
+                    sessions = sessions + next,
+                ),
+            )
+        }
 
     fun presets(): Presets =
         synchronized(lock) { load(path(null).resolveSibling("presets.json"), Presets()) }

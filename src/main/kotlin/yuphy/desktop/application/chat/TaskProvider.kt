@@ -66,13 +66,27 @@ internal class TaskProvider(
 
     override fun taskBrief(review: Boolean) = if (review) reviewer else worker
 
-    fun verify(scope: ProjectScope, chat: String, recipient: String = "", team: String = "") {
+    fun verify(
+        scope: ProjectScope,
+        chat: String,
+        recipient: String = "",
+        team: String = "",
+        expected: yuphy.desktop.application.spec.Revision? = null,
+        head: String = "",
+    ) {
         try {
             val trees = TaskTrees(app)
             val task = trees.read(chat)
             check(task.dir == scope.base) { tr("Wrong task folder", "Неверная папка задачи") }
             trees.verify(task)
-            SpecStore(app, task.origin).current(task)?.let { version ->
+            val active = SpecStore(app, task.origin).current(task)
+            if (expected != null) {
+                check(active == expected && trees.head(task.dir) == head) {
+                    yuphy.desktop.application.spec.changedSpec
+                }
+                trees.clean(task.dir)
+            }
+            active?.let { version ->
                 val target = version.outline
                 check(
                     (target.worker.isBlank() || target.worker == recipient) &&
@@ -99,6 +113,13 @@ internal class TaskProvider(
         }
     }
 }
+
+internal class ApprovedRequest(
+    val version: yuphy.desktop.application.spec.Revision,
+    val head: String,
+    val prompt: String,
+    val access: Access,
+)
 
 internal class TaskFailure(text: String) : IOException(text)
 
