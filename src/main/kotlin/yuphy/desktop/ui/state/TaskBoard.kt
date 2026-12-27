@@ -9,6 +9,7 @@ import yuphy.desktop.application.git.TaskReview
 import yuphy.desktop.application.git.TaskTrees
 import yuphy.desktop.application.git.WorkTask
 import yuphy.desktop.application.project.*
+import yuphy.desktop.application.spec.SpecStore
 import yuphy.desktop.common.tr
 import yuphy.engine.common.Cancel
 import yuphy.engine.common.Secrecy
@@ -17,6 +18,7 @@ import yuphy.engine.common.Secrecy
 internal class TaskBoard(private val app: App) {
     private val catalog = TaskCatalog(app.services)
     val overlaps = OverlapWatch(app, this)
+    val specs = SpecDesk(app, this)
     val trials = TrialPanel(app, this)
     var showOverlaps by mutableStateOf(false)
     var shown by mutableStateOf(false)
@@ -45,6 +47,18 @@ internal class TaskBoard(private val app: App) {
 
     var dependencies by mutableStateOf(TaskDependencies())
         private set
+
+    fun approved(task: WorkTask, created: Boolean) {
+        if (created) {
+            jobs = listOf(TaskRow(task, null)) + jobs
+            title = ""
+            goal = ""
+            branch = ""
+            scope = ""
+        }
+        dependencies = dependencies.copy(decisions = dependencies.decisions - task.id)
+        overlaps.start()
+    }
 
     private var reviewProgress: TaskProgress? = null
 
@@ -105,6 +119,7 @@ internal class TaskBoard(private val app: App) {
         if (busy) return
         overlaps.stop()
         trials.close()
+        specs.reset()
         if (!shown) showOverlaps = false
         shown = true
         review = null
@@ -123,8 +138,14 @@ internal class TaskBoard(private val app: App) {
         val id = w.scope.taskId
         work({ trees ->
             val owner = if (id == null) w.base else trees.read(id).origin
-            Triple(owner, catalog.rows(trees, owner), DependencyStore(app.services, owner).read())
-        }) { (owner, rows, data) ->
+            val rows = catalog.rows(trees, owner)
+            val info = rows.associate { it.task.id to specs.load(trees, it.task) }
+            Triple(owner, rows, DependencyStore(app.services, owner).read()) to info
+        }) { (snapshot, info) ->
+            val (owner, rows, data) = snapshot
+            specs.summaries = info.mapValues { it.value.first }
+            specs.blockers = info.mapValues { it.value.second }
+            specs.preliminary = info.mapValues { it.value.third }
             dependencies = data
             jobs = rows
             repository = owner
@@ -142,6 +163,10 @@ internal class TaskBoard(private val app: App) {
 
     fun close() {
         if (busy) return
+        if (specs.editor != null) {
+            specs.back()
+            return
+        }
         overlaps.stop()
         trials.close()
         shown = false
@@ -174,6 +199,7 @@ internal class TaskBoard(private val app: App) {
         }) { history ->
             app.openProject(task.dir, task = task, history = history)
             val opened = live(task) ?: return@work
+            specs.reset()
             close()
             if (studio) app.bottom = Bottom.AGENTS
             after(opened)
@@ -201,9 +227,12 @@ internal class TaskBoard(private val app: App) {
     fun inspect(task: WorkTask) {
         confirming = false
         val current = jobs.firstOrNull { it.task == task }?.let(::progress) ?: return
-        work({ TaskReview(it).inspect(task) }) {
+        work({ TaskReview(it).inspect(task) to specs.load(it, task) }) { (view, info) ->
+            specs.summaries = specs.summaries + (task.id to info.first)
+            specs.blockers = specs.blockers + (task.id to info.second)
+            specs.preliminary = specs.preliminary + (task.id to info.third)
             reviewProgress = current
-            review = it
+            review = view
         }
     }
 
@@ -246,7 +275,9 @@ internal class TaskBoard(private val app: App) {
         val reviewed = reviewProgress
         work({ trees ->
             val checker = TaskReview(trees)
-            checker.accept(view, true)
+            checker.accept(view, true) {
+                SpecStore(app.services, task.origin).requireReady(task, view.source, false)
+            }
             runCatching {
                 if (current.reviewable && current == reviewed) {
                     val merged = checker.inspect(task)

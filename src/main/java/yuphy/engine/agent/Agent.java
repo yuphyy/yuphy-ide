@@ -73,7 +73,11 @@ public final class Agent {
         this.project = context.project();
         this.role = role;
         this.history = history;
-        this.skills = Skills.enabled(context.host().skillsDir(), context.config().disabledSkills());
+        this.skills =
+                !context.host().taskBrief(role != null && role.reviews()).isEmpty()
+                        ? java.util.List.of()
+                        : Skills.enabled(
+                                context.host().skillsDir(), context.config().disabledSkills());
         this.work =
                 new ToolContext(
                         context.host(),
@@ -84,7 +88,9 @@ public final class Agent {
                         context.cancel());
         this.tools = new Toolbox(work, skills);
         this.progress = new Progress(context.events());
-        this.conversation = new Conversation(context, history, progress, role == null);
+        this.conversation =
+                new Conversation(
+                        context, history, progress, role == null, role != null && role.reviews());
         this.calls = new ToolCalls(context, tools, history.permissions(), progress);
         this.openedSkills = new OpenedSkills(skills, context.config(), history, progress);
         this.proposals = new MemoryProposals(project.base(), context.events());

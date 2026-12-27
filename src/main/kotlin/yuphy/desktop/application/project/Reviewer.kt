@@ -24,6 +24,9 @@ internal data class Reviewer(
     val connection: Connection,
     val model: String,
 ) {
+    val key
+        get() = listOf(team.orEmpty(), role.id(), connection.id, model).joinToString("/")
+
     val label
         get() =
             Secrecy.mask(
@@ -166,7 +169,17 @@ internal fun Reviewer.ask(
     evidence: CandidateEvidence,
     privacy: ReviewPrivacy,
     cancel: Cancel,
-): List<Finding> {
+): List<Finding> =
+    findings(requestText(app, instructions(), evidence.json, cancel), evidence, privacy)
+
+internal fun Reviewer.requestText(
+    app: AppServices,
+    rules: String,
+    data: String,
+    cancel: Cancel,
+): String {
+    val privacy = ReviewPrivacy(app)
+    check(data.length <= 48000 && privacy.safe(data) && privacy.safe(rules))
     val settings = app.settings.value
     check(this in settings.reviewersForTrial() && role.reviews())
     val key = app.providerKeys.keyFor(connection, settings.connections())
@@ -188,13 +201,13 @@ internal fun Reviewer.ask(
             endpoint.extraHeaders(),
             com.google.gson.JsonObject(),
         )
-    val messages =
-        listOf(ChatMessage.of("system", instructions()), ChatMessage.of("user", evidence.json))
+    val messages = listOf(ChatMessage.of("system", rules), ChatMessage.of("user", data))
     check(messages.all { ChatMessage.masked(it, key) == it })
     val reply =
         LlmClient(app.httpClient(), app)
             .chatOnce(restricted, messages, null, AnswerListener.SILENT, cancel)
     cancel.check()
     check(reply.calls.isEmpty() && reply.finish == "stop")
-    return findings(reply.text, evidence, privacy)
+    check(reply.text.length <= 32000 && privacy.safe(reply.text))
+    return reply.text
 }

@@ -83,6 +83,17 @@ internal fun ReviewTask(app: App, view: TaskDiff) {
                 }
             }
             view.paths.isEmpty() -> Label(tr("No changes", "Изменений нет"))
+            !board.specs.blockers[t.id].isNullOrEmpty() -> {
+                Label(
+                    tr("Open criteria before merging", "Перед переносом проверьте критерии") +
+                        " · " +
+                        board.specs.blockers[t.id],
+                    color = c.warn,
+                )
+                Action(tr("Acceptance", "Приёмка"), enabled = !board.busy) {
+                    board.specs.open(t, yuphy.desktop.ui.state.SpecTab.CHECKS)
+                }
+            }
             board.confirming -> {
                 Label(
                     tr(

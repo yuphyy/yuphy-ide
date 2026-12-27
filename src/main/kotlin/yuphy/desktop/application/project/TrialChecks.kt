@@ -146,7 +146,7 @@ internal fun AppServices.requireTrialAccess(owner: Path, run: TrialResult) {
     }
 }
 
-private class TrialChecks(private val app: AppServices, owner: Path, private val cancel: Cancel) {
+internal class TrialChecks(private val app: AppServices, owner: Path, private val cancel: Cancel) {
     private val origin = owner.toRealPath()
     private val storage = TrialStorage(app, origin)
     private val service = TrialIntegration(app, origin, cancel)
@@ -228,7 +228,7 @@ private class TrialChecks(private val app: AppServices, owner: Path, private val
             current
         }
 
-    private fun execute(item: CommandCheck, folder: Path, seconds: Int): CommandCheck {
+    internal fun execute(item: CommandCheck, folder: Path, seconds: Int): CommandCheck {
         val start = System.nanoTime()
         return try {
             val result =

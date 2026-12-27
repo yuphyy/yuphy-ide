@@ -6,6 +6,7 @@ import java.time.Instant
 import java.util.UUID
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.git.*
+import yuphy.desktop.application.spec.SpecStore
 import yuphy.desktop.common.tr
 import yuphy.engine.common.Cancel
 
@@ -25,6 +26,7 @@ internal data class TrialPlan(
     val target: TrialTarget,
     val sources: List<TrialSource>,
     val gitVersion: String,
+    val specifications: Map<String, String>? = null,
     val method: String = "merge-tree --write-tree / commit-tree",
 )
 
@@ -148,6 +150,15 @@ internal class TrialIntegration(
             val task = git.read(id)
             check(task.origin == origin && task.common == plan.common) { stale }
             val decision = checkNotNull(data.decisions[id]) { stale }
+            val store = SpecStore(app, origin)
+            val revision = store.current(task)?.key
+            check(
+                decision.specification == revision &&
+                    (sources.none { it.id == id } || revision == plan.specifications?.get(id))
+            ) {
+                stale
+            }
+            store.requireReady(task, decision.commit, true)
             val item = sources.find { it.id == id }
             check(decision.accepted && (item == null || item == task.trialSource(decision))) {
                 stale
@@ -190,6 +201,15 @@ internal class TrialIntegration(
                     target,
                     sources.toList(),
                     version(),
+                    specifications =
+                        sources
+                            .mapNotNull { source ->
+                                SpecStore(app, origin).current(git.read(source.id))?.let {
+                                    source.id to it.key
+                                }
+                            }
+                            .toMap()
+                            .ifEmpty { null },
                 )
             verify(plan)
             val previous = storage.read()

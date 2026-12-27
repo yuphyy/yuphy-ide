@@ -35,7 +35,7 @@ data class WorkTask(
 }
 
 class TaskTrees(
-    private val app: AppServices,
+    internal val app: AppServices,
     internal val cancel: Cancel = Cancel(),
     private val localOnly: Boolean = false,
 ) {

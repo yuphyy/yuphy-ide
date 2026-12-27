@@ -6,7 +6,6 @@ import java.nio.ByteBuffer
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
-import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.chat.ContextPreference
 import yuphy.desktop.application.git.TaskReview
 import yuphy.desktop.common.tr
@@ -35,25 +34,7 @@ internal data class CandidateEvidence(
     val diff: String = "",
 )
 
-internal class ReviewPrivacy(app: AppServices) {
-    private val connections = app.settings.value.connections()
-    private val keys =
-        connections
-            .map { app.providerKeys.keyFor(it, connections) }
-            .filter { it.isNotBlank() }
-            .distinct()
-    private val sensitive =
-        Regex(
-            """(?i)\b(?:password|passwd|bearer|authorization|secret|token|api[ _-]?key)\b["']?\s*[:= ]\s*\S+"""
-        )
-
-    fun safe(text: String) =
-        !Secrecy.hasSecret(text) &&
-            Secrecy.mask(text) == text &&
-            keys.none { Secrecy.mask(text, it) != text } &&
-            !sensitive.containsMatchIn(text) &&
-            text.none { it.category == CharCategory.FORMAT || it.isISOControl() && it !in "\n\r\t" }
-}
+internal typealias ReviewPrivacy = yuphy.desktop.application.spec.SpecPrivacy
 
 private const val MAX_FILES = 32
 private const val MAX_EVIDENCE = 48000
@@ -169,6 +150,29 @@ internal class CandidateDiff(
                     patch.diff.joinToString("\n") { it.replaceFirst(Regex("""^\[\d+\] """), "") }
             }
         return CandidateEvidence(json, digestOf(json), references, omitted, consent, diff)
+    }
+
+    fun forTask(task: yuphy.desktop.application.git.WorkTask, head: String): Map<String, String> {
+        val paths = TaskReview(git).compare(task.dir, task.base, head)
+        val safe = linkedMapOf<String, String>()
+        var remaining = 20000
+        for (path in paths.take(MAX_FILES)) {
+            if (
+                path.startsWith(':') ||
+                    path.contains('\\') ||
+                    !filter.safe(path) ||
+                    Secrecy.isSecretFile(path) ||
+                    ignored(task.dir, path) ||
+                    ignored(origin, path)
+            )
+                continue
+            val raw = patch(task.base, head, path) ?: continue
+            if (raw.length <= remaining) {
+                safe[path] = raw
+                remaining -= raw.length
+            }
+        }
+        return safe
     }
 
     private fun ignored(folder: Path, path: String): Boolean =

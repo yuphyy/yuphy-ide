@@ -11,7 +11,12 @@ internal data class Dependency(val task: String, val predecessor: String, val ti
 
 internal data class ReplyStamp(val count: Int, val started: Long, val duration: Long)
 
-internal data class TaskDecision(val accepted: Boolean, val commit: String, val reply: ReplyStamp)
+internal data class TaskDecision(
+    val accepted: Boolean,
+    val commit: String,
+    val reply: ReplyStamp,
+    val specification: String? = null,
+)
 
 internal enum class TaskOutcome {
     NEW,

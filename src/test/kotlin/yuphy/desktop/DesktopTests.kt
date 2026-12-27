@@ -47,6 +47,7 @@ import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.gateTests
 import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.project.sharedContextTests
+import yuphy.desktop.application.project.specificationTests
 import yuphy.desktop.application.project.taskCatalogTests
 import yuphy.desktop.application.project.taskDependencyTests
 import yuphy.desktop.application.project.trialActionTests
@@ -95,6 +96,7 @@ import yuphy.desktop.ui.tasks.dependencyBoardTests
 import yuphy.desktop.ui.tasks.gatePanelTests
 import yuphy.desktop.ui.tasks.overlapWatchTests
 import yuphy.desktop.ui.tasks.reviewerPanelTests
+import yuphy.desktop.ui.tasks.specWindowTests
 import yuphy.desktop.ui.tasks.trialPanelTests
 import yuphy.desktop.ui.theme.appearanceTests
 import yuphy.engine.common.Lang
@@ -128,6 +130,8 @@ fun main() {
     trialTests()
     gateTests()
     agentReviewTests()
+    specificationTests()
+    specWindowTests()
     trialActionTests()
     acceptanceTests()
     feedbackTests()

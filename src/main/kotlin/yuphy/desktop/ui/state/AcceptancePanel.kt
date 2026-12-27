@@ -49,7 +49,7 @@ internal class AcceptancePanel(
                     "Finish work in the target folder first.",
                     "Сначала завершите работу в целевой папке.",
                 )
-            else target.blocker
+            else target.blocker ?: board.specs.trialBlock
 
     val available
         get() =

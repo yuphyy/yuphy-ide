@@ -71,6 +71,11 @@ public interface Host extends ProcessLauncher {
     /** Folder with the installed skills, one subfolder per skill. */
     Path skillsDir();
 
+    /** Immutable, role-specific requirements for a single local task answer. */
+    default String taskBrief(boolean reviewer) {
+        return "";
+    }
+
     /** Managed checkout with local-only tools and stricter path checks. */
     default boolean taskWorkspace(ProjectInfo project) {
         return false;

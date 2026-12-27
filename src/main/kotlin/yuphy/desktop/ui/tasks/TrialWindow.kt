@@ -178,6 +178,7 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
     val panel = board.trials
     val state = panel.state(run, report)
     AcceptanceWindow(board, run, state, report)
+    if (state == TrialState.READY) TrialCriteria(board, run)
     if (panel.checking(run, report) || panel.acceptance.returning) return
     if (run.folder != null) {
         if (

@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.1) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for Windows, macOS and Linux.** Ask one agent to fix a bug or split the work across a team. Follow the conversation, inspect the code and decide which changes to keep. You can also open Chat without a project to work on documents.
 
@@ -29,7 +29,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.0/yuphy-ide-1.7.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.1/yuphy-ide-1.7.1.tgz
 yuphy .
 ```
 
@@ -80,6 +80,12 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 ### Parallel tasks
 
 **Agent Workspace** lets two agents work on the same file in different branches. In **Code**, enable Git in **Commit**, open the repository root and choose **Tasks → New task**. Enter a goal and a local branch or commit. Git creates a new branch and folder from that commit. Your uncommitted changes stay where they are.
+
+**Tasks → Task builder** lets you describe the result in plain language or fill in a form. You can also import a UTF-8 TASK.md with a title, goal, requirements and acceptance criteria. Review the form before approving. Export writes a new file. To get suggestions from a model, select a connection, preview the request and send it once. Apply or dismiss each suggestion yourself.
+
+Link every mandatory requirement to a required check. Choose who receives each project file, note or skill. Both roles see the specification. Review the previews under **Overview** and confirm the version. You can still open a simple task without a specification.
+
+Open **Specification → Acceptance** to see what each criterion needs. Record manual evidence, confirm a command or request an independent review. Commands use your system permissions. A combined criterion needs all three. For criteria scoped to a combined candidate, first accept the individual results for comparison. Run the matching commands in the candidate checks and complete the candidate checklist. Confirm the local merge separately.
 
 Choose a model and team, check permissions and send the draft in the task chat. Repeat for another task. Use **Tasks** to switch, stop one agent, open Agent Studio or check command results. After a restart open **Tasks** in the original project. Interrupted local answers stay stopped.
 
@@ -584,7 +590,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.1) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Поручите исправление ошибки одному агенту или разделите работу между несколькими. Следите за обсуждением, проверяйте код рядом с чатом и выбирайте, какие правки сохранить. Для работы с документами можно открыть чат без проекта.
 
@@ -607,7 +613,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.0/yuphy-ide-1.7.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.1/yuphy-ide-1.7.1.tgz
 yuphy .
 ```
 
@@ -656,6 +662,12 @@ yuphy .
 ### Параллельные задачи
 
 **Agent Workspace** позволяет двум агентам работать над одним файлом в разных ветках. В режиме **«Код»** включите Git в разделе **«Коммит»**, откройте корень репозитория и нажмите **«Задачи → Новая задача»**. Укажите цель и локальную ветку или коммит. Git создаст новую ветку и папку от выбранного коммита. Незакоммиченные правки останутся на месте.
+
+В разделе **«Задачи → Конструктор ТЗ»** опишите желаемый результат своими словами или заполните форму. Можно импортировать TASK.md в UTF-8 с названием, целью, требованиями и критериями приёмки. Проверьте форму перед утверждением. Экспорт создаёт новый файл. Для подсказок модели выберите подключение, просмотрите запрос и отправьте его один раз. Каждое предложение можно изменить, принять или отклонить.
+
+Свяжите каждое обязательное требование с обязательным критерием. Выберите, кому доступны файлы проекта, заметки и навыки. Само ТЗ видят обе роли. Проверьте материалы на вкладке «Обзор» и утвердите версию. По-прежнему можно создать простую задачу без ТЗ.
+
+В разделе **«ТЗ → Приёмка»** видно, как проверить каждый критерий. Запишите наблюдения, подтвердите запуск команды или запросите независимое ревью. Команды используют ваши системные права. Комбинированная проверка требует всех трёх результатов. Для проверки общего кандидата сначала примите отдельные результаты для сравнения. Подтвердите соответствующие команды в проверках кандидата и заполните его перечень критериев. Локальное слияние требует отдельного подтверждения.
 
 Выберите модель и команду, проверьте права и отправьте черновик в чате задачи. Так же запустите вторую задачу. Через **«Задачи»** можно переключить чат, остановить одного агента, открыть студию или проверить результаты команд. После перезапуска откройте **«Задачи»** в исходном проекте. Прерванный запрос сам не возобновится.
 

@@ -28,16 +28,25 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 if (board.busy)
                     Action(tr("Stop operation", "Прервать"), small = true) { board.cancel() }
                 else {
-                    Action(tr("Refresh", "Обновить"), Look.QUIET, small = true) {
-                        if (board.trials.shown) board.trials.open() else board.show(w)
+                    if (board.specs.editor == null)
+                        Action(tr("Refresh", "Обновить"), Look.QUIET, small = true) {
+                            if (board.trials.shown) board.trials.open() else board.show(w)
+                        }
+                    Action(
+                        if (board.specs.editor != null) tr("Back", "Назад")
+                        else tr("Close", "Закрыть"),
+                        small = true,
+                    ) {
+                        board.close()
                     }
-                    Action(tr("Close", "Закрыть"), small = true) { board.close() }
                 }
             }
             Divider()
             if (board.busy)
                 Label(
-                    if (board.trials.agent.running)
+                    if (board.specs.editor != null)
+                        tr("Working on the task…", "Обрабатываю задачу…")
+                    else if (board.trials.agent.running)
                         tr("Reviewer is reading the candidate…", "Ревьюер проверяет кандидат…")
                     else tr("Checking Git…", "Проверяю Git…"),
                     Modifier.padding(12.dp),
@@ -53,6 +62,8 @@ internal fun TaskWindow(app: App, w: Workspace) {
                             board.showOverlaps,
                             board.trials.shown,
                             board.trials.result?.id,
+                            board.specs.editor?.tab,
+                            board.specs.editor?.entry,
                         ) {
                             rememberScrollState()
                         }
@@ -63,12 +74,21 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 val owner = board.repository
                 if (owner != null) {
                     val review = board.review
-                    if (board.trials.shown) TrialWindow(board)
+                    val editor = board.specs.editor
+                    if (editor != null) SpecificationWindow(editor)
+                    else if (board.trials.shown) TrialWindow(board)
                     else if (review != null) ReviewTask(app, review)
                     else if (board.creating) CreateTask(board)
                     else {
                         WrapRow {
                             TaskTabs(board)
+                            Action(
+                                tr("Task builder", "Конструктор ТЗ"),
+                                Look.SOFT,
+                                enabled = !board.busy,
+                            ) {
+                                board.specs.open(null)
+                            }
                             Action(
                                 tr("Check compatibility", "Проверить совместимость"),
                                 Look.SOFT,
@@ -303,6 +323,16 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
         WrapRow {
             if (live?.answers?.anyBusy == true)
                 Action(tr("Stop", "Остановить"), small = true) { live.answers.stop() }
+            Action(
+                listOf(tr("Specification", "ТЗ"), board.specs.summaries[job.id].orEmpty())
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · "),
+                Look.SOFT,
+                enabled = enabled,
+                small = true,
+            ) {
+                board.specs.open(job)
+            }
             Action(tr("Chat", "Чат"), Look.SOFT, enabled = enabled, small = true) {
                 board.open(job)
             }

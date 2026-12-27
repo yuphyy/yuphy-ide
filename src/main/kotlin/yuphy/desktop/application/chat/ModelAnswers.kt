@@ -52,6 +52,8 @@ internal class ModelAnswers(
         val roster = if (team) app.settings.value.team(chat.teamId) else TeamSetup.NONE
         app.rememberTeam(chat.messages.last(), chat.teamId, roster)
         val title = chat.title
+        val teamKey = if (team) "team-" + chat.teamId else "alone"
+        val recipient = connection.id + "/" + model.ifBlank { connection.model.trim() }
         val moved = branchNote(chat)
         val news = whatOthersSaid(chat)
         val run = running.begin(chat, chat.messages.last(), WorkPlace.of(scope.talk, null), once)
@@ -59,7 +61,7 @@ internal class ModelAnswers(
         scope.changed()
         scope.execute {
             val problem = problemOf {
-                fixed?.verify(scope, chat.id)
+                fixed?.verify(scope, chat.id, recipient, teamKey)
                 run.checkStopped()
                 val before =
                     if (sent.again != null) question.pre
