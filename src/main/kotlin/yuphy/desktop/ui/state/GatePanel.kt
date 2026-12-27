@@ -34,6 +34,9 @@ internal class GatePanel(
     val input
         get() = CheckInput(commands.lines().filter { it.isNotBlank() }, seconds.toIntOrNull() ?: 0)
 
+    val changed
+        get() = commands.isNotBlank() && panel.result?.checks?.matches(input) == false
+
     val ready
         get() =
             ticket?.let {
@@ -83,6 +86,9 @@ internal class GatePanel(
 
     private fun eligible(run: TrialResult) =
         !board.busy &&
+            !panel.removing &&
+            !panel.acceptance.returning &&
+            panel.agent.preview == null &&
             run.state == TrialState.READY &&
             permitted &&
             panel.eligible(run.plan.sources, board.dependencyReport()) &&
@@ -102,22 +108,29 @@ internal class GatePanel(
         if (!confirmingRun || !eligible(trial)) return
         val config = input
         forget()
+        panel.acceptance.reset()
         board.work({ trees ->
             runCatching {
-                CheckedTrial.run(app.services, owner, trial, config, true, trees.cancel) { update ->
-                    app.ui { progress = update }
-                }
+                val checked =
+                    CheckedTrial.run(app.services, owner, trial, config, true, trees.cancel) {
+                        update ->
+                        app.ui { progress = update }
+                    }
+                val target = TrialIntegration(app.services, owner).availability(checked.result)
+                Triple(checked, target, trees.cancel)
             }
         }) { result ->
             progress = null
             result.fold(
-                { checked ->
+                { (checked, check, token) ->
                     panel.received(checked.result)
                     if (
-                        checked.result.checks?.passed == true &&
+                        !token.isCancelled &&
+                            checked.result.checks?.passed == true &&
                             checked.result.state == TrialState.READY
                     )
                         ticket = checked
+                    panel.acceptance.observe(checked.result, check)
                 },
                 { error ->
                     board.error =
@@ -138,24 +151,23 @@ internal class GatePanel(
 
     fun prepareMerge() {
         val run = panel.result ?: return
-        if (ready && reviewed && eligible(run)) confirmingMerge = true
+        if (ready && reviewed && eligible(run) && panel.acceptance.blocker == null)
+            confirmingMerge = true
     }
 
     fun accept() {
         val owner = board.repository ?: return
         val current = ticket ?: return
         val config = input
-        if (!confirmingMerge || !reviewed || !ready || !eligible(current.result)) return
-        val target = app.projects.firstOrNull { it.base == owner }
-        if (target?.inUse == true) {
-            cancelConfirmation()
-            board.error =
-                tr(
-                    "Finish work in the target folder first.",
-                    "Сначала завершите работу в целевой папке.",
-                )
+        if (
+            !confirmingMerge ||
+                !reviewed ||
+                !ready ||
+                panel.acceptance.blocker != null ||
+                !eligible(current.result)
+        )
             return
-        }
+        val target = app.projects.firstOrNull { it.base == owner }
         confirmingMerge = false
         ticket = null
         reviewed = false

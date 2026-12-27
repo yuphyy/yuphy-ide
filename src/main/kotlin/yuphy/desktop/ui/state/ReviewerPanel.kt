@@ -58,6 +58,7 @@ internal class ReviewerPanel(
             panel.eligible(run.plan.sources, board.dependencyReport()) &&
             !panel.gate.confirmingRun &&
             !panel.gate.confirmingMerge &&
+            !panel.acceptance.returning &&
             !panel.removing
 
     fun prepare() {
@@ -112,18 +113,7 @@ internal class ReviewerPanel(
             AgentReview(TrialIntegration(app.services, owner, trees.cancel))
                 .draft(run, saved, note, task)
         }) { text ->
-            board.open(task) { workspace ->
-                if (workspace.chat?.id == task.id && !workspace.inUse) {
-                    workspace.selection.takeGrant()
-                    workspace.draft.quote(text)
-                } else
-                    app.flash(
-                        tr(
-                            "Task unavailable. Draft unchanged.",
-                            "Задача недоступна. Черновик не изменён.",
-                        )
-                    )
-            }
+            board.quote(task, text)
         }
     }
 }

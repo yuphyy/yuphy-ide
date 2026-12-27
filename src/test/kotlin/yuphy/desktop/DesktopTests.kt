@@ -49,6 +49,7 @@ import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.project.sharedContextTests
 import yuphy.desktop.application.project.taskCatalogTests
 import yuphy.desktop.application.project.taskDependencyTests
+import yuphy.desktop.application.project.trialActionTests
 import yuphy.desktop.application.project.trialTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
@@ -88,6 +89,7 @@ import yuphy.desktop.ui.git.legendTests
 import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
+import yuphy.desktop.ui.tasks.acceptanceTests
 import yuphy.desktop.ui.tasks.contextPanelTests
 import yuphy.desktop.ui.tasks.dependencyBoardTests
 import yuphy.desktop.ui.tasks.gatePanelTests
@@ -126,6 +128,8 @@ fun main() {
     trialTests()
     gateTests()
     agentReviewTests()
+    trialActionTests()
+    acceptanceTests()
     feedbackTests()
     feedbackWindowTests()
     teamPageTests()

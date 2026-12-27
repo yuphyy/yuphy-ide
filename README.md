@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for Windows, macOS and Linux.** Ask one agent to fix a bug or split the work across a team. Follow the conversation, inspect the code and decide which changes to keep. You can also open Chat without a project to work on documents.
 
@@ -29,7 +29,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.6.0/yuphy-ide-1.6.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.0/yuphy-ide-1.7.0.tgz
 yuphy .
 ```
 
@@ -75,7 +75,7 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 | Review a fix | [Set permissions](#project-files-and-permissions), inspect the edits and [select files for a commit](#from-edit-to-commit). |
 | Divide the work | [Assign team roles](#a-team-of-agents) or [run tasks in separate branches](#parallel-tasks). |
 | Work with documents | [Turn a spreadsheet into a report and slides](#working-with-documents) and preview them in the editor. |
-| Follow changes | [Browse the branch graph](#git-flow). In `main` you can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration), [test the candidate](#required-checks), [ask an agent to review it](#agent-reviewer) and [review GitHub PRs](#pull-requests). |
+| Follow changes | [Browse the branch graph](#git-flow). You can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration), [test the candidate](#required-checks), [ask an agent to review it](#agent-reviewer), [handle conflicts](#conflicts-and-acceptance) and [review GitHub PRs](#pull-requests). |
 
 ### Parallel tasks
 
@@ -89,11 +89,9 @@ Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces a
 
 ![Three Daybreak tasks with separate branches and links to each chat, review and command results](docs/tasks.png)
 
-*The screenshots use the interface from `main`. Daybreak is a sample project.*
+*Daybreak is a sample project.*
 
 ### Task overlaps
-
-> **Available in [main](https://github.com/yuphyy/yuphy-ide/tree/main) from source.** The stable download does not yet include task overlaps, dependencies, shared context, trial integration, required checks, the agent reviewer or the Pull Requests tab.
 
 Two tasks changed `src/booking.js`. Both also plan to edit the same test. **Tasks → Overlaps** shows those matches separately. The agents keep working while you decide whether to compare their changes.
 
@@ -154,19 +152,31 @@ Reopening the panel keeps the report. Enter and confirm the checks again before 
 
 ### Agent reviewer
 
-Two files pass syntax checks, but the form reads `count` from a function that now returns a number. Ask a reviewer to look for mismatches like this in the trial candidate.
+The syntax check passes, but the form reads `count` from a function that now returns a number. Ask a reviewer to look for mismatches like this in the trial candidate.
 
 1. Under **Check compatibility**, choose a model or a team reviewer. Use a configured API or Codex CLI.
 2. Open **Preview review**. Check the instructions, commit IDs, diff and recorded command results for private data. Goals are included only with **Shared context** enabled. The IDE omits chat history, attachments, command output and files it cannot safely share.
 3. Choose **Send once for review**. The reviewer has no tools to edit files or run commands. **Add to draft** quotes a suggestion in the selected source task. You can edit or discard it before sending.
 
-![A demo provider flags a possible API mismatch at order.js line 2 despite two successful syntax checks](docs/reviewer.png)
+![A demo provider flags a possible API mismatch at order.js line 2 when the integration test fails](docs/reviewer.png)
 
 The IDE stores the latest report locally with the model, time and candidate commit. Refresh after changes. A different candidate or check run makes the report stale. Always verify suggestions yourself. You still need passing checks and human confirmation.
 
+### Conflicts and acceptance
+
+**Tasks → Check compatibility** shows what to do next. Read the source tasks in order. Each row shows the agent's progress, the decision on that task and its dependencies. The summary separates common paths, Git conflicts, checks, agent feedback and your decision.
+
+![Two Daybreak tasks conflict in booking.js. The user can draft a question for either task](docs/conflict.png)
+
+- **Draft question** opens the selected task with an editable quote. Inspect it before sending. A conflict stops the trial. Later tasks do not receive questions about that conflict.
+- **Files and commits** shows exact revisions. **View diff** compares the current candidate with its pinned target locally. The preview uses the reviewer's file and size limits. Check omitted files in Git before deciding.
+- **Return for changes** keeps the files and prevents acceptance of that candidate. Have the correction made in the chosen task. Inspect and accept the revised task result. Confirm removal of the old temporary folder if one exists. Build a new candidate and run every required check again.
+
+**History** keeps summaries of the last 20 earlier attempts locally. Opening a past result cannot start a command or authorize a merge.
+
 ### Pull Requests
 
-In `main`, open **Pull Requests → Checks** to see which CI jobs passed for the selected GitHub request. Local commands and GitHub checks have separate results.
+Open **Pull Requests → Checks** to see which CI jobs passed for the selected GitHub request. Local commands and GitHub checks have separate results.
 
 ![GitHub pull request 3 in yuphy IDE with successful Windows, macOS and Linux checks and a skipped release job](docs/pull-requests.png)
 
@@ -574,7 +584,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.6.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.6.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Поручите исправление ошибки одному агенту или разделите работу между несколькими. Следите за обсуждением, проверяйте код рядом с чатом и выбирайте, какие правки сохранить. Для работы с документами можно открыть чат без проекта.
 
@@ -597,7 +607,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.6.0/yuphy-ide-1.6.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.0/yuphy-ide-1.7.0.tgz
 yuphy .
 ```
 
@@ -641,7 +651,7 @@ yuphy .
 | Проверить исправление | [Задайте права](#работа-с-файлами-и-доступ), просмотрите правки и [выберите файлы для коммита](#от-правки-до-коммита). |
 | Распределить работу | [Назначьте роли в команде](#команда-агентов) или [запустите задачи в отдельных ветках](#параллельные-задачи). |
 | Подготовить документы | [Соберите отчёт и презентацию по таблице](#работа-с-документами) и откройте их в редакторе. |
-| Проследить за изменениями | [Откройте граф веток](#git-flow-1). В `main` также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение), [запустить проверки](#обязательные-проверки), [запросить ревью агента](#агент-ревьюер) и [проверить PR на GitHub](#запросы-на-слияние). |
+| Проследить за изменениями | [Откройте граф веток](#git-flow-1). Также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение), [запустить проверки](#обязательные-проверки), [запросить ревью агента](#агент-ревьюер), [разобрать конфликт](#конфликты-и-приёмка) и [проверить PR на GitHub](#запросы-на-слияние). |
 
 ### Параллельные задачи
 
@@ -655,11 +665,9 @@ yuphy .
 
 ![Три задачи проекта Daybreak в отдельных ветках с переходом к чату, сравнению и результатам команд](docs/tasks.ru.png)
 
-*На снимках показан интерфейс из ветки `main`. Daybreak — учебный проект.*
+*Daybreak — учебный проект.*
 
 ### Пересечения задач
-
-> **Доступно при запуске из исходников [main](https://github.com/yuphyy/yuphy-ide/tree/main).** В стабильной сборке пока нет пересечений задач, зависимостей, общего контекста, пробного объединения, обязательных проверок, агента-ревьюера и вкладки Pull Requests.
 
 Две задачи уже изменили `src/booking.js`. В планах обеих указан один и тот же тест. Вкладка **«Задачи → Пересечения»** показывает эти совпадения отдельно. Пока вы сравниваете правки, агенты продолжают работу.
 
@@ -720,19 +728,31 @@ IDE отфильтровывает известные секреты и искл
 
 ### Агент-ревьюер
 
-Проверка синтаксиса прошла в обоих файлах, но форма читает поле `count` у функции, которая теперь возвращает число. Попросите ревьюера найти такие несоответствия в пробном кандидате.
+Проверка синтаксиса прошла, но форма читает поле `count` у функции, которая теперь возвращает число. Попросите ревьюера найти такие несоответствия в пробном кандидате.
 
 1. В разделе **«Проверить совместимость»** выберите модель или ревьюера из команды. Подходит настроенное подключение к API или Codex CLI.
 2. Нажмите **«Что увидит ревьюер…»**. Проверьте, нет ли личных данных в инструкциях, списке коммитов, изменениях и результатах команд. Цели задач попадут в запрос только при включённом **«Общем контексте»**. IDE исключает переписку, вложения, вывод команд и файлы, которые нельзя безопасно передать.
 3. Нажмите **«Отправить на ревью один раз»**. У ревьюера нет инструментов для правки файлов или запуска команд. Кнопка **«В черновик»** добавит замечание как цитату в исходную задачу. Текст можно изменить или удалить до отправки.
 
-![Тестовый провайдер указывает на возможную несовместимость API в строке 2 файла order.js после двух успешных проверок синтаксиса](docs/reviewer.ru.png)
+![Тестовый провайдер указывает на возможную несовместимость API в строке 2 файла order.js после ошибки интеграционного теста](docs/reviewer.ru.png)
 
 IDE хранит последний отчёт локально вместе с моделью, временем и коммитом кандидата. После изменений обновите панель. При смене кандидата или повторном запуске проверок отчёт устаревает. Проверьте предположения агента самостоятельно. Для приёмки по-прежнему нужны успешные тесты и подтверждение человека.
 
+### Конфликты и приёмка
+
+В разделе **«Задачи → Проверить совместимость»** сверху видно, что делать дальше. В каждой строке показаны ход работы агента, решение по задаче и её зависимости. Сводка отдельно показывает общие пути, конфликты Git, результаты проверок, замечания агента и ваше решение.
+
+![Две задачи Daybreak конфликтуют в booking.js. Можно подготовить уточнение для каждой из них](docs/conflict.ru.png)
+
+- **«Уточнить»** открывает редактируемую цитату в черновике выбранного чата. Проверьте текст перед отправкой. При конфликте проверка останавливается. Для задач, до которых очередь ещё не дошла, уточнение по этому конфликту недоступно.
+- **«Файлы и коммиты»** показывает точные версии. **«Показать diff»** локально сравнивает кандидат с зафиксированной целью. Действуют те же ограничения на файлы и размер, что и при ревью. Перед решением проверьте пропущенные файлы через Git.
+- **«Вернуть на доработку»** сохраняет файлы и запрещает приёмку этого кандидата. Поручите исправление выбранному агенту в его задаче. Проверьте и примите обновлённый результат. Подтвердите удаление старой временной папки, если она есть. Соберите новый кандидат и повторите все обязательные проверки.
+
+В **«Истории»** на этом компьютере остаются сводки последних 20 предыдущих попыток. Просмотр истории не запускает команды и не даёт права на слияние.
+
 ### Запросы на слияние
 
-В версии из `main` откройте **Pull Requests → Проверки**, чтобы увидеть результаты CI для выбранного запроса на GitHub. Результаты локальных команд показаны отдельно.
+Откройте **Pull Requests → Проверки**, чтобы увидеть результаты CI для выбранного запроса на GitHub. Результаты локальных команд показаны отдельно.
 
 ![В запросе №3 на GitHub пройдены проверки Windows, macOS и Linux. Публикация релиза пропущена](docs/pull-requests.ru.png)
 

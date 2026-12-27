@@ -5,6 +5,8 @@ import androidx.compose.runtime.*
 import javax.swing.Timer
 import yuphy.desktop.application.git.*
 import yuphy.desktop.application.project.TaskStatus
+import yuphy.desktop.application.project.TrialIntegration
+import yuphy.desktop.application.project.availability
 import yuphy.desktop.application.project.verifyDecisions
 import yuphy.desktop.domain.git.WorkingTree
 import yuphy.engine.common.Cancel
@@ -69,6 +71,7 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
             if (full) emptyMap()
             else report!!.paths.filterKeys { now[it]?.changed(seen[it]) == false }
         if (cached.size == now.size) return
+        val trial = board.trials.result
         val dependencies = board.dependencies
         val cachedIds = cached.keys.mapTo(hashSetOf()) { it.id }
         val previous = verified.filterKeys { it in cachedIds }
@@ -82,6 +85,15 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
                 val scan = TaskOverlaps(TaskReview(trees)).scan(owner, now.keys.toList(), cached)
                 scan to dependencies.verifyDecisions(trees, scan, previous)
             }
+            val target =
+                trial
+                    ?.takeIf { full }
+                    ?.let { run ->
+                        runCatching {
+                                TrialIntegration(app.services, owner, token).availability(run)
+                            }
+                            .getOrNull()
+                    }
             app.ui {
                 if (scanning !== token) return@ui
                 timeout.stop()
@@ -92,6 +104,14 @@ internal class OverlapWatch(private val app: App, private val board: TaskBoard) 
                     result.getOrNull()?.first
                         ?: OverlapReport(now.keys.associateWith { null }, emptyList())
                 verified = result.getOrNull()?.second.orEmpty()
+                if (trial != null && !board.busy && trial === board.trials.result) {
+                    if (board.trials.state(trial) != trial.state)
+                        board.trials.acceptance.observe(
+                            trial,
+                            yuphy.desktop.application.project.TargetCheck(stale = true),
+                        )
+                    else if (target != null) board.trials.acceptance.observe(trial, target)
+                }
             }
         }
     }

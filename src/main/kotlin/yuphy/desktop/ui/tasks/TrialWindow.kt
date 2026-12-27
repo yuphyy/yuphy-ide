@@ -2,7 +2,6 @@
 package yuphy.desktop.ui.tasks
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +26,17 @@ internal fun TrialWindow(board: TaskBoard) {
             board.error = null
         }
         Label(tr("Check compatibility", "Проверить совместимость"), weight = FontWeight.Bold)
+        Action(
+            if (panel.acceptance.history == null) tr("History", "История")
+            else tr("Hide history", "Скрыть историю"),
+            Look.QUIET,
+            small = true,
+            enabled = !board.busy,
+        ) {
+            panel.acceptance.toggleHistory()
+        }
     }
+    panel.acceptance.history?.let { TrialHistoryWindow(it) }
     Note(
         tr(
             "Building a trial leaves branches unchanged. Running checks and accepting a candidate each require confirmation.",
@@ -83,6 +92,12 @@ internal fun TrialWindow(board: TaskBoard) {
             Column(Modifier.weight(1f)) {
                 Label(Secrecy.mask(row.task.title), weight = FontWeight.SemiBold)
                 Note(Secrecy.mask(item.branch) + "  ·  " + item.head.take(12))
+                if (panel.choice(row, report) != item)
+                    Note(
+                        if (board.live(row.task)?.inUse == true) tr("Folder in use", "Папка занята")
+                        else report.outcome(item.id).label(),
+                        color = c.warn,
+                    )
             }
             Action(tr("Up", "Выше"), small = true, enabled = !board.busy && i > 0) {
                 panel.move(i, i - 1)
@@ -99,6 +114,16 @@ internal fun TrialWindow(board: TaskBoard) {
             }
         }
     }
+    if (branch == null)
+        Note(
+            tr("Choose a local target branch.", "Выберите локальную целевую ветку."),
+            color = c.warn,
+        )
+    else if (panel.selected.size < 2)
+        Note(
+            tr("Select at least two accepted tasks.", "Выберите хотя бы две принятые задачи."),
+            color = c.warn,
+        )
     Action(
         tr("Build trial candidate", "Собрать пробный кандидат"),
         Look.MAIN,
@@ -151,95 +176,9 @@ internal fun TrialWindow(board: TaskBoard) {
 @Composable
 private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyReport) {
     val panel = board.trials
-    val plan = run.plan
-    val state =
-        if (run.state == TrialState.READY && !panel.eligible(plan.sources, report)) TrialState.STALE
-        else run.state
-    val color =
-        when (state) {
-            TrialState.READY,
-            TrialState.ACCEPTED -> c.accent
-            TrialState.CONFLICT,
-            TrialState.FAILED -> c.bad
-            else -> c.warn
-        }
-    Card(color) {
-        Label(
-            when (state) {
-                TrialState.READY -> tr("Merges without conflicts", "Объединяется без конфликтов")
-                TrialState.ACCEPTED -> tr("Accepted locally", "Принято локально")
-                TrialState.CONFLICT -> tr("Git found conflicts", "Git обнаружил конфликты")
-                TrialState.INTERRUPTED,
-                TrialState.BUILDING -> tr("Trial interrupted", "Проверка прервана")
-                TrialState.STALE ->
-                    tr("Candidate needs rechecking", "Кандидат требует повторной проверки")
-                TrialState.FAILED ->
-                    tr("Could not finish the trial", "Не удалось завершить проверку")
-            },
-            color = color,
-            weight = FontWeight.Bold,
-        )
-        Note(
-            tr("Target", "Цель") +
-                "  ·  " +
-                Secrecy.mask(plan.target.branch) +
-                "  ·  " +
-                plan.target.head.take(12) +
-                "  ·  " +
-                run.created
-        )
-        for ((i, source) in plan.sources.withIndex()) {
-            val conflict = state == TrialState.CONFLICT && i == run.steps.size
-            val title = board.jobs.find { it.task.id == source.id }?.task?.title ?: source.id
-            val status =
-                when {
-                    conflict -> tr("Conflict", "Конфликт")
-                    i >= run.steps.size -> tr("Not checked", "Не проверено")
-                    else -> source.head.take(12)
-                }
-            Label(
-                (i + 1).toString() +
-                    "   " +
-                    Secrecy.mask(title + "  ·  " + source.branch) +
-                    "  ·  " +
-                    status,
-                color = if (conflict) c.bad else c.ink,
-            )
-        }
-        if (state == TrialState.CONFLICT) {
-            val before =
-                listOf(plan.target.branch) + plan.sources.take(run.steps.size).map { it.branch }
-            val incoming = plan.sources[run.steps.size].branch
-            Label(Secrecy.mask(before.joinToString(" + ") + "  ↔  " + incoming), color = c.bad)
-            Note(
-                tr(
-                    "Stopped at this step. No conflicts were resolved.",
-                    "Остановились на этом шаге. Все конфликты оставлены для разбора.",
-                )
-            )
-        }
-        if (run.folder != null) {
-            SelectionContainer {
-                Column {
-                    run.steps.lastOrNull()?.let {
-                        Note(tr("Commit", "Коммит") + "  ·  " + it.commit)
-                        Note(tr("Tree", "Дерево") + "  ·  " + it.tree)
-                    }
-                    Note(Secrecy.mask(run.folder))
-                }
-            }
-        }
-        if (run.paths.isNotEmpty()) {
-            Label(
-                (if (run.state == TrialState.CONFLICT)
-                    tr("Conflicting files", "Конфликтующие файлы")
-                else tr("Changes from target", "Изменения относительно цели")) +
-                    "  ·  " +
-                    run.paths.size
-            )
-            run.paths.forEach { Note(Secrecy.mask(it)) }
-        }
-    }
+    val state = panel.state(run, report)
+    AcceptanceWindow(board, run, state, report)
+    if (panel.checking(run, report) || panel.acceptance.returning) return
     if (run.folder != null) {
         if (
             !panel.gate.confirmingRun &&
@@ -248,7 +187,8 @@ private fun TrialDetails(board: TaskBoard, run: TrialResult, report: DependencyR
                 state in listOf(TrialState.READY, TrialState.STALE)
         )
             ReviewerWindow(board, run, state)
-        if (panel.agent.preview != null || panel.agent.running) return
+        if ((panel.agent.preview != null && state == TrialState.READY) || panel.agent.running)
+            return
         if (run.candidate != null || run.checks != null) GateWindow(board, run, state)
         if (!panel.gate.confirmingRun && !panel.gate.confirmingMerge) RemoveTrial(panel, board.busy)
     }
@@ -268,8 +208,8 @@ private fun RemoveTrial(panel: TrialPanel, busy: Boolean) {
     }
     Note(
         tr(
-            "Only the clean trial folder and its record will be removed. All branches stay.",
-            "Удалятся только чистая временная папка и запись проверки. Все ветки сохранятся.",
+            "Remove only the clean trial folder. All branches and a summary of this attempt will stay.",
+            "Удалится только чистая временная папка. Ветки и сводка этой попытки сохранятся.",
         ),
         color = c.warn,
     )

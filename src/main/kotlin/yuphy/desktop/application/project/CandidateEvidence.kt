@@ -32,6 +32,7 @@ internal data class CandidateEvidence(
     val lines: List<ReviewLine>,
     val withheld: Int,
     val preference: String?,
+    val diff: String = "",
 )
 
 internal class ReviewPrivacy(app: AppServices) {
@@ -161,7 +162,13 @@ internal class CandidateDiff(
                 "Слишком много данных для ревью или возможны секреты.",
             )
         }
-        return CandidateEvidence(json, digestOf(json), references, omitted, consent)
+        val diff =
+            patches.joinToString("\n\n") { patch ->
+                patch.path +
+                    "\n" +
+                    patch.diff.joinToString("\n") { it.replaceFirst(Regex("""^\[\d+\] """), "") }
+            }
+        return CandidateEvidence(json, digestOf(json), references, omitted, consent, diff)
     }
 
     private fun ignored(folder: Path, path: String): Boolean =

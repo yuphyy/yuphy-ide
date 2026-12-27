@@ -193,6 +193,7 @@ private class TrialChecks(private val app: AppServices, owner: Path, private val
                     input.seconds,
                     items.toList(),
                 )
+            if (trial.checks != null) storage.history.remember(trial)
             var current = trial
             fun save(verified: Boolean = false) {
                 check(storage.read() == current) {

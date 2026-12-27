@@ -168,6 +168,14 @@ Review and pending approval live only in memory. A new configuration requires a 
 
 `trial-review.json` stores the latest attempt atomically, including trial and check IDs, commit and tree IDs, a SHA-256 digest of the preview data, model, UTC time and up to seven validated findings. Interrupted or invalid replies and tool requests produce no usable advice. A changed snapshot invalidates the report. `AgentReviewTests` and `ReviewerPanelTests` use real Git and a test provider.
 
+## Conflicts and acceptance
+
+`AcceptanceWindow` reads task progress, dependencies, overlap pairs for the selected tasks, the Git trial, check results, reviewer suggestions and the human decision independently. `OverlapWatch` also checks the target and temporary tree on full refreshes. While a dependency is being checked, actions wait. A changed candidate invalidates confirmation. Only `TrialAcceptance` can transfer the checked commit, after final validation.
+
+`TrialActions` validates the saved trial, repository and source task again before a question can be quoted in its chat. Only tasks up to the conflicting step participate. The local diff uses the filtered `CandidateDiff` without calling a provider. Returning a result records `RETURNED`, keeps the worktrees and excludes that candidate from further checks and acceptance. Rebuilding starts a new trial.
+
+`TrialHistory` keeps up to 20 local summaries in `trial-history.json` across reruns, replacement and confirmed cleanup. They contain pinned commits, times, decisions and short filtered command labels with statuses or exit codes. No output, editable command list or merge ticket is restored. `TrialActionTests` and `AcceptanceTests` cover real Git repositories, stale decisions, restart, conflict drafts and both languages and themes.
+
 ## Pull requests
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.

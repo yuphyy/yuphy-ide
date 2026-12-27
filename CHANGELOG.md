@@ -2,6 +2,28 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.0
+
+### Agent Coordination
+
+- Compare planned work with files that tasks actually changed. Follow dependencies and see which results still need a decision. A shared path alone does not prove a conflict.
+- Share a filtered project summary with a model after inspecting it. Each task keeps its own chat and permissions.
+- Choose local tasks and a target branch, then try the combination in a separate Git worktree. See conflicting files and prepare an unsent question for the right task. Original branches stay in place.
+- Confirm required commands and inspect real exit codes. Request a read-only agent review of the candidate. Suggestions link to changed lines. A reviewer cannot run commands or approve a merge.
+- Return a candidate for changes or approve the tested commit locally. Rebuilding requires fresh checks and confirmation. Past results remain visible in History.
+- Follow GitHub pull requests, reviews and checks in the IDE using your existing GitHub CLI session. Publishing and merging require separate confirmation.
+- Trial integration requires Git 2.38 or later and local worktrees. Shell commands have your normal system permissions. Review changes and commands before confirming.
+
+### Координация агентов
+
+- Сравнивайте планы с фактическими изменениями файлов. Задавайте зависимости и следите, какие результаты ждут решения. Совпадение путей само по себе не означает конфликт.
+- Проверьте отфильтрованную сводку проекта перед передачей модели. У каждой задачи остаются свои чат и права.
+- Выберите локальные задачи и целевую ветку. IDE проверит объединение в отдельной папке Git. Если файлы конфликтуют, подготовьте уточнение в нужном чате. Сообщение останется в черновике, исходные ветки сохранятся.
+- Подтверждайте обязательные команды и проверяйте коды выхода. По запросу агент-ревьюер укажет на возможные проблемы в изменённых строках. Он не может запускать команды или одобрять слияние.
+- Верните кандидат на доработку или подтвердите локальное слияние проверенного коммита. Для нового кандидата нужны повторные проверки и новое подтверждение. Прошлые результаты доступны в истории.
+- Следите за запросами на слияние GitHub, ревью и проверками прямо в IDE через существующее подключение GitHub CLI. Публикация и слияние требуют отдельных подтверждений.
+- Для пробного объединения нужны локальные рабочие деревья и Git 2.38 или новее. Команды оболочки используют ваши системные права. Изучите правки и команды до подтверждения.
+
 ## 1.6.0
 
 ### Agent Workspace
