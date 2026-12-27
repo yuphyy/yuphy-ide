@@ -1,0 +1,180 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.desktop.ui.pulls
+
+import androidx.compose.runtime.*
+import java.nio.file.Path
+import yuphy.desktop.application.git.WorkTask
+import yuphy.desktop.application.port.PullProblem
+import yuphy.desktop.application.project.*
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.git.*
+import yuphy.engine.common.Cancel
+
+internal class PlatformDesk(val view: PullView) {
+    private val scope = view.workspace.scope
+    var state by mutableStateOf<PlatformSnapshot?>(null)
+    var editing by mutableStateOf(false)
+    var task by mutableStateOf(view.center.task)
+    var proposal by mutableStateOf<ProposalBranch?>(null)
+    var observed by mutableStateOf<PublicationFacts?>(null)
+    var issue by mutableStateOf("")
+    var info by mutableStateOf("")
+    var transfer by mutableStateOf<Transfer?>(null)
+    var title by mutableStateOf("")
+    var body by mutableStateOf("")
+    private var operation by mutableStateOf<Cancel?>(null)
+    val busy
+        get() = operation != null
+
+    fun idle(dir: Path) = view.app.projects.none { it.base == dir && it.inUse }
+
+    fun <T> work(run: (PlatformRepository) -> T, done: (T) -> Unit) {
+        if (busy || !scope.gitEnabled) return
+        val token = Cancel()
+        operation = token
+        issue = ""
+        info = ""
+        scope.execute {
+            val result = runCatching { run(PlatformRepository(scope.services, scope.base, token)) }
+            scope.ui {
+                if (operation === token) {
+                    operation = null
+                    if (scope.gitEnabled)
+                        result.fold(done) {
+                            observed = null
+                            issue =
+                                when (it) {
+                                    is PullProblem -> it.message ?: platformChanged
+                                    is IllegalArgumentException -> unsafeLink
+                                    else ->
+                                        tr(
+                                            "Check Git, the selected branch, pending changes and permissions.",
+                                            "Проверьте Git, выбранную ветку, несохранённые изменения и права.",
+                                        )
+                                }
+                        }
+                }
+            }
+        }
+    }
+
+    fun stop() {
+        operation?.cancel() ?: return
+        operation = null
+        observed = null
+        issue =
+            tr(
+                "Stopped. Verify the result in Git before retrying.",
+                "Остановлено. Перед повтором проверьте результат в Git.",
+            )
+    }
+
+    fun replacing(action: () -> Unit) {
+        val original = proposal
+        if (original != null && (title != original.title || body != original.description))
+            view.ask(tr("Discard the edited PR draft?", "Отменить правки черновика PR?"), action)
+        else action()
+    }
+
+    fun select(value: WorkTask?) {
+        task = value
+        proposal = null
+        issue = ""
+        observed = null
+        info = ""
+        title = ""
+        body = ""
+    }
+
+    fun reset(next: PlatformSnapshot) {
+        state = next
+        editing = next.server == null || next.profile.target.isBlank()
+        transfer = null
+        select(task)
+    }
+
+    fun load() = work({ it.snapshot() }, ::reset)
+
+    fun prepare(snapshot: PlatformSnapshot) {
+        val current = task
+        work({ it.prepare(snapshot, current) }) {
+            proposal = it
+            observed = null
+            title = it.title
+            body = it.description
+        }
+    }
+
+    fun inspect(snapshot: PlatformSnapshot) {
+        val plan = proposal
+        work({ repo ->
+            if (plan == null) {
+                val server = repo.verify(snapshot)
+                requirePlatform(
+                    repo.remoteHead(server.fetch, snapshot.profile.target) != null,
+                    tr("Target branch missing on the server.", "На сервере нет целевой ветки."),
+                )
+                null
+            } else {
+                requirePlatform(plan == repo.prepare(snapshot, plan.task))
+                repo.facts(snapshot, plan.source, plan.target, plan.head)
+            }
+        }) {
+            observed = it
+            info = tr("Git responded", "Git ответил") + " · " + snapshot.profile.remote
+        }
+    }
+
+    fun publish(snapshot: PlatformSnapshot, plan: ProposalBranch) {
+        work({ it.previewPush(snapshot, plan) }) { offer ->
+            view.ask(
+                listOf(
+                        tr(
+                            "Push these commits? Check all files and history first.",
+                            "Отправить эти коммиты? Сначала проверьте файлы и историю.",
+                        ),
+                        offer.server.push?.address,
+                        plan.source,
+                        (offer.old ?: tr("New branch", "Новая ветка")) + " → " + plan.head,
+                        offer.commits.joinToString("\n"),
+                        tr("Outgoing paths", "Пути в отправляемых коммитах"),
+                        offer.paths.joinToString("\n"),
+                    )
+                    .joinToString("\n")
+            ) {
+                if (!idle(plan.dir)) issue = platformChanged
+                else
+                    work({ it.push(snapshot, offer, true) }) {
+                        observed = null
+                        info = tr("Published", "Опубликован") + " · " + plan.head.take(12)
+                    }
+            }
+        }
+    }
+
+    fun open(
+        snapshot: PlatformSnapshot,
+        address: String,
+        plan: ProposalBranch? = null,
+        form: Boolean = false,
+    ) {
+        view.ask(
+            tr("Open in the system browser?", "Открыть в системном браузере?") + "\n" + address
+        ) {
+            work({ repo ->
+                repo.verify(snapshot)
+                if (form) requirePlatform(repo.form(snapshot, checkNotNull(plan)) == address)
+                else if (plan != null) requirePlatform(plan == repo.prepare(snapshot, plan.task))
+                PlatformLinks(snapshot.profile).trusted(address)
+            }) {
+                view.browse(it)
+                if (form)
+                    info =
+                        tr(
+                            "Submit on the site and link the PR here.",
+                            "Создайте PR на сайте и привяжите его здесь.",
+                        )
+            }
+        }
+    }
+}

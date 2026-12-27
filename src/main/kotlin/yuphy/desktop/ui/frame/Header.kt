@@ -257,6 +257,7 @@ private fun projectChoices(app: App, w: Workspace?): List<Choice> {
         if (w == null) emptyList()
         else listOf(Choice(tr("Close the project", "Закрыть проект")) { app.closeProject(w) })
     return listOf(
-        Choice(tr("Open a folder…", "Открыть папку…"), keyName("O")) { app.chooseProject() }
+        Choice(tr("Clone repository…", "Клонировать репозиторий…")) { app.cloneShown = true },
+        Choice(tr("Open a folder…", "Открыть папку…"), keyName("O")) { app.chooseProject() },
     ) + opened + recent + close
 }

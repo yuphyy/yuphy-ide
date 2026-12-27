@@ -39,6 +39,7 @@ internal class TaskRow(
     val problem: String? = null,
     val pulls: List<PullLink> = emptyList(),
     val session: yuphy.desktop.domain.spec.Development? = null,
+    val manual: List<LocalPull> = emptyList(),
 ) {
     fun status(chat: Chat?, busy: Boolean, waiting: Boolean) =
         taskStatus(chat, busy, waiting, problem)
@@ -80,6 +81,9 @@ internal class TaskCatalog(private val app: AppServices) {
 
     fun rows(trees: TaskTrees, repository: Path): List<TaskRow> {
         val links = runCatching { PullLinks(app, repository).read() }.getOrDefault(emptyList())
+        val manual =
+            runCatching { PlatformRepository(app, repository, trees.cancel).manualLinks() }
+                .getOrDefault(emptyList())
         return trees.list(repository).map { task ->
             val history = runCatching { history(task).chats.singleOrNull() }
             val failure =
@@ -97,6 +101,7 @@ internal class TaskCatalog(private val app: AppServices) {
                             .lastOrNull()
                     }
                     .getOrNull(),
+                manual.filter { it.task == task.id && it.branch == task.branch },
             )
         }
     }
