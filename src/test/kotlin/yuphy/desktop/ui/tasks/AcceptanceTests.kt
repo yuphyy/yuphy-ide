@@ -24,7 +24,17 @@ private fun TrialFixture.boardTest(action: (App, (() -> Unit) -> Unit) -> Unit) 
     val view = App(app, bench.engine)
     val board = view.tasks
     fun run(step: () -> Unit) {
-        uiTrial(step)
+        // A Git refresh can disable actions between two event dispatches.
+        waitFor("task actions", 90) {
+            uiTrial {
+                val report = board.dependencyReport()
+                if (board.jobs.any { report.outcome(it.task.id) == TaskOutcome.CHECKING }) false
+                else {
+                    step()
+                    true
+                }
+            }
+        }
         waitFor("acceptance", 120) { uiTrial { !board.busy } }
         same(null, uiTrial { board.error })
     }
@@ -167,7 +177,7 @@ internal fun acceptanceTests() {
                     gate.run()
                 }
                 val checked = uiTrial { panel.result!! }
-                uiTrial {
+                run {
                     yes(checked.id == built.id && gate.ready && decision.diff == null)
                     decision.askToReturn()
                     yes(decision.returning)
@@ -214,12 +224,25 @@ internal fun acceptanceTests() {
                     gate.prepare()
                     gate.run()
                 }
+                uiTrial {
+                    yes(gate.ready)
+                    view.tasks.overlaps.start()
+                    yes(panel.checking(panel.result!!) && !decision.available)
+                    decision.askToReturn()
+                    yes(!decision.returning)
+                }
                 run {
                     gate.review()
+                    yes(gate.reviewed)
                     decision.askToReturn()
+                    yes(decision.returning)
                     decision.confirmReturn()
+                    yes(view.tasks.busy)
                 }
-                run { panel.open() }
+                run {
+                    same(TrialState.RETURNED, panel.result!!.state)
+                    panel.open()
+                }
                 uiTrial {
                     same(TrialState.RETURNED, panel.result!!.state)
                     yes(!gate.ready && !gate.reviewed)
