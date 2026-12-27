@@ -8,8 +8,10 @@ import yuphy.desktop.common.tr
 /** Select immutable source heads. A refresh never repeats a trial. */
 internal class TrialPanel(private val app: App, private val board: TaskBoard) {
     val gate = GatePanel(app, board, this)
+    val agent = ReviewerPanel(app, board, this)
 
     fun received(value: TrialResult) {
+        agent.changed(value)
         result = value
     }
 
@@ -32,6 +34,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
 
     fun close() {
         gate.reset()
+        agent.reset()
         shown = false
         result = null
         target = null
@@ -47,8 +50,14 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         shown = true
         board.work({
             val service = TrialIntegration(app.services, owner, it.cancel)
-            service.targets() to service.latest()
-        }) { (branches, previous) ->
+            val last = service.latest()
+            Triple(
+                service.targets(),
+                last,
+                runCatching { last?.let { run -> AgentReview(service).latest(run) } },
+            )
+        }) { (branches, previous, saved) ->
+            agent.restored(saved)
             targets = branches
             result = previous
         }
@@ -128,6 +137,7 @@ internal class TrialPanel(private val app: App, private val board: TaskBoard) {
         removing = false
         board.work({ TrialIntegration(app.services, owner, it.cancel).discard(previous, true) }) {
             gate.reset()
+            agent.reset()
             result = null
             selected = emptyList()
             target = null

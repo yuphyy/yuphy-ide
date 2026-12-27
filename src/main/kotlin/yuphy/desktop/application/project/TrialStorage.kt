@@ -17,6 +17,7 @@ import yuphy.engine.common.Cancel
 internal class TrialStorage(private val app: AppServices, private val origin: Path) {
     private val file =
         app.dataDir().resolve(app.projects.describe(origin).key()).resolve("trial.json")
+    val reviewFile = file.resolveSibling("trial-review.json")
     private val git = TaskTrees(app, localOnly = true)
     private val root = app.taskRoot
     private val mismatch
