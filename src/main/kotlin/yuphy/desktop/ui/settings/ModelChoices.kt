@@ -10,7 +10,6 @@ import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Dropdown
 import yuphy.desktop.ui.state.App
-import yuphy.engine.llm.Efforts
 
 /** Models of all the providers and agents of all the servers of bb, as one list. */
 internal fun allModels(
@@ -81,8 +80,7 @@ internal fun ThinkingLevel(
     val of = s.connections().firstOrNull { it.id == place }
     val efforts =
         if (far != null) app.bbModels.efforts(far, model.ifEmpty { far.pick })
-        else if (of != null) Efforts.choices(model.ifEmpty { of.model.trim() }, of.effort)
-        else return
+        else if (of != null) of.efforts(model.ifEmpty { of.model.trim() }) else return
     if (efforts.size > 1)
         Item(tr("Thinking", "Размышление")) {
             Dropdown(

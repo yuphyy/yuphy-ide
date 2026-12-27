@@ -30,9 +30,11 @@ import yuphy.desktop.testing.same
 import yuphy.desktop.testing.test
 import yuphy.desktop.testing.yes
 import yuphy.desktop.ui.state.ATTRIBUTION
+import yuphy.engine.api.CodexModel
 
 /** Holds the rules of AGENTS.md that a program can check. The tests run in the project folder. */
 internal fun repositoryTests() {
+    releaseTests()
     test("repository: files saved by older versions keep opening") {
         val now = SAVED.flatMapTo(sortedSetOf(), ::savedFields)
         val agreed = read(SAVED_FIELDS).lines().filterTo(sortedSetOf(), ::isField)
@@ -202,6 +204,7 @@ private val SAVED: List<Class<*>> =
         BbTask::class.java,
         Chat::class.java,
         ChatState::class.java,
+        CodexModel::class.java,
         Connection::class.java,
         EditedFile::class.java,
         FinishPlan::class.java,

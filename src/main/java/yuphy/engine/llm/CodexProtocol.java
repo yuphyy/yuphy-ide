@@ -170,7 +170,7 @@ final class CodexProtocol {
             Pattern.compile("(?:^|\\b(?:http|status|status code)[: ]+)([45][0-9]{2})\\b");
 
     // Return fixed messages only: the CLI can include private paths, headers and response bodies.
-    private static LlmException failure(String raw) {
+    static LlmException failure(String raw) {
         String error = raw.strip().toLowerCase(Locale.ROOT);
         var match = HTTP_STATUS.matcher(error);
         int status = match.find() ? Integer.parseInt(match.group(1)) : 0;

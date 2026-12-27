@@ -14,10 +14,12 @@ import yuphy.engine.document.pdf.PdfPreviewTest;
 import yuphy.engine.file.FileTest;
 import yuphy.engine.file.Folders;
 import yuphy.engine.git.GitInfoTest;
+import yuphy.engine.llm.CodexCatalogTest;
 import yuphy.engine.llm.CodexErrorsTest;
 import yuphy.engine.llm.EffortsTest;
 import yuphy.engine.llm.LlmClientTest;
 import yuphy.engine.mcp.McpTest;
+import yuphy.engine.process.CommandEnvironmentTest;
 import yuphy.engine.skill.SkillsTest;
 import yuphy.engine.testing.Fixtures;
 import yuphy.engine.testing.TestRun;
@@ -34,6 +36,7 @@ public final class EngineTests {
 
     public static void main(String[] args) throws IOException {
         LlmClientTest.run();
+        CodexCatalogTest.run();
         CodexErrorsTest.run();
         EffortsTest.run();
         AgentTest.run();
@@ -45,6 +48,7 @@ public final class EngineTests {
         PdfPreviewTest.run();
         TeamTest.run();
         CommandRoundTest.run();
+        CommandEnvironmentTest.run();
         MemoryTest.run();
         SkillsTest.run();
         McpTest.run();

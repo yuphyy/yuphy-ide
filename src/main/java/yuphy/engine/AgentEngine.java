@@ -137,7 +137,11 @@ public final class AgentEngine implements AutoCloseable {
                                     settings,
                                     connection.key().get(),
                                     model,
-                                    Efforts.pick(model, q.effort(), settings.effort()));
+                                    Efforts.pick(
+                                            model,
+                                            settings.codexModels(),
+                                            q.effort(),
+                                            settings.effort()));
                     Agent agent =
                             new Agent(
                                     new AnswerContext(

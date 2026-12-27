@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.3
+
+### Codex CLI, PR drafts and safer commands
+
+- In Settings → Models → Codex CLI, load the model list without sending a prompt. Save your choices for chat or keep using a manual ID. Refresh after changing accounts.
+- Switch tabs without losing your edited Git + Web PR draft while the project is open. If the comparison changes, copy the old text and prepare a fresh draft before publishing. Refreshing Pull Requests also updates the branch in the window header.
+- Agent commands and local checks receive a limited set of environment variables. The IDE masks known secrets before displaying and trimming their output. Shell commands still run with your system permissions.
+- Compare your download with `SHA256SUMS` in this release. The builds are unsigned. See SECURITY.md for reporting and verification instructions.
+
+### Codex CLI, черновики PR и безопасность команд
+
+- В «Настройки → Модели → Codex CLI» загрузите список моделей без отправки запроса модели. Сохраните его для работы в чате или укажите ID вручную. После смены аккаунта обновите список.
+- При переключении вкладок правки черновика PR в режиме «Git + веб» сохраняются, пока открыт проект. Если сравнение изменилось, скопируйте старый текст и подготовьте новый черновик перед публикацией. При обновлении Pull Requests в заголовке окна обновляется и текущая ветка.
+- Команды агента и локальные проверки получают ограниченный набор переменных окружения. IDE маскирует известные секреты до показа и обрезки вывода. Оболочка сохраняет ваши системные права.
+- Сверьте скачанный файл с `SHA256SUMS` в этом выпуске. Сборки без цифровой подписи. В SECURITY.md описано, как проверить загрузку и сообщить о проблеме.
+
 ## 1.7.2
 
 ### Development from a specification and corporate Git

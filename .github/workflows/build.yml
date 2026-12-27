@@ -102,6 +102,8 @@ jobs:
           npm pack --pack-destination dist
           awk -v name="## $version" '$0 == name { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md >notes.md
           test -s notes.md
+      - name: Verify platform archives and record all package checksums
+        run: bash scripts/release-checksums.sh "${GITHUB_REF_NAME#v}" dist
       - name: The release
         run: |
           title="yuphy IDE ${GITHUB_REF_NAME#v}"

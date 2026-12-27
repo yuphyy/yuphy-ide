@@ -32,6 +32,12 @@ private class Cli : ProcessLauncher {
     override fun start(command: List<String>, workDir: Path): Process =
         error("separate streams required")
 
+    override fun startWithEnvironment(
+        command: List<String>,
+        env: Map<String, String>,
+        workDir: Path,
+    ): Process = error("separate streams required")
+
     override fun startSeparate(
         command: List<String>,
         env: Map<String, String>,

@@ -11,9 +11,11 @@ import java.util.concurrent.TimeUnit
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.infrastructure.DesktopServices
+import yuphy.desktop.infrastructure.settings.SettingsFile
 import yuphy.desktop.infrastructure.system.UserProcesses
 import yuphy.desktop.testing.*
 import yuphy.engine.AgentEngine
+import yuphy.engine.api.CodexModel
 import yuphy.engine.common.Cancel
 import yuphy.engine.llm.*
 import yuphy.engine.process.ProcessLauncher
@@ -62,6 +64,92 @@ internal fun codexTests() {
             yes(error is LlmException)
         }
         same(1, fake.commands.size)
+    }
+
+    test("Codex CLI: save the catalog and send the chosen ID and xhigh level from chat") {
+        val fake = FakeCodex("reply")
+        val home = Files.createTempDirectory("codex модели ")
+        val host = DesktopServices(home, fake)
+        val connection =
+            settings.connection(null).copy(model = "manual", extraModels = "mine | My model")
+        val catalog =
+            listOf(
+                CodexModel("new-id", "Display Name", listOf("high", "xhigh"), "high"),
+                CodexModel("other-id", "Other", listOf("low"), "low"),
+            )
+        val loaded = connection.withCodexModels(catalog)
+        same(connection.model, loaded.model)
+        same(connection.extraModels, loaded.extraModels)
+        val chosen = loaded.pickCodex("other-id")
+        same(
+            listOf("other-id", "mine", "manual", "default", "new-id"),
+            chosen.models().map { it.id() },
+        )
+        same("My model", chosen.models()[1].label())
+        val duplicate = loaded.copy(extraModels = "new-id\nother-id | Personal")
+        same(
+            listOf("manual", "Display Name", "Personal", "Codex CLI"),
+            duplicate.models().map { it.label() },
+        )
+        same("other-id", chosen.withCodexModels(catalog.take(1)).model)
+        host.settings.update { settings.withConnections(listOf(chosen)) }
+        same(chosen, SettingsFile(home).value.connection(null))
+        val legacy =
+            SettingsFile.fromJson(
+                """{"model":"default","baseUrl":"codex://local","more":[{"id":"old","model":"a","baseUrl":"codex://local"}]}"""
+            )
+        yes(legacy.connections().all { it.codexModels.isEmpty() })
+        val engine = AgentEngine(host)
+        val w = Workspace(host, engine, host.projects.talk(), ::runOnUi, {})
+        try {
+            onUi {
+                w.load()
+                val item = w.selection.models().single { it.label == "Display Name" }
+                same("new-id", item.model)
+                w.selection.use(item)
+                same(listOf("", "high", "xhigh"), w.selection.efforts().map { it.value() })
+                w.selection.choose(effort = "xhigh")
+                same("xhigh", w.selection.effort)
+                w.answers.submit("Проверка")
+            }
+            waitFor("a saved Codex model") { !w.answers.busy }
+            same(null, w.chat!!.messages.last().error)
+            val args = fake.commands.single()
+            same("new-id", args[args.indexOf("--model") + 1])
+            yes("model_reasoning_effort=xhigh" in args && "Display Name" !in args)
+            onUi {
+                w.selection.use(w.selection.models().first())
+                same("", w.selection.effort)
+                same(listOf("", "low"), w.selection.efforts().map { it.value() })
+            }
+        } finally {
+            onUi { w.dispose() }
+            engine.close()
+        }
+    }
+
+    test("Codex CLI: a corrupt catalog cannot hide any saved connections or manual models") {
+        for (bad in
+            listOf(
+                "null",
+                "[]",
+                "[null]",
+                "{}",
+                """[{"id":"private"}]""",
+                """[{"id":"x","efforts":123}]""",
+            )) {
+            val saved =
+                SettingsFile.fromJson(
+                    """{"model":"manual","extraModels":"other","baseUrl":"codex://local","codexModels":$bad,
+                "more":[{"id":"second","model":"manual-b","baseUrl":"codex://local","codexModels":$bad}]}"""
+                )
+            same(listOf("manual", "manual-b"), saved.connections().map { it.model })
+            yes(saved.connections().all { it.codexModels.isEmpty() })
+            same(
+                listOf("manual", "other", "default"),
+                saved.connections().first().models().map { it.id() },
+            )
+        }
     }
 
     test("Codex CLI: errors stay private and partial or unavailable calls cannot run") {

@@ -245,9 +245,14 @@ public final class LlmClient {
 
     // --------------------------------------------------------------- models --
 
-    /** Model names the provider lists at GET /models. */
+    /** Model IDs from the local CLI or the provider’s GET /models. */
     public List<String> models(Endpoint endpoint, Cancel cancel) throws LlmException {
-        if (Provider.CODEX.equals(endpoint.baseUrl())) return List.of(Provider.CODEX_DEFAULT);
+        if (Provider.CODEX.equals(endpoint.baseUrl())) {
+            List<String> ids = new ArrayList<>();
+            ids.add(Provider.CODEX_DEFAULT);
+            for (var model : CodexCatalog.load(launcher, cancel)) ids.add(model.id());
+            return ids;
+        }
         HttpResponse<InputStream> resp =
                 send(
                         ChatRequest.to(endpoint, "/models")

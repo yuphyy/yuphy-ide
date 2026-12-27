@@ -12,20 +12,26 @@ class UserProcesses : ProcessLauncher {
     override fun environment(): Map<String, String> = variables
 
     override fun start(command: List<String>, workDir: Path): Process =
-        builder(command, workDir, emptyMap()).redirectErrorStream(true).start()
+        startWithEnvironment(command, variables, workDir)
+
+    override fun startWithEnvironment(
+        command: List<String>,
+        env: Map<String, String>,
+        workDir: Path,
+    ): Process = builder(command, workDir, env).redirectErrorStream(true).start()
 
     override fun startSeparate(
         command: List<String>,
         env: Map<String, String>,
         workDir: Path,
-    ): Process = builder(command, workDir, env).start()
+    ): Process =
+        builder(command, workDir, if (env.isEmpty()) variables else variables + env).start()
 
     private fun builder(
         command: List<String>,
         dir: Path,
-        extra: Map<String, String>,
+        all: Map<String, String>,
     ): ProcessBuilder {
-        val all = if (extra.isEmpty()) variables else variables + extra
         val program = ProgramFinder.find(command[0], all, dir) ?: command[0]
         return ProcessBuilder(listOf(program) + command.drop(1)).directory(dir.toFile()).also {
             it.environment().clear()

@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.2) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.3) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for Windows, macOS and Linux.** Ask one agent to fix a bug or split the work across a team. Follow the conversation, inspect the code and decide which changes to keep. You can also open Chat without a project to work on documents.
 
@@ -22,14 +22,14 @@ See [INSTALL.md](INSTALL.md) for installation, updates, removal and troubleshoot
 
 ### Windows
 
-Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/releases/latest) and double-click it. It is the whole program in one file, nothing to install. The file is not signed, so Windows may show a warning: “More info” → “Run anyway”.
+Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/releases/latest). The executable is unsigned. [Verify the download](SECURITY.md#check-a-download) before opening it. No installation is required.
 
 ### macOS, Linux and Windows with Node.js
 
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.2/yuphy-ide-1.7.2.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.3/yuphy-ide-1.7.3.tgz
 yuphy .
 ```
 
@@ -154,6 +154,8 @@ In the trial panel, enter the checks that matter for this combination of tasks. 
 
 **Review commands** shows the exact list and working folder. **Confirm and run** starts them there in order. The shell has your system permissions and can reach outside the folder. Run only trusted code. Keep secrets out of commands and output. The IDE stores commands and a short, filtered output locally.
 
+Agent commands and checks inherit selected system and development variables. If a build needs a custom variable, run it yourself in a trusted terminal. See [Security](SECURITY.md) for limitations, download verification and private reporting.
+
 The first failure, timeout, cancellation or missing exit code blocks acceptance. Once every check returns `0`, inspect the files and results. Mark the review complete, then choose **Accept verified candidate**. Check the local branch and commits before confirming. The original checkout must be clean and on the selected target. Git advances that branch to the tested commit without pushing.
 
 ![Successful checks for the Daybreak candidate and the separate local merge confirmation](docs/gate.png)
@@ -194,7 +196,7 @@ For a company server, choose **Pull Requests → Platform → Git + Web**. You c
 1. Open the existing checkout or choose **Clone repository** in the project menu. Use a trusted address without a password or token. Sign in through your system SSH agent or Git credential manager. Enable Git in **Commit**.
 2. Select the remote and a local target branch. Check both fetch and push addresses. Choose **Git** for Git commands alone or **Git + Web** for browser links. Save, then test the connection on your company network. Fetch reads the selected target. Updating a clean checked-out target needs separate confirmation and a fast-forward.
 3. Enter your HTTPS site including any port. Copy paths from your own site and replace values with placeholders. For example, `/{namespace}/{repository}/pull-requests/new?source={sourceBranch}&target={targetBranch}` is just an illustration. `{host}` is the web host, `{namespace}` includes all groups, `{project}` is the first group. Other pages may use `{commit}`, `{taskId}` or `{prId}`. Check the example and the actual destination. Leave unsupported pages blank. Authentication stays in your browser.
-4. Commit the task changes, choose a task or the current branch and click **Prepare**. Review the files and checks. Edit and copy the draft before leaving the tab. Confirm push separately. The PR form checks the published source and target commits again. Submit the PR yourself on the site. Paste its number and link into the IDE.
+4. Commit the task changes, choose a task or the current branch and click **Prepare**. Review the files and checks. Refresh Pull Requests to update the branch shown in the header after changing branches in a terminal. Your edited draft survives switching tabs while the project is open. If the comparison changes, copy the old text before preparing a new draft. Confirm push separately. The PR form checks the published source and target commits again. Submit the PR yourself on the site. Paste its number and link into the IDE.
 5. A linked request stores a local snapshot. Set its status manually and verify CI, reviews and merges on the site. Git ancestry alone cannot identify squash or rebase merges. You can quote feedback in the linked task draft for the recorded commit and review it before sending.
 
 Automatic Git checks and AI editing start off. Enabling polling checks Git every 90 seconds while the tab is visible. AI editing requires a separate preview and confirmation for the selected model. Only send text allowed by your company.
@@ -281,8 +283,9 @@ A running command finishes before the agent receives your clarification. Attachm
 #### Codex CLI
 
 1. Install the official CLI with `npm install -g @openai/codex` or use an existing installation. Run `codex login` in a terminal, then check `codex login status`. Restart the IDE if it was already running during installation.
-2. In **Settings → Models**, add a model and choose **Codex CLI** as the provider. Keep `default` or enter a model name available to your account.
-3. **Check the connection** sends a short request using your Codex allowance. Save and select the model below the chat input. Try “Explain this project” with read-only access.
+2. In **Settings → Models**, add a model and choose **Codex CLI** as the provider. Click **Load models** and pick an entry. You can also keep `default` or enter an exact model ID. Loading the list runs `codex debug models` without sending a chat message.
+3. Save to use the list and supported thinking levels in chat. After a CLI update or account switch, click **Refresh**. The list can include built-in entries. Your account determines what actually runs. Models listed by a bb server belong to that separate connection.
+4. **Check the connection** sends a short request using your Codex allowance. Save and select the model below the chat input. Try “Explain this project” with read-only access.
 
 ![Settings → Models with Codex CLI selected, the default model and the Check the connection button](docs/codex.png)
 
@@ -609,7 +612,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.2) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.3) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Поручите исправление ошибки одному агенту или разделите работу между несколькими. Следите за обсуждением, проверяйте код рядом с чатом и выбирайте, какие правки сохранить. Для работы с документами можно открыть чат без проекта.
 
@@ -627,12 +630,12 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 В [INSTALL.ru.md](INSTALL.ru.md) есть пошаговые инструкции по установке, обновлению, удалению и решению проблем.
 
-**Windows.** Скачайте `yuphy.exe` из [последнего выпуска](https://github.com/yuphyy/yuphy-ide/releases/latest) и дважды щёлкните. Это вся программа в одном файле, ставить ничего не нужно. Подписи у файла нет, поэтому Windows может предупредить: «Подробнее» → «Выполнить в любом случае».
+**Windows.** Скачайте `yuphy.exe` из [последнего выпуска](https://github.com/yuphyy/yuphy-ide/releases/latest). Файл без цифровой подписи. [Проверьте загрузку](SECURITY.md#как-проверить-загрузку) перед первым запуском. Установка не нужна.
 
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.2/yuphy-ide-1.7.2.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.3/yuphy-ide-1.7.3.tgz
 yuphy .
 ```
 
@@ -755,6 +758,8 @@ IDE отфильтровывает известные секреты и искл
 
 Нажмите **«Проверить команды»** и сверьте список и папку. Кнопка **«Подтвердить и запустить»** запускает команды по порядку в этой папке. Оболочка работает с вашими системными правами и может менять файлы за пределами папки. Запускайте только доверенный код. Исключите секреты из команд и вывода. IDE хранит команды и часть отфильтрованного вывода на вашем компьютере.
 
+Команды агента и проверки получают ограниченный набор переменных системы и инструментов разработки. Если для сборки нужна своя переменная, запустите команду самостоятельно в доверенном терминале. В разделе [«Безопасность»](SECURITY.md#безопасность-в-yuphy-ide) описаны ограничения, проверка загрузок и порядок сообщения об уязвимостях.
+
 Первая ошибка, таймаут, отмена или отсутствие кода выхода блокируют приёмку. Когда все команды вернут `0`, проверьте файлы и результаты. Отметьте, что провели ревью, и нажмите **«Принять проверенный кандидат»**. Перед подтверждением сверьте локальную ветку и коммиты. В исходной папке должна быть открыта выбранная ветка без незакоммиченных правок. Git передвинет её на проверенный коммит без отправки на сервер.
 
 ![Успешные проверки кандидата Daybreak и отдельное подтверждение локального слияния](docs/gate.ru.png)
@@ -795,7 +800,7 @@ IDE хранит последний отчёт локально вместе с 
 1. Откройте существующий проект или выберите «Клонировать репозиторий» в меню проектов. Укажите доверенный адрес без пароля и токена. Для входа используйте системный SSH-агент или менеджер учётных данных Git. Включите Git на панели «Коммит».
 2. Выберите удалённый репозиторий и локальную целевую ветку. Сверьте адреса чтения и отправки. Для команд Git выберите **Git**, для ссылок в браузере — **«Git + веб»**. Сохраните настройки и проверьте подключение в сети компании. Fetch получает выбранную ветку. Обновить её можно при чистой рабочей папке и отдельном подтверждении, только через fast-forward.
 3. Укажите HTTPS-сайт с портом, если он нужен. Возьмите пути с вашего сайта и подставьте переменные. Пример шаблона формы — `/{namespace}/{repository}/pull-requests/new?source={sourceBranch}&target={targetBranch}`. Точный путь зависит от вашей установки. `{host}` обозначает адрес сайта, `{namespace}` — все группы, `{project}` — первую группу. Для других страниц доступны `{commit}`, `{taskId}`, `{prId}`. Проверьте пример и конечный адрес. Ненужные шаблоны оставьте пустыми. Авторизация остаётся в браузере.
-4. Создайте коммит, выберите задачу или текущую ветку и нажмите «Подготовить». Сверьте файлы и проверки. Отредактируйте и скопируйте текст до закрытия вкладки. Подтвердите push отдельно. Перед открытием формы IDE сверит опубликованные коммиты обеих веток. Создайте PR на сайте и вставьте в IDE его номер и ссылку.
+4. Создайте коммит, выберите задачу или текущую ветку и нажмите «Подготовить». Сверьте файлы и проверки. Если сменили ветку в терминале, обновите Pull Requests, чтобы увидеть текущую ветку и в заголовке окна. При смене вкладки правки черновика сохраняются, пока открыт проект. Если сравнение изменилось, скопируйте старый текст перед подготовкой нового черновика. Подтвердите push отдельно. Перед открытием формы IDE сверит опубликованные коммиты обеих веток. Создайте PR на сайте и вставьте в IDE его номер и ссылку.
 5. Привязка сохраняет локальный снимок. Укажите статус вручную. CI, согласования и слияние проверяйте на сайте. По истории Git нельзя однозначно установить слияние через squash или rebase. Для сохранённого коммита можно перенести замечание в черновик исходной задачи и проверить его перед отправкой.
 
 Автопроверка Git и правка описания с ИИ изначально выключены. При включении опроса IDE сверяет Git раз в 90 секунд, пока видна вкладка. Запрос к выбранной модели требует отдельного просмотра и подтверждения. Отправляйте только разрешённый в компании текст.
@@ -882,8 +887,9 @@ IDE хранит последний отчёт локально вместе с 
 #### Подключение Codex CLI
 
 1. Если официальная команда Codex ещё не установлена, выполните `npm install -g @openai/codex`. В терминале выполните `codex login` и проверьте вход командой `codex login status`. Если IDE была открыта во время установки, перезапустите её.
-2. В «Настройки → Модели» добавьте модель и выберите провайдера **Codex CLI**. Оставьте `default` для автоматического выбора или укажите имя доступной вам модели.
-3. Кнопка **«Проверить подключение»** отправит короткий запрос за счёт лимита Codex. Сохраните настройки и выберите модель под полем ввода. Для начала можно попросить «Объясни устройство проекта» в режиме чтения.
+2. В «Настройки → Модели» добавьте модель и выберите провайдера **Codex CLI**. Нажмите **«Загрузить модели»** и выберите модель из списка. Можно оставить `default` или ввести точный ID вручную. Для загрузки IDE вызывает `codex debug models` без отправки сообщения в чат.
+3. Сохраните настройки, чтобы выбирать модели и доступные уровни размышления в чате. После смены аккаунта или версии CLI нажмите **«Обновить»**. В списке могут быть встроенные модели CLI. Доступ к ним зависит от аккаунта. У подключения через bb свой список.
+4. Кнопка **«Проверить подключение»** отправит короткий запрос за счёт лимита Codex. Сохраните настройки и выберите модель под полем ввода. Для начала можно попросить «Объясни устройство проекта» в режиме чтения.
 
 ![В настройках моделей выбраны Codex CLI и модель default. Ниже находится кнопка «Проверить подключение»](docs/codex.ru.png)
 

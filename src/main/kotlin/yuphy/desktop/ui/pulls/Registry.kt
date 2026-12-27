@@ -61,7 +61,7 @@ internal fun LinkEditor(d: PlatformDesk, s: PlatformSnapshot, plan: ProposalBran
                     "#$number · $link\n" + plan.source + " → " + plan.target + "\n" + plan.head
                 ) {
                     d.work({ it.link(s, plan, number, link, null) }) {
-                        d.state = it
+                        d.registryChanged(it)
                         id = ""
                         path = ""
                         d.info = tr("Linked locally", "Привязан локально") + " · #" + number
@@ -83,6 +83,7 @@ internal fun Registry(d: PlatformDesk, s: PlatformSnapshot) {
             Suit.INSPECTOR,
             tr("Linked requests", "Связанные запросы") + " · " + s.records.size,
             tr("Manual status · no platform API", "Статус указан вручную · без API платформы"),
+            Pose.REST,
         )
         Dropdown(
             "#" + v.number + "   " + v.title,
@@ -112,14 +113,13 @@ internal fun Registry(d: PlatformDesk, s: PlatformSnapshot) {
                 expanded = !expanded
             }
         }
-        if (expanded) key(v) { RecordDetails(d, s, v) }
+        if (expanded) key(v.identity, v.site, v.number) { RecordDetails(d, s, v) }
     }
 }
 
 @Composable
 private fun RecordDetails(d: PlatformDesk, s: PlatformSnapshot, v: LocalPull) {
     var comment by remember { mutableStateOf("") }
-    var findings by remember { mutableStateOf<PublicationFacts?>(null) }
     Divider()
     Note(v.url)
     Note(v.head + " → " + v.base)
@@ -129,7 +129,7 @@ private fun RecordDetails(d: PlatformDesk, s: PlatformSnapshot, v: LocalPull) {
         {
             PullState.entries.map { status ->
                 Choice(status.label(), chosen = v.state == status) {
-                    d.work({ it.mark(s, v, status) }) { d.state = it }
+                    d.work({ it.mark(s, v, status) }, d::registryChanged)
                 }
             }
         },
@@ -137,10 +137,12 @@ private fun RecordDetails(d: PlatformDesk, s: PlatformSnapshot, v: LocalPull) {
         framed = true,
     )
     Action(tr("Check this SHA in Git", "Сверить этот SHA в Git"), enabled = !d.busy, small = true) {
-        findings = null
-        d.work({ it.facts(s, v.branch, v.target, v.head) }) { findings = it }
+        d.findings = null
+        d.work({ it.facts(s, v.branch, v.target, v.head) }) { d.findings = v to it }
     }
-    findings?.let { Facts(it, v.head, v.base, s.server?.push != null) }
+    d.findings
+        ?.takeIf { it.first == v }
+        ?.let { Facts(it.second, v.head, v.base, s.server?.push != null) }
     if (v.task.isNotBlank()) {
         val job = s.jobs.singleOrNull { it.job.id == v.task && it.available }
         if (job == null) return Note(tr("Linked task unavailable", "Связанная задача недоступна"))

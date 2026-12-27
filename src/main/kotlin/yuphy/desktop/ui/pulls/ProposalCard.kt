@@ -18,46 +18,73 @@ import yuphy.desktop.ui.theme.*
 internal fun ProposalPicker(d: PlatformDesk, s: PlatformSnapshot) {
     val current = tr("Current branch", "Текущая ветка") + " · " + s.current
     val task = d.task
-    val ready = d.idle(task?.dir ?: s.owner)
+    val available =
+        if (task == null) s.current.isNotBlank() else s.jobs.any { it.available && it.job == task }
+    val ready = available && d.idle(task?.dir ?: s.owner)
     Card(c.line) {
         Guide(
             Suit.PILOT,
             tr("Prepare a pull request", "Подготовить Pull Request"),
-            tr(
-                "Choose a task or branch. The first draft is local and uses committed changes.",
-                "Выберите задачу или ветку. Первый черновик создаётся локально по коммитам.",
-            ),
+            if (d.edited || d.previous != null)
+                tr(
+                    "Your edits stay in memory until you close the project.",
+                    "Правки хранятся в памяти до закрытия проекта.",
+                )
+            else
+                tr(
+                    "Choose a task or branch. The first draft is local and uses committed changes.",
+                    "Выберите задачу или ветку. Первый черновик создаётся локально по коммитам.",
+                ),
+            if (d.previous != null && !d.busy) Pose.WATCH else Pose.REST,
         )
+        if (available && d.proposal == null) {
+            val source = task?.branch ?: s.current
+            if (source == s.profile.target)
+                Note(
+                    tr(
+                        "For a PR, choose a different source or change the target in Platform.",
+                        "Для PR выберите другой источник или смените цель в настройках платформы.",
+                    ),
+                    color = c.warn,
+                )
+            else Label(source + " → " + s.profile.target, color = c.accent)
+        }
         WrapRow {
             Dropdown(
                 task?.title ?: current,
                 {
                     listOf(
-                        Choice(current, chosen = task == null) {
-                            if (!d.busy && task != null) d.replacing { d.select(null) }
-                        }
+                        Choice(current, chosen = task == null) { if (task != null) d.select(null) }
                     ) +
                         s.jobs
                             .filter { it.available }
                             .map { row ->
                                 Choice(row.job.title, row.job.branch, chosen = task == row.job) {
-                                    if (!d.busy && task != row.job)
-                                        d.replacing { d.select(row.job) }
+                                    if (task != row.job) d.select(row.job)
                                 }
                             }
                 },
                 Modifier.widthIn(max = 380.dp),
                 framed = true,
             )
-            Action(tr("Prepare", "Подготовить"), Look.MAIN, enabled = !d.busy && ready) {
-                if (d.proposal != null)
-                    d.view.ask(tr("Replace your local draft?", "Заменить текущий черновик?")) {
-                        d.prepare(s)
-                    }
-                else d.prepare(s)
+            Action(
+                if (d.edited || d.previous != null) tr("Rebuild…", "Создать заново…")
+                else tr("Prepare", "Подготовить"),
+                Look.MAIN,
+                enabled = !d.busy && ready,
+            ) {
+                d.prepare(s)
             }
         }
-        if (!ready)
+        if (!available)
+            Label(
+                tr(
+                    "Source unavailable. Choose another task or check out a branch and refresh.",
+                    "Источник недоступен. Выберите другую задачу или откройте ветку и обновите данные.",
+                ),
+                color = c.warn,
+            )
+        else if (!ready)
             Label(
                 tr(
                     "Save your files and finish the active operation.",
@@ -65,6 +92,40 @@ internal fun ProposalPicker(d: PlatformDesk, s: PlatformSnapshot) {
                 ),
                 color = c.warn,
             )
+        if (!d.busy) d.previous?.let { PreviousDraft(it) }
+    }
+}
+
+@Composable
+private fun PreviousDraft(text: ProposalDrafts.Text) {
+    val original = text.original
+    Divider()
+    Label(
+        tr(
+            "The draft could not be verified. Copy your edits before rebuilding.",
+            "Не удалось подтвердить актуальность черновика. Скопируйте правки перед заменой.",
+        ),
+        color = c.warn,
+    )
+    Note(
+        original.source +
+            " · " +
+            original.head.take(12) +
+            " → " +
+            original.target +
+            " · " +
+            original.base.take(12)
+    )
+    Label(text.title)
+    Label(text.body, Modifier.heightIn(max = 170.dp).verticalScroll(rememberScrollState()))
+    CopyText(text.title, text.body)
+}
+
+@Composable
+private fun CopyText(title: String, body: String) {
+    WrapRow {
+        CopyButton(tr("Copy title", "Скопировать название")) { SystemClipboard.copy(title) }
+        CopyButton(tr("Copy description", "Скопировать описание")) { SystemClipboard.copy(body) }
     }
 }
 
@@ -158,19 +219,12 @@ internal fun ProposalCard(d: PlatformDesk, s: PlatformSnapshot, plan: ProposalBr
             Divider()
             Field(
                 d.title,
-                { d.title = it },
+                { d.edit(title = it) },
                 Modifier.fillMaxWidth(),
                 hint = tr("Title", "Название"),
             )
-            Field(d.body, { d.body = it }, Modifier.fillMaxWidth(), lines = 8)
-            WrapRow {
-                CopyButton(tr("Copy title", "Скопировать название")) {
-                    SystemClipboard.copy(d.title)
-                }
-                CopyButton(tr("Copy description", "Скопировать описание")) {
-                    SystemClipboard.copy(d.body)
-                }
-            }
+            Field(d.body, { d.edit(body = it) }, Modifier.fillMaxWidth(), lines = 8)
+            CopyText(d.title, d.body)
             if (s.profile.ai) Assistant(d, s, plan)
             if (web) {
                 Note(
@@ -214,10 +268,18 @@ private fun Assistant(d: PlatformDesk, s: PlatformSnapshot, plan: ProposalBranch
                         before
                 ) {
                     d.work({ it.suggest(s, plan, model, before, true) }) { answer ->
+                        if (before != d.body) {
+                            d.issue =
+                                tr(
+                                    "The description changed. Preview a new request to edit the latest text.",
+                                    "Описание изменилось. Сформируйте новый запрос для правки текущего текста.",
+                                )
+                            return@work
+                        }
                         d.view.ask(
                             tr("Replace description?", "Заменить описание?") + "\n\n" + answer
                         ) {
-                            d.body = answer
+                            if (before == d.body) d.edit(body = answer)
                         }
                     }
                 }

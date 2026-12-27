@@ -90,7 +90,7 @@ public final class CommitWriter {
             Cancel cancel)
             throws LlmException {
         AgentConfig cfg = by.config();
-        Efforts.Levels levels = Efforts.of(cfg.model());
+        Efforts.Levels levels = Efforts.of(cfg.model(), cfg.codexModels());
         // a line of text needs no long thinking
         String effort = levels.values().isEmpty() ? "" : levels.values().get(0);
         Endpoint ep =

@@ -13,6 +13,7 @@ import yuphy.engine.llm.LlmClient;
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,6 +27,7 @@ public class FakeHost implements Host {
     public final Path base;
     public final Path data;
     public final List<String> calls = new CopyOnWriteArrayList<>();
+    public final StringBuffer output = new StringBuffer();
     public volatile AgentConfig config;
     public volatile String apiKey = "secret-key";
     public volatile HttpClient http = LlmClient.clientBuilder().build();
@@ -36,6 +38,7 @@ public class FakeHost implements Host {
 
     public volatile boolean remembers;
     public volatile GitStyle git = GitStyle.DEFAULT;
+    public final Map<String, String> extraEnvironment = new ConcurrentHashMap<>();
 
     /** Settings of MCP servers. */
     public volatile String mcp = "";
@@ -114,15 +117,27 @@ public class FakeHost implements Host {
 
     @Override
     public Map<String, String> environment() {
-        return System.getenv();
+        if (extraEnvironment.isEmpty()) return System.getenv();
+        Map<String, String> variables = new HashMap<>(System.getenv());
+        variables.putAll(extraEnvironment);
+        return variables;
     }
 
     @Override
     public Process start(List<String> command, Path workDir) throws IOException {
+        Map<String, String> variables = new HashMap<>(environment());
+        variables.remove("JAVA_TOOL_OPTIONS");
+        variables.remove("_JAVA_OPTIONS");
+        return startWithEnvironment(command, variables, workDir);
+    }
+
+    @Override
+    public Process startWithEnvironment(List<String> command, Map<String, String> env, Path workDir)
+            throws IOException {
         ProcessBuilder b =
                 new ProcessBuilder(command).directory(workDir.toFile()).redirectErrorStream(true);
-        b.environment().remove("JAVA_TOOL_OPTIONS");
-        b.environment().remove("_JAVA_OPTIONS");
+        b.environment().clear();
+        b.environment().putAll(env);
         return b.start();
     }
 
@@ -133,6 +148,11 @@ public class FakeHost implements Host {
         ProcessBuilder b = new ProcessBuilder(command).directory(workDir.toFile());
         b.environment().putAll(env);
         return b.start();
+    }
+
+    @Override
+    public void commandOutput(ProjectInfo project, String text) {
+        output.append(text);
     }
 
     @Override

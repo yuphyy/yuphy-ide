@@ -3,6 +3,7 @@ package yuphy.engine.llm;
 
 import com.google.gson.JsonObject;
 
+import yuphy.engine.api.CodexModel;
 import yuphy.engine.common.Lang;
 
 import java.util.ArrayList;
@@ -64,11 +65,13 @@ public final class Efforts {
                     "xhigh",
                     Lang.both("Very high", "Очень высокое"),
                     "max",
-                    Lang.both("Max", "Максимум"));
+                    Lang.both("Max", "Максимум"),
+                    "ultra",
+                    Lang.both("Ultra", "Ультра"));
 
     /** Every value the window may send. */
     static final List<String> ALL =
-            List.of(OFF, ON, "minimal", "low", "medium", "high", "xhigh", "max");
+            List.of(OFF, ON, "minimal", "low", "medium", "high", "xhigh", "max", "ultra");
 
     private Efforts() {}
 
@@ -120,6 +123,13 @@ public final class Efforts {
     private static boolean has(String s, String... parts) {
         for (String p : parts) if (s.contains(p)) return true;
         return false;
+    }
+
+    public static Levels of(String model, List<CodexModel> catalog) {
+        for (CodexModel entry : catalog)
+            if (entry.id().equals(model))
+                return new Levels(entry.efforts(), entry.standard(), Switch.FIXED, true);
+        return of(model);
     }
 
     public static Levels of(String model) {
@@ -264,7 +274,11 @@ public final class Efforts {
 
     /** The first of the wishes that the model accepts; empty means "send nothing". */
     public static String pick(String model, String... wishes) {
-        List<String> ok = of(model).values();
+        return pick(model, List.of(), wishes);
+    }
+
+    public static String pick(String model, List<CodexModel> catalog, String... wishes) {
+        List<String> ok = of(model, catalog).values();
         for (String w : wishes) if (w != null && ok.contains(w)) return w;
         return "";
     }
@@ -350,7 +364,12 @@ public final class Efforts {
     public record Choice(String value, String label) {}
 
     public static List<Choice> choices(String model, String fromSettings) {
-        Levels l = of(model);
+        return choices(model, fromSettings, List.of());
+    }
+
+    public static List<Choice> choices(
+            String model, String fromSettings, List<CodexModel> catalog) {
+        Levels l = of(model, catalog);
         List<Choice> out = new ArrayList<>();
         out.add(
                 new Choice(

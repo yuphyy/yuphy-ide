@@ -2,11 +2,12 @@
 package yuphy.desktop.ui.settings
 
 import androidx.compose.runtime.*
-import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.ui.state.App
 import yuphy.engine.api.AgentConfig
+import yuphy.engine.common.Cancel
+import yuphy.engine.llm.CodexCatalog
 import yuphy.engine.llm.ConnectionCheck
 import yuphy.engine.llm.LlmException
 
@@ -33,6 +34,59 @@ internal class ProviderCheck(
     /** Null until the user asks for them. */
     var models by mutableStateOf<List<String>?>(null)
         private set
+
+    private var discovery by mutableStateOf<Cancel?>(null)
+
+    val loadingCodex
+        get() = discovery != null
+
+    var pickingCodex by mutableStateOf(false)
+
+    fun loadCodex() {
+        val before = now().connection
+        if (busy || !before.codex) return
+        val request = Cancel()
+        discovery = request
+        busy = true
+        verdict =
+            Verdict(tr("Loading models from Codex CLI…", "Загружаю модели из Codex CLI…"), null)
+        app.background {
+            val result = runCatching { CodexCatalog.load(app.services, request) }
+            app.ui {
+                if (request !== discovery) return@ui
+                discovery = null
+                busy = false
+                verdict = null
+                val current = now().connection
+                if (!current.codex || current.id != before.id || current.model != before.model)
+                    return@ui
+                result.fold(
+                    { catalog ->
+                        change(current.withCodexModels(catalog))
+                        pickingCodex = true
+                    },
+                    { error ->
+                        // Only the fixed CLI diagnostics are safe for the window or log.
+                        val message =
+                            (error as? LlmException)?.message
+                                ?: tr(
+                                    "Could not load Codex models. Try again or enter a model ID.",
+                                    "Не удалось загрузить модели Codex. Повторите попытку или введите ID модели.",
+                                )
+                        verdict = Verdict(message, false)
+                    },
+                )
+            }
+        }
+    }
+
+    fun cancelCodex() {
+        val request = discovery ?: return
+        discovery = null
+        busy = false
+        verdict = null
+        app.background { request.cancel() }
+    }
 
     private fun ask(work: (AgentConfig, String) -> Unit) {
         busy = true

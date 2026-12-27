@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.Settings
@@ -18,7 +19,6 @@ import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Menu
 import yuphy.desktop.ui.kit.Tick
 import yuphy.desktop.ui.state.App
-import yuphy.engine.llm.Efforts
 import yuphy.engine.llm.Provider
 
 /** An address, a key and a model of one provider. [key] is null while it is being read. */
@@ -36,6 +36,7 @@ internal fun ConnectionForm(
     val apply by rememberUpdatedState(change)
     val check =
         remember(one.id, one.baseUrl, one.model) { ProviderCheck(app, { now }) { apply(it) } }
+    DisposableEffect(check) { onDispose { check.cancelCodex() } }
     if (all.more.isNotEmpty())
         Item(tr("Name in the list", "Название в списке")) {
             Field(
@@ -169,19 +170,41 @@ private fun KeyField(one: Connection, key: String?, setKey: (String) -> Unit) {
 
 @Composable
 private fun ModelField(one: Connection, check: ProviderCheck, change: (Connection) -> Unit) {
-    Item(tr("Model", "Модель")) {
+    val note =
+        when {
+            !one.codex -> ""
+            one.codexModels.isEmpty() ->
+                tr(
+                    "Load the list from Codex CLI without sending a prompt, or enter a model ID.",
+                    "Загрузите список из Codex CLI без запроса к модели или введите ID вручную.",
+                )
+            else -> {
+                val number =
+                    count(one.codexModels.size, "model", "models", "модель", "модели", "моделей")
+                tr(
+                    "Codex CLI lists $number. Save to choose them in chat.",
+                    "В списке Codex CLI $number. Сохраните настройки для выбора в чате.",
+                )
+            }
+        }
+    Item(tr("Model", "Модель"), note) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Field(
                 one.model,
-                { change(one.copy(model = it)) },
+                {
+                    change(
+                        if (one.codex) one.copy(model = it, effort = "") else one.copy(model = it)
+                    )
+                },
                 Modifier.weight(1f),
                 presetOf(one)?.modelHint() ?: "",
                 code = true,
             )
-            if (!one.codex)
+            if (one.codex) CodexModelPicker(one, check, change)
+            else
                 Box {
                     Action(tr("Choose from the list", "Выбрать из списка"), enabled = !check.busy) {
                         check.loadModels()
@@ -201,8 +224,36 @@ private fun ModelField(one: Connection, check: ProviderCheck, change: (Connectio
 }
 
 @Composable
+private fun CodexModelPicker(one: Connection, check: ProviderCheck, change: (Connection) -> Unit) {
+    if (check.loadingCodex) {
+        Action(tr("Cancel", "Отмена")) { check.cancelCodex() }
+        return
+    }
+    if (one.codexModels.isEmpty()) {
+        Action(tr("Load models", "Загрузить модели"), enabled = !check.busy) { check.loadCodex() }
+        return
+    }
+    Box {
+        Action(tr("Choose from the list", "Выбрать из списка"), enabled = !check.busy) {
+            check.pickingCodex = true
+        }
+        Menu(
+            check.pickingCodex,
+            { check.pickingCodex = false },
+            one.models().map { option ->
+                Choice(option.label(), option.id(), option.id() == one.model.trim()) {
+                    change(one.pickCodex(option.id()))
+                }
+            },
+            toRight = true,
+        )
+    }
+    Action(tr("Refresh", "Обновить"), enabled = !check.busy) { check.loadCodex() }
+}
+
+@Composable
 private fun ThinkingField(one: Connection, change: (Connection) -> Unit) {
-    val efforts = remember(one.model, one.effort) { Efforts.choices(one.model.trim(), "") }
+    val efforts = one.efforts(fromSettings = "")
     if (efforts.size > 1)
         Item(
             tr("Thinking", "Размышление"),
