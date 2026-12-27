@@ -105,6 +105,10 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 ## Agreements
 
+`ProviderCheck` loads `CodexCatalog` on demand in a background worker. A disposable directory separates CLI discovery from the project. The login check uses the exit status. Only visible model IDs, labels and thinking levels survive validation. Settings keep this optional list per connection. Cancelling or changing connections invalidates pending results. Only a separate connection check sends a prompt.
+
+`CommandEnvironment` selects variables for agent shells and local checks. `UserProcesses` replaces the process environment for those launches. The interactive terminal keeps its normal environment. `Shell` filters decoded output before forwarding it or retaining a bounded tail. This limits incidental exposure while the child still has the user's OS permissions.
+
 `Secrecy` checks text before line numbering and truncation. `ChatMessage.masked` protects copies of messages and structured tool arguments for history and provider requests. Local tools receive the original arguments. The permission prompt shows the actual command.
 
 - A text for the user is always `tr("English", "Русский")`, in Java `Lang.t(…)`: both languages stand side by side, so none can be forgotten.
@@ -181,6 +185,8 @@ Review and pending approval live only in memory. A new configuration requires a 
 `PlatformRepository` first reads local Git settings. An unambiguous GitHub.com project can enter the existing `PullCenter` flow. Git and Git + Web use the system Git through `TaskTrees`, with no platform API. `PlatformDesk` cancels work when the tab closes. Polling and optional description editing are off by default. The latter reuses the tool-free reviewer channel after preview and explicit consent.
 
 The per-project `git-platform.json` stores a profile and manual links, keyed by the effective remote addresses and site. `PlatformLinks` expands templates against an explicitly selected HTTPS origin. Each link records the two revisions, task and local checks. Git observations are separate from manual PR status. `PlatformProposal` checks the branch, commit range and addresses again before a single-branch push or opening the creation form. `PlatformGit` separates fetching the tracking ref from advancing a clean target by fast-forward. `PlatformTests` use real bare repositories with a local transport adapter. SSH authentication, enterprise SSO and site routes need validation on the intended network.
+
+`ProposalDrafts` keeps edits in memory for one open workspace, scoped to the Git addresses, site, task and branches. `PlatformDesk` prepares the comparison again on return. Changed inputs leave the prior text available for copying without restoring a publication action or confirmation.
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.
 

@@ -1,6 +1,6 @@
 # Installing yuphy IDE
 
-Version 1.7.2 for Windows 10 and 11, macOS 12+ and Linux. You do not need to install Java or have administrator rights. [По-русски](INSTALL.ru.md)
+Version 1.7.3 for Windows 10 and 11, macOS 12+ and Linux. You do not need to install Java or have administrator rights. [По-русски](INSTALL.ru.md)
 
 | Way | Good for | What you need |
 |---|---|---|
@@ -13,7 +13,7 @@ Everything is on the page of [the latest release](https://github.com/yuphyy/yuph
 ## 1. With npm
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.2/yuphy-ide-1.7.2.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.3/yuphy-ide-1.7.3.tgz
 ```
 
 Then go to the folder of your project and run:
@@ -37,9 +37,9 @@ On Windows x64, Linux x64 and Macs with Apple silicon, the first launch download
 
 ## 2. One exe for Windows
 
-Take `yuphy.exe` from the page of [the release](https://github.com/yuphyy/yuphy-ide/releases/latest), put it wherever you like and double-click it. Nothing is installed. The first start takes a little longer: the file unpacks itself into `%LOCALAPPDATA%\yuphy`.
+Take `yuphy.exe` from the page of [the release](https://github.com/yuphyy/yuphy-ide/releases/latest), put it wherever you like. Nothing is installed. The first start takes a little longer: the file unpacks itself into `%LOCALAPPDATA%\yuphy`.
 
-The file is not signed, so Windows may show a warning: “More info” → “Run anyway”. Take the file only from the page of the release or from somebody you trust.
+The executable is unsigned. Before opening it, [compare its checksum](SECURITY.md#check-a-download) with `SHA256SUMS` from the same release. If the values differ or you cannot verify the source, stop.
 
 **To build the exe yourself:**
 

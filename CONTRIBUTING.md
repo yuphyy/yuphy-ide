@@ -4,6 +4,8 @@
 
 You can [describe a bug](.github/ISSUE_TEMPLATE/bug_report.md) or [suggest a feature](.github/ISSUE_TEMPLATE/feature_request.md) in English or Russian. You can fill in the template locally without building the IDE. Remove personal data and secrets from text, logs and screenshots.
 
+For security concerns, follow [the private reporting steps](SECURITY.md).
+
 ## Run the IDE locally
 
 You'll need Git, JDK 21 and Node.js 18 or later with npm. The repository includes the Gradle wrapper. On Windows install Git for Windows with Git Bash. The first build downloads dependencies.
@@ -70,6 +72,8 @@ The owner handles opening GitHub issues, publishing changes and releasing versio
 [English](#contributing-to-yuphy-ide)
 
 Можно [сообщить об ошибке](.github/ISSUE_TEMPLATE/bug_report.md) или [предложить функцию](.github/ISSUE_TEMPLATE/feature_request.md) на русском или английском. Шаблон можно заполнить у себя, собирать программу для этого не нужно. Уберите личные данные и секреты из текста, журналов и снимков экрана.
+
+О проблемах безопасности сообщайте [по закрытому каналу](SECURITY.md#как-сообщить-о-проблеме).
 
 ### Запуск на компьютере
 
