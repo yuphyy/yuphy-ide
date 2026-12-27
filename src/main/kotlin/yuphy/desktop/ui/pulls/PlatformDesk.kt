@@ -12,11 +12,16 @@ import yuphy.engine.common.Cancel
 
 internal class PlatformDesk(val view: PullView) {
     private val scope = view.workspace.scope
+    private val drafts = view.center.drafts
     var state by mutableStateOf<PlatformSnapshot?>(null)
     var editing by mutableStateOf(false)
     var task by mutableStateOf(view.center.task)
     var proposal by mutableStateOf<ProposalBranch?>(null)
+    var previous by mutableStateOf<ProposalDrafts.Text?>(null)
+        private set
+
     var observed by mutableStateOf<PublicationFacts?>(null)
+    var findings by mutableStateOf<Pair<LocalPull, PublicationFacts>?>(null)
     var issue by mutableStateOf("")
     var info by mutableStateOf("")
     var transfer by mutableStateOf<Transfer?>(null)
@@ -28,20 +33,37 @@ internal class PlatformDesk(val view: PullView) {
 
     fun idle(dir: Path) = view.app.projects.none { it.base == dir && it.inUse }
 
+    private fun forgetChecks() {
+        observed = null
+        findings = null
+        transfer = null
+    }
+
     fun <T> work(run: (PlatformRepository) -> T, done: (T) -> Unit) {
         if (busy || !scope.gitEnabled) return
         val token = Cancel()
+        val snapshot = state
+        val plan = proposal
         operation = token
         issue = ""
         info = ""
         scope.execute {
-            val result = runCatching { run(PlatformRepository(scope.services, scope.base, token)) }
+            val repo = runCatching { PlatformRepository(scope.services, scope.base, token) }
+            val result = repo.mapCatching(run)
+            val outdated =
+                result.isFailure &&
+                    plan != null &&
+                    snapshot != null &&
+                    !token.isCancelled &&
+                    scope.gitEnabled &&
+                    repo.mapCatching { it.prepare(snapshot, plan.task) }.getOrNull() != plan
             scope.ui {
                 if (operation === token) {
                     operation = null
                     if (scope.gitEnabled)
                         result.fold(done) {
-                            observed = null
+                            forgetChecks()
+                            if (outdated) detach()
                             issue =
                                 when (it) {
                                     is PullProblem -> it.message ?: platformChanged
@@ -61,7 +83,7 @@ internal class PlatformDesk(val view: PullView) {
     fun stop() {
         operation?.cancel() ?: return
         operation = null
-        observed = null
+        forgetChecks()
         issue =
             tr(
                 "Stopped. Verify the result in Git before retrying.",
@@ -69,37 +91,90 @@ internal class PlatformDesk(val view: PullView) {
             )
     }
 
-    fun replacing(action: () -> Unit) {
-        val original = proposal
-        if (original != null && (title != original.title || body != original.description))
-            view.ask(tr("Discard the edited PR draft?", "Отменить правки черновика PR?"), action)
-        else action()
+    val edited
+        get() = proposal?.let { title != it.title || body != it.description } == true
+
+    fun edit(title: String = this.title, body: String = this.body) {
+        val plan = proposal ?: return
+        this.title = title
+        this.body = body
+        drafts.keep(if (edited) ProposalDrafts.Text(plan, title, body) else null)
     }
 
-    fun select(value: WorkTask?) {
-        task = value
+    private fun detach() {
         proposal = null
-        issue = ""
-        observed = null
-        info = ""
+        previous = state?.let { drafts.select(it, task) }
         title = ""
         body = ""
     }
 
+    fun select(value: WorkTask?) {
+        if (busy) return
+        forgetChecks()
+        view.confirm = null
+        view.preview = ""
+        task = value
+        view.center.task = value
+        issue = ""
+        info = ""
+        detach()
+        val snapshot = state ?: return
+        val text = previous ?: return
+        if (editing || !idle(text.original.dir)) return
+        if (value != null && snapshot.jobs.none { it.available && it.job == value }) return
+        work({ it.prepare(snapshot, value) }) { fresh ->
+            if (fresh == text.original) {
+                proposal = fresh
+                title = text.title
+                body = text.body
+                previous = null
+            }
+        }
+    }
+
     fun reset(next: PlatformSnapshot) {
+        val selected = if (state == null && task == null) drafts.selected(next) else task
         state = next
-        editing = next.server == null || next.profile.target.isBlank()
-        transfer = null
-        select(task)
+        editing = next.server == null || next.profile.target !in next.branches
+        select(selected)
+    }
+
+    fun registryChanged(next: PlatformSnapshot) {
+        val old = state
+        if (old != null && next == old.copy(book = old.book.copy(registry = next.book.registry)))
+            state = next
+        else reset(next)
     }
 
     fun load() = work({ it.snapshot() }, ::reset)
 
+    fun fetch(snapshot: PlatformSnapshot) {
+        forgetChecks()
+        work({ it.fetch(snapshot) }) { received ->
+            if (proposal?.base?.let { it != received.local } == true) detach()
+            transfer = received
+        }
+    }
+
     fun prepare(snapshot: PlatformSnapshot) {
+        if (busy || snapshot != state) return
+        if (edited || previous != null)
+            view.ask(
+                tr("Replace your edited PR draft?", "Заменить отредактированный черновик PR?")
+            ) {
+                rebuild(snapshot)
+            }
+        else rebuild(snapshot)
+    }
+
+    private fun rebuild(snapshot: PlatformSnapshot) {
         val current = task
+        detach()
+        observed = null
         work({ it.prepare(snapshot, current) }) {
+            drafts.keep(null)
+            previous = null
             proposal = it
-            observed = null
             title = it.title
             body = it.description
         }
@@ -107,20 +182,25 @@ internal class PlatformDesk(val view: PullView) {
 
     fun inspect(snapshot: PlatformSnapshot) {
         val plan = proposal
+        observed = null
         work({ repo ->
             if (plan == null) {
                 val server = repo.verify(snapshot)
+                val target = repo.remoteHead(server.fetch, snapshot.profile.target)
                 requirePlatform(
-                    repo.remoteHead(server.fetch, snapshot.profile.target) != null,
+                    target != null,
                     tr("Target branch missing on the server.", "На сервере нет целевой ветки."),
                 )
-                null
+                null to target
             } else {
                 requirePlatform(plan == repo.prepare(snapshot, plan.task))
-                repo.facts(snapshot, plan.source, plan.target, plan.head)
+                val facts = repo.facts(snapshot, plan.source, plan.target, plan.head)
+                requirePlatform(plan == repo.prepare(snapshot, plan.task))
+                facts to facts.target
             }
-        }) {
-            observed = it
+        }) { (facts, target) ->
+            if (transfer?.incoming != target) transfer = null
+            observed = facts
             info = tr("Git responded", "Git ответил") + " · " + snapshot.profile.remote
         }
     }
@@ -145,7 +225,7 @@ internal class PlatformDesk(val view: PullView) {
                 if (!idle(plan.dir)) issue = platformChanged
                 else
                     work({ it.push(snapshot, offer, true) }) {
-                        observed = null
+                        forgetChecks()
                         info = tr("Published", "Опубликован") + " · " + plan.head.take(12)
                     }
             }

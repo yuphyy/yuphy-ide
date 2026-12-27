@@ -31,6 +31,51 @@ internal data class ProposalBranch(
         get() = source != target && commits.isNotEmpty()
 }
 
+/**
+ * Unsent text belongs to this open workspace. Never keep permissions or Git observations with it.
+ */
+internal class ProposalDrafts {
+    class Text(val original: ProposalBranch, val title: String, val body: String)
+
+    private data class Destination(
+        val owner: Path,
+        val server: GitServer?,
+        val mode: PlatformMode,
+        val site: String,
+        val task: WorkTask?,
+        val branch: String,
+        val target: String,
+    )
+
+    private val edits = mutableMapOf<Destination, Text>()
+    private var current: Destination? = null
+
+    private fun destination(state: PlatformSnapshot, task: WorkTask?) =
+        Destination(
+            state.owner,
+            state.server,
+            state.profile.mode,
+            state.profile.origin,
+            task,
+            task?.branch ?: state.current,
+            state.profile.target,
+        )
+
+    fun selected(state: PlatformSnapshot) =
+        current?.task?.takeIf { destination(state, it) in edits }
+
+    fun select(state: PlatformSnapshot, task: WorkTask?): Text? {
+        val key = destination(state, task)
+        current = key
+        return edits[key]
+    }
+
+    fun keep(text: Text?) {
+        val key = current ?: return
+        if (text == null) edits.remove(key) else edits[key] = text
+    }
+}
+
 private val sensitiveHistory
     get() =
         tr(

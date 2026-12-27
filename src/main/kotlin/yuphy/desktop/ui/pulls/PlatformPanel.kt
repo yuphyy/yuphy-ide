@@ -21,7 +21,7 @@ import yuphy.desktop.ui.theme.*
 internal fun PlatformPanel(d: PlatformDesk) {
     val s = d.state
     val editing = d.editing
-    LaunchedEffect(s, editing) {
+    LaunchedEffect(d, s, editing) {
         if (s != null && s.profile.refresh && !editing) {
             while (true) {
                 delay(90000)
@@ -31,31 +31,7 @@ internal fun PlatformPanel(d: PlatformDesk) {
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icons.pulls.Draw(c.accent)
-                Label("Pull Requests", weight = FontWeight.SemiBold, size = 17.sp)
-                if (s != null && !editing) {
-                    Badge(s.profile.name.ifBlank { s.profile.mode.label() }, c.accent)
-                    Action(
-                        tr("Platform", "Платформа"),
-                        Look.SOFT,
-                        small = true,
-                        enabled = !d.busy,
-                    ) {
-                        d.editing = true
-                    }
-                    Action("Git Flow", Look.QUIET, small = true) { d.view.workspace.showGitFlow() }
-                }
-                if (d.busy) Action(tr("Stop", "Остановить"), Look.SOFT, small = true) { d.stop() }
-                else if (!editing || s?.server == null)
-                    IconButton(Icons.refresh, tr("Refresh", "Обновить"), size = 28) {
-                        d.replacing { d.load() }
-                    }
-            }
+            PlatformHeader(d, s)
             Divider()
             if (d.issue.isNotEmpty() || d.info.isNotEmpty() || d.busy)
                 Label(
@@ -91,12 +67,49 @@ internal fun PlatformPanel(d: PlatformDesk) {
 }
 
 @Composable
-internal fun Guide(suit: Suit, title: String, detail: String, active: Boolean = false) {
+private fun PlatformHeader(d: PlatformDesk, s: PlatformSnapshot?) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        val compact = maxWidth < 600.dp
+        val showActions = s != null && !d.editing
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icons.pulls.Draw(c.accent)
+                Label(
+                    "Pull Requests",
+                    Modifier.weight(1f),
+                    weight = FontWeight.SemiBold,
+                    size = 17.sp,
+                    lines = 1,
+                )
+                if (showActions && !compact) PlatformActions(d)
+                if (d.busy) Action(tr("Stop", "Остановить"), Look.SOFT, small = true) { d.stop() }
+                else if (!d.editing || s?.server == null)
+                    IconButton(Icons.refresh, tr("Refresh", "Обновить"), size = 28) { d.load() }
+            }
+            if (showActions && compact) WrapRow { PlatformActions(d) }
+        }
+    }
+}
+
+@Composable
+private fun PlatformActions(d: PlatformDesk) {
+    Action(tr("Platform", "Платформа"), Look.SOFT, small = true, enabled = !d.busy) {
+        d.editing = true
+    }
+    Action("Git Flow", Look.QUIET, small = true) { d.view.workspace.showGitFlow() }
+}
+
+@Composable
+internal fun Guide(suit: Suit, title: String, detail: String, pose: Pose) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AgentBadge(title, suit.classic, if (active) Pose.WORK else Pose.REST, true)
+        AgentBadge(title, suit.classic, pose, true)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Label(title, weight = FontWeight.SemiBold, size = 15.sp)
             Note(detail)
@@ -119,6 +132,7 @@ private fun PlatformSettings(d: PlatformDesk, s: PlatformSnapshot) {
                 "Project settings · SSH agent or system Git credentials",
                 "Настройки проекта · SSH-агент или учётные данные Git",
             ),
+            Pose.REST,
         )
         if (s.servers.isEmpty()) {
             Label(
@@ -130,6 +144,14 @@ private fun PlatformSettings(d: PlatformDesk, s: PlatformSnapshot) {
             )
         } else {
             if (s.book.profile != null && s.server == null) Label(platformChanged, color = c.warn)
+            if (p.target !in s.branches)
+                Label(
+                    tr(
+                        "Choose an existing local target branch.",
+                        "Выберите существующую локальную целевую ветку.",
+                    ),
+                    color = c.warn,
+                )
             Note(tr("Remote and local target branch", "Репозиторий и локальная целевая ветка"))
             WrapRow {
                 Dropdown(
@@ -216,9 +238,9 @@ private fun PlatformSettings(d: PlatformDesk, s: PlatformSnapshot) {
                         (p.mode != PlatformMode.GITHUB || hub),
             ) {
                 val value = p
-                d.replacing { d.work({ it.configure(s, value, selected) }, d::reset) }
+                d.work({ it.configure(s, value, selected) }, d::reset)
             }
-        if (s.server != null && s.profile.target.isNotBlank())
+        if (s.server != null && s.profile.target in s.branches)
             Action(tr("Cancel", "Отмена"), enabled = !d.busy) {
                 d.issue = ""
                 d.editing = false
@@ -298,7 +320,7 @@ private fun ProjectCard(d: PlatformDesk, s: PlatformSnapshot) {
     Card(c.line) {
         Guide(
             Suit.SCOUT,
-            server.fetch.repository + "   /   " + p.target,
+            server.fetch.repository + " · " + server.name,
             if (p.mode == PlatformMode.WEB)
                 tr(
                     "Git checks commits. Check approvals and CI on the site.",
@@ -309,8 +331,17 @@ private fun ProjectCard(d: PlatformDesk, s: PlatformSnapshot) {
                     "Local branches and system Git · no platform API",
                     "Локальные ветки и системный Git · без API платформы",
                 ),
-            d.busy,
+            when {
+                d.busy -> Pose.WORK
+                d.issue.isNotEmpty() -> Pose.ERROR
+                d.observed != null -> Pose.DONE
+                else -> Pose.REST
+            },
         )
+        WrapRow {
+            Badge(p.name.ifBlank { p.mode.label() }, c.accent)
+            Label(tr("Target", "Цель") + " · " + p.target)
+        }
         Addresses(server)
         WrapRow {
             Action(
@@ -321,9 +352,7 @@ private fun ProjectCard(d: PlatformDesk, s: PlatformSnapshot) {
             ) {
                 d.inspect(s)
             }
-            Action("Fetch · " + p.target, enabled = !d.busy, small = true) {
-                d.work({ it.fetch(s) }) { d.transfer = it }
-            }
+            Action("Fetch · " + p.target, enabled = !d.busy, small = true) { d.fetch(s) }
             if (p.mode == PlatformMode.WEB) Links(d, s, null)
         }
         d.transfer?.let { v ->
@@ -351,7 +380,7 @@ private fun ProjectCard(d: PlatformDesk, s: PlatformSnapshot) {
                                 )
                                 .joinToString("\n")
                         ) {
-                            if (d.idle(s.owner))
+                            if (d.idle(s.owner) && d.transfer == v)
                                 d.work(
                                     {
                                         it.advance(s, v, true)
@@ -359,6 +388,10 @@ private fun ProjectCard(d: PlatformDesk, s: PlatformSnapshot) {
                                     },
                                     d::reset,
                                 )
+                            else {
+                                d.transfer = null
+                                d.issue = platformChanged
+                            }
                         }
                     }
             }

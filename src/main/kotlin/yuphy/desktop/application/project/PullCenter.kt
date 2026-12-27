@@ -11,6 +11,7 @@ import yuphy.engine.common.Cancel
 /** Per-project cache. GitHub data is only fetched while this tab is visible. */
 internal class PullCenter(private val scope: ProjectScope) {
     private val api = scope.services.pulls
+    val drafts = ProposalDrafts()
     var remotes = listOf<PullRemote>()
         private set
 
