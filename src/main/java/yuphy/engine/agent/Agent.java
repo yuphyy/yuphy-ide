@@ -86,7 +86,8 @@ public final class Agent {
                         context.chatDir(),
                         role != null && !role.works(),
                         context.cancel());
-        this.tools = new Toolbox(work, skills);
+        this.tools =
+                new Toolbox(work, skills, text -> Secrecy.mask(text, context.endpoint().key()));
         this.progress = new Progress(context.events());
         this.conversation =
                 new Conversation(

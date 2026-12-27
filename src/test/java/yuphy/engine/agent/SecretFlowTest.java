@@ -66,6 +66,69 @@ public final class SecretFlowTest {
                     }
                 });
         test(
+                "secrecy: command output hides an opaque provider key before live and history cuts",
+                () -> {
+                    try (Lab lab = new Lab()) {
+                        lab.access("full");
+                        String first = "Opaque77", second = "Winter95";
+                        lab.host.apiKey = first + second;
+                        StringBuilder line = new StringBuilder("starting-");
+                        // Cross both detail and model cuts, then the live console chunk boundary.
+                        for (int cut : List.of(4000, 10000, 64 * 1024)) {
+                            line.append("x".repeat(cut - first.length() - line.length()));
+                            line.append(lab.host.apiKey);
+                        }
+                        String oversized =
+                                "oversized-start" + "x".repeat(5 * 1024 * 1024) + "oversized-end";
+                        lab.write("output.txt", line + "\n" + oversized + "\nfinished");
+                        lab.api.then(
+                                calls("Bash", args("command", "cat output.txt")), text("Done."));
+                        lab.ask("Check output");
+                        for (String result :
+                                List.of(
+                                        lab.host.output.toString(),
+                                        lab.events.toString(),
+                                        lab.api.sent(1),
+                                        Files.readString(
+                                                lab.chat().resolve(".agent/history.json")))) {
+                            check(
+                                    !result.contains(first) && !result.contains(second),
+                                    "partial command key");
+                            check(!result.contains("oversized-"), "fragment of an unbounded line");
+                            check(
+                                    result.contains("starting-") && result.contains("finished"),
+                                    "ordinary text");
+                        }
+                        check(lab.host.output.toString().contains("***"), "missing live redaction");
+                    }
+                });
+        test(
+                "secrecy: hiding a local provider key keeps private key delimiters effective",
+                () -> {
+                    try (Lab lab = new Lab()) {
+                        lab.access("full");
+                        lab.host.apiKey = "PRIVATE";
+                        lab.write(
+                                "output.txt",
+                                "-----BEGIN PRIVATE KEY-----\n"
+                                    + "HiddenBody74\n"
+                                    + "-----END PRIVATE KEY-----\n"
+                                    + "ready\n");
+                        lab.api.then(
+                                calls("Bash", args("command", "cat output.txt")), text("Done."));
+                        lab.ask("Check output");
+                        for (String result :
+                                List.of(
+                                        lab.host.output.toString(),
+                                        lab.events.toString(),
+                                        lab.api.sent(1))) {
+                            check(
+                                    !result.contains("HiddenBody74") && result.contains("ready"),
+                                    "command privacy");
+                        }
+                    }
+                });
+        test(
                 "secrecy: read and grep protect numbered fragments and private key interiors",
                 () -> {
                     try (Lab lab = new Lab()) {

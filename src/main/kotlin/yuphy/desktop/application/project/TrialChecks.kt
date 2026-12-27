@@ -158,8 +158,8 @@ internal class TrialChecks(private val app: AppServices, owner: Path, private va
             .distinct()
     }
 
-    private fun safe(value: String): String {
-        val masked = keys.fold(Secrecy.mask(value)) { text, key -> Secrecy.mask(text, key) }
+    private fun safe(value: String, stream: Secrecy.Masker = Secrecy.Masker()): String {
+        val masked = keys.fold(stream.mask(value)) { text, key -> Secrecy.mask(text, key) }
         return masked.replace(
             Regex(
                 """(?i)\b(?:password|passwd|bearer|authorization|secret|token|api[ _-]?key)\b\s*[:= ]\s*\S+"""
@@ -231,15 +231,24 @@ internal class TrialChecks(private val app: AppServices, owner: Path, private va
     internal fun execute(item: CommandCheck, folder: Path, seconds: Int): CommandCheck {
         val start = System.nanoTime()
         return try {
+            val stream = Secrecy.Masker()
             val result =
-                Shell(app)
-                    .run(item.command, folder, app.home.resolve("trial-scripts"), seconds, cancel)
+                Shell(app).run(
+                    item.command,
+                    folder,
+                    app.home.resolve("trial-scripts"),
+                    seconds,
+                    cancel,
+                    null,
+                ) {
+                    safe(it, stream)
+                }
             val timedOut = result.code() == Shell.STOPPED
             item.copy(
                 state = if (timedOut) TrialCheckState.TIMEOUT else TrialCheckState.EXITED,
                 exitCode = result.code().takeUnless { timedOut },
                 milliseconds = result.millis(),
-                output = safe(result.text()).takeLast(3000),
+                output = result.text().takeLast(3000),
             )
         } catch (e: Exception) {
             item.copy(

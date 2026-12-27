@@ -11,6 +11,7 @@ import yuphy.engine.process.Shell;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 /** Runs commands in the shell of the user. */
 final class CommandTool implements Tool {
@@ -30,9 +31,11 @@ final class CommandTool implements Tool {
 
     private final ToolContext context;
     private final Shell shell;
+    private final UnaryOperator<String> maskProviderKey;
 
-    CommandTool(ToolContext context) {
+    CommandTool(ToolContext context, UnaryOperator<String> maskProviderKey) {
         this.context = context;
+        this.maskProviderKey = maskProviderKey;
         this.shell = context.canRun() ? new Shell(context.host()) : null;
     }
 
@@ -108,8 +111,9 @@ final class CommandTool implements Tool {
                             "Git выключен. Работайте с файлами или предложите включить Git в"
                                     + " разделе «Коммит»."));
         context.ranCommands(true);
-        host.commandOutput(context.project(), "$ " + Secrecy.mask(command) + "\n");
-        Secrecy.Masker live = new Secrecy.Masker();
+        host.commandOutput(
+                context.project(), "$ " + maskProviderKey.apply(Secrecy.mask(command)) + "\n");
+        Secrecy.Masker stream = new Secrecy.Masker();
         Shell.Output o =
                 shell.run(
                         command,
@@ -117,9 +121,9 @@ final class CommandTool implements Tool {
                         context.scratch(),
                         seconds,
                         context.cancel(),
-                        s -> host.commandOutput(context.project(), live.mask(s)));
-        String out = Secrecy.mask(o.text()).stripTrailing(),
-                shown = Texts.cutMiddle(out, MAX_SHOWN);
+                        s -> host.commandOutput(context.project(), s),
+                        text -> maskProviderKey.apply(stream.mask(text)));
+        String out = o.text().stripTrailing(), shown = Texts.cutMiddle(out, MAX_SHOWN);
         String forModel =
                 Texts.cutMiddle(out, Math.min(context.maxOutput(), MAX_FOR_MODEL))
                         + (out.isEmpty() ? "" : "\n");

@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 /**
  * Runs the agent's terminal commands: bash (Git Bash on Windows) or PowerShell when there is no
@@ -124,11 +125,24 @@ public final class Shell {
             Cancel cancel,
             Consumer<String> live)
             throws IOException {
+        return run(command, workDir, scratch, timeoutSec, cancel, live, null);
+    }
+
+    /** Filters complete lines before they reach the live console or the bounded output buffer. */
+    public Output run(
+            String command,
+            Path workDir,
+            Path scratch,
+            int timeoutSec,
+            Cancel cancel,
+            Consumer<String> live,
+            UnaryOperator<String> filter)
+            throws IOException {
         cancel.check();
         Files.createDirectories(scratch);
         Script script = bash != null ? forBash(command, scratch) : forPowerShell(command, scratch);
         try {
-            return run(script.call, workDir, timeoutSec, cancel, live);
+            return run(script.call, workDir, timeoutSec, cancel, new Tail(live, filter));
         } finally {
             script.delete();
         }
@@ -175,8 +189,7 @@ public final class Shell {
         return new Script(call, file);
     }
 
-    private Output run(
-            List<String> call, Path workDir, int timeoutSec, Cancel cancel, Consumer<String> live)
+    private Output run(List<String> call, Path workDir, int timeoutSec, Cancel cancel, Tail tail)
             throws IOException {
         long started = System.currentTimeMillis();
         Process p;
@@ -192,7 +205,6 @@ public final class Shell {
         cancel.onCancel(kill);
         try {
             p.getOutputStream().close(); // a command that asks for input gets the end of file
-            Tail tail = new Tail(live);
             Thread reader =
                     new Thread(
                             () -> tail.readFrom(p.getInputStream()),
@@ -232,24 +244,51 @@ public final class Shell {
         private byte[] tail = new byte[0];
         private boolean cut;
         private final Consumer<String> live;
+        private final UnaryOperator<String> filter;
         private final ByteArrayOutputStream line = new ByteArrayOutputStream();
+        private boolean skippingLine;
 
-        Tail(Consumer<String> live) {
+        Tail(Consumer<String> live, UnaryOperator<String> filter) {
             this.live = live;
+            this.filter = filter;
         }
 
         /** Passes on whole lines, so that a letter is never cut in the middle. */
         private void show(byte[] b, int n, boolean last) {
-            if (live == null) return;
-            line.write(b, 0, n);
-            byte[] all = line.toByteArray();
-            int end = all.length;
-            while (!last && end > 0 && all[end - 1] != '\n') end--;
-            if (!last && end == 0 && all.length < 64 * 1024) return;
-            if (end == 0) end = all.length;
-            line.reset();
-            line.write(all, end, all.length - end);
-            if (end > 0) live.accept(decode(Arrays.copyOf(all, end)));
+            if (live == null && filter == null) return;
+            int from = skipOversizedLine(b, n);
+            int end = n;
+            while (!last && end > from && b[end - 1] != '\n') end--;
+            if (filter == null && end == 0 && line.size() + n >= 64 * 1024) end = n;
+            if (last || end > from) {
+                line.write(b, from, end - from);
+                if (line.size() > 0) emit(decode(line.toByteArray()));
+                line.reset();
+            }
+            line.write(b, end, n - end);
+        }
+
+        /** A split secret cannot be recognized on either side of a forced cut. */
+        private int skipOversizedLine(byte[] b, int n) {
+            if (!skippingLine && line.size() + n <= KEEP_BYTES) return 0;
+            int end = 0;
+            while (end < n && b[end] != '\n') end++;
+            if (!skippingLine) {
+                if (line.size() + end <= KEEP_BYTES) return 0;
+                line.reset();
+                emit("[…]\n");
+            }
+            skippingLine = end == n;
+            return skippingLine ? n : end + 1;
+        }
+
+        private void emit(String text) {
+            if (filter != null) {
+                text = filter.apply(text);
+                byte[] safe = text.getBytes(StandardCharsets.UTF_8);
+                add(safe, safe.length);
+            }
+            if (live != null) live.accept(text);
         }
 
         void readFrom(InputStream in) {
@@ -257,7 +296,7 @@ public final class Shell {
             try (in) {
                 int n;
                 while ((n = in.read(buf)) >= 0) {
-                    add(buf, n);
+                    if (filter == null) add(buf, n);
                     show(buf, n, false);
                 }
                 show(buf, 0, true);

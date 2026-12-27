@@ -8,6 +8,7 @@ import yuphy.engine.skill.Skill;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /** The tools of one answer: the own ones and the ones of MCP servers. */
@@ -20,8 +21,13 @@ public final class Toolbox {
     private McpOffers offers = McpOffers.EMPTY;
 
     public Toolbox(ToolContext context, List<Skill> installed) {
+        this(context, installed, UnaryOperator.identity());
+    }
+
+    public Toolbox(
+            ToolContext context, List<Skill> installed, UnaryOperator<String> maskProviderKey) {
         this.context = context;
-        this.commands = new CommandTool(context);
+        this.commands = new CommandTool(context, maskProviderKey);
         this.skills = new SkillTool(installed);
         this.own =
                 List.of(

@@ -87,7 +87,7 @@ public final class CommandEnvironmentTest {
                                         args(
                                                 "command",
                                                 "test -z \"$SHELL_TEST_PRIVATE\" && echo filtered"
-                                                    + " >&2")),
+                                                        + " >&2")),
                                 text("Done."));
                         lab.ask("Check");
                         has(lab.api.sent(1), "filtered");

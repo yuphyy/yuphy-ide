@@ -27,6 +27,7 @@ public class FakeHost implements Host {
     public final Path base;
     public final Path data;
     public final List<String> calls = new CopyOnWriteArrayList<>();
+    public final StringBuffer output = new StringBuffer();
     public volatile AgentConfig config;
     public volatile String apiKey = "secret-key";
     public volatile HttpClient http = LlmClient.clientBuilder().build();
@@ -147,6 +148,11 @@ public class FakeHost implements Host {
         ProcessBuilder b = new ProcessBuilder(command).directory(workDir.toFile());
         b.environment().putAll(env);
         return b.start();
+    }
+
+    @Override
+    public void commandOutput(ProjectInfo project, String text) {
+        output.append(text);
     }
 
     @Override
