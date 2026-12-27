@@ -50,7 +50,7 @@ public final class CodexCatalog {
                         LlmException.Kind.AUTH,
                         Lang.t(
                                 "Sign in with codex login in a terminal, then load the models"
-                                    + " again.",
+                                        + " again.",
                                 "Выполните codex login в терминале и загрузите модели ещё раз."));
             var result =
                     CodexCli.run(
@@ -114,9 +114,9 @@ public final class CodexCatalog {
                     LlmException.Kind.NOT_FOUND,
                     Lang.t(
                             "Codex CLI returned no visible models. Keep default or enter a model"
-                                + " ID.",
+                                    + " ID.",
                             "Codex CLI не вернул видимых моделей. Оставьте default или введите ID"
-                                + " модели."));
+                                    + " модели."));
         return List.copyOf(visible.values());
     }
 
@@ -166,8 +166,8 @@ public final class CodexCatalog {
                 LlmException.Kind.CONFIG,
                 Lang.t(
                         "Cannot read the Codex CLI model list. Update @openai/codex or enter a"
-                            + " model ID.",
+                                + " model ID.",
                         "Не удалось прочитать список моделей Codex CLI. Обновите @openai/codex или"
-                            + " введите ID модели."));
+                                + " введите ID модели."));
     }
 }

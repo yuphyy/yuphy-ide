@@ -111,9 +111,9 @@ public final class SecretFlowTest {
                         lab.write(
                                 "output.txt",
                                 "-----BEGIN PRIVATE KEY-----\n"
-                                    + "HiddenBody74\n"
-                                    + "-----END PRIVATE KEY-----\n"
-                                    + "ready\n");
+                                        + "HiddenBody74\n"
+                                        + "-----END PRIVATE KEY-----\n"
+                                        + "ready\n");
                         lab.api.then(
                                 calls("Bash", args("command", "cat output.txt")), text("Done."));
                         lab.ask("Check output");
