@@ -117,7 +117,12 @@ Chat.title: String
 Chat.updated: long
 ChatState.chats: List<Chat>
 ChatState.current: String
+CodexModel.id: String
+CodexModel.label: String
+CodexModel.efforts: List<String>
+CodexModel.standard: String
 Connection.baseUrl: String
+Connection.codexModels: List<CodexModel>
 Connection.contextTokens: int
 Connection.effort: String
 Connection.extraHeaders: String
@@ -201,6 +206,7 @@ Settings.baseUrl: String
 Settings.bb: List<BbServer>
 Settings.branchTemplate: String
 Settings.codeWidth: int
+Settings.codexModels: List<CodexModel>
 Settings.commitBody: boolean
 Settings.commitId: String
 Settings.commitLanguage: String

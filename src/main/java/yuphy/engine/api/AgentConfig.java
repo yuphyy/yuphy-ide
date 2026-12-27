@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.engine.api;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -19,6 +20,7 @@ import java.util.Set;
  * @param extraPrompt additional instructions
  * @param disabledSkills names of installed skills that are turned off
  * @param autoSkills open the skill that belongs to the files at hand without waiting for the model
+ * @param codexModels visible models and supported levels reported by the local CLI
  */
 public record AgentConfig(
         String baseUrl,
@@ -34,7 +36,41 @@ public record AgentConfig(
         String extraParams,
         String extraPrompt,
         Set<String> disabledSkills,
-        boolean autoSkills) {
+        boolean autoSkills,
+        List<CodexModel> codexModels) {
+
+    public AgentConfig(
+            String baseUrl,
+            String model,
+            String effort,
+            Access access,
+            boolean web,
+            boolean vision,
+            int contextTokens,
+            int maxTokens,
+            int maxSteps,
+            String extraHeaders,
+            String extraParams,
+            String extraPrompt,
+            Set<String> disabledSkills,
+            boolean autoSkills) {
+        this(
+                baseUrl,
+                model,
+                effort,
+                access,
+                web,
+                vision,
+                contextTokens,
+                maxTokens,
+                maxSteps,
+                extraHeaders,
+                extraParams,
+                extraPrompt,
+                disabledSkills,
+                autoSkills,
+                List.of());
+    }
 
     /** The same settings with the access a chat has chosen; null keeps the one of the settings. */
     public AgentConfig allowing(Access chosen) {
@@ -53,6 +89,7 @@ public record AgentConfig(
                 extraParams,
                 extraPrompt,
                 disabledSkills,
-                autoSkills);
+                autoSkills,
+                codexModels);
     }
 }

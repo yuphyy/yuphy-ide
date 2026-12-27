@@ -173,7 +173,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     fun efforts(): List<Efforts.Choice> =
         bb?.let { app.bbModels?.efforts(it, model.ifEmpty { it.pick }) ?: emptyList() }
-            ?: Efforts.choices(modelId, connection.effort)
+            ?: connection.efforts(modelId)
 
     /** Everything that can answer here: all the models of all the connections and servers of bb. */
     fun models(): List<ModelChoice> =
@@ -266,7 +266,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
     fun choose(effort: String? = null, access: String = this.access) {
         if (effort == null || this.access != access) grant = null
         if (effort != null) {
-            val possible = if (bb != null) efforts() else Efforts.choices(modelId, "")
+            val possible = efforts()
             this.effort = if (possible.any { it.value() == effort }) effort else ""
         }
         this.access = access

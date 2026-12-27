@@ -26,8 +26,11 @@ public final class EndpointFactory {
                     Lang.t(
                             "The model is not set. Enter the model name in the settings.",
                             "Не указана модель. Введите Model URI в настройках."));
-        if (Provider.CODEX.equals(url))
+        if (Provider.CODEX.equals(url)) {
+            if (cfg.codexModels().stream().anyMatch(entry -> entry.id().equals(model)))
+                effort = Efforts.pick(model, cfg.codexModels(), effort);
             return new Endpoint(url, "", model, effort, 0, "", new JsonObject());
+        }
         return new Endpoint(
                 url,
                 key == null ? "" : key.trim(),

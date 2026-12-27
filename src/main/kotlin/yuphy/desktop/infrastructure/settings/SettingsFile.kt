@@ -3,6 +3,7 @@ package yuphy.desktop.infrastructure.settings
 
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.nio.file.Files
 import java.nio.file.Path
@@ -10,6 +11,7 @@ import java.nio.file.StandardCopyOption
 import yuphy.desktop.application.port.SettingsStore
 import yuphy.desktop.common.writeAtomically
 import yuphy.desktop.domain.settings.Settings
+import yuphy.engine.llm.CodexCatalog
 
 /** Settings of the program as readable JSON in its folder. */
 /** Reads and writes the settings; a damaged file is put aside, not lost. */
@@ -51,6 +53,15 @@ class SettingsFile(private val dir: Path) : SettingsStore {
         fun fromJson(text: String): Settings {
             val all = Gson().toJsonTree(Settings()).asJsonObject
             val saved = JsonParser.parseString(text).asJsonObject
+            fun checkCatalog(connection: JsonObject) {
+                if (!CodexCatalog.validCache(connection["codexModels"]))
+                    connection.remove("codexModels")
+            }
+            checkCatalog(saved)
+            saved["more"]
+                ?.takeIf { it.isJsonArray }
+                ?.asJsonArray
+                ?.forEach { if (it.isJsonObject) checkCatalog(it.asJsonObject) }
             for ((k, v) in saved.entrySet()) if (all.has(k) && !v.isJsonNull) all.add(k, v)
             val read = Gson().fromJson(all, Settings::class.java)
             val ids = hashSetOf(read.connectionId)

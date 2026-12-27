@@ -397,7 +397,11 @@ public final class Team {
                                 "Выберите этому агенту модель в настройках команды."));
             endpoint =
                     endpoint.withEffort(
-                            Efforts.pick(endpoint.model(), r.effort(), endpoint.effort()));
+                            Efforts.pick(
+                                    endpoint.model(),
+                                    config.codexModels(),
+                                    r.effort(),
+                                    endpoint.effort()));
         } else {
             ModelConnection c = context.host().connection(r.connection());
             config = c.config().allowing(config.access());
@@ -408,7 +412,7 @@ public final class Team {
                             config,
                             c.key().get(),
                             model,
-                            Efforts.pick(model, r.effort(), config.effort()));
+                            Efforts.pick(model, config.codexModels(), r.effort(), config.effort()));
         }
         if (r.helps()) config = config.allowing(Access.READ);
         History history =

@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +29,7 @@ import java.util.concurrent.TimeoutException;
 final class CodexCli {
     private static final int MAX_OUTPUT = 8 * 1024 * 1024;
     private static final int MAX_ERRORS = 64 * 1024;
-    private static final int MINUTES = 10;
+    private static final Duration ANSWER_TIMEOUT = Duration.ofMinutes(10);
     private static final String SCHEMA_FILE = "reply.json";
 
     private CodexCli() {}
@@ -45,21 +46,23 @@ final class CodexCli {
         if (launcher == null) throw unavailable();
         List<String> command = command(ep);
         String prompt = CodexProtocol.prompt(messages, tools);
+        return inFolder(dir -> {
+            Files.writeString(dir.resolve(SCHEMA_FILE), CodexProtocol.SCHEMA);
+            Output out = run(launcher, dir, command, prompt, ANSWER_TIMEOUT, cancel);
+            return CodexProtocol.reply(out.code, out.output, out.errors, tools, listener);
+        });
+    }
+
+    interface Work<T> {
+        T run(Path dir) throws IOException, LlmException;
+    }
+
+    static <T> T inFolder(Work<T> work) throws LlmException {
         Path dir = null;
         try {
-            // No project config, instructions, attachments or credentials in the working folder.
+            // Never use the project's configuration, instructions or files.
             dir = Files.createTempDirectory("codex-");
-            Files.writeString(dir.resolve(SCHEMA_FILE), CodexProtocol.SCHEMA);
-            cancel.check();
-            Process process;
-            try {
-                process = launcher.startSeparate(command, Map.of(), dir);
-            } catch (IOException e) {
-                throw unavailable();
-            }
-            Output out = exchange(process, prompt, cancel);
-            cancel.check();
-            return CodexProtocol.reply(out.code, out.output, out.errors, tools, listener);
+            return work.run(dir);
         } catch (IOException e) {
             throw new LlmException(
                     LlmException.Kind.CONFIG,
@@ -133,19 +136,27 @@ final class CodexCli {
         }
         if (!Provider.CODEX_DEFAULT.equals(ep.model())) {
             // npm on Windows may resolve to a .cmd shim. Never pass shell syntax to it.
-            if (ep.model() == null || !ep.model().matches("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}"))
-                throw invalidModel();
+            if (!validModel(ep.model())) throw invalidModel();
             command.add("--model");
             command.add(ep.model());
         }
         if (ep.effort() != null && !ep.effort().isBlank()) {
-            if (!List.of("none", "minimal", "low", "medium", "high", "xhigh", "max")
-                    .contains(ep.effort())) throw invalidModel();
+            if (!validEffort(ep.effort())) throw invalidModel();
             command.add("-c");
             command.add("model_reasoning_effort=" + ep.effort());
         }
         command.add("-");
         return command;
+    }
+
+    static boolean validModel(String model) {
+        return model != null && model.matches("[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}");
+    }
+
+    static boolean validEffort(String effort) {
+        return effort != null
+                && List.of("none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra")
+                        .contains(effort);
     }
 
     private static LlmException invalidModel() {
@@ -156,29 +167,51 @@ final class CodexCli {
                         "Проверьте имя модели Codex и уровень размышления."));
     }
 
-    private record Output(int code, String output, String errors) {}
+    record Output(int code, String output, String errors) {}
 
-    private static Output exchange(Process process, String prompt, Cancel cancel)
+    /** For login status (null input) the exit code alone matters. Discard both streams. */
+    static Output run(
+            ProcessLauncher launcher,
+            Path dir,
+            List<String> command,
+            String prompt,
+            Duration timeout,
+            Cancel cancel)
             throws LlmException {
+        cancel.check();
+        if (launcher == null) throw unavailable();
+        Process process;
+        try {
+            process = launcher.startSeparate(command, Map.of(), dir);
+        } catch (IOException e) {
+            throw unavailable();
+        }
         Runnable stop = () -> Shell.kill(process);
         cancel.onCancel(stop);
         try {
-            var read = async(() -> capture(process.getInputStream(), MAX_OUTPUT));
-            var errors = async(() -> capture(process.getErrorStream(), MAX_ERRORS));
+            var read =
+                    async(() -> capture(process.getInputStream(), prompt == null ? 0 : MAX_OUTPUT));
+            var errors =
+                    async(() -> capture(process.getErrorStream(), prompt == null ? 0 : MAX_ERRORS));
             var write =
                     async(() -> {
                         try (var input = process.getOutputStream()) {
-                            input.write(prompt.getBytes(StandardCharsets.UTF_8));
+                            if (prompt != null && !prompt.isEmpty())
+                                input.write(prompt.getBytes(StandardCharsets.UTF_8));
                         }
                         return true;
                     });
-            if (!process.waitFor(MINUTES, TimeUnit.MINUTES)) throw new TimeoutException();
+            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS))
+                throw new TimeoutException();
             cancel.check();
             if (process.exitValue() == 0) write.get(5, TimeUnit.SECONDS);
-            return new Output(
-                    process.exitValue(),
-                    read.get(5, TimeUnit.SECONDS),
-                    errors.get(5, TimeUnit.SECONDS));
+            Output result =
+                    new Output(
+                            process.exitValue(),
+                            read.get(5, TimeUnit.SECONDS),
+                            errors.get(5, TimeUnit.SECONDS));
+            cancel.check();
+            return result;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new Cancel.Cancelled();
@@ -204,6 +237,10 @@ final class CodexCli {
 
     private static String capture(InputStream stream, int limit) throws IOException {
         try (stream) {
+            if (limit == 0) {
+                stream.transferTo(java.io.OutputStream.nullOutputStream());
+                return "";
+            }
             byte[] data = stream.readNBytes(limit + 1);
             if (data.length > limit) {
                 stream.transferTo(java.io.OutputStream.nullOutputStream());

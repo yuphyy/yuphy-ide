@@ -5,6 +5,7 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbServer
 import yuphy.engine.api.Access
 import yuphy.engine.api.AgentConfig
+import yuphy.engine.api.CodexModel
 import yuphy.engine.api.Role
 import yuphy.engine.api.TeamSetup
 import yuphy.engine.git.GitStyle
@@ -75,6 +76,7 @@ data class Settings(
     val sideWidth: Int = 252,
     val codeWidth: Int = 580,
     val consoleHeight: Int = 208,
+    val codexModels: List<CodexModel> = emptyList(),
 ) {
     fun gitStyle() =
         GitStyle(
@@ -101,6 +103,7 @@ data class Settings(
                 maxTokens,
                 extraHeaders,
                 extraParams,
+                codexModels,
             )
         ) + more
 
@@ -118,6 +121,7 @@ data class Settings(
                 maxTokens = m.maxTokens,
                 extraHeaders = m.extraHeaders,
                 extraParams = m.extraParams,
+                codexModels = m.codexModels,
                 more = list.drop(1),
             )
         }
@@ -239,5 +243,6 @@ data class Settings(
             extraPrompt,
             disabledSkills,
             autoSkills,
+            if (of.codex) of.codexModels else emptyList(),
         )
 }

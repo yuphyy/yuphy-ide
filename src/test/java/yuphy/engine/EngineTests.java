@@ -14,6 +14,7 @@ import yuphy.engine.document.pdf.PdfPreviewTest;
 import yuphy.engine.file.FileTest;
 import yuphy.engine.file.Folders;
 import yuphy.engine.git.GitInfoTest;
+import yuphy.engine.llm.CodexCatalogTest;
 import yuphy.engine.llm.CodexErrorsTest;
 import yuphy.engine.llm.EffortsTest;
 import yuphy.engine.llm.LlmClientTest;
@@ -35,6 +36,7 @@ public final class EngineTests {
 
     public static void main(String[] args) throws IOException {
         LlmClientTest.run();
+        CodexCatalogTest.run();
         CodexErrorsTest.run();
         EffortsTest.run();
         AgentTest.run();

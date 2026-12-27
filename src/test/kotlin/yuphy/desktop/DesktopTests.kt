@@ -90,6 +90,7 @@ import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
 import yuphy.desktop.ui.git.legendTests
 import yuphy.desktop.ui.pulls.platformWindowTests
+import yuphy.desktop.ui.settings.codexModelTests
 import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
@@ -156,6 +157,7 @@ fun main() {
     bbStabilityTests()
     bbRecoveryTests()
     codexTests()
+    codexModelTests()
     settingsTests()
     installedSkillsTests()
     systemTests()
