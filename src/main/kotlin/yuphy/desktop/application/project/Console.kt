@@ -11,7 +11,7 @@ import yuphy.engine.process.Shell
 
 /** Commands of the user in the folder of the project, one at a time. */
 class Console(private val scope: ProjectScope, private val filesChanged: () -> Unit) {
-    private val shell = Shell(scope.services)
+    private val shell = Shell.forUserTerminal(scope.services)
     private var command: Cancel? = null
     private val shown = ArrayList<String>()
     private val entered = ArrayList<String>()

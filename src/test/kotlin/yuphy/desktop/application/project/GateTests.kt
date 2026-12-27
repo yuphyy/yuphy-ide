@@ -20,10 +20,14 @@ private fun TrialFixture.execute(run: TrialResult, config: CheckInput, cancel: C
 
 private class NoExit(private val real: ProcessLauncher = UserProcesses()) :
     ProcessLauncher by real {
-    override fun start(command: List<String>, workDir: Path): Process {
+    override fun startWithEnvironment(
+        command: List<String>,
+        env: Map<String, String>,
+        workDir: Path,
+    ): Process {
         if (workDir.fileName.toString().startsWith("trial-"))
             throw java.io.IOException("provider-private")
-        return real.start(command, workDir)
+        return real.startWithEnvironment(command, env, workDir)
     }
 }
 
@@ -31,14 +35,39 @@ private class StopShell(private val real: ProcessLauncher = UserProcesses()) :
     ProcessLauncher by real {
     var stop: Cancel? = null
 
-    override fun start(command: List<String>, workDir: Path): Process {
-        val process = real.start(command, workDir)
+    override fun startWithEnvironment(
+        command: List<String>,
+        env: Map<String, String>,
+        workDir: Path,
+    ): Process {
+        val process = real.startWithEnvironment(command, env, workDir)
         if (workDir.fileName.toString().startsWith("trial-")) stop?.cancel()
         return process
     }
 }
 
 internal fun gateTests() {
+    test("Required checks get tool paths but no private login variables") {
+        val real = UserProcesses()
+        val launcher =
+            object : ProcessLauncher by real {
+                override fun environment() =
+                    real.environment() +
+                        mapOf("JAVA_HOME" to "tool directory", "GATE_PRIVATE" to "synthetic")
+            }
+        TrialFixture(launcher).use { f ->
+            with(f) {
+                enableChecks()
+                independent()
+                val script =
+                    """test -z "${'$'}GATE_PRIVATE" && test "${'$'}JAVA_HOME" = "tool directory" && git rev-parse HEAD"""
+                val checked = execute(build(), CheckInput(listOf(script), 15))
+                val report = checked.result.checks!!
+                yes(report.passed)
+                same(checked.result.candidate!!.commit, report.commands.single().output.trim())
+            }
+        }
+    }
     test(
         "Git combines an incompatible API and client, a real test fails, only a corrected and reviewed candidate advances the selected target"
     ) {

@@ -6,13 +6,17 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-/** Starts programs with the environment that a terminal of the user has. */
+/** Starts programs for the engine and the desktop. */
 public interface ProcessLauncher {
     /** Variables a terminal of the user has. */
     Map<String, String> environment();
 
-    /** Starts a program; its errors go into the same stream as its output. */
+    /** Starts a program in the user's environment, with errors in the same stream as output. */
     Process start(List<String> command, Path workDir) throws IOException;
+
+    /** Same streams as {@link #start}, but only the supplied variables, without inheritance. */
+    Process startWithEnvironment(List<String> command, Map<String, String> env, Path workDir)
+            throws IOException;
 
     /**
      * Starts a program whose output and errors are separate; {@code env} is added to {@link

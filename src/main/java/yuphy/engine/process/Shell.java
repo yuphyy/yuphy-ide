@@ -43,9 +43,20 @@ public final class Shell {
 
     private final ProcessLauncher launcher;
     private final String bash;
+    private final boolean userTerminal;
 
     public Shell(ProcessLauncher launcher) {
+        this(launcher, false);
+    }
+
+    /** Only commands entered directly into the terminal inherit the user's full environment. */
+    public static Shell forUserTerminal(ProcessLauncher launcher) {
+        return new Shell(launcher, true);
+    }
+
+    private Shell(ProcessLauncher launcher, boolean userTerminal) {
         this.launcher = launcher;
+        this.userTerminal = userTerminal;
         this.bash =
                 Platform.WINDOWS
                         ? gitBash(System.getenv())
@@ -168,7 +179,15 @@ public final class Shell {
             List<String> call, Path workDir, int timeoutSec, Cancel cancel, Consumer<String> live)
             throws IOException {
         long started = System.currentTimeMillis();
-        Process p = launcher.start(call, workDir);
+        Process p;
+        if (userTerminal) {
+            p = launcher.start(call, workDir);
+        } else {
+            Map<String, String> environment =
+                    CommandEnvironment.select(launcher.environment(), Platform.WINDOWS);
+            cancel.check();
+            p = launcher.startWithEnvironment(call, environment, workDir);
+        }
         Runnable kill = () -> kill(p);
         cancel.onCancel(kill);
         try {
