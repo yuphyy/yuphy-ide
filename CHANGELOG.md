@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.2
+
+### Development from a specification and corporate Git
+
+- Start a local task from an approved specification. Choose a worker, keep the chat draft and follow progress with the agents on the task board.
+- Opt in to automatic review, rework and repeat review separately. Set limits and inspect the findings for each criterion. If changes are uncommitted, inspect and commit them before continuing with review. Acceptance stays with you.
+- Clone over SSH or HTTPS. Choose Git or Git + Web for a corporate server without a platform API. Check the destination and outgoing commits before publishing a branch.
+- Prepare a PR description locally, open your configured form in the browser and link the result to a task. Git facts and manual status are separate. Check CI and approvals on your site. Remote polling and model assistance for the description are optional.
+
+### Разработка по ТЗ и корпоративный Git
+
+- Запускайте локальную задачу из утверждённого ТЗ. Выберите исполнителя и следите за работой агентов на панели задач. Черновик чата сохранится.
+- Включайте автоматическое ревью, возврат на доработку и повторную проверку по отдельности. Установите лимиты и изучите замечания по каждому критерию. Если остались незакоммиченные изменения, проверьте их и создайте коммит перед продолжением ревью. Решение о приёмке остаётся за вами.
+- Клонируйте по SSH или HTTPS. Для корпоративного сервера без API платформы выберите Git или «Git + веб». Перед отправкой ветки проверьте адрес и список коммитов.
+- Подготовьте описание PR локально, откройте настроенную форму в браузере и привяжите запрос к задаче. IDE показывает данные Git отдельно от ручного статуса. Проверяйте CI и согласования на сайте. Опрос сервера и помощь модели в подготовке описания включаются по желанию.
+
 ## 1.7.1
 
 ### Task specifications and acceptance

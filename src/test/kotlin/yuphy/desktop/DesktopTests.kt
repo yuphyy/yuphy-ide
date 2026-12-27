@@ -45,6 +45,7 @@ import yuphy.desktop.application.git.worktreeTests
 import yuphy.desktop.application.project.agentReviewTests
 import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.gateTests
+import yuphy.desktop.application.project.platformTests
 import yuphy.desktop.application.project.projectTests
 import yuphy.desktop.application.project.sharedContextTests
 import yuphy.desktop.application.project.specificationTests
@@ -55,6 +56,7 @@ import yuphy.desktop.application.project.trialTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
 import yuphy.desktop.domain.git.branchNameTests
+import yuphy.desktop.domain.git.platformLinkTests
 import yuphy.desktop.domain.settings.feedbackTests
 import yuphy.desktop.domain.team.taskTokensTests
 import yuphy.desktop.domain.text.fileMatchesTests
@@ -87,6 +89,7 @@ import yuphy.desktop.ui.frame.searchWindowTests
 import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
 import yuphy.desktop.ui.git.legendTests
+import yuphy.desktop.ui.pulls.platformWindowTests
 import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
@@ -128,6 +131,9 @@ fun main() {
     taskCatalogTests()
     taskDependencyTests()
     sharedContextTests()
+    platformLinkTests()
+    platformTests()
+    platformWindowTests()
     trialTests()
     gateTests()
     agentReviewTests()

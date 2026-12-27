@@ -178,6 +178,10 @@ Review and pending approval live only in memory. A new configuration requires a 
 
 ## Pull requests
 
+`PlatformRepository` first reads local Git settings. An unambiguous GitHub.com project can enter the existing `PullCenter` flow. Git and Git + Web use the system Git through `TaskTrees`, with no platform API. `PlatformDesk` cancels work when the tab closes. Polling and optional description editing are off by default. The latter reuses the tool-free reviewer channel after preview and explicit consent.
+
+The per-project `git-platform.json` stores a profile and manual links, keyed by the effective remote addresses and site. `PlatformLinks` expands templates against an explicitly selected HTTPS origin. Each link records the two revisions, task and local checks. Git observations are separate from manual PR status. `PlatformProposal` checks the branch, commit range and addresses again before a single-branch push or opening the creation form. `PlatformGit` separates fetching the tracking ref from advancing a clean target by fast-forward. `PlatformTests` use real bare repositories with a local transport adapter. SSH authentication, enterprise SSO and site routes need validation on the intended network.
+
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.
 
 `PullWorkspace` checks the task receipt, source and target remotes, head and task base ancestry. The project stores links separately in `pulls.json`. They survive worktree removal and retain the original revisions until verified again. `TaskCatalog` and `TaskOverlaps` supply local context. Comments are inert text and only become drafts through a user action.

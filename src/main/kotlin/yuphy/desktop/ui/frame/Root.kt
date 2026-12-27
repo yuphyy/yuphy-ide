@@ -84,6 +84,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                     yuphy.desktop.ui.tasks.SharedContextWindow(app, w)
                 app.usageShown?.let { UsageWindow(app, it) }
                 if (page != null && draft != null) SettingsDialog(app, page, draft)
+                if (app.cloneShown) CloneWindow(app)
                 if (app.feedbackShown) FeedbackWindow(app)
                 UnsavedFiles(app.closing)
             }

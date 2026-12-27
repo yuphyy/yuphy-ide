@@ -291,7 +291,14 @@ internal fun Confirmation(view: PullView) {
                     Action(
                         tr("Confirm", "Подтвердить"),
                         Look.MAIN,
-                        enabled = view.center.available,
+                        enabled =
+                            if (
+                                view.desk.state?.profile?.mode ==
+                                    yuphy.desktop.domain.git.PlatformMode.GITHUB &&
+                                    !view.desk.editing
+                            )
+                                view.center.available
+                            else !view.desk.busy,
                     ) {
                         close()
                         action()

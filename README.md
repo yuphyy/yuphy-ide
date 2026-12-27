@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.1) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.2) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for Windows, macOS and Linux.** Ask one agent to fix a bug or split the work across a team. Follow the conversation, inspect the code and decide which changes to keep. You can also open Chat without a project to work on documents.
 
@@ -29,7 +29,7 @@ Take `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-ide/r
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.1/yuphy-ide-1.7.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.2/yuphy-ide-1.7.2.tgz
 yuphy .
 ```
 
@@ -185,6 +185,21 @@ The IDE stores the latest report locally with the model, time and candidate comm
 **History** keeps summaries of the last 20 earlier attempts locally. Opening a past result cannot start a command or authorize a merge.
 
 ### Pull Requests
+
+For a company server, choose **Pull Requests → Platform → Git + Web**. You can prepare a draft offline and use your company's website to submit it.
+
+<details>
+<summary>Use SSH or HTTPS without a platform API</summary>
+
+1. Open the existing checkout or choose **Clone repository** in the project menu. Use a trusted address without a password or token. Sign in through your system SSH agent or Git credential manager. Enable Git in **Commit**.
+2. Select the remote and a local target branch. Check both fetch and push addresses. Choose **Git** for Git commands alone or **Git + Web** for browser links. Save, then test the connection on your company network. Fetch reads the selected target. Updating a clean checked-out target needs separate confirmation and a fast-forward.
+3. Enter your HTTPS site including any port. Copy paths from your own site and replace values with placeholders. For example, `/{namespace}/{repository}/pull-requests/new?source={sourceBranch}&target={targetBranch}` is just an illustration. `{host}` is the web host, `{namespace}` includes all groups, `{project}` is the first group. Other pages may use `{commit}`, `{taskId}` or `{prId}`. Check the example and the actual destination. Leave unsupported pages blank. Authentication stays in your browser.
+4. Commit the task changes, choose a task or the current branch and click **Prepare**. Review the files and checks. Edit and copy the draft before leaving the tab. Confirm push separately. The PR form checks the published source and target commits again. Submit the PR yourself on the site. Paste its number and link into the IDE.
+5. A linked request stores a local snapshot. Set its status manually and verify CI, reviews and merges on the site. Git ancestry alone cannot identify squash or rebase merges. You can quote feedback in the linked task draft for the recorded commit and review it before sending.
+
+Automatic Git checks and AI editing start off. Enabling polling checks Git every 90 seconds while the tab is visible. AI editing requires a separate preview and confirmation for the selected model. Only send text allowed by your company.
+
+</details>
 
 Open **Pull Requests → Checks** to see which CI jobs passed for the selected GitHub request. Local commands and GitHub checks have separate results.
 
@@ -594,7 +609,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.1) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.2](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.2) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Поручите исправление ошибки одному агенту или разделите работу между несколькими. Следите за обсуждением, проверяйте код рядом с чатом и выбирайте, какие правки сохранить. Для работы с документами можно открыть чат без проекта.
 
@@ -617,7 +632,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.1/yuphy-ide-1.7.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.2/yuphy-ide-1.7.2.tgz
 yuphy .
 ```
 
@@ -771,6 +786,21 @@ IDE хранит последний отчёт локально вместе с 
 В **«Истории»** на этом компьютере остаются сводки последних 20 предыдущих попыток. Просмотр истории не запускает команды и не даёт права на слияние.
 
 ### Запросы на слияние
+
+Для корпоративного сервера выберите **Pull Requests → Платформа → Git + веб**. Подготовить черновик можно без сети. Сам PR создаётся на сайте компании.
+
+<details>
+<summary>Работа через SSH или HTTPS без API платформы</summary>
+
+1. Откройте существующий проект или выберите «Клонировать репозиторий» в меню проектов. Укажите доверенный адрес без пароля и токена. Для входа используйте системный SSH-агент или менеджер учётных данных Git. Включите Git на панели «Коммит».
+2. Выберите удалённый репозиторий и локальную целевую ветку. Сверьте адреса чтения и отправки. Для команд Git выберите **Git**, для ссылок в браузере — **«Git + веб»**. Сохраните настройки и проверьте подключение в сети компании. Fetch получает выбранную ветку. Обновить её можно при чистой рабочей папке и отдельном подтверждении, только через fast-forward.
+3. Укажите HTTPS-сайт с портом, если он нужен. Возьмите пути с вашего сайта и подставьте переменные. Пример шаблона формы — `/{namespace}/{repository}/pull-requests/new?source={sourceBranch}&target={targetBranch}`. Точный путь зависит от вашей установки. `{host}` обозначает адрес сайта, `{namespace}` — все группы, `{project}` — первую группу. Для других страниц доступны `{commit}`, `{taskId}`, `{prId}`. Проверьте пример и конечный адрес. Ненужные шаблоны оставьте пустыми. Авторизация остаётся в браузере.
+4. Создайте коммит, выберите задачу или текущую ветку и нажмите «Подготовить». Сверьте файлы и проверки. Отредактируйте и скопируйте текст до закрытия вкладки. Подтвердите push отдельно. Перед открытием формы IDE сверит опубликованные коммиты обеих веток. Создайте PR на сайте и вставьте в IDE его номер и ссылку.
+5. Привязка сохраняет локальный снимок. Укажите статус вручную. CI, согласования и слияние проверяйте на сайте. По истории Git нельзя однозначно установить слияние через squash или rebase. Для сохранённого коммита можно перенести замечание в черновик исходной задачи и проверить его перед отправкой.
+
+Автопроверка Git и правка описания с ИИ изначально выключены. При включении опроса IDE сверяет Git раз в 90 секунд, пока видна вкладка. Запрос к выбранной модели требует отдельного просмотра и подтверждения. Отправляйте только разрешённый в компании текст.
+
+</details>
 
 Откройте **Pull Requests → Проверки**, чтобы увидеть результаты CI для выбранного запроса на GitHub. Результаты локальных команд показаны отдельно.
 

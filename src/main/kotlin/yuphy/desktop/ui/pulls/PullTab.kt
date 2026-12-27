@@ -40,6 +40,7 @@ internal enum class Section {
 
 internal class PullView(val app: App, val workspace: Workspace) {
     val center = workspace.pulls
+    val desk = PlatformDesk(this)
     var section by mutableStateOf(Section.SUMMARY)
     var filter by mutableStateOf(PullFilter())
     var composing by mutableStateOf(false)
@@ -73,17 +74,42 @@ internal class PullView(val app: App, val workspace: Workspace) {
 @Composable
 internal fun PullTab(app: App, w: Workspace) {
     val view = remember(w, w.editor.current) { PullView(app, w) }
-    val center = view.center
     app.live()
     if (!w.scope.gitEnabled)
         return Label(
             tr("Enable Git in Commit first.", "Сначала включите Git на панели «Коммит»."),
             Modifier.padding(16.dp),
         )
+    val desk = view.desk
+    DisposableEffect(view) { onDispose { desk.stop() } }
+    LaunchedEffect(view) { desk.load() }
+    val hub =
+        desk.state?.let { state ->
+            state.server
+                ?.takeIf { state.profile.mode == PlatformMode.GITHUB }
+                ?.let { server ->
+                    PullRemote.github(server.fetch.address)?.let { repo ->
+                        PullRemote(
+                            server.name,
+                            repo,
+                            server.push?.let { PullRemote.github(it.address) } == repo,
+                        )
+                    }
+                }
+        }
+    if (hub != null && !desk.editing) GithubPanel(view, hub) else PlatformPanel(desk)
+}
+
+@Composable
+private fun GithubPanel(view: PullView, hub: PullRemote) {
+    val center = view.center
     DisposableEffect(view) { onDispose { center.stop() } }
     LaunchedEffect(view) {
         center.reload(
-            number = if (center.task != null) null else center.selected?.pull?.revision?.number
+            preferred = hub,
+            number =
+                if (center.task != null || center.remote != hub) null
+                else center.selected?.pull?.revision?.number,
         )
         while (true) {
             delay(90000)
@@ -176,6 +202,14 @@ private fun Toolbar(view: PullView) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Action(
+            tr("Platform", "Платформа"),
+            Look.SOFT,
+            enabled = !center.busy && !view.composing,
+            small = true,
+        ) {
+            view.desk.editing = true
+        }
         Icons.pulls.Draw(c.accent)
         Label("Pull Requests", weight = FontWeight.SemiBold, size = 17.sp)
         Dropdown(

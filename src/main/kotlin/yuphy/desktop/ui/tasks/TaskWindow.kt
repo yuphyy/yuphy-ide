@@ -349,7 +349,15 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             }
             Action(tr("Review", "Сравнить"), enabled = enabled, small = true) { board.inspect(job) }
             val pulls =
-                row.pulls.joinToString { "#" + it.revision.number + " · " + it.state.label() }
+                (row.pulls.map { "#" + it.revision.number + " · " + it.state.label() } +
+                        row.manual.map {
+                            "#" +
+                                it.number +
+                                " · " +
+                                tr("manual", "вручную") +
+                                it.state?.let { state -> " · " + state.label() }.orEmpty()
+                        })
+                    .joinToString()
             Action(
                 if (pulls.isBlank()) "Pull Requests" else pulls,
                 enabled = enabled,
