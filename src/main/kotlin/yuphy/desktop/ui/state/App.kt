@@ -112,7 +112,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     internal val tasks = TaskBoard(this)
     internal val sharing = ContextPanel(this)
 
-    private fun workspaceOf(
+    internal fun workspaceOf(
         project: ProjectInfo,
         task: WorkTask? = null,
         history: ChatState? = null,
@@ -321,6 +321,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     fun stop() {
         sharing.close()
+        tasks.development.close()
         tasks.overlaps.stop()
         for (w in open.values.toList()) w.dispose()
         engine.close()

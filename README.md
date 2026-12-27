@@ -85,6 +85,10 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 
 Link every mandatory requirement to a required check. Choose who receives each project file, note or skill. Both roles see the specification. Review the previews under **Overview** and confirm the version. You can still open a simple task without a specification.
 
+Choose **Approve and start** or open **Execution** on an existing task. Select the worker and check its access before starting. The chat keeps the history and any questions. Approval alone sends nothing.
+
+**Automatic review** is off by default. For a direct run, choose whether to send the approved review materials, filtered commit diff and check results to a read-only reviewer. Enable rework and repeat review separately. Only failures on required criteria can trigger a return. A task with uncommitted changes pauses. Inspect and commit the files, then choose **Continue with review**. Each explicit start has its own limits. Usage is checked between turns, so a single turn can exceed the budget. The dollar estimate uses your rate per million tokens.
+
 Open **Specification → Acceptance** to see what each criterion needs. Record manual evidence, confirm a command or request an independent review. Commands use your system permissions. A combined criterion needs all three. For criteria scoped to a combined candidate, first accept the individual results for comparison. Run the matching commands in the candidate checks and complete the candidate checklist. Confirm the local merge separately.
 
 Choose a model and team, check permissions and send the draft in the task chat. Repeat for another task. Use **Tasks** to switch, stop one agent, open Agent Studio or check command results. After a restart open **Tasks** in the original project. Interrupted local answers stay stopped.
@@ -666,6 +670,10 @@ yuphy .
 В разделе **«Задачи → Конструктор ТЗ»** опишите желаемый результат своими словами или заполните форму. Можно импортировать TASK.md в UTF-8 с названием, целью, требованиями и критериями приёмки. Проверьте форму перед утверждением. Экспорт создаёт новый файл. Для подсказок модели выберите подключение, просмотрите запрос и отправьте его один раз. Каждое предложение можно изменить, принять или отклонить.
 
 Свяжите каждое обязательное требование с обязательным критерием. Выберите, кому доступны файлы проекта, заметки и навыки. Само ТЗ видят обе роли. Проверьте материалы на вкладке «Обзор» и утвердите версию. По-прежнему можно создать простую задачу без ТЗ.
+
+Выберите **«Утвердить и запустить»** или откройте **«Исполнение»** у существующей задачи. Выберите исполнителя и проверьте доступ. История и вопросы останутся в чате. Само утверждение ТЗ ничего не отправляет.
+
+**Автоматическое ревью** по умолчанию выключено. При прямом запуске можно передать ревьюеру утверждённые для него материалы, отфильтрованный diff коммита и результаты проверок. Ревьюер работает только на чтение. Возврат на доработку и повторное ревью включаются отдельно. Возврат возможен при замечании по обязательному критерию. Если остались правки без коммита, проверьте файлы, сделайте коммит и нажмите **«Продолжить с ревью»**. Лимит действует на один запуск и проверяется между шагами. Один шаг может превысить бюджет. Оценка в долларах использует ваш тариф за миллион токенов.
 
 В разделе **«ТЗ → Приёмка»** видно, как проверить каждый критерий. Запишите наблюдения, подтвердите запуск команды или запросите независимое ревью. Команды используют ваши системные права. Комбинированная проверка требует всех трёх результатов. Для проверки общего кандидата сначала примите отдельные результаты для сравнения. Подтвердите соответствующие команды в проверках кандидата и заполните его перечень критериев. Локальное слияние требует отдельного подтверждения.
 

@@ -46,7 +46,8 @@ internal fun specWindowTests() {
                 try {
                     for (ru in listOf(false, true)) {
                         Lang.set(if (ru) "ru" else "en")
-                        for (page in listOf(SpecTab.EDITOR, SpecTab.OVERVIEW, SpecTab.CHECKS)) {
+                        for (page in
+                            listOf(SpecTab.EDITOR, SpecTab.OVERVIEW, SpecTab.CHECKS, SpecTab.RUN)) {
                             editor.tab = page
                             val scene =
                                 ImageComposeScene(800, 1550) {
@@ -66,6 +67,18 @@ internal fun specWindowTests() {
                                     scene.semanticsOwners
                                         .flatMap { it.rootSemanticsNode.words() }
                                         .joinToString("\n")
+                                if (page == SpecTab.RUN) {
+                                    yes(
+                                        (if (ru) "Автоматическое ревью" else "Automatic review") in
+                                            text
+                                    )
+                                    yes(
+                                        (if (ru) "Запустить разработку" else "Start development") in
+                                            text
+                                    )
+                                    yes(!editor.runSettings.options.review)
+                                    continue
+                                }
                                 for (word in
                                     listOf(
                                         "REQ-01",

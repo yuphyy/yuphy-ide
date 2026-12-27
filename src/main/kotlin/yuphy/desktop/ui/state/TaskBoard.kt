@@ -18,6 +18,7 @@ import yuphy.engine.common.Secrecy
 internal class TaskBoard(private val app: App) {
     private val catalog = TaskCatalog(app.services)
     val overlaps = OverlapWatch(app, this)
+    val development = DevelopmentDesk(app)
     val specs = SpecDesk(app, this)
     val trials = TrialPanel(app, this)
     var showOverlaps by mutableStateOf(false)
@@ -67,7 +68,7 @@ internal class TaskBoard(private val app: App) {
         val chat = workspace?.chat ?: row.saved
         return row.progress(
             chat,
-            workspace?.answers?.anyBusy == true,
+            workspace?.answers?.anyBusy == true || development.busy(row.task),
             workspace?.answers?.needsUser(chat) == true,
         )
     }
