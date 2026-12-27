@@ -27,6 +27,11 @@ internal fun GateWindow(board: TaskBoard, trial: TrialResult, state: TrialState)
         Label(tr("Required checks", "Обязательные проверки"), weight = FontWeight.Bold)
         val status =
             when {
+                state == TrialState.RETURNED ->
+                    tr(
+                        "Previous results only. Build a new candidate.",
+                        "Это история проверок. Соберите новый кандидат.",
+                    )
                 changed || state == TrialState.STALE ->
                     tr(
                         "Out of date. Rebuild the candidate.",
@@ -63,13 +68,14 @@ internal fun GateWindow(board: TaskBoard, trial: TrialResult, state: TrialState)
         }
         val reviewed = accepted || (gate.reviewed && !changed && state == TrialState.READY)
         Label(
-            (if (reviewed) tr("Review complete", "Ревью выполнено")
-            else tr("Review pending", "Ожидает ревью")) +
+            (if (reviewed) tr("You reviewed the candidate", "Вы проверили кандидат")
+            else tr("Human review pending", "Ожидает проверки человеком")) +
                 "  ·  " +
                 (if (accepted) tr("Accepted locally", "Принято локально")
                 else tr("Not accepted", "Не принято"))
         )
-        if (accepted || state != TrialState.READY || board.busy) return@Card
+        if (accepted || state != TrialState.READY || board.busy || board.trials.removing)
+            return@Card
         if (!gate.permitted) {
             Note(
                 tr(
@@ -80,7 +86,7 @@ internal fun GateWindow(board: TaskBoard, trial: TrialResult, state: TrialState)
             )
             return@Card
         }
-        if (gate.ready) Acceptance(gate, trial, canStart)
+        if (gate.ready) Acceptance(gate, trial, canStart && board.trials.acceptance.blocker == null)
         else RequiredCommands(gate, trial, canStart && !changed)
     }
 }

@@ -38,6 +38,7 @@ internal enum class TrialState {
     FAILED,
     STALE,
     ACCEPTED,
+    RETURNED,
 }
 
 internal data class TrialResult(
@@ -49,6 +50,7 @@ internal data class TrialResult(
     val paths: List<String> = emptyList(),
     val folder: String? = null,
     val checks: GateReport? = null,
+    val returnedAt: String? = null,
 ) {
     val gitCode
         get() =
@@ -116,7 +118,7 @@ internal class TrialIntegration(
         return version
     }
 
-    private fun verify(plan: TrialPlan) {
+    internal fun verify(plan: TrialPlan) {
         check(
             plan.repository == origin.toString() &&
                 plan.common == git.repository(origin).toString() &&
@@ -201,6 +203,7 @@ internal class TrialIntegration(
                     Instant.now().toString(),
                     TrialState.BUILDING,
                 )
+            if (previous != null) storage.history.remember(previous)
             storage.save(trial)
             try {
                 val result = combine(trial)

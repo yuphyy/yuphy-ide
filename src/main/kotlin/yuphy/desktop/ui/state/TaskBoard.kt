@@ -180,6 +180,21 @@ internal class TaskBoard(private val app: App) {
         }
     }
 
+    fun quote(task: WorkTask, text: String) {
+        open(task) { workspace ->
+            if (workspace.chat?.id == task.id && !workspace.inUse) {
+                workspace.selection.takeGrant()
+                workspace.draft.quote(text)
+            } else
+                app.flash(
+                    tr(
+                        "Task unavailable. Draft unchanged.",
+                        "Задача недоступна. Черновик не изменён.",
+                    )
+                )
+        }
+    }
+
     var review by mutableStateOf<TaskDiff?>(null)
     var confirming by mutableStateOf(false)
 

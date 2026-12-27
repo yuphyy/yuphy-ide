@@ -17,6 +17,7 @@ import yuphy.engine.common.Cancel
 internal class TrialStorage(private val app: AppServices, private val origin: Path) {
     private val file =
         app.dataDir().resolve(app.projects.describe(origin).key()).resolve("trial.json")
+    val history = TrialHistory(file.resolveSibling("trial-history.json"), app)
     val reviewFile = file.resolveSibling("trial-review.json")
     private val git = TaskTrees(app, localOnly = true)
     private val root = app.taskRoot
@@ -63,6 +64,8 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
                     r.steps.size <= r.plan.sources.size &&
                     (r.state !in listOf(TrialState.READY, TrialState.ACCEPTED) ||
                         (r.candidate != null && r.folder != null)) &&
+                    (r.state != TrialState.RETURNED ||
+                        (r.folder != null && r.returnedAt != null)) &&
                     (r.state != TrialState.ACCEPTED ||
                         (r.checks?.passed == true && r.checks.acceptedAt != null)) &&
                     (r.state != TrialState.CONFLICT || r.steps.size < r.plan.sources.size)
@@ -215,6 +218,8 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
     fun discard(trial: TrialResult) {
         val current = checkNotNull(read()) { mismatch }
         check(current.copy(state = trial.state) == trial) { mismatch }
+        if (current.folder != null && !absent(current)) checkTree(current)
+        history.remember(if (trial.state == TrialState.STALE) trial else current)
         if (current.folder != null && !absent(current)) remove(current)
         Files.delete(file)
     }
