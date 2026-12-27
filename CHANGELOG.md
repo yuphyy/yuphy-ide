@@ -2,6 +2,20 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.1
+
+### Task specifications and acceptance
+
+- Describe a task in plain language, build requirements in a form, or import TASK.md. Preview optional model suggestions and apply them one by one.
+- Link requirements to acceptance criteria. Assign skills and context separately to the worker and reviewer. Approved versions, drafts and templates stay local to the project.
+- Check each criterion against a specific commit or integration candidate. Inspect test exits, independent reviews and manual evidence before confirming a merge. Earlier results stay in history.
+
+### Техническое задание и приёмка
+
+- Опишите задачу своими словами, заполните форму или импортируйте TASK.md. По желанию запросите предложения модели и выберите подходящие пункты.
+- Свяжите требования с критериями приёмки. Назначьте навыки и контекст отдельно исполнителю и ревьюеру. Черновики, утверждённые версии и шаблоны сохраняются локально в проекте.
+- Проверьте каждый критерий для конкретного коммита или общего кандидата. Перед слиянием изучите коды выхода тестов, независимое ревью и результаты ручной проверки. Ранее полученные результаты остаются в истории.
+
 ## 1.7.0
 
 ### Agent Coordination
