@@ -133,6 +133,8 @@ internal class PlatformDesk(val view: PullView) {
     }
 
     fun reset(next: PlatformSnapshot) {
+        val workspace = view.workspace
+        if (workspace.commits.tree?.branch != next.current) workspace.refreshGit()
         val selected = if (state == null && task == null) drafts.selected(next) else task
         state = next
         editing = next.server == null || next.profile.target !in next.branches

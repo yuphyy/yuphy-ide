@@ -48,6 +48,28 @@ private fun stopInNarrowPanel(desk: PlatformDesk) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun platformWindowTests() {
+    test("Refreshing Pull Requests updates the header after a branch switch outside the IDE") {
+        TrialFixture().use { f ->
+            val workspace = f.pullWorkspace()
+            try {
+                val app = App(f.app, f.bench.engine)
+                val desk = onUi {
+                    workspace.commits.refresh()
+                    PullView(app, workspace).desk
+                }
+                waitFor("initial header") { workspace.commits.tree?.branch == "main" }
+                sh(f.repo, "git", "switch", "-c", "feature/monthly-report")
+                desk.runAndWait { load() }
+                same("feature/monthly-report", desk.state!!.current)
+                waitFor("branch in the header matches Pull Requests") {
+                    workspace.commits.tree?.branch == desk.state!!.current
+                }
+            } finally {
+                onUi { workspace.dispose() }
+            }
+        }
+    }
+
     test("Git + Web retains only local edits, scoped to this workspace, task, target and site") {
         TrialFixture().use { f ->
             sh(f.repo, "git", "remote", "add", "origin", "git@internal.example:team/repo.git")
