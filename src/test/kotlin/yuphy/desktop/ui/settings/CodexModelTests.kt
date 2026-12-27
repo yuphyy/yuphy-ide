@@ -7,7 +7,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import javax.swing.SwingUtilities
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.infrastructure.DesktopServices
 import yuphy.desktop.infrastructure.system.UserProcesses
@@ -71,27 +73,27 @@ internal fun codexModelTests() {
             )
         try {
             yes(cli.commands.isEmpty())
-            onUi {
+            window {
                 check.loadCodex()
                 check.loadCodex()
                 yes(check.busy && check.loadingCodex && check.verdict?.good == null)
             }
             val waiting = cli.waiting.get(10, TimeUnit.SECONDS)
-            onUi { check.cancelCodex() }
-            waitFor("cancelled Codex listing") { !waiting.isAlive && !check.busy }
+            window { check.cancelCodex() }
+            waitFor("cancelled Codex listing") { window { !waiting.isAlive && !check.busy } }
             same(2, cli.commands.size)
             cli.mode = "ok"
-            onUi {
+            window {
                 check.loadCodex()
                 connection = connection.copy(model = "my-change")
             }
-            waitFor("late Codex listing") { !check.busy }
+            waitFor("late Codex listing") { window { !check.busy } }
             yes(!check.pickingCodex && connection.codexModels.isEmpty())
-            onUi {
+            window {
                 check.loadCodex()
                 connection = connection.copy(extraModels = "new")
             }
-            waitFor("loaded Codex models") { !check.busy }
+            waitFor("loaded Codex models") { window { !check.busy } }
             yes(check.pickingCodex)
             same("my-change", connection.model)
             same("new", connection.extraModels)
@@ -99,18 +101,24 @@ internal fun codexModelTests() {
             same("visible", connection.pickCodex("visible").model)
             val loaded = connection
             cli.mode = "malformed"
-            onUi {
+            window {
                 check.pickingCodex = false
                 check.loadCodex()
             }
-            waitFor("failed Codex refresh") { !check.busy }
+            waitFor("failed Codex refresh") { window { !check.busy } }
             yes(check.verdict?.good == false && !check.pickingCodex)
             same(loaded, connection)
         } finally {
-            onUi { check.cancelCodex() }
+            window { check.cancelCodex() }
             engine.close()
         }
     }
+}
+
+private fun <T> window(work: () -> T): T {
+    val task = FutureTask { work() }
+    SwingUtilities.invokeAndWait(task)
+    return task.get()
 }
 
 private class CatalogCli(@Volatile var mode: String = "ok") : ProcessLauncher by UserProcesses() {
