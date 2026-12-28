@@ -160,10 +160,11 @@ private fun ShowPlace(
 ) {
     val line = file.line
     LaunchedEffect(file.jump, line, content.text) {
-        if (line > 0) {
+        if (line > 0 && file.handledJump != file.jump) {
             val index = content.rows.indexOfFirst { it.after() == line }
             if (index >= 0 && file.selectLine) mark(index)
             list.scrollToItem(maxOf(0, index - 7))
+            file.handledJump = file.jump
         }
     }
 }

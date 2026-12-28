@@ -17,6 +17,9 @@ interface EditorStorage {
     /** Save a new document without overwriting an existing file. */
     fun saveDocument(destination: Path, bytes: ByteArray)
 
+    /** Stable across a rename on the same volume, or null if the file system cannot prove it. */
+    fun fileIdentity(file: Path): Any?
+
     fun previewVersion(file: Path): PreviewVersion?
 
     fun original(file: Path, withWindow: Boolean): OriginalPreview

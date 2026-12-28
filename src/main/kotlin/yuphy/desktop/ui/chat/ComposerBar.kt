@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import yuphy.desktop.application.chat.ModelChoice
+import yuphy.desktop.application.editor.aroundPicker
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.Action
@@ -109,8 +110,16 @@ internal fun ComposerBar(
 @Composable
 private fun AttachButton(app: App, w: Workspace) =
     IconButton(Icons.attach, tr("Attach files", "Прикрепить файлы"), size = 28) {
-        val files = FileDialogs(app.window).files(tr("Attach files", "Прикрепить файлы"))
-        if (files.isNotEmpty()) w.draft.attach(files)
+        w.editor.aroundPicker(
+            {
+                if (app.workspace === w) {
+                    val files =
+                        FileDialogs(app.window).files(tr("Attach files", "Прикрепить файлы"))
+                    if (files.isNotEmpty() && app.workspace === w) w.draft.attach(files)
+                }
+            },
+            w::filesChanged,
+        )
         app.focusComposer()
     }
 

@@ -7,11 +7,32 @@ import yuphy.desktop.domain.git.Change
 import yuphy.engine.change.FileJournal
 
 /** A tab in the right part of the window. Tabs with the same [key] take the place of each other. */
-sealed class Tab(val title: String) {
+sealed class Tab(open val title: String) {
     abstract val key: String
 
-    class OpenFile(val file: Path, val name: String) : Tab(file.fileName.toString()) {
-        override val key = keyOf(file)
+    class OpenFile(file: Path, name: String) : Tab(file.fileName.toString()) {
+        var file = file
+            private set
+
+        var name = name
+            private set
+
+        override val title
+            get() = file.fileName.toString()
+
+        override val key
+            get() = keyOf(file)
+
+        internal var missing = false
+        internal var handledJump = 0
+
+        internal fun move(path: Path, relative: String) {
+            revision++
+            file = path
+            name = relative
+            missing = false
+        }
+
         internal var draft: FileDraft? = null
         internal var firstRow = 0
         internal var rowOffset = 0

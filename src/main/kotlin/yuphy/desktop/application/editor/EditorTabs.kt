@@ -18,7 +18,7 @@ internal enum class DocumentViewMode {
  * @param onShown a tab that reads its content itself is shown
  */
 class EditorTabs(
-    private val scope: ProjectScope,
+    internal val scope: ProjectScope,
     private val files: ProjectFiles,
     private val onSaved: () -> Unit = {},
     private val onShown: (Tab) -> Unit,
@@ -58,6 +58,7 @@ class EditorTabs(
         val tab = current ?: return false
         if (!visible || content(tab)?.rows.isNullOrEmpty()) return false
         if (tab is Tab.OpenFile) tab.view = DocumentViewMode.TEXT
+        treeFocus = false
         findRequest++
         scope.changed()
         return true
@@ -87,6 +88,17 @@ class EditorTabs(
         scope.changed()
     }
 
+    private var beforePulls: Tab? = null
+    private var previousVisible = false
+
+    internal fun leavePulls(restore: Boolean = false) {
+        if (current !is Tab.Pulls) return
+        val next = beforePulls?.takeIf { it in open } ?: open.lastOrNull { it !is Tab.Pulls }
+        if (next != null) activate(next)
+        visible = next != null && (!restore || previousVisible)
+        scope.changed()
+    }
+
     fun toggle() {
         visible = !visible
         if (!visible) findRequest = 0
@@ -107,6 +119,11 @@ class EditorTabs(
     }
 
     fun activate(tab: Tab) {
+        treeFocus = false
+        if (tab is Tab.Pulls && current !is Tab.Pulls) {
+            previousVisible = visible
+            beforePulls = current
+        }
         visible = true
         if (current !== tab) findRequest = 0
         current = tab
@@ -128,6 +145,7 @@ class EditorTabs(
         if (tab is Tab.OpenFile) closeDraftComparison(tab)
         val i = open.indexOf(tab)
         if (i < 0) return
+        if (current === tab && tab is Tab.Pulls) leavePulls(restore = true)
         open.removeAt(i)
         contents.remove(tab.key)
         if (current === tab) {
@@ -143,7 +161,10 @@ class EditorTabs(
     fun closeUncommitted() = open.filter { it is Tab.Compare && it.change != null }.forEach(::close)
 
     /** The files may have changed on the disk. */
-    fun reload(except: Tab.Compare? = null) = open.toList().forEach { if (it !== except) read(it) }
+    fun reload(except: Tab.Compare? = null) {
+        open.toList().forEach { if (it !== except) read(it) }
+        checkMissing()
+    }
 
     /** A decision may finish after the user switched tabs or opened another chat's comparison. */
     internal fun replaceReview(old: Tab.Compare, next: Tab.Compare, content: TabContent) {
@@ -180,11 +201,16 @@ class EditorTabs(
             return fail(
                 tr("Save your edits before renaming.", "Перед переименованием сохраните правки.")
             )
-        if (old != null)
-            open
-                .filterIsInstance<Tab.OpenFile>()
-                .filter { it.file.startsWith(old) && it.draft != null }
-                .forEach(::finishEditing)
+        if (
+            old != null &&
+                runCatching {
+                        open.filterIsInstance<Tab.OpenFile>().any {
+                            it.file.startsWith(entry.parent.resolve(name))
+                        }
+                    }
+                    .getOrDefault(false)
+        )
+            return fail(tr("That destination is already open.", "Путь уже открыт в редакторе."))
         moving = old
         scope.background({
             moving = null
@@ -205,20 +231,39 @@ class EditorTabs(
         }
     }
 
-    private fun relocate(old: Path, path: Path) {
-        for ((index, tab) in open.withIndex()) {
-            if (tab !is Tab.OpenFile || !tab.file.startsWith(old)) continue
+    internal fun relocate(old: Path, path: Path) {
+        for (tab in open.filterIsInstance<Tab.OpenFile>()) {
+            if (!tab.file.startsWith(old)) continue
             val next = path.resolve(old.relativize(tab.file))
-            val replacement = Tab.OpenFile(next, files.relative(next))
-            replacement.firstRow = tab.firstRow
-            replacement.caret = tab.caret
-            contents.remove(tab.key)
-            open[index] = replacement
-            if (current === tab) current = replacement
+            if (open.any { it.key == Tab.OpenFile.keyOf(next) }) {
+                tab.missing = true
+                continue
+            }
+            val content = contents.remove(tab.key)
+            tab.move(next, files.relative(next))
+            if (content != null) contents[tab.key] = content
+            if (tab === current) requestEditor()
         }
     }
 
+    internal var treeFocus = false
+    internal var focusEvent = 0
+
+    internal fun requestEditor() {
+        treeFocus = false
+        focusEvent++
+        scope.changed()
+    }
+
+    internal fun fromTree(file: Path) {
+        val selected = (current as? Tab.OpenFile)?.file
+        if (file != selected || !visible) open(file)
+        treeFocus = true
+        scope.changed()
+    }
+
     private fun read(tab: Tab) {
+        if (tab is Tab.OpenFile && tab.missing) return
         if (tab is Tab.OpenFile && tab.draft != null) return
         val revision =
             when (tab) {
@@ -259,6 +304,7 @@ class EditorTabs(
         if (moving?.let { tab.file.startsWith(it) } == true) return
         val source = content(tab)?.editSource ?: return
         if (tab !== current || tab.draft != null) return
+        treeFocus = false
         tab.draft = FileDraft(source).also { it.caret = tab.caret.coerceIn(0, it.text.length) }
         findRequest = 0
         scope.changed()
@@ -276,6 +322,7 @@ class EditorTabs(
 
     internal fun save(tab: Tab.OpenFile, undo: Boolean = false, done: (Boolean) -> Unit = {}) {
         val draft = tab.draft ?: return
+        if (tab.missing || moving?.let { tab.file.startsWith(it) } == true) return done(false)
         if (tab !in open || !undo && !draft.dirty) return
         draft.save(scope, tab.file, undo) { success ->
             if (success) {
@@ -309,7 +356,7 @@ class EditorTabs(
             if (line == 0 && (tab !== current || findRequest == 0)) DocumentViewMode.ORIGINAL
             else DocumentViewMode.TEXT
         tab.selectLine = selectLine
-        if (findStart != null) findRequest = 0
+        if (findStart != null || line > 0) findRequest = 0
         tab.jump++
         show(tab)
     }

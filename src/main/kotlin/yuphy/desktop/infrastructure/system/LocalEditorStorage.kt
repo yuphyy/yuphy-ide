@@ -90,6 +90,15 @@ internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayou
         val marked: Boolean,
     ) : PreviewVersion
 
+    override fun fileIdentity(file: Path): Any? =
+        runCatching {
+                val attributes =
+                    Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                if (!attributes.isRegularFile) null
+                else attributes.fileKey() ?: if (WINDOWS) windowsFileId(file) else null
+            }
+            .getOrNull()
+
     override fun previewVersion(file: Path): PreviewVersion? = version(file)
 
     private fun version(file: Path): Version? =

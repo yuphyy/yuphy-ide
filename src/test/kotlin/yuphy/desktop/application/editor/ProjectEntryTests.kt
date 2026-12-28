@@ -8,6 +8,50 @@ import yuphy.desktop.testing.*
 import yuphy.engine.testing.FakeProvider
 
 internal fun projectEntryTests() {
+    test("a cancelled picker follows two moves by identity and preserves an orphaned draft") {
+        val b = Bench(FakeProvider(0))
+        try {
+            val editor = b.ws.editor
+            val file = Files.writeString(b.dir.resolve("A.md"), "saved")
+            val id = b.services.editorStorage.fileIdentity(file)
+            val other = Files.writeString(b.dir.resolve("B.md"), "saved")
+            val next = b.dir.resolve("Новое имя.md")
+            onUi { editor.open(file) }
+            waitFor("read") {
+                (editor.current as? Tab.OpenFile)?.let { editor.content(it) != null } == true
+            }
+            val tab = onUi { editor.current as Tab.OpenFile }
+            var refreshed = false
+            onUi {
+                editor.edit(tab)
+                tab.draft!!.change("unsaved")
+                editor.aroundPicker({ Files.move(Files.move(file, b.dir.resolve("C.md")), next) }) {
+                    b.ws.filesChanged()
+                    refreshed = true
+                }
+            }
+            waitFor("picker closed") { refreshed }
+            onUi {
+                if (id != null) same(next, tab.file) else yes(tab.missing)
+                same(id, b.services.editorStorage.fileIdentity(next))
+                same("unsaved", tab.draft!!.text)
+                if (tab.missing) editor.recover(tab, next, false)
+            }
+            waitFor("relocated") { tab.file == next && !tab.missing }
+            Files.delete(next)
+            onUi { b.ws.filesChanged() }
+            waitFor("orphan") { tab.missing }
+            onUi {
+                editor.save(tab)
+                same("unsaved", tab.draft!!.text)
+                yes(tab.draft!!.dirty && !tab.draft!!.saving)
+            }
+            yes(!Files.exists(file) && !Files.exists(next))
+            same("saved", Files.readString(other))
+        } finally {
+            b.close()
+        }
+    }
     test("create and rename folders and files without replacing a name or crossing the root") {
         val base = Files.createTempDirectory("project").toRealPath()
         val dir = ProjectEntry(base, true).apply(base, "Проект Java")
@@ -74,6 +118,7 @@ internal fun projectEntryTests() {
             onUi {
                 same(null, failure)
                 same(b.dir.resolve("Проект/Main.java"), (editor.current as Tab.OpenFile).file)
+                yes((editor.current as Tab.OpenFile).draft != null)
             }
         } finally {
             b.close()
