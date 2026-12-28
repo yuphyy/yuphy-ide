@@ -228,7 +228,8 @@ private fun Findings(app: App, w: Workspace) =
             tr("Look at this before the commit", "Посмотрите перед коммитом"),
             weight = FontWeight.SemiBold,
         )
-        for (f in w.commits.findings.take(8)) Column(
+        val visible = w.commits.findings.take(8)
+        for (f in visible.filter { it.kind() != CommitCheck.Kind.CONSOLE }) Column(
             Modifier.fillMaxWidth()
                 .press(round(6), Color.Transparent, c.raise) {
                     w.editor.open((w.commits.tree?.root ?: w.base).resolve(f.path()), f.line())
@@ -250,6 +251,21 @@ private fun Findings(app: App, w: Workspace) =
                 size = 12.sp,
                 lines = 2,
             )
+        }
+        for ((file, locations) in
+            visible.filter { it.kind() == CommitCheck.Kind.CONSOLE }.groupBy { it.path() }) {
+            Label(CommitCheck.Kind.CONSOLE.text(), color = c.warn, size = 12.sp)
+            Label(file, lines = 2, size = 12.sp)
+            WrapRow {
+                for (location in locations) {
+                    Action(tr("Line ", "Строка ") + location.line(), Look.SOFT, small = true) {
+                        w.editor.open(
+                            (w.commits.tree?.root ?: w.base).resolve(file),
+                            location.line(),
+                        )
+                    }
+                }
+            }
         }
         if (w.commits.findings.size > 8)
             Note(

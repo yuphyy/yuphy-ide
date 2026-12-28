@@ -2,16 +2,25 @@
 package yuphy.desktop.application.project
 
 import java.io.IOException
+import java.nio.charset.Charset
 import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.common.tr
 import yuphy.engine.common.Cancel
 import yuphy.engine.process.Shell
 
 /** Commands of the user in the folder of the project, one at a time. */
 class Console(private val scope: ProjectScope, private val filesChanged: () -> Unit) {
-    private val shell = Shell.forUserTerminal(scope.services)
+    internal val shellName =
+        Shell.forUserTerminal(scope.services).toolName().let {
+            if (WINDOWS && it == "Bash") "Git Bash" else it
+        }
+    internal var nextEncoding: Charset? = null
+    internal var runningEncoding: Charset? = null
+        private set
+
     private var command: Cancel? = null
     private val shown = ArrayList<String>()
     private val entered = ArrayList<String>()
@@ -73,13 +82,16 @@ class Console(private val scope: ProjectScope, private val filesChanged: () -> U
     private fun execute(text: String) {
         val cancel = Cancel()
         command = cancel
+        val encoding = nextEncoding
+        nextEncoding = null
+        runningEncoding = encoding
         scope.changed()
         val from = dir
         scope.execute {
             val end =
                 try {
                     val code =
-                        shell
+                        Shell.forUserTerminal(scope.services, encoding)
                             .run(
                                 text,
                                 from,
@@ -98,6 +110,7 @@ class Console(private val scope: ProjectScope, private val filesChanged: () -> U
                 }
             scope.ui {
                 command = null
+                runningEncoding = null
                 if (end != null) print("[$end]")
                 filesChanged()
                 scope.changed()

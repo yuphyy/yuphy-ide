@@ -24,7 +24,8 @@ public final class CommitCheck {
         SECRET_FILE(
                 Lang.both("a file that usually holds secrets", "файл, где обычно лежат секреты")),
         CONFLICT(Lang.both("an unresolved conflict", "неразрешённый конфликт")),
-        DEBUG(Lang.both("debugging output", "отладочный вывод")),
+        DEBUG(Lang.both("possible debugging output", "возможный отладочный вывод")),
+        CONSOLE(Lang.both("Check console output", "Проверьте вывод в консоль")),
         TODO(Lang.both("a new TODO", "новый TODO"));
 
         private final String text;
@@ -44,6 +45,7 @@ public final class CommitCheck {
      */
     public record Finding(Kind kind, String path, int line, String text) {}
 
+    private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(");
     private static final Pattern CONFLICT = Pattern.compile("^(<{7}|>{7}|\\|{7})( .*)?$");
     private static final Pattern TODO =
             Pattern.compile("(//|#|/\\*|\\*|<!--|--|;)\\s*.*\\b(TODO|FIXME|XXX|HACK)\\b");
@@ -86,6 +88,7 @@ public final class CommitCheck {
                     path.matches(
                             "(.*/)?(test|tests|__tests__|testdata|fixtures?|examples?|spec)/.*|.*[._-](test|spec)\\.\\w+|.*tests?\\.(java|kt|cs)");
             Pattern debug = DEBUG.get(path.substring(path.lastIndexOf('.') + 1));
+            boolean console = path.endsWith(".java") && MAIN.matcher(c.after()).find();
             for (Diff.Line l : Diff.added(nz(c.before()), nz(c.after()))) {
                 String s = l.text().length() > 2000 ? l.text().substring(0, 2000) : l.text();
                 Kind k =
@@ -94,7 +97,9 @@ public final class CommitCheck {
                                 : CONFLICT.matcher(s).matches()
                                         ? Kind.CONFLICT
                                         : !test && debug != null && debug.matcher(s).find()
-                                                ? Kind.DEBUG
+                                                ? (console && s.stripLeading().startsWith("System.")
+                                                        ? Kind.CONSOLE
+                                                        : Kind.DEBUG)
                                                 : TODO.matcher(s).find() ? Kind.TODO : null;
                 if (k != null)
                     out.add(

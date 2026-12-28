@@ -1,0 +1,82 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+
+package yuphy.desktop.application.editor
+
+import java.nio.file.Files
+import java.nio.file.Path
+import yuphy.desktop.testing.*
+import yuphy.engine.testing.FakeProvider
+
+internal fun projectEntryTests() {
+    test("create and rename folders and files without replacing a name or crossing the root") {
+        val base = Files.createTempDirectory("project").toRealPath()
+        val dir = ProjectEntry(base, true).apply(base, "Проект Java")
+        val file = ProjectEntry(dir, false).apply(base, "Main.java")
+        Files.writeString(file, "saved")
+        val original = ProjectEntry(dir, false, file)
+        val existing = Files.writeString(dir.resolve("Other.java"), "keep")
+        for (name in
+            listOf(
+                "Other.java",
+                "",
+                "CON",
+                "COM2.txt",
+                ".git",
+                "..",
+                "../bad",
+                "C:\\bad",
+                "bad.",
+                "a/b",
+            )) {
+            yes(runCatching { original.apply(base, name) }.isFailure)
+            yes(runCatching { ProjectEntry(dir, false).apply(base, name) }.isFailure)
+        }
+        same("keep", Files.readString(existing))
+        val moved = original.apply(base, "Первый.java")
+        val next = ProjectEntry(base, true, dir).apply(base, "Код")
+        same("saved", Files.readString(next.resolve(moved.fileName)))
+        yes(runCatching { ProjectEntry(base.parent, true).apply(base, "outside") }.isFailure)
+        val external = Files.createTempDirectory("other")
+        runCatching { Files.createSymbolicLink(base.resolve("link"), external) }
+            .onSuccess {
+                yes(runCatching { ProjectEntry(it, false).apply(base, "escaped") }.isFailure)
+                yes(!Files.exists(external.resolve("escaped")))
+            }
+    }
+    test("new Java file opens for editing, dirty tabs prevent rename and clean tabs follow it") {
+        val b = Bench(FakeProvider(0))
+        try {
+            val dir = Files.createDirectory(b.dir.resolve("Код"))
+            val editor = b.ws.editor
+            var failure: String? = null
+            var result: Path? = null
+            onUi {
+                editor.changeEntry(ProjectEntry(dir, false), "Main.java", { failure = it }) {
+                    result = it
+                }
+            }
+            waitFor("edit empty file", 5) {
+                (editor.current as? Tab.OpenFile)?.draft != null || failure != null
+            }
+            onUi {
+                same(null, failure)
+                same(dir.resolve("Main.java"), result)
+                val tab = editor.current as Tab.OpenFile
+                tab.draft!!.change("test")
+                val rename = ProjectEntry(b.dir, true, dir)
+                editor.changeEntry(rename, "Проект", { failure = it }) { result = it }
+                yes(failure != null && Files.exists(tab.file))
+                tab.draft!!.change("")
+                failure = null
+                editor.changeEntry(rename, "Проект", { failure = it }) { result = it }
+            }
+            waitFor("renamed", 5) { result == b.dir.resolve("Проект") || failure != null }
+            onUi {
+                same(null, failure)
+                same(b.dir.resolve("Проект/Main.java"), (editor.current as Tab.OpenFile).file)
+            }
+        } finally {
+            b.close()
+        }
+    }
+}

@@ -12,7 +12,7 @@ import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Page
 
-/** Language, base theme and motion work at once. Color overrides are previewed until "Save". */
+/** Language and motion work at once. Themes and colors are previewed until "Save". */
 @Stable
 internal class SettingsDraft(private val app: App) {
     private val editor = app.services.run { SettingsEditor(keys, providerKeys, bb) }
@@ -97,7 +97,7 @@ internal class SettingsDraft(private val app: App) {
         problem = wrong?.text
         if (wrong != null) return showMistake(wrong)
         val before = app.settings
-        val after = editor.merge(settings, before)
+        val after = editor.merge(settings, before).copy(theme = settings.theme)
         app.update { after }
         app.settingsPage = null
         val typed = keys.toMap()

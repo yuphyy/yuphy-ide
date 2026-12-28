@@ -83,7 +83,7 @@ internal class CloseEdits(private val app: App) {
         }
         if (only == null) {
             for (workspace in projects) {
-                if (!workspace.conversations.readyToClose()) {
+                if (!workspace.readyToClose()) {
                     if (app.workspace !== workspace)
                         workspace.scope.flash?.let { app.flash(workspace.displayName + " — " + it) }
                     return

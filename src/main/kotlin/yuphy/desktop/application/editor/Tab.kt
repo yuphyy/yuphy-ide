@@ -13,6 +13,10 @@ sealed class Tab(val title: String) {
     class OpenFile(val file: Path, val name: String) : Tab(file.fileName.toString()) {
         override val key = keyOf(file)
         internal var draft: FileDraft? = null
+        internal var firstRow = 0
+        internal var rowOffset = 0
+        internal var editScroll = 0
+        internal var caret = 0
         internal var revision = 0
         internal var view = DocumentViewMode.ORIGINAL
         internal val preview

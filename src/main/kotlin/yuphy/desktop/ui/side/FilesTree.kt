@@ -10,19 +10,19 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.unit.dp
 import java.nio.file.Path
+import yuphy.desktop.application.editor.ProjectEntry
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.TreeEntry
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
-import yuphy.desktop.ui.kit.IconButton
-import yuphy.desktop.ui.kit.Label
-import yuphy.desktop.ui.kit.PanelHead
-import yuphy.desktop.ui.kit.Scroller
-import yuphy.desktop.ui.kit.press
-import yuphy.desktop.ui.kit.round
+import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
@@ -53,10 +53,47 @@ internal fun ColumnScope.FilesTree(app: App, w: Workspace) {
         read(w.base)
         for (d in open.keys.toList()) if (d != w.base) read(d)
     }
+    var entry by remember(w) { mutableStateOf<ProjectEntry?>(null) }
+    var menu by remember(w) { mutableStateOf(false) }
+    fun request(next: ProjectEntry) {
+        entry = next
+    }
     PanelHead(tr("Project", "Проект")) {
+        Box {
+            Action(tr("Create", "Создать"), Look.SOFT, small = true) { menu = true }
+            Menu(menu, { menu = false }, creation(w.base, ::request))
+        }
         IconButton(Icons.refresh, tr("Refresh", "Обновить"), size = 28) {
             w.filesChanged()
             w.scope.changed()
+        }
+    }
+    val operation = entry
+    if (operation != null)
+        key(operation) {
+            NameField(w, operation, { entry = null }) { path ->
+                if (operation === entry) entry = null
+                operation.original?.let { old ->
+                    open.keys.filter { it.startsWith(old) }.forEach { open.remove(it) }
+                }
+                read(operation.parent)
+                if (operation.folder) read(path)
+            }
+        }
+    else if (open[w.base]?.isEmpty() == true) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Note(tr("Start with a file or folder.", "Начните с файла или папки."))
+            for ((index, item) in creation(w.base, ::request).withIndex()) {
+                Action(
+                    item.title,
+                    if (index == 0) Look.MAIN else Look.SOFT,
+                    Modifier.fillMaxWidth(),
+                    onClick = item.pick,
+                )
+            }
         }
     }
     val rows by remember(w) { derivedStateOf { flatten(open, w.base) } }
@@ -76,9 +113,10 @@ internal fun ColumnScope.FilesTree(app: App, w: Workspace) {
         ) {
             items(rows.size, { rows[it].path.toString() }) { i ->
                 val n = rows[i]
-                FileRow(app, w, n, n.path in open, n.path in touched, n.path == shown) {
-                    if (!n.folder) w.editor.open(n.path)
-                    else if (n.path in open) open.remove(n.path) else read(n.path)
+                FileRow(app, w, n, n.path in open, n.path in touched, n.path == shown, ::request) {
+                    if (!n.folder) {
+                        if (n.path != shown || !w.editor.visible) w.editor.open(n.path)
+                    } else if (n.path in open) open.remove(n.path) else read(n.path)
                 }
             }
         }
@@ -87,6 +125,7 @@ internal fun ColumnScope.FilesTree(app: App, w: Workspace) {
 }
 
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 private fun FileRow(
     app: App,
     w: Workspace,
@@ -94,13 +133,36 @@ private fun FileRow(
     open: Boolean,
     touched: Boolean,
     shown: Boolean,
+    request: (ProjectEntry) -> Unit,
     onClick: () -> Unit,
 ) {
     val p = c
     val source = remember { MutableInteractionSource() }
     val over by source.collectIsHoveredAsState()
+    val focus = remember { FocusRequester() }
+    var menu by remember { mutableStateOf(false) }
+    fun rename() = request(ProjectEntry(n.path.parent, n.folder, n.path))
     Row(
         Modifier.fillMaxWidth()
+            .focusRequester(focus)
+            .onPreviewKeyEvent {
+                if (it.key == Key.F2 && it.type == KeyEventType.KeyDown) {
+                    rename()
+                    true
+                } else false
+            }
+            .pointerInput(n.path) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (
+                            event.type == PointerEventType.Release &&
+                                event.button == PointerButton.Secondary
+                        )
+                            menu = true
+                    }
+                }
+            }
             .height(26.dp)
             .then(if (n.folder) Modifier else Modifier.projectFileSource(app, w, n.path))
             .hoverable(source)
@@ -108,7 +170,10 @@ private fun FileRow(
                 round(6),
                 if (shown) p.soft else Color.Transparent,
                 if (shown) p.soft else p.raise,
-                onClick = onClick,
+                onClick = {
+                    focus.requestFocus()
+                    onClick()
+                },
             )
             .padding(start = (6 + n.depth * 14).dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -122,6 +187,19 @@ private fun FileRow(
             color = if (touched) p.accent else p.ink,
             lines = 1,
         )
+        if (over || menu)
+            Box {
+                IconButton(Icons.more, tr("Actions", "Действия"), size = 22, glyph = 14) {
+                    menu = true
+                }
+                Menu(
+                    menu,
+                    { menu = false },
+                    creation(if (n.folder) n.path else n.path.parent, request) +
+                        Choice(tr("Rename", "Переименовать"), "F2") { rename() },
+                    toRight = true,
+                )
+            }
         if (over)
             IconButton(
                 Icons.attach,
@@ -132,4 +210,87 @@ private fun FileRow(
                 w.draft.attach(listOf(n.path))
             }
     }
+}
+
+private fun creation(dir: Path, request: (ProjectEntry) -> Unit) =
+    listOf(
+        Choice(tr("New file", "Новый файл")) { request(ProjectEntry(dir, false)) },
+        Choice(tr("New folder", "Новая папка")) { request(ProjectEntry(dir, true)) },
+    )
+
+@Composable
+private fun NameField(w: Workspace, entry: ProjectEntry, cancel: () -> Unit, done: (Path) -> Unit) {
+    val focus = remember { FocusRequester() }
+    var name by remember { mutableStateOf(entry.original?.fileName?.toString().orEmpty()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val rename = entry.original != null
+    fun submit() {
+        if (saving || name.isBlank()) return
+        saving = true
+        w.editor.changeEntry(
+            entry,
+            name,
+            {
+                saving = false
+                error = it
+            },
+            done,
+        )
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val title =
+            if (rename) tr("Rename", "Переименовать")
+            else if (entry.folder) tr("New folder", "Новая папка") else tr("New file", "Новый файл")
+        Label(title, lines = 1)
+        Note(w.files.relative(entry.parent).ifEmpty { w.displayName })
+        Field(
+            name,
+            {
+                if (!saving) {
+                    name = it
+                    error = null
+                }
+            },
+            Modifier.fillMaxWidth().focusRequester(focus).onPreviewKeyEvent {
+                if (it.type != KeyEventType.KeyDown || saving) false
+                else
+                    when (it.key) {
+                        Key.Enter,
+                        Key.NumPadEnter -> {
+                            submit()
+                            true
+                        }
+                        Key.Escape -> {
+                            cancel()
+                            true
+                        }
+                        else -> false
+                    }
+            },
+            hint = tr("Name", "Имя"),
+        )
+        error?.let { Note(it, color = c.bad) }
+        WrapRow {
+            Action(
+                if (rename) tr("Rename", "Переименовать") else tr("Create", "Создать"),
+                Look.MAIN,
+                small = true,
+                enabled = !saving && name.isNotBlank(),
+            ) {
+                submit()
+            }
+            Action(
+                tr("Cancel", "Отмена"),
+                Look.QUIET,
+                small = true,
+                enabled = !saving,
+                onClick = cancel,
+            )
+        }
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }

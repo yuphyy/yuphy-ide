@@ -75,6 +75,7 @@ class Workspace(
     val selection = ModelSelection(scope, conversations)
     val commands = ChatCommands(scope, selection)
     val draft = MessageDraft(scope)
+    private val session = WorkspaceSession(scope, conversations, draft, editor)
     val answers: Answers =
         Answers(
             scope,
@@ -121,13 +122,18 @@ class Workspace(
             conversations.bind(linked)
             if (linked.messages.isEmpty() && task != null) draft.replace(task.goal)
         }
+        session.load()
         selection.recall()
         answers.restore()
         if (scope.gitEnabled) refreshGit()
         scope.changed()
     }
 
+    internal fun readyToClose() = conversations.readyToClose() && session.save()
+
     fun dispose() {
+        if (scope.disposed) return
+        session.save()
         pulls.stop()
         answers.dispose()
         console.stop()

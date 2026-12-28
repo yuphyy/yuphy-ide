@@ -11,7 +11,13 @@ import yuphy.engine.Attachments
 
 /** The message the user is writing. */
 class MessageDraft(private val scope: ProjectScope) {
+    internal var onTextChange: () -> Unit = {}
     var text = ""
+        set(value) {
+            if (field == value) return
+            field = value
+            onTextChange()
+        }
 
     /** Grows when the text is replaced by the program: the field must show it. */
     var version = 0
@@ -60,6 +66,20 @@ class MessageDraft(private val scope: ProjectScope) {
     private data class Saved(val words: String, val files: List<Attachment>)
 
     private val saved = mutableMapOf<String?, Saved>()
+
+    internal fun words(current: String?): Map<String, String> = buildMap {
+        saved.forEach { (id, draft) ->
+            if (draft.words.isNotEmpty()) put(id.orEmpty(), draft.words)
+        }
+        if (text.isNotEmpty() || scope.taskId != null) put(current.orEmpty(), text)
+    }
+
+    internal fun restore(words: Map<String, String>, current: String?) {
+        words.forEach { (id, value) ->
+            if (id == current.orEmpty()) replace(value)
+            else saved[id.ifEmpty { null }] = Saved(value, emptyList())
+        }
+    }
 
     internal fun switchChat(from: String?, to: String?) {
         if (from == to) return

@@ -44,10 +44,10 @@ internal fun Header(app: App, w: Workspace?) {
         Spacer(Modifier.width(12.dp))
         ModeSwitch(app)
         Spacer(Modifier.width(8.dp))
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1.5f), verticalAlignment = Alignment.CenterVertically) {
             var menu by remember { mutableStateOf(false) }
             if (!app.talking)
-                Box {
+                Box(Modifier.weight(1f, fill = false)) {
                     Row(
                         Modifier.press(round(7), Color.Transparent, p.panel) { menu = true }
                             .padding(horizontal = 8.dp, vertical = 5.dp),
@@ -56,7 +56,7 @@ internal fun Header(app: App, w: Workspace?) {
                         Label(
                             if (w?.scope?.taskId != null) w.chat?.title.orEmpty()
                             else w?.project?.name() ?: Product.NAME,
-                            Modifier.widthIn(max = 220.dp),
+                            Modifier.weight(1f, fill = false).widthIn(max = 220.dp),
                             weight = FontWeight.SemiBold,
                             lines = 1,
                         )
@@ -68,7 +68,10 @@ internal fun Header(app: App, w: Workspace?) {
             val g = w?.commits?.tree
             if (g != null && g.repository) {
                 Spacer(Modifier.width(6.dp))
-                Tip(tr("Branches", "Ветки") + "  " + keyName("B")) {
+                Tip(
+                    tr("Branches", "Ветки") + "  " + keyName("B") + "  " + g.branch,
+                    Modifier.weight(1f, fill = false),
+                ) {
                     Row(
                         Modifier.press(round(7), p.panel, p.raise) { app.showBranches(true) }
                             .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -78,7 +81,7 @@ internal fun Header(app: App, w: Workspace?) {
                         Spacer(Modifier.width(7.dp))
                         Label(
                             g.branch.ifEmpty { tr("no branch", "без ветки") },
-                            Modifier.widthIn(max = 220.dp),
+                            Modifier.weight(1f, fill = false).widthIn(max = 220.dp),
                             lines = 1,
                         )
                         val sides = arrows(g.ahead, g.behind)
@@ -102,7 +105,7 @@ internal fun Header(app: App, w: Workspace?) {
         }
         if (w != null)
             Row(
-                Modifier.weight(1.1f)
+                Modifier.weight(1f)
                     .press(round(8), p.panel, p.raise) { app.searchShown = true }
                     .padding(horizontal = 14.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -111,7 +114,7 @@ internal fun Header(app: App, w: Workspace?) {
                 Label(keyName("P"), color = p.mute, size = 12.sp)
             }
         Row(
-            Modifier.weight(1f),
+            Modifier.padding(start = 8.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -258,6 +261,7 @@ private fun projectChoices(app: App, w: Workspace?): List<Choice> {
         else listOf(Choice(tr("Close the project", "Закрыть проект")) { app.closeProject(w) })
     return listOf(
         Choice(tr("Clone repository…", "Клонировать репозиторий…")) { app.cloneShown = true },
+        Choice(tr("Create project…", "Создать проект…")) { app.newProjectShown = true },
         Choice(tr("Open a folder…", "Открыть папку…"), keyName("O")) { app.chooseProject() },
     ) + opened + recent + close
 }

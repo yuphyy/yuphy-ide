@@ -79,6 +79,7 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
             w.scope.changed()
         }
         draft.caret = next.selection.end
+        tab.caret = draft.caret
         value = next
     }
     val text = value.text
@@ -102,7 +103,10 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
     draft.problem?.let { Note(it, Modifier.padding(8.dp), c.bad) }
     draft.conflict?.let { ConflictNotice(app, w, tab, it.text != null) }
     Box(Modifier.weight(1f).fillMaxWidth()) {
-        val scroll = rememberScrollState()
+        val scroll = rememberScrollState(tab.editScroll)
+        LaunchedEffect(tab, scroll) {
+            snapshotFlow { scroll.value }.collect { tab.editScroll = it }
+        }
         val navigation = rememberCoroutineScope()
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         LaunchedEffect(selection, layout) {

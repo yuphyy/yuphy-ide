@@ -24,15 +24,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.nio.charset.Charset
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Divider
 import yuphy.desktop.ui.kit.FollowEnd
 import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
+import yuphy.desktop.ui.kit.Menu
 import yuphy.desktop.ui.kit.Scroller
+import yuphy.desktop.ui.kit.Tip
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.Icons
@@ -67,6 +72,9 @@ internal fun ConsolePanel(app: App, w: Workspace, draft: ConsoleDraft, modifier:
                 size = 12.sp,
                 lines = 1,
             )
+            Label(w.console.shellName, color = p.mute, size = 12.sp, lines = 1)
+            Spacer(Modifier.width(6.dp))
+            if (WINDOWS) Encoding(w)
             if (w.console.busy)
                 Action(tr("Stop", "Остановить"), Look.RAISED, small = true) { w.console.stop() }
             if (w.console.lines.isNotEmpty())
@@ -167,6 +175,38 @@ private fun ConsolePrompt(app: App, w: Workspace, draft: ConsoleDraft) {
                 textStyle = mono(p.ink),
                 singleLine = true,
                 cursorBrush = SolidColor(p.accent),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Encoding(w: Workspace) {
+    var menu by remember { mutableStateOf(false) }
+    val console = w.console
+    val selected = if (console.busy) console.runningEncoding else console.nextEncoding
+    val options =
+        listOf(
+            tr("Auto", "Авто") to null,
+            "UTF-8" to Charsets.UTF_8,
+            "OEM 866" to Charset.forName("IBM866"),
+        )
+    val title = options.first { it.second == selected }.first
+    Tip(tr("Output encoding for one command", "Кодировка вывода одной команды")) {
+        Box {
+            Action(title + " ▾", Look.SOFT, small = true, enabled = !console.busy) { menu = true }
+            Menu(
+                menu,
+                { menu = false },
+                options.map { (label, value) ->
+                    Choice(label, chosen = selected == value) {
+                        console.nextEncoding = value
+                        w.scope.changed()
+                    }
+                },
+                above = true,
+                header = tr("Next command only", "Только следующая команда"),
+                toRight = true,
             )
         }
     }

@@ -55,6 +55,7 @@ import yuphy.desktop.application.project.taskCatalogTests
 import yuphy.desktop.application.project.taskDependencyTests
 import yuphy.desktop.application.project.trialActionTests
 import yuphy.desktop.application.project.trialTests
+import yuphy.desktop.application.project.workspaceSessionTests
 import yuphy.desktop.application.settings.installedSkillsTests
 import yuphy.desktop.domain.bb.bbDomainTests
 import yuphy.desktop.domain.git.branchNameTests
@@ -156,6 +157,11 @@ fun main() {
     questionDraftTests()
     messageQueueTests()
     chatLibraryTests()
+    workspaceSessionTests()
+    yuphy.desktop.ui.system.projectChooserTests()
+    yuphy.desktop.application.editor.projectEntryTests()
+    yuphy.desktop.ui.frame.projectWindowTests()
+    yuphy.desktop.application.git.commitOutputTests()
     chatSavingTests()
     commitSelectionTests()
     chatExportTests()

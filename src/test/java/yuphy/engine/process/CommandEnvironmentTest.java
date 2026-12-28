@@ -8,6 +8,8 @@ import static yuphy.engine.testing.TestRun.test;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.testing.Lab;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,30 @@ public final class CommandEnvironmentTest {
     private CommandEnvironmentTest() {}
 
     public static void run() {
+        test(
+                "terminal: UTF-8, Windows OEM 866 and explicit decoding are isolated from agent"
+                        + " output",
+                () -> {
+                    String before = System.getProperty("native.encoding");
+                    try {
+                        System.setProperty("native.encoding", "windows-1251");
+                        var bytes = new java.io.ByteArrayOutputStream();
+                        byte[] utf = "Проверка\n".getBytes(StandardCharsets.UTF_8);
+                        Charset oem = Charset.forName("IBM866");
+                        byte[] cmd = "Проверка\r\n".getBytes(oem);
+                        bytes.writeBytes(utf);
+                        bytes.writeBytes(cmd);
+                        same(Shell.decode(bytes.toByteArray(), null, true), "Проверка\nПроверка\n");
+                        same(Shell.decode(cmd, oem, true), "Проверка\n");
+                        same(Shell.decode(utf, StandardCharsets.UTF_8, true), "Проверка\n");
+                        same(
+                                Shell.decode(cmd),
+                                new String(cmd, Charset.forName("windows-1251")).replace("\r", ""));
+                    } finally {
+                        if (before == null) System.clearProperty("native.encoding");
+                        else System.setProperty("native.encoding", before);
+                    }
+                });
         test(
                 "commands: exact variable names keep paths and locale, dropping private values",
                 () -> {

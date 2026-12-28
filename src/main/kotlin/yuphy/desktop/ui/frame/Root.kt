@@ -49,8 +49,8 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
     val preview = draft?.settings ?: s
     CompositionLocalProvider(
         LocalPalette provides
-            remember(s.theme, preview.customThemes, preview.themeColors) {
-                Appearance.of(s.theme).colors(preview)
+            remember(preview.theme, preview.customThemes, preview.themeColors) {
+                Appearance.of(preview.theme).colors(preview)
             },
         LocalAnimations provides s.animations,
     ) {
@@ -84,6 +84,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                     yuphy.desktop.ui.tasks.SharedContextWindow(app, w)
                 app.usageShown?.let { UsageWindow(app, it) }
                 if (page != null && draft != null) SettingsDialog(app, page, draft)
+                if (app.newProjectShown) NewProject(app)
                 if (app.cloneShown) CloneWindow(app)
                 if (app.feedbackShown) FeedbackWindow(app)
                 UnsavedFiles(app.closing)
@@ -96,6 +97,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
 fun globalKey(app: App, e: KeyEvent): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
     val command = if (MAC) e.isMetaPressed else e.isCtrlPressed
+    if (app.newProjectShown) return command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)
     if (app.sharing.owner != null) {
         if (e.key == Key.Escape) app.sharing.close()
         return e.key != Key.C || !command

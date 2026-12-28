@@ -49,6 +49,8 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Token counts per reply and participant | `engine/agent/Usage.java`, `application/bb/BbTokenUsage.kt`, `application/chat/AnswerBuilder.kt`, `domain/team/TaskTokens.kt`, `ui/chat/TokenCard.kt`, `ui/chat/TokenChart.kt` |
 | Command results and review decisions by round | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | An open project and its parts | `application/project/Workspace.kt` |
+| Per-project draft text and editor positions | `application/project/WorkspaceSession.kt`, `application/chat/MessageDraft.kt`, `application/editor/EditorTabs.kt` |
+| Create or rename one project entry | `application/editor/ProjectEntry.kt`, `ui/side/FilesTree.kt`, `ui/frame/NewProject.kt` |
 | Document preview in the editor | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
 | Local document renderers, Windows worksheet pane and image previews | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
 | Slide layout, grouped drawings and text | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |

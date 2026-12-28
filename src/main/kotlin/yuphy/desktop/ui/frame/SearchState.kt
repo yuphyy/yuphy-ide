@@ -147,6 +147,7 @@ internal class SearchState(private val app: App, private val w: Workspace) {
                 w.openChat(null)
                 app.focusComposer()
             },
+            SearchHit(tr("Create project", "Создать проект"), "") { app.newProjectShown = true },
             SearchHit(tr("Open a folder", "Открыть папку"), keyName("O")) {
                 app.ui { app.chooseProject() }
             },
