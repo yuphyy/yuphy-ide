@@ -231,6 +231,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         }
 
     var settingsPage by mutableStateOf<Page?>(null)
+    internal var newProjectShown by mutableStateOf(false)
     internal var cloneShown by mutableStateOf(false)
     internal var feedbackShown by mutableStateOf(false)
 

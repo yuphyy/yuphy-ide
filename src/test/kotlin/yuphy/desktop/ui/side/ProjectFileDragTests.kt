@@ -71,6 +71,26 @@ internal fun projectFileDragTests() {
                 scene.mouse(PointerEventType.Press, start)
                 scene.mouse(PointerEventType.Release, start)
                 same(file, (workspace.editor.current as Tab.OpenFile).file)
+                yes(scene.sendKeyEvent(KeyEvent(Key.F2, KeyEventType.KeyDown)))
+                yes(scene.row(yuphy.desktop.common.tr("Rename", "Переименовать")) != null)
+                yes(scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown)))
+                same("keep me", draft.text)
+            }
+            waitFor("editable file") {
+                window {
+                    val editor = app.workspace!!.editor
+                    val tab = editor.current as Tab.OpenFile
+                    editor.edit(tab)
+                    tab.draft != null
+                }
+            }
+            window {
+                val row = requireNotNull(scene.row(name))
+                scene.mouse(PointerEventType.Press, row)
+                scene.mouse(PointerEventType.Release, row)
+                scene.render().close()
+                yes(scene.sendKeyEvent(KeyEvent(Key.F2, KeyEventType.KeyDown)))
+                yes(scene.row(yuphy.desktop.common.tr("Rename", "Переименовать")) != null)
             }
             same("original", Files.readString(file))
             yes(bench.provider.requests.isEmpty())

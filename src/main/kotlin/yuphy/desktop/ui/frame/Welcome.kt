@@ -62,6 +62,9 @@ internal fun Welcome(app: App) {
                 ) {
                     app.chooseProject()
                 }
+                Action(tr("Create project", "Создать проект"), Look.SOFT) {
+                    app.newProjectShown = true
+                }
                 Action(tr("Clone Git", "Клонировать Git")) { app.cloneShown = true }
                 Action(tr("Just chat", "Просто чат")) { app.showTalk(true) }
                 Action(

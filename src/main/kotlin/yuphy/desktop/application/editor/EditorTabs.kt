@@ -133,6 +133,7 @@ class EditorTabs(
         if (current === tab) {
             findRequest = 0
             current = open.getOrNull(i) ?: open.lastOrNull()
+            current?.let { if (it is Tab.OpenFile && content(it) == null) read(it) }
         }
         if (open.isEmpty()) visible = false
         scope.changed()
@@ -155,6 +156,66 @@ class EditorTabs(
             findRequest = 0
         }
         scope.changed()
+    }
+
+    private var created: Path? = null
+    private var moving: Path? = null
+
+    internal fun changeEntry(
+        entry: ProjectEntry,
+        name: String,
+        fail: (String) -> Unit,
+        done: (Path) -> Unit,
+    ) {
+        val old = entry.original
+        if (scope.talk || moving != null)
+            return fail(tr("Folder unavailable.", "Папка недоступна."))
+        if (
+            old != null &&
+                open.filterIsInstance<Tab.OpenFile>().any {
+                    it.file.startsWith(old) &&
+                        it.draft?.let { draft -> draft.dirty || draft.saving } == true
+                }
+        )
+            return fail(
+                tr("Save your edits before renaming.", "Перед переименованием сохраните правки.")
+            )
+        if (old != null)
+            open
+                .filterIsInstance<Tab.OpenFile>()
+                .filter { it.file.startsWith(old) && it.draft != null }
+                .forEach(::finishEditing)
+        moving = old
+        scope.background({
+            moving = null
+            fail(it)
+        }) {
+            val path = entry.apply(scope.base, name)
+            scope.ui {
+                moving = null
+                if (old != null) relocate(old, path)
+                onSaved()
+                if (old == null && !entry.folder) {
+                    created = path
+                    open(path)
+                }
+                done(path)
+                scope.changed()
+            }
+        }
+    }
+
+    private fun relocate(old: Path, path: Path) {
+        for ((index, tab) in open.withIndex()) {
+            if (tab !is Tab.OpenFile || !tab.file.startsWith(old)) continue
+            val next = path.resolve(old.relativize(tab.file))
+            val replacement = Tab.OpenFile(next, files.relative(next))
+            replacement.firstRow = tab.firstRow
+            replacement.caret = tab.caret
+            contents.remove(tab.key)
+            open[index] = replacement
+            if (current === tab) current = replacement
+        }
     }
 
     private fun read(tab: Tab) {
@@ -183,6 +244,10 @@ class EditorTabs(
                 if (tab is Tab.Compare && revision != tab.revision) return@ui
                 if (open.any { it === tab }) {
                     contents[tab.key] = content
+                    if (tab is Tab.OpenFile && tab.file == created) {
+                        created = null
+                        edit(tab)
+                    }
                     if (current === tab && content.rows.isEmpty()) findRequest = 0
                     scope.changed()
                 }
@@ -191,6 +256,7 @@ class EditorTabs(
     }
 
     internal fun edit(tab: Tab.OpenFile) {
+        if (moving?.let { tab.file.startsWith(it) } == true) return
         val source = content(tab)?.editSource ?: return
         if (tab !== current || tab.draft != null) return
         tab.draft = FileDraft(source).also { it.caret = tab.caret.coerceIn(0, it.text.length) }

@@ -159,6 +159,7 @@ fun main() {
     chatLibraryTests()
     workspaceSessionTests()
     yuphy.desktop.ui.system.projectChooserTests()
+    yuphy.desktop.application.editor.projectEntryTests()
     yuphy.desktop.ui.frame.projectWindowTests()
     yuphy.desktop.application.git.commitOutputTests()
     chatSavingTests()
