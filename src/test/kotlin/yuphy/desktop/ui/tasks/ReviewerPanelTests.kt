@@ -25,7 +25,17 @@ internal fun reviewerPanelTests() {
             val trial = board.trials
             val panel = trial.agent
             fun run(action: () -> Unit) {
-                reviewUi(action)
+                // TrialDetails hides review actions during Git checks. Dispatch once in the same UI
+                // turn.
+                waitFor("review actions", 60) {
+                    reviewUi {
+                        if (trial.checking(built)) false
+                        else {
+                            action()
+                            true
+                        }
+                    }
+                }
                 waitFor("review", 120) { reviewUi { !board.busy } }
                 same(null, reviewUi { board.error })
             }
@@ -67,8 +77,16 @@ internal fun reviewerPanelTests() {
                         !trial.gate.reviewed && !trial.gate.confirmingMerge && panel.preview == null
                     )
                     panel.send()
+                    board.overlaps.start()
+                    yes(trial.checking(built))
+                    panel.draft(saved.notes.single(), f.b)
+                    yes(!board.busy)
+                    same("Keep my draft", board.live(f.b)!!.draft.text)
                 }
-                run { panel.draft(saved.notes.single(), f.b) }
+                run {
+                    panel.draft(saved.notes.single(), f.b)
+                    yes(board.busy, "The draft action did not start")
+                }
                 reviewUi {
                     same(f.b.id, app.workspace!!.chat!!.id)
                     val draft = app.workspace!!.draft.text

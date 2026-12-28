@@ -61,7 +61,7 @@ npm run format:check
 
 `format` rewrites Java and Kotlin sources. `format:check` only checks them. `selfTest` runs both suites, including the repository rules. The [build workflow](../.github/workflows/build.yml) also checks that the packaged window opens on Windows, macOS and Linux.
 
-To reproduce Windows CI locally, run `./gradlew testClasses` followed by `./gradlew selfTest -PparallelDesktop=true`. Allow at least two Gradle workers for concurrent execution. The test log shows suite durations and marks individual checks taking five seconds or longer with `slow`. Compare both CI steps on the same runner type. Queue time is separate.
+To reproduce the CI test steps locally on any of the three platforms, run `./gradlew testClasses` followed by `./gradlew selfTest -PparallelDesktop=true`. Allow at least two Gradle workers for concurrent execution. The test log shows suite durations and marks individual checks taking five seconds or longer with `slow`. Compare both CI steps on the same runner type. Queue time is separate.
 
 Each pull request runs the full matrix. A new commit cancels older runs for that PR. After a merge into `main` or `master`, the **plan** job links to the successful PR run if both parents, the tree and all required steps match. Otherwise the full matrix runs again. Direct commits, squash merges and manual runs get full checks. Use **Actions → build → Run workflow** to rebuild without publishing.
 
@@ -136,7 +136,7 @@ npm run format:check
 
 `format` форматирует исходники Java и Kotlin. `format:check` только проверяет их. `selfTest` запускает обе группы тестов вместе с проверками правил репозитория. [Сборка на GitHub](../.github/workflows/build.yml) также проверяет, открывается ли окно собранной программы на Windows, macOS и Linux.
 
-Чтобы повторить проверку Windows из CI, выполните `./gradlew testClasses`, затем `./gradlew selfTest -PparallelDesktop=true`. Для одновременного выполнения нужны хотя бы два рабочих потока Gradle. В журнале видны длительность каждого набора и проверки от пяти секунд с меткой `slow`. Сравнивайте оба шага на одном типе машины. Время в очереди учитывайте отдельно.
+Чтобы повторить шаги CI локально на любой из трёх платформ, выполните `./gradlew testClasses`, затем `./gradlew selfTest -PparallelDesktop=true`. Для одновременного выполнения нужны хотя бы два рабочих потока Gradle. В журнале видны длительность каждого набора и проверки от пяти секунд с меткой `slow`. Сравнивайте оба шага на одном типе машины. Время в очереди учитывайте отдельно.
 
 Каждый запрос на слияние проходит полную проверку. Новый коммит отменяет предыдущие запуски для того же запроса. После слияния в `main` или `master` задание **plan** даёт ссылку на успешный запуск, если совпали оба родительских коммита, дерево файлов и все обязательные шаги. Иначе все проверки идут заново. Прямые коммиты, слияния через squash и ручные запуски проходят полную проверку. Для повторной сборки без публикации выберите **Actions → build → Run workflow**.
 
