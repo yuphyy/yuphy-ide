@@ -66,7 +66,19 @@ internal fun ColumnScope.TabText(app: App, w: Workspace, tab: Tab) {
             if (blocks.isEmpty()) null
             else DiffCursor(blocks, (tab as? Tab.Compare)?.selectedBlock ?: 0)
         }
-    val list = key(cursor) { rememberLazyListState(cursor?.start ?: 0) }
+    val openTab = tab as? Tab.OpenFile
+    val list =
+        key(tab, cursor) {
+            rememberLazyListState(cursor?.start ?: openTab?.firstRow ?: 0, openTab?.rowOffset ?: 0)
+        }
+    if (openTab != null)
+        LaunchedEffect(openTab, list) {
+            snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }
+                .collect { (index, offset) ->
+                    openTab.firstRow = index
+                    openTab.rowOffset = offset
+                }
+        }
     var marked by remember(tab, content.text, start) { mutableStateOf<IntRange?>(null) }
     var anchor by remember(tab, content.text) { mutableStateOf<Int?>(null) }
     fun mark(index: Int, extend: Boolean) {

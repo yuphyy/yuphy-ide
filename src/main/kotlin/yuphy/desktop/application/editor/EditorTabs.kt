@@ -77,6 +77,16 @@ class EditorTabs(
         scope.changed()
     }
 
+    internal fun restore(tabs: List<Tab.OpenFile>, selected: String?, shown: Boolean) {
+        if (open.isNotEmpty() || tabs.isEmpty()) return
+        open.addAll(tabs)
+        val active = tabs.firstOrNull { it.name == selected } ?: tabs.first()
+        current = active
+        visible = shown
+        read(active)
+        scope.changed()
+    }
+
     fun toggle() {
         visible = !visible
         if (!visible) findRequest = 0
@@ -183,7 +193,7 @@ class EditorTabs(
     internal fun edit(tab: Tab.OpenFile) {
         val source = content(tab)?.editSource ?: return
         if (tab !== current || tab.draft != null) return
-        tab.draft = FileDraft(source)
+        tab.draft = FileDraft(source).also { it.caret = tab.caret.coerceIn(0, it.text.length) }
         findRequest = 0
         scope.changed()
     }

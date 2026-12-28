@@ -3,11 +3,13 @@ package yuphy.desktop.application.chat
 
 import java.io.IOException
 import java.nio.file.Path
+import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.DelegationProtocol
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.chat.Message
+import yuphy.desktop.domain.settings.Settings
 import yuphy.engine.common.Secrecy
 import yuphy.engine.document.content.Markdown
 import yuphy.engine.document.content.MarkdownParser
@@ -29,17 +31,7 @@ internal class ChatExport(private val scope: ProjectScope) {
         val settings = app.settings.value
         scope.background {
             // Never pass a key to the file chooser, even as part of a suggested name.
-            val keys = buildSet {
-                for (connection in settings.connections()) {
-                    val key = app.providerKeys.keyFor(connection, listOf(connection))
-                    if (key.isNotBlank()) add(key)
-                }
-                for (server in settings.bb) {
-                    if (server.web == null) continue
-                    val token = app.keys.get(server.secret).substringAfter('\n', "")
-                    if (token.isNotBlank()) add(token)
-                }
-            }
+            val keys = app.configuredSecrets(settings)
             fun mask(text: String) = keys.fold(text) { safe, key -> Secrecy.mask(safe, key) }
             val masker = Secrecy.Masker()
             val transcript =
@@ -190,5 +182,17 @@ internal class ChatExport(private val scope: ProjectScope) {
                 )
             }
         }
+    }
+}
+
+internal fun AppServices.configuredSecrets(settings: Settings) = buildSet {
+    for (connection in settings.connections()) {
+        val key = providerKeys.keyFor(connection, listOf(connection))
+        if (key.isNotBlank()) add(key)
+    }
+    for (server in settings.bb) {
+        if (server.web == null) continue
+        val token = keys.get(server.secret).substringAfter('\n', "")
+        if (token.isNotBlank()) add(token)
     }
 }
