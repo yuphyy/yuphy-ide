@@ -45,17 +45,24 @@ public final class Shell {
     private final ProcessLauncher launcher;
     private final String bash;
     private final boolean userTerminal;
+    private final Charset encoding;
 
     public Shell(ProcessLauncher launcher) {
-        this(launcher, false);
+        this(launcher, false, null);
     }
 
     /** Only commands entered directly into the terminal inherit the user's full environment. */
     public static Shell forUserTerminal(ProcessLauncher launcher) {
-        return new Shell(launcher, true);
+        return forUserTerminal(launcher, null);
     }
 
-    private Shell(ProcessLauncher launcher, boolean userTerminal) {
+    /** An explicit encoding is local to this terminal command, never an agent or the JVM. */
+    public static Shell forUserTerminal(ProcessLauncher launcher, Charset encoding) {
+        return new Shell(launcher, true, encoding);
+    }
+
+    private Shell(ProcessLauncher launcher, boolean userTerminal, Charset encoding) {
+        this.encoding = encoding;
         this.launcher = launcher;
         this.userTerminal = userTerminal;
         this.bash =
@@ -142,7 +149,12 @@ public final class Shell {
         Files.createDirectories(scratch);
         Script script = bash != null ? forBash(command, scratch) : forPowerShell(command, scratch);
         try {
-            return run(script.call, workDir, timeoutSec, cancel, new Tail(live, filter));
+            return run(
+                    script.call,
+                    workDir,
+                    timeoutSec,
+                    cancel,
+                    new Tail(live, filter, encoding, userTerminal && Platform.WINDOWS));
         } finally {
             script.delete();
         }
@@ -248,7 +260,16 @@ public final class Shell {
         private final ByteArrayOutputStream line = new ByteArrayOutputStream();
         private boolean skippingLine;
 
-        Tail(Consumer<String> live, UnaryOperator<String> filter) {
+        private final Charset encoding;
+        private final boolean windowsTerminal;
+
+        Tail(
+                Consumer<String> live,
+                UnaryOperator<String> filter,
+                Charset encoding,
+                boolean windowsTerminal) {
+            this.encoding = encoding;
+            this.windowsTerminal = windowsTerminal;
             this.live = live;
             this.filter = filter;
         }
@@ -262,7 +283,7 @@ public final class Shell {
             if (filter == null && end == 0 && line.size() + n >= 64 * 1024) end = n;
             if (last || end > from) {
                 line.write(b, from, end - from);
-                if (line.size() > 0) emit(decode(line.toByteArray()));
+                if (line.size() > 0) emit(decode(line.toByteArray(), encoding, windowsTerminal));
                 line.reset();
             }
             line.write(b, end, n - end);
@@ -321,8 +342,10 @@ public final class Shell {
         }
 
         synchronized String text() {
-            String s = decode(head.toByteArray());
-            if (tail.length > 0) s += (cut ? "\n[…]\n" : "") + decode(tail);
+            Charset output = filter == null ? encoding : StandardCharsets.UTF_8;
+            String s = decode(head.toByteArray(), output, windowsTerminal);
+            if (tail.length > 0)
+                s += (cut ? "\n[…]\n" : "") + decode(tail, output, windowsTerminal);
             return s;
         }
     }
@@ -332,7 +355,14 @@ public final class Shell {
      * read in it.
      */
     public static String decode(byte[] b) {
-        String s = TextFile.strict(b, StandardCharsets.UTF_8);
+        return decode(b, null, false);
+    }
+
+    static String decode(byte[] b, Charset encoding, boolean windowsTerminal) {
+        String s =
+                encoding == null
+                        ? TextFile.strict(b, StandardCharsets.UTF_8)
+                        : new String(b, encoding);
         if (s == null) {
             Charset sys = StandardCharsets.UTF_8;
             try {
@@ -340,6 +370,10 @@ public final class Shell {
             } catch (RuntimeException ignored) {
                 // an encoding Java does not know: UTF-8 stays
             }
+            // Russian Windows uses ANSI 1251 for applications but OEM 866 for console output.
+            if (windowsTerminal
+                    && sys.name().equalsIgnoreCase("windows-1251")
+                    && Charset.isSupported("IBM866")) sys = Charset.forName("IBM866");
             StringBuilder sb = new StringBuilder();
             int from = 0;
             for (int i = 0; i <= b.length; i++) {
