@@ -1,0 +1,172 @@
+@file:OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+
+package yuphy.desktop.ui.editor
+
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import java.nio.file.Files
+import java.util.concurrent.FutureTask
+import javax.swing.SwingUtilities
+import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.testing.*
+import yuphy.desktop.ui.chat.chatNodes
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.theme.*
+import yuphy.engine.testing.FakeProvider
+
+internal fun draftAppearanceTests() {
+    test("editor: Edit keeps Java token colors and raw offsets through selection and typing") {
+        val initial = "public class A {\n\t/* Привет\n\t   мир */ int n = 12;\n}"
+        editorScene(initial, DARK) {
+            val code = layout().layoutInput.text
+            same(initial, code.text)
+            same(DARK.keyword, code.colorAt("public"))
+            same(DARK.comment, code.colorAt("мир"))
+            same(DARK.number, code.colorAt("12"))
+            val start = initial.indexOf("мир")
+            yes(field()[SemanticsActions.SetSelection].action!!.invoke(start, start + 3, false))
+            same(TextRange(start, start + 3), field()[SemanticsProperties.TextSelectionRange])
+            val edited = "return \"Зал 🎫\";\n\t// 12"
+            replace(edited)
+            val current = layout().layoutInput.text
+            same(edited, current.text)
+            same(DARK.string, current.colorAt("Зал"))
+            same(DARK.comment, current.colorAt("12"))
+        }
+    }
+    test("editor: number logical lines once across wraps, blank lines and the final newline") {
+        editorScene("long ".repeat(20) + "\n\nint n;\n", LIGHT) {
+            val measured = layout()
+            yes(measured.lineCount > 4)
+            same(listOf(1, 2, 3, 4), numbers())
+            same(LIGHT.keyword, measured.layoutInput.text.colorAt("int"))
+            replace("")
+            same(listOf(1), numbers())
+            replace("\n\n")
+            same(listOf(1, 2, 3), numbers())
+        }
+    }
+    test("editor: only visible line numbers are laid out and a wrapped row keeps its number") {
+        val source = "public ".repeat(50) + "\n" + "int x;\n".repeat(250)
+        editorScene(source, DARK) {
+            val result = layout()
+            val lines = DraftLines(source)
+            val visible = numbers()
+            yes(visible.first() == 1 && visible.size in 2..15)
+            val continuation = result.getLineTop(2).toInt() + 2
+            same(0..0, lines.visible(result, continuation, 6))
+            val row = result.getLineForOffset(lines.start(209))
+            val top = result.getLineTop(row).toInt() + 2
+            same(209..209, lines.visible(result, top, 5))
+            same(IntRange.EMPTY, DraftLines("other").visible(result, top, 5))
+        }
+    }
+    test("editor: long lines stay editable and highlighting resumes at the next source line") {
+        val source = "x".repeat(8000) + "\n\tval title = \"Звёзды\""
+        val lines = DraftLines(source)
+        val input = AnnotatedString(source)
+        val result = lines.tint("kt", 0..1, LIGHT).filter(input)
+        same(source, result.text.text)
+        same(LIGHT.keyword, result.text.colorAt("val"))
+        same(LIGHT.string, result.text.colorAt("Звёзды"))
+        val caret = source.indexOf("Звёзды")
+        same(caret, result.offsetMapping.transformedToOriginal(caret))
+    }
+    test("editor: a large draft preserves multiline context above a page and ignores stale work") {
+        val source = "/*\n" + "return 42;\n".repeat(3000) + "*/\n\treturn 23;\n"
+        val lines = DraftLines(source)
+        val page = lines.page(2999..3002)
+        val input = AnnotatedString(source)
+        val colors = lines.tint("java", page, LIGHT)
+        val result = colors.filter(input)
+        same(source, result.text.text)
+        yes(result.text.spanStyles.size in 2..200)
+        yes(result.text.spanStyles.all { it.start >= lines.start(page.first) })
+        same(LIGHT.comment, result.text.spanStyles.first().item.color)
+        same(LIGHT.number, result.text.colorAt("23;"))
+        same(source.length, result.offsetMapping.originalToTransformed(source.length))
+        val next = AnnotatedString("edited")
+        same(next, colors.filter(next).text)
+        same(input, lines.tint("java", page, LIGHT) { true }.filter(input).text)
+        same(input, lines.tint("txt", page, LIGHT).filter(input).text)
+    }
+}
+
+private fun AnnotatedString.colorAt(word: String) =
+    spanStyles.firstOrNull { text.indexOf(word) in it.start until it.end }?.item?.color
+
+private fun ImageComposeScene.field() =
+    chatNodes().single { SemanticsActions.SetText in it.config }.config
+
+private fun ImageComposeScene.layout(): TextLayoutResult {
+    val results = mutableListOf<TextLayoutResult>()
+    yes(field()[SemanticsActions.GetTextLayoutResult].action!!.invoke(results))
+    return results.single()
+}
+
+private fun ImageComposeScene.replace(text: String) {
+    yes(field()[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text)))
+    chatNodes()
+    same(text, field()[SemanticsProperties.EditableText].text)
+}
+
+private fun ImageComposeScene.numbers(): List<Int> {
+    chatNodes()
+    return chatNodes()
+        .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+        .mapNotNull { it.text.toIntOrNull() }
+}
+
+private fun editorScene(text: String, palette: Palette, inspect: ImageComposeScene.() -> Unit) {
+    val bench = Bench(FakeProvider(0))
+    val app = App(bench.services, bench.engine)
+    val file = Files.writeString(bench.dir.resolve("Example.java"), text)
+    val workspace = window {
+        app.openProject(bench.dir)
+        app.workspace!!.also { it.editor.open(file) }
+    }
+    val editor = workspace.editor
+    try {
+        val tab = window { editor.current as Tab.OpenFile }
+        waitFor("Java file") { window { editor.content(tab) != null } }
+        window {
+            editor.edit(tab)
+            val scene =
+                ImageComposeScene(420, 340) {
+                    CompositionLocalProvider(LocalPalette provides palette) {
+                        Box(Modifier.focusRequester(app.workFocus).focusGroup()) {
+                            EditorPanel(app, workspace, Modifier)
+                        }
+                    }
+                }
+            try {
+                scene.chatNodes()
+                scene.chatNodes()
+                scene.inspect()
+            } finally {
+                scene.close()
+            }
+        }
+        same(text, Files.readString(file))
+    } finally {
+        window { app.closeProject(workspace) }
+        bench.close()
+        bench.provider.close()
+    }
+}
+
+private fun <T> window(work: () -> T): T {
+    val task = FutureTask { work() }
+    SwingUtilities.invokeAndWait(task)
+    return task.get()
+}
