@@ -83,6 +83,9 @@ class WorkingTreeReader(services: AppServices, private val base: Path) {
                 )
         }
 
+    internal fun head(root: Path) =
+        git.run(root, "rev-parse", "--verify", "HEAD").let { if (it.ok()) it.text().trim() else "" }
+
     /** Commits only the chosen files. Returns null on success or what git has said. */
     fun commit(root: Path, changes: List<Change>, message: String): String? {
         val paths = changes.flatMap { listOfNotNull(it.old, it.path) }.distinct().toTypedArray()

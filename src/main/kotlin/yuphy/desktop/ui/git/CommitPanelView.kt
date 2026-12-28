@@ -62,6 +62,7 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
     }
     if (g.going != null || g.changes.any { it.isConflict })
         Box(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { UnfinishedMerge(app, w) }
+    Note(g.branch.ifBlank { "HEAD" }, Modifier.padding(horizontal = 14.dp))
     ChooseAll(w, g, w.commits.chosen.size)
     val list = rememberLazyListState()
     Box(Modifier.weight(1f)) {
@@ -75,7 +76,8 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
         Scroller(list)
     }
     Column(
-        Modifier.heightIn(max = 460.dp)
+        Modifier.weight(1.6f, fill = false)
+            .heightIn(max = 460.dp)
             .verticalScroll(rememberScrollState())
             .padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -85,14 +87,19 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
         if (w.commits.findings.isNotEmpty()) Findings(app, w)
         if (w.commits.asksTaskNumber) TaskNumber(w)
         MessageField(app, w)
-        Action(
-            w.commits.doing ?: tr("Commit", "Закоммитить"),
-            Look.MAIN,
-            Modifier.fillMaxWidth(),
-            enabled = w.commits.doing == null && w.commits.chosen.isNotEmpty(),
-        ) {
-            w.commits.commit()
-        }
+        val branch = g.branch.ifBlank { "HEAD" }
+        Note(tr("Only on local branch $branch", "Только в локальной ветке $branch"))
+        if (w.commits.chosen.isEmpty())
+            Note(tr("Choose at least one file.", "Отметьте хотя бы один файл."))
+        if (w.commits.findings.isEmpty())
+            Action(
+                w.commits.doing ?: tr("Create commit", "Создать коммит"),
+                Look.MAIN,
+                Modifier.fillMaxWidth(),
+                enabled = w.commits.doing == null && w.commits.chosen.isNotEmpty(),
+            ) {
+                w.commits.commit()
+            }
         if (g.ahead > 0 || w.commits.done != null && g.branch.isNotEmpty())
             Action(
                 tr("Push", "Отправить") + if (g.ahead > 0) " ↑${g.ahead}" else "",
@@ -117,7 +124,7 @@ private fun ChooseAll(w: Workspace, g: WorkingTree, chosen: Int) {
             val all = chosen == g.changes.size
             Tick(
                 all,
-                tr("$chosen of ${g.changes.size} files", "Файлов: $chosen из ${g.changes.size}"),
+                tr("Selected $chosen of ${g.changes.size}", "Выбрано $chosen из ${g.changes.size}"),
             ) { on ->
                 g.changes.forEach { w.commits.choose(it, on) }
             }
@@ -151,8 +158,8 @@ private fun MessageField(app: App, w: Workspace) {
     // Compose can skip this field while the same workspace receives a new message.
     app.live()
     var text by remember(w, w.commits.messageVersion) { mutableStateOf(w.commits.message) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Note(tr("Message", "Сообщение"), Modifier.weight(1f))
+    WrapRow {
+        Note(tr("Message", "Сообщение"))
         if (w.commits.canCancel)
             Action(tr("Stop", "Остановить"), Look.QUIET, small = true) { w.commits.cancelMessage() }
         else
@@ -182,7 +189,9 @@ private fun ChangeRow(app: App, w: Workspace, change: Change) {
     app.live()
     val p = c
     Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
-        Tick(w.commits.isChosen(change), null) { w.commits.choose(change, it) }
+        Tick(w.commits.isChosen(change), null, enabled = w.commits.doing == null) {
+            w.commits.choose(change, it)
+        }
         Spacer(Modifier.width(4.dp))
         val open = (w.editor.current as? Tab.Compare)?.change?.path == change.path
         Row(
@@ -212,6 +221,8 @@ private fun ChangeRow(app: App, w: Workspace, change: Change) {
                 size = 12.sp,
                 lines = 1,
             )
+            if (w.commits.isChosen(change))
+                Label(tr("Selected", "Выбрано"), color = p.accent, size = 11.sp)
             Label(change.mark, color = p.mute)
         }
     }
@@ -224,16 +235,36 @@ private fun Findings(app: App, w: Workspace) =
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         app.live()
-        Label(
-            tr("Look at this before the commit", "Посмотрите перед коммитом"),
-            weight = FontWeight.SemiBold,
-        )
-        val visible = w.commits.findings.take(8)
+        val all = w.commits.findings
+        val root = w.commits.tree?.root ?: w.base
+        val tab = w.editor.current as? Tab.OpenFile
+        val index =
+            all.indexOfFirst {
+                tab != null &&
+                    it.line() == tab.line &&
+                    root.resolve(it.path()).normalize() == tab.file
+            }
+        val start = index.coerceAtLeast(0) / 8 * 8
+        val visible = all.drop(start).take(8)
+        fun jump(i: Int) {
+            val target = all[Math.floorMod(i, all.size)]
+            w.editor.open(root.resolve(target.path()), target.line())
+        }
+        if (all.size > 1)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Action(tr("Previous", "Назад"), Look.QUIET, small = true) {
+                    jump(if (index < 0) all.lastIndex else index - 1)
+                }
+                Note("${if (index < 0) "–" else (index+1).toString()}/${all.size}")
+                Action(tr("Next", "Далее"), Look.QUIET, small = true) { jump(index + 1) }
+            }
         for (f in visible.filter { it.kind() != CommitCheck.Kind.CONSOLE }) Column(
             Modifier.fillMaxWidth()
-                .press(round(6), Color.Transparent, c.raise) {
-                    w.editor.open((w.commits.tree?.root ?: w.base).resolve(f.path()), f.line())
-                }
+                .press(round(6), Color.Transparent, c.raise) { jump(start + visible.indexOf(f)) }
                 .padding(3.dp)
         ) {
             Label(
@@ -254,31 +285,58 @@ private fun Findings(app: App, w: Workspace) =
         }
         for ((file, locations) in
             visible.filter { it.kind() == CommitCheck.Kind.CONSOLE }.groupBy { it.path() }) {
-            Label(CommitCheck.Kind.CONSOLE.text(), color = c.warn, size = 12.sp)
-            Label(file, lines = 2, size = 12.sp)
+            val count =
+                yuphy.desktop.common.count(
+                    locations.size,
+                    "output line",
+                    "output lines",
+                    "строка вывода",
+                    "строки вывода",
+                    "строк вывода",
+                )
+            Label("$file · $count", weight = FontWeight.SemiBold, size = 12.sp)
+            Note(
+                tr(
+                    "Keep these messages if users need them.",
+                    "Если эти сообщения нужны пользователю, их можно оставить.",
+                )
+            )
             WrapRow {
-                for (location in locations) {
-                    Action(tr("Line ", "Строка ") + location.line(), Look.SOFT, small = true) {
-                        w.editor.open(
-                            (w.commits.tree?.root ?: w.base).resolve(file),
-                            location.line(),
-                        )
-                    }
+                for (location in locations) Action(
+                    tr("Line ", "Строка ") + location.line(),
+                    if (all.getOrNull(index) == location) Look.MAIN else Look.SOFT,
+                    small = true,
+                ) {
+                    jump(start + visible.indexOf(location))
                 }
             }
         }
-        if (w.commits.findings.size > 8)
-            Note(
-                tr(
-                    "and ${w.commits.findings.size - 8} more",
-                    "и ещё ${w.commits.findings.size - 8}",
-                )
-            )
         WrapRow {
-            Action(tr("Commit anyway", "Всё равно закоммитить"), small = true) {
-                w.commits.commit(true)
+            if (w.commits.blocked)
+                Note(
+                    tr(
+                        "Resolve blocking issues before committing.",
+                        "Сначала устраните блокирующие замечания.",
+                    ),
+                    color = c.bad,
+                )
+            else
+                Action(
+                    tr("Create commit anyway", "Всё равно создать коммит"),
+                    Look.MAIN,
+                    small = true,
+                    lines = 2,
+                    enabled = w.commits.doing == null,
+                ) {
+                    w.commits.commit(true)
+                }
+            Action(
+                tr("Back to selection", "Вернуться к выбору"),
+                small = true,
+                enabled = w.commits.doing == null,
+            ) {
+                w.commits.forgetFindings()
             }
-            Action(tr("Go back", "Вернуться"), small = true) { w.commits.forgetFindings() }
         }
     }
 
