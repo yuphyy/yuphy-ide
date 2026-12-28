@@ -98,6 +98,7 @@ import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
 import yuphy.desktop.ui.tasks.acceptanceTests
+import yuphy.desktop.ui.tasks.assignmentMenuTests
 import yuphy.desktop.ui.tasks.contextPanelTests
 import yuphy.desktop.ui.tasks.dependencyBoardTests
 import yuphy.desktop.ui.tasks.developmentTests
@@ -143,6 +144,7 @@ fun main() {
     agentReviewTests()
     specificationTests()
     specWindowTests()
+    assignmentMenuTests()
     developmentTests()
     trialActionTests()
     acceptanceTests()

@@ -51,29 +51,33 @@ internal fun Assignments(editor: SpecEditor) {
     val data = editor.outline
     val settings = editor.app.settings
     val reviewers = editor.choices
-    val models =
-        reviewers
-            .filter { it.team == null }
-            .associate {
-                (it.connection.id + "/" + it.model) to (it.connection.title + " · " + it.model)
-            }
+    val models = reviewers.workers(data.worker)
     val teams =
         mapOf("" to tr("Chat team", "Команда чата"), "alone" to tr("Solo", "Без команды")) +
             settings.teams().filter { settings.team }.associate { "team-" + it.id to it.title }
     val targets = mapOf("" to tr("Chat model", "Модель чата")) + models
     val choices =
         mapOf("" to tr("Select at review", "Выбрать при ревью")) +
-            reviewers.associate { it.key to it.label }
+            reviewers.forMenu(data.reviewer).associate { it.key to it.label }
     WrapRow {
         SelectSpec(
-            targets[data.worker] ?: data.worker,
+            if (data.worker.isEmpty()) targets.getValue("")
+            else
+                Audience.WORK.label() +
+                    " · " +
+                    (targets[data.worker] ?: tr("Unavailable", "Недоступно")),
             targets.keys.toList(),
             { targets.getValue(it) },
+            selected = data.worker,
         ) {
             editor.set(data.copy(worker = it))
         }
-        SelectSpec(teams[data.team] ?: data.team, teams.keys.toList(), { teams.getValue(it) }) { key
-            ->
+        SelectSpec(
+            teams[data.team] ?: tr("Team unavailable", "Команда недоступна"),
+            teams.keys.toList(),
+            { teams.getValue(it) },
+            selected = data.team,
+        ) { key ->
             val retained = data.resources.filterNot { it.inherited.startsWith("team-") }
             val extra =
                 editor.presets.profiles[key].orEmpty().filter { r ->
@@ -82,9 +86,10 @@ internal fun Assignments(editor: SpecEditor) {
             editor.set(data.copy(team = key, resources = retained + extra))
         }
         SelectSpec(
-            choices[data.reviewer] ?: data.reviewer,
+            choices[data.reviewer] ?: tr("Reviewer unavailable", "Ревьюер недоступен"),
             choices.keys.toList(),
             { choices.getValue(it) },
+            selected = data.reviewer,
         ) {
             editor.set(data.copy(reviewer = it))
         }
@@ -173,7 +178,15 @@ internal fun Resources(editor: SpecEditor, skills: Boolean) {
         Card(c.line) {
             WrapRow {
                 Label(item.name + " · " + item.text.length, weight = FontWeight.SemiBold)
-                if (item.inherited.isNotBlank()) Note(item.inherited)
+                if (item.inherited.isNotBlank())
+                    Note(
+                        if (item.inherited == "project") tr("Project", "Проект")
+                        else
+                            editor.app.settings
+                                .teams()
+                                .find { "team-" + it.id == item.inherited }
+                                ?.title ?: tr("Team unavailable", "Команда недоступна")
+                    )
                 SelectSpec(item.audience.label(), Audience.entries, { it.label() }) { role ->
                     editor.set(
                         data.copy(

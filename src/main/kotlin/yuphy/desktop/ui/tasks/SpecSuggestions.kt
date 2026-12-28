@@ -90,18 +90,22 @@ internal fun DescribeTask(editor: SpecEditor) {
 internal fun SpecRequest(editor: SpecEditor, worker: Boolean = false, planning: Boolean = false) {
     val active = editor.book.active
     val matrix = editor.matrix
+    fun caption(model: Reviewer) = if (worker || planning) model.workerLabel else model.label
     val choices =
-        editor.choices.filter {
-            when {
-                planning -> it.team == null
-                worker ->
-                    it.team == null &&
-                        (active?.outline?.worker.isNullOrBlank() ||
-                            active.outline.worker == it.connection.id + "/" + it.model)
-                else ->
-                    active?.outline?.reviewer.isNullOrBlank() || it.key == active.outline.reviewer
+        editor.choices
+            .filter {
+                when {
+                    planning -> it.team == null
+                    worker ->
+                        it.team == null &&
+                            (active?.outline?.worker.isNullOrBlank() ||
+                                active.outline.worker == it.connection.id + "/" + it.model)
+                    else ->
+                        active?.outline?.reviewer.isNullOrBlank() ||
+                            it.key == active.outline.reviewer
+                }
             }
-        }
+            .forMenu(editor.model?.key.orEmpty())
     Card(c.line) {
         Label(
             when {
@@ -129,9 +133,10 @@ internal fun SpecRequest(editor: SpecEditor, worker: Boolean = false, planning: 
             WrapRow {
                 val selected = editor.model?.takeIf { it in choices }
                 SelectSpec(
-                    selected?.label ?: tr("Choose model", "Выбрать модель"),
+                    selected?.let(::caption) ?: tr("Choose model", "Выбрать модель"),
                     choices,
-                    { it.label },
+                    ::caption,
+                    selected = selected,
                 ) {
                     editor.model = it
                     editor.offer = null
@@ -154,7 +159,7 @@ internal fun SpecRequest(editor: SpecEditor, worker: Boolean = false, planning: 
                 }
             }
         editor.offer?.let { preview ->
-            Note(preview.model.label + " · " + preview.data.length)
+            Note(caption(preview.model) + " · " + preview.data.length)
             Label(preview.rules)
             Label(preview.data)
             WrapRow {

@@ -3,6 +3,7 @@ package yuphy.desktop.ui.tasks
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -14,6 +15,7 @@ import yuphy.desktop.domain.spec.*
 import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.state.*
 import yuphy.desktop.ui.system.FileDialogs
+import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 
 @Composable
@@ -21,14 +23,27 @@ internal fun <T> SelectSpec(
     title: String,
     options: List<T>,
     label: (T) -> String,
+    selected: T? = null,
     pick: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Action(title + " ▾", Look.SOFT, enabled = options.isNotEmpty(), small = true) {
-            open = true
+        Row(
+            Modifier.press(round(7), c.soft, c.soft.copy(alpha = 0.75f), options.isNotEmpty()) {
+                    open = true
+                }
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Label(title, Modifier.weight(1f, fill = false), color = c.accent, lines = 1)
+            Spacer(Modifier.width(6.dp))
+            Icons.down.Draw(c.accent, 10.dp)
         }
-        Menu(open, { open = false }, options.map { item -> Choice(label(item)) { pick(item) } })
+        Menu(
+            open,
+            { open = false },
+            options.map { item -> Choice(label(item), chosen = item == selected) { pick(item) } },
+        )
     }
 }
 
@@ -335,16 +350,7 @@ private fun Execution(editor: SpecEditor) {
                 if (w.inUse) return@open
                 val choice = w.selection
                 choice.takeGrant()
-                choice
-                    .models()
-                    .firstOrNull {
-                        it.connection +
-                            "/" +
-                            it.model.ifBlank {
-                                editor.app.settings.connection(it.connection).model.trim()
-                            } == outline.worker
-                    }
-                    ?.let { choice.use(it) }
+                choice.assignedModel(outline.worker)?.let { choice.use(it) }
                 if (outline.team == "alone") choice.workAlone(true)
                 if (outline.team.startsWith("team-"))
                     choice.useTeam(outline.team.removePrefix("team-"))

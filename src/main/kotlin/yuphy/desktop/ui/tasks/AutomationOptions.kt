@@ -23,20 +23,14 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
     val state = editor.runSettings
     val config = state.options
     val models = editor.choices
-    val workers =
-        models
-            .filter { it.team == null }
-            .associate {
-                (it.connection.id + "/" + it.model) to
-                    listOf(it.connection.title, it.model).distinct().joinToString(" · ")
-            }
+    val selected = outline.worker.ifBlank { state.worker }
+    val workers = models.workers(selected)
     val teams =
         mapOf("alone" to tr("Solo", "Без команды")) +
             editor.app.settings
                 .teams()
                 .filter { editor.app.settings.team }
                 .associate { "team-" + it.id to it.title }
-    val selected = outline.worker.ifBlank { state.worker }
     val group = outline.team.ifBlank { state.team }
     val reviewer = models.find { it.key == outline.reviewer.ifBlank { state.reviewer } }
     val avatar =
@@ -59,17 +53,22 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
                         workers[selected] ?: tr("Choose model", "Выбрать модель"),
                         workers.keys.toList(),
                         { workers.getValue(it) },
+                        selected = selected,
                     ) {
                         state.worker = it
                     }
-                else Note(workers[selected] ?: selected)
+                else Note(workers[selected] ?: tr("Model unavailable", "Модель недоступна"))
                 Note(accessName(state.access))
             }
             if (outline.team.isEmpty())
-                SelectSpec(teams[group] ?: group, teams.keys.toList(), { teams.getValue(it) }) {
+                SelectSpec(
+                    teams[group] ?: tr("Team unavailable", "Команда недоступна"),
+                    teams.keys.toList(),
+                    { teams.getValue(it) },
+                ) {
                     state.team = it
                 }
-            else Note(teams[group] ?: group)
+            else Note(teams[group] ?: tr("Team unavailable", "Команда недоступна"))
         }
         Divider()
         Row(
@@ -100,12 +99,13 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
                 else if (outline.reviewer.isEmpty())
                     SelectSpec(
                         reviewer?.label ?: tr("Choose reviewer", "Выбрать ревьюера"),
-                        models,
+                        models.forMenu(reviewer?.key.orEmpty()),
                         { it.label },
+                        selected = reviewer,
                     ) {
                         state.reviewer = it.key
                     }
-                else Note(reviewer?.label ?: outline.reviewer)
+                else Note(reviewer?.label ?: tr("Reviewer unavailable", "Ревьюер недоступен"))
             }
         }
         if (config.review) {
