@@ -77,7 +77,7 @@ compose.desktop {
 tasks.withType<AbstractJPackageTask>().configureEach {
     wixToolsetDir.convention(layout.projectDirectory.dir("icons"))
     if (name == "createDistributable" && System.getProperty("os.name") == "Linux") {
-        val launcher = layout.projectDirectory.file("scripts/launch-linux.sh").asFile
+        val launcher = layout.projectDirectory.file("launchers/launch-linux.sh").asFile
         val app = layout.buildDirectory.dir("compose/binaries/main/app/yuphy")
         inputs.file(launcher)
         doLast {
@@ -90,7 +90,7 @@ tasks.withType<AbstractJPackageTask>().configureEach {
     }
 }
 
-// Tests of the engine, of the program without a window and of the rules of ARCHITECTURE.md: ./gradlew selfTest
+// Tests of the engine, of the program without a window and of the rules of docs/ARCHITECTURE.md: ./gradlew selfTest
 fun selfTest(name: String, entry: String) = tasks.register<JavaExec>(name) {
     group = "verification"
     classpath = sourceSets.test.get().runtimeClasspath

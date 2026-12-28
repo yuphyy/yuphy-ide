@@ -28,7 +28,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | `infrastructure` | the ports for a real computer: settings on the disk, protected storage, processes, ssh, bb | the window |
 | `ui` | screens by packages; the state of a big form stands beside it (`ComposerState`, `SettingsDraft`) | files, network, `infrastructure` |
 
-`ArchitectureTests.kt` holds these rules: a wrong import fails the build. It also checks that packages do not go in circles. `RepositoryTests.kt` holds the other rules of [AGENTS.md](AGENTS.md).
+`ArchitectureTests.kt` holds these rules: a wrong import fails the build. It also checks that packages do not go in circles. `RepositoryTests.kt` holds the other rules of [AGENTS.md](../AGENTS.md).
 
 ## Where to look
 

@@ -114,7 +114,7 @@ internal fun repositoryTests() {
     test("repository: one version everywhere") {
         val version =
             Regex("\"version\": *\"([^\"]+)\"").find(read(Path.of("package.json")))!!.groupValues[1]
-        for (name in listOf("README.md", "INSTALL.md", "INSTALL.ru.md")) {
+        for (name in listOf("README.md", "docs/INSTALL.md", "docs/INSTALL.ru.md")) {
             val named =
                 Regex("releases/download/v([\\d.]+)/yuphy-ide-([\\d.]+)\\.tgz")
                     .findAll(read(Path.of(name)))
@@ -131,8 +131,8 @@ internal fun repositoryTests() {
     test("repository: the documents tell the truth") {
         for ((english, russian) in
             listOf(
-                "ARCHITECTURE.md" to "ARCHITECTURE.ru.md",
-                "INSTALL.md" to "INSTALL.ru.md",
+                "docs/ARCHITECTURE.md" to "docs/ARCHITECTURE.ru.md",
+                "docs/INSTALL.md" to "docs/INSTALL.ru.md",
             )) same(headings(english), headings(russian))
         val all =
             Files.walk(Path.of("")).use { paths ->
@@ -142,7 +142,12 @@ internal fun repositoryTests() {
                     .toList()
             }
         for (name in
-            listOf("AGENTS.md", "CONTEXT.md", "ARCHITECTURE.md", "ARCHITECTURE.ru.md")) for (file in
+            listOf(
+                "AGENTS.md",
+                "docs/CONTEXT.md",
+                "docs/ARCHITECTURE.md",
+                "docs/ARCHITECTURE.ru.md",
+            )) for (file in
             FILE_IN_TEXT.findAll(read(Path.of(name))).map { it.groupValues[1] }) yes(
             all.any { it.endsWith("/$file") },
             "$name speaks of $file, and there is no such file",

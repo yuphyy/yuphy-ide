@@ -126,7 +126,7 @@ function build() {
   // the package folder may belong to the administrator, so the build goes on in the user's own folder
   for (const f of fs.readdirSync(root)) if (f !== 'node_modules' && f !== 'build' && !f.startsWith('.')) fs.cpSync(path.join(root, f), path.join(work, f), { recursive: true });
   console.log('Building yuphy IDE on this computer. It happens once and takes several minutes.');
-  if (windows) run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(work, 'start.ps1'), '--build-only'], { cwd: work });
+  if (windows) run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(work, 'launchers', 'start.ps1'), '--build-only'], { cwd: work });
   else run('bash', [path.join(work, 'start.sh'), '--build-only'], { cwd: work });
   place(path.join(work, 'build/compose/binaries/main/app'));
   fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });

@@ -512,4 +512,4 @@ The files are not signed, so Windows may show a warning: “More info” → “
 - Commits by a template with a check for secrets, branches, Git Flow · Коммиты по шаблону с проверкой на секреты, ветки, Git Flow
 - Word, Excel, PowerPoint and PDF, skills, MCP servers · Word, Excel, PowerPoint и PDF, навыки, MCP-серверы
 
-Coming from Digital Agent? [Your chats and settings stay](https://github.com/yuphyy/yuphy-ide/blob/main/INSTALL.md#coming-from-digital-agent) · Пришли с «Цифрового агента»? [Чаты и настройки остаются](https://github.com/yuphyy/yuphy-ide/blob/main/INSTALL.ru.md#переход-с-цифрового-агента)
+Coming from Digital Agent? [Your chats and settings stay](https://github.com/yuphyy/yuphy-ide/blob/main/docs/INSTALL.md#coming-from-digital-agent) · Пришли с «Цифрового агента»? [Чаты и настройки остаются](https://github.com/yuphyy/yuphy-ide/blob/main/docs/INSTALL.ru.md#переход-с-цифрового-агента)

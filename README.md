@@ -8,17 +8,17 @@
 
 Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-compatible provider such as Z.ai (GLM), DeepSeek, OpenAI, OpenRouter or Yandex AI Studio. For local models, use Ollama or LM Studio. The IDE has no ads or telemetry and requires no yuphy account.
 
-![A pinned booking chat in the Daybreak project, Workshop.kt in the editor and four agents in Studio](docs/window.png)
+![A pinned booking chat in the Daybreak project, Workshop.kt in the editor and four agents in Studio](docs/screenshots/window.png)
 
 *In this sample project, a guest could book two seats when only one was left. Follow the links in the chat to the fix and its test. Studio shows who reviewed the change. The conversations and token counts are examples.*
 
 **Try Agent Studio without a model key.** Switch to **Code**, press `Ctrl+G` and choose **Watch demo**.
 
-Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](INSTALL.md#coming-from-digital-agent) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
+Made by people for people. Powered by Abibulla Akimov · [Moving from Digital Agent](docs/INSTALL.md#coming-from-digital-agent) · [Changelog](CHANGELOG.md) · [Contribute](docs/CONTRIBUTING.md)
 
 ## Start
 
-See [INSTALL.md](INSTALL.md) for installation, updates, removal and troubleshooting.
+See [INSTALL.md](docs/INSTALL.md) for installation, updates, removal and troubleshooting.
 
 ### Windows
 
@@ -60,7 +60,7 @@ You do not need to install anything beforehand. If there is no Java from 21 to 2
 | `--installer` | macOS and Linux: makes a `.dmg` or a `.deb` |
 | `--run` | runs from the sources without packaging |
 
-**One exe.** Double-click `make-exe.bat` on Windows: `yuphy.exe` appears next to it, with its own Java inside. The first start takes a little longer, while it unpacks itself into `%LOCALAPPDATA%\yuphy`.
+**One exe.** Double-click `launchers/make-exe.bat` on Windows. The script creates `yuphy.exe` with its own Java runtime in the project root. The first start takes a little longer, while it unpacks itself into `%LOCALAPPDATA%\yuphy`.
 
 </details>
 
@@ -94,7 +94,7 @@ Choose **Approve and start** or open **Execution** on an existing task. Select t
 <details>
 <summary>Choose a worker, a reviewer and a limit on rework</summary>
 
-![A monthly report task with automatic review and rework enabled. Another review after rework is optional](docs/task-run.png)
+![A monthly report task with automatic review and rework enabled. Another review after rework is optional](docs/screenshots/task-run.png)
 
 </details>
 
@@ -106,7 +106,7 @@ Choose a model and team, check permissions and send the draft in the task chat. 
 
 Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces and MCP are unavailable here. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
 
-![Three Daybreak tasks with separate branches and links to each chat, review and command results](docs/tasks.png)
+![Three Daybreak tasks with separate branches and links to each chat, review and command results](docs/screenshots/tasks.png)
 
 *Daybreak is a sample project.*
 
@@ -114,7 +114,7 @@ Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces a
 
 Two tasks changed `src/booking.js`. Both also plan to edit the same test. **Tasks → Overlaps** shows those matches separately. The agents keep working while you decide whether to compare their changes.
 
-![The two booking tasks share a changed file and a planned test. The order form only shares a planned path](docs/overlaps.png)
+![The two booking tasks share a changed file and a planned test. The order form only shares a planned path](docs/screenshots/overlaps.png)
 
 <details>
 <summary>Specify a scope and interpret the results</summary>
@@ -131,7 +131,7 @@ The open panel checks paths in the background, including uncommitted changes, de
 
 In **Tasks**, open **Dependencies** on the task that needs another result. Choose **Add dependency** beside the task it should wait for. In Daybreak, the ticket count check depends on the last seat fix. **Open task** takes you to the original chat.
 
-![Ticket count waits for a rejected result from Last available seat. The order form stays independent](docs/dependencies.png)
+![Ticket count waits for a rejected result from Last available seat. The order form stays independent](docs/screenshots/dependencies.png)
 
 A finished reply still needs review. Open **Review**, check the files and command results, then **Accept result** or **Reject result**. Commit file edits before accepting. A confirmed local merge also records acceptance for a successfully reviewed result. The decision alone leaves Git untouched. Only accepted results can clear a chain of dependencies. A new reply, changed commit or uncommitted edits require another check.
 
@@ -141,7 +141,7 @@ A finished reply still needs review. Open **Review**, check the files and comman
 
 In a local worktree chat, write a request without attachments. Open **Shared context → Enable → Preview**. Check the recipient and the exact snapshot. **Send draft and snapshot once** sends it to the lead model with this request. Sharing starts off. Enabling it applies to this project and survives restart. Ordinary sends, queued messages and retries never attach a snapshot.
 
-![Preview of the other Daybreak tasks before sending a request](docs/shared-context.png)
+![Preview of the other Daybreak tasks before sending a request](docs/screenshots/shared-context.png)
 
 The snapshot includes up to six other tasks, direct dependencies first. It lists goals, progress, dependencies, human decisions, command counts and up to six planned and six changed paths per task. It has a source, a UTC timestamp and a 6,000 character limit. **Refresh** reads local data at most once every five seconds. A preview expires in five minutes.
 
@@ -153,7 +153,7 @@ With Git 2.38 or newer, open **Tasks → Check compatibility**. Pick a local tar
 
 Choose **Build trial candidate**. A conflict stops the trial at that step and shows the branches and paths. Otherwise Git checks out the candidate in a separate temporary folder. You can see the commit, tree and changes against the target. This checks Git compatibility only. It runs no project tests, changes no branches and pushes nothing.
 
-![Two Daybreak tasks merge without conflicts in a detached worktree. Tests have not run](docs/trial.png)
+![Two Daybreak tasks merge without conflicts in a detached worktree. Tests have not run](docs/screenshots/trial.png)
 
 Reopen the panel or use **Refresh** to recheck the saved result. Each project keeps one candidate until you confirm **Remove temporary folder**. If the folder has changed or its ownership is uncertain, inspect Git worktrees and keep any local files before trying again.
 
@@ -169,7 +169,7 @@ Reopen the panel or use **Refresh** to recheck the saved result. Each project ke
 <details>
 <summary>See both attempts in the IDE</summary>
 
-![The most recent candidate was accepted locally after exit code 0. The earlier attempt exited with code 1 and was not accepted](docs/trial-history.png)
+![The most recent candidate was accepted locally after exit code 0. The earlier attempt exited with code 1 and was not accepted](docs/screenshots/trial-history.png)
 
 *History from a local Git and Python example. The newest attempt comes first. Each candidate has its own commit.*
 
@@ -183,7 +183,7 @@ Agent commands and checks inherit selected system and development variables. If 
 
 The first failure, timeout, cancellation or missing exit code blocks acceptance. Once every check returns `0`, inspect the files and results. Mark the review complete, then choose **Accept verified candidate**. Check the local branch and commits before confirming. The original checkout must be clean and on the selected target. Git advances that branch to the tested commit without pushing.
 
-![Successful checks for the Daybreak candidate and the separate local merge confirmation](docs/gate.png)
+![Successful checks for the Daybreak candidate and the separate local merge confirmation](docs/screenshots/gate.png)
 
 Reopening the panel keeps the report. Enter and confirm the checks again before accepting. If a branch tip, task order, candidate tree, command list or timeout changes, remove the old candidate and build a new one. Save your files first. Even ignored build output blocks removal until you move or clear it yourself.
 
@@ -195,7 +195,7 @@ The syntax check passes, but the form reads `count` from a function that now ret
 2. Open **Preview review**. Check the instructions, commit IDs, diff and recorded command results for private data. Goals are included only with **Shared context** enabled. The IDE omits chat history, attachments, command output and files it cannot safely share.
 3. Choose **Send once for review**. The reviewer has no tools to edit files or run commands. **Add to draft** quotes a suggestion in the selected source task. You can edit or discard it before sending.
 
-![A demo provider flags a possible API mismatch at order.js line 2 when the integration test fails](docs/reviewer.png)
+![A demo provider flags a possible API mismatch at order.js line 2 when the integration test fails](docs/screenshots/reviewer.png)
 
 The IDE stores the latest report locally with the model, time and candidate commit. Refresh after changes. A different candidate or check run makes the report stale. Always verify suggestions yourself. You still need passing checks and human confirmation.
 
@@ -203,7 +203,7 @@ The IDE stores the latest report locally with the model, time and candidate comm
 
 **Tasks → Check compatibility** shows what to do next. Read the source tasks in order. Each row shows the agent's progress, the decision on that task and its dependencies. The summary separates common paths, Git conflicts, checks, agent feedback and your decision.
 
-![Two Daybreak tasks conflict in booking.js. The user can draft a question for either task](docs/conflict.png)
+![Two Daybreak tasks conflict in booking.js. The user can draft a question for either task](docs/screenshots/conflict.png)
 
 - **Draft question** opens the selected task with an editable quote. Inspect it before sending. A conflict stops the trial. Later tasks do not receive questions about that conflict.
 - **Files and commits** shows exact revisions. **View diff** compares the current candidate with its pinned target locally. The preview uses the reviewer's file and size limits. Check omitted files in Git before deciding.
@@ -215,7 +215,7 @@ The IDE stores the latest report locally with the model, time and candidate comm
 
 For a Git server without a platform API, choose **Pull Requests → Platform → Git + Web**. Prepare a draft offline, switch tabs to inspect the changes and come back to your text. The IDE keeps edits in memory until you close the project. Copy the draft first if you need it later.
 
-![A local draft for feature/monthly-report into main, with a commit, a checklist and a link to the web form](docs/git-web.png)
+![A local draft for feature/monthly-report into main, with a commit, a checklist and a link to the web form](docs/screenshots/git-web.png)
 
 Confirm the push separately. Submit the request in your browser and check reviews and CI on your site.
 
@@ -234,7 +234,7 @@ Automatic Git checks and AI editing start off. Enabling polling checks Git every
 
 Open **Pull Requests → Checks** to see which CI jobs passed for the selected GitHub request. Local commands and GitHub checks have separate results.
 
-![GitHub pull request 3 in yuphy IDE with successful Windows, macOS and Linux checks and a skipped release job](docs/pull-requests.png)
+![GitHub pull request 3 in yuphy IDE with successful Windows, macOS and Linux checks and a skipped release job](docs/screenshots/pull-requests.png)
 
 <details>
 <summary>Connect GitHub CLI, review changes and publish a pull request</summary>
@@ -270,7 +270,7 @@ For a new PR, commit changes in the local task and sync the destination branch i
 
 Each project has its own chat list. Hover over a conversation and open **…**. In this example, a pinned chat in **Workshops** holds a stargazing plan for 12 guests.
 
-![The Workshops folder with a pinned chat and its menu open to the Markdown, PDF and archive commands](docs/chats.png)
+![The Workshops folder with a pinned chat and its menu open to the Markdown, PDF and archive commands](docs/screenshots/chats.png)
 
 | To do this | Choose |
 |---|---|
@@ -286,7 +286,7 @@ Click a folder name to collapse or expand it. Click the pencil beside the name t
 2. **Archive the chat.** Once the answer is complete, choose **… → Archive**. The archive icon appears beside **New** when the archive contains a chat.
 3. **Bring it back.** Click the archive icon and open **… → Restore**. Sending a new message also restores the conversation. You can read or export an archived chat without restoring it.
 
-![The archived stargazing chat with Restore in its menu and the exported Workshop.pdf open alongside the conversation](docs/archive.png)
+![The archived stargazing chat with Restore in its menu and the exported Workshop.pdf open alongside the conversation](docs/screenshots/archive.png)
 
 #### Requests and the queue
 
@@ -316,16 +316,16 @@ A running command finishes before the agent receives your clarification. Attachm
 3. Save to use the list and supported thinking levels in chat. After a CLI update or account switch, click **Refresh**. The list can include built-in entries. Your account determines what actually runs. Models listed by a bb server belong to that separate connection.
 4. **Check the connection** sends a short request using your Codex allowance. Save and select the model below the chat input. Try “Explain this project” with read-only access.
 
-![Settings → Models with Codex CLI selected, the default model and the Check the connection button](docs/codex.png)
+![Settings → Models with Codex CLI selected, the default model and the Check the connection button](docs/screenshots/codex.png)
 
-![A draft asking which field the client expects, with a Codex model, very high reasoning and read-only access selected](docs/codex-chat.png)
+![A draft asking which field the client expects, with a Codex model, very high reasoning and read-only access selected](docs/screenshots/codex-chat.png)
 
 *This draft has not been sent. The available models and reasoning levels depend on your CLI catalog and account.*
 
 <details>
 <summary>See the settings with the model list loaded</summary>
 
-![A model from the local CLI catalog with the selection and refresh buttons and the reasoning level](docs/codex-models.png)
+![A model from the local CLI catalog with the selection and refresh buttons and the reasoning level](docs/screenshots/codex-models.png)
 
 </details>
 
@@ -346,7 +346,7 @@ If bb reports a different project, computer or folder, check the original task a
 
 In this example, the connection dropped after three clarifications about an astronomy workshop. After reconnecting, the test agent included all three details in the invitation — the telescope, the 12 remaining places and the start time.
 
-![A resumed bb chat shows three messages marked Your clarification and the finished workshop invitation](docs/resume.png)
+![A resumed bb chat shows three messages marked Your clarification and the finished workshop invitation](docs/screenshots/resume.png)
 
 #### Project files and permissions
 
@@ -406,13 +406,13 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 
 **1. Check a Word report.** Ask “How many places are left in each workshop? Give me a one-page Word report with a table and next steps.” Click **View** under **Files for you**. Select a sentence in the answer and choose **Ask about this** to put that quote in your draft.
 
-![The spreadsheet and Word report are open in adjacent tabs. The draft quotes the 12 places left in astronomy](docs/report.png)
+![The spreadsheet and Word report are open in adjacent tabs. The draft quotes the 12 places left in astronomy](docs/screenshots/report.png)
 
 **2. Make a presentation.** Attach the chart as a PNG and ask “Make three PowerPoint slides from the spreadsheet. Put the attached chart on slide 2.” Check the slide beside the answer. Add the invitation and flyer to the queue as separate requests.
 
 **3. Check the numbers.** With the tabs in the order shown below, press `Ctrl+Shift+Tab` to check the report, then `Ctrl+Tab` to return to slide 2. Both show 12 places in astronomy, 6 in design and 4 in robotics. To keep only the presentation open, choose **… → Close other tabs**.
 
-![Slide 2 with a chart of the 22 available places, the tab menu open and two requests in the paused queue](docs/slides.png)
+![Slide 2 with a chart of the 22 available places, the tab menu open and two requests in the paused queue](docs/screenshots/slides.png)
 
 #### Open, inspect and save a file
 
@@ -433,7 +433,7 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 - **Appearance.** Choose Dark, Light, Midnight or Paper from the theme menu at the top right. The window icon follows the theme’s accent and panel colors, including custom color previews. Settings → General has previews, a switch for animations and the English and Russian language options.
 - **Custom colors.** In Settings → General, check “Customize colors”. Pick an interface element or a Git Flow branch type and use the sliders or paste a hex color. The preview adjusts contrast for readability. Save keeps the colors for this theme. Uncheck the box to use the preset without losing your colors. “Reset colors” clears only the selected theme’s overrides.
 
-![Customize interface and Git Flow colors for the Midnight theme](docs/themes.png)
+![Customize interface and Git Flow colors for the Midnight theme](docs/screenshots/themes.png)
 
 ### Keyboard shortcuts
 
@@ -465,7 +465,7 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 
 ### A team of agents
 
-![Spark hands the fix to Prism for review in Studio’s Paper theme](docs/studio.png)
+![Spark hands the fix to Prism for review in Studio’s Paper theme](docs/screenshots/studio.png)
 
 *In the demo, Mint reproduces the bug, Orbit assigns the fix and Spark sends it to Prism for review. In a live task, select a character to inspect its steps.*
 
@@ -527,7 +527,7 @@ You can start in an empty folder. Describe the first change in chat. The IDE lea
 
 ### Git Flow
 
-![Two files selected for a commit alongside the branch graph, labels, authors, hashes and dates](docs/git-flow.png)
+![Two files selected for a commit alongside the branch graph, labels, authors, hashes and dates](docs/screenshots/git-flow.png)
 
 The top of the tab shows the next step for your branch. Use the expand button beside the magnifying glass to give the history more room.
 
@@ -623,9 +623,11 @@ systemProp.https.proxyPort=8080
 
 ## For developers
 
-[Contributing to yuphy IDE](CONTRIBUTING.md) explains how to report a bug, suggest a feature, run the program locally and add a test.
+[Contributing to yuphy IDE](docs/CONTRIBUTING.md) explains how to report a bug, suggest a feature, run the program locally and add a test.
 
-The engine is Java 21 (`src/main/java/yuphy/engine`), the program is Kotlin and Compose Desktop (`src/main/kotlin/yuphy/desktop`) in layers: `domain`, `application`, `infrastructure`, `ui`. What goes where and how to add a tool, a provider or a page of settings is in [ARCHITECTURE.md](ARCHITECTURE.md). Before a change read the rules in [AGENTS.md](AGENTS.md) and the reasons behind them in [CONTEXT.md](CONTEXT.md), both in Russian: agents read them too, and the tests hold what a program can check.
+The [guides and screenshots](docs/) live together. [Launchers](launchers/) contains the startup scripts and the Windows executable builder. Use the `start` files in the project root to open the app.
+
+The engine is Java 21 (`src/main/java/yuphy/engine`), the program is Kotlin and Compose Desktop (`src/main/kotlin/yuphy/desktop`) in layers: `domain`, `application`, `infrastructure`, `ui`. What goes where and how to add a tool, a provider or a page of settings is in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Before a change read the rules in [AGENTS.md](AGENTS.md) and the reasons behind them in [CONTEXT.md](docs/CONTEXT.md), both in Russian: agents read them too, and the tests hold what a program can check.
 
 ```
 ./gradlew selfTest     # all the tests against a fake provider, no key needed
@@ -658,17 +660,17 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 Подключите [Codex CLI](#подключение-codex-cli), [сервер bb](#bb-на-сервере) или OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Для локальных моделей подойдут Ollama и LM Studio. В IDE нет рекламы и телеметрии. Регистрироваться в yuphy не нужно.
 
-![В проекте Daybreak закреплён чат о бронировании, в редакторе открыт Workshop.kt, в Студии видна команда из четырёх агентов](docs/window.ru.png)
+![В проекте Daybreak закреплён чат о бронировании, в редакторе открыт Workshop.kt, в Студии видна команда из четырёх агентов](docs/screenshots/window.ru.png)
 
 *В учебном проекте гость мог забронировать два места, когда оставалось одно. Из чата можно перейти к исправлению и тесту, а в Студии видно, кто проверил правку. Переписки и расход токенов на снимках приведены для примера.*
 
 **Попробуйте Студию без ключа модели.** В режиме **«Код»** нажмите `Ctrl+G` и выберите **«Смотреть демо»**.
 
-[Переход с «Цифрового агента»](INSTALL.ru.md#переход-с-цифрового-агента) · [История изменений](CHANGELOG.md) · [Как помочь](CONTRIBUTING.md#как-помочь-проекту)
+[Переход с «Цифрового агента»](docs/INSTALL.ru.md#переход-с-цифрового-агента) · [История изменений](CHANGELOG.md) · [Как помочь](docs/CONTRIBUTING.md#как-помочь-проекту)
 
 ### Запуск
 
-В [INSTALL.ru.md](INSTALL.ru.md) есть пошаговые инструкции по установке, обновлению, удалению и решению проблем.
+В [INSTALL.ru.md](docs/INSTALL.ru.md) есть пошаговые инструкции по установке, обновлению, удалению и решению проблем.
 
 **Windows.** Скачайте `yuphy.exe` из [последнего выпуска](https://github.com/yuphyy/yuphy-ide/releases/latest). Файл без цифровой подписи. [Проверьте загрузку](SECURITY.md#как-проверить-загрузку) перед первым запуском. Установка не нужна.
 
@@ -704,7 +706,7 @@ yuphy .
 | `--installer` | macOS и Linux: делает `.dmg` или `.deb` |
 | `--run` | запускает из исходников без упаковки |
 
-**Один exe.** В Windows дважды щёлкните `make-exe.bat`: рядом появится `yuphy.exe` со своей Java внутри. Первый запуск чуть дольше: файл распаковывает себя в `%LOCALAPPDATA%\yuphy`.
+**Один exe.** В Windows дважды щёлкните `launchers/make-exe.bat`. В корне проекта появится `yuphy.exe` со своей Java внутри. Первый запуск чуть дольше: файл распаковывает себя в `%LOCALAPPDATA%\yuphy`.
 
 </details>
 
@@ -738,7 +740,7 @@ yuphy .
 <details>
 <summary>Как выбрать исполнителя, ревьюера и лимит доработок</summary>
 
-![Для отчёта за месяц включены автоматическое ревью и возврат на доработку. Повторное ревью можно включить отдельно](docs/task-run.ru.png)
+![Для отчёта за месяц включены автоматическое ревью и возврат на доработку. Повторное ревью можно включить отдельно](docs/screenshots/task-run.ru.png)
 
 </details>
 
@@ -750,7 +752,7 @@ yuphy .
 
 Задачи используют локальные рабочие деревья Git и инструменты IDE. В этом режиме недоступны bb, удалённые рабочие пространства и MCP. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
 
-![Три задачи проекта Daybreak в отдельных ветках с переходом к чату, сравнению и результатам команд](docs/tasks.ru.png)
+![Три задачи проекта Daybreak в отдельных ветках с переходом к чату, сравнению и результатам команд](docs/screenshots/tasks.ru.png)
 
 *Daybreak — учебный проект.*
 
@@ -758,7 +760,7 @@ yuphy .
 
 Две задачи уже изменили `src/booking.js`. В планах обеих указан один и тот же тест. Вкладка **«Задачи → Пересечения»** показывает эти совпадения отдельно. Пока вы сравниваете правки, агенты продолжают работу.
 
-![У двух задач совпали изменённый файл и запланированный тест. У формы заказа совпадает только путь из плана](docs/overlaps.ru.png)
+![У двух задач совпали изменённый файл и запланированный тест. У формы заказа совпадает только путь из плана](docs/screenshots/overlaps.ru.png)
 
 <details>
 <summary>Как указать область работы и прочитать результаты</summary>
@@ -775,7 +777,7 @@ yuphy .
 
 В панели **«Задачи»** откройте **«Зависимости»** у задачи, которой нужен чужой результат. Нажмите **«Добавить связь»** рядом с её предшественником. В Daybreak проверка количества билетов ждёт исправления брони последнего места. Кнопка **«К задаче»** открывает исходный чат.
 
-![Задача «Количество билетов» ждёт исправления брони последнего места. Результат отклонён. Форма заказа остаётся независимой](docs/dependencies.ru.png)
+![Задача «Количество билетов» ждёт исправления брони последнего места. Результат отклонён. Форма заказа остаётся независимой](docs/screenshots/dependencies.ru.png)
 
 Когда агент ответит, нажмите **«Сравнить»**. Проверьте файлы и результаты команд, затем выберите **«Принять результат»** или **«Отклонить результат»**. Перед приёмкой сделайте коммит правок. Подтверждённое локальное слияние тоже фиксирует приёмку успешно проверенного результата. Само решение не меняет Git. Для готовности нужны принятые результаты по всей цепочке. Новый ответ, смена коммита или незакоммиченные правки требуют повторной проверки.
 
@@ -785,7 +787,7 @@ yuphy .
 
 В чате локальной задачи напишите запрос без вложений. Выберите **«Общий контекст → Включить → Предпросмотр»**. Проверьте получателя и точный состав снимка. Кнопка **«Отправить запрос и снимок один раз»** передаст сводку основной модели вместе с запросом. По умолчанию общий контекст выключен. Настройка действует для проекта и сохраняется после перезапуска. Обычная отправка, очередь и повтор обходятся без снимка.
 
-![Сводка соседних задач Daybreak перед отправкой запроса](docs/shared-context.ru.png)
+![Сводка соседних задач Daybreak перед отправкой запроса](docs/screenshots/shared-context.ru.png)
 
 В снимок попадает до шести соседних задач. Первыми идут прямые предшественники. Видны цели, ход работы, зависимости, решения человека, итоги команд и до шести запланированных и шести изменённых путей по каждой задаче. В снимке указаны источник и время по UTC. Объём ограничен 6 000 знаков. Кнопка **«Обновить»** читает локальные данные не чаще раза в пять секунд. Снимок действителен пять минут.
 
@@ -797,7 +799,7 @@ IDE отфильтровывает известные секреты и искл
 
 Нажмите **«Собрать пробный кандидат»**. При конфликте IDE остановится на этом шаге и покажет ветки и пути. Если конфликтов нет, Git откроет кандидат в отдельной временной папке. В карточке видны коммит, дерево и отличия от цели. Проверка совместимости в Git не запускает тесты проекта, не меняет ветки и ничего не отправляет на сервер.
 
-![Две задачи Daybreak объединились без конфликтов в отдельном рабочем дереве. Тесты ещё не запускались](docs/trial.ru.png)
+![Две задачи Daybreak объединились без конфликтов в отдельном рабочем дереве. Тесты ещё не запускались](docs/screenshots/trial.ru.png)
 
 Откройте панель заново или нажмите **«Обновить»**, чтобы перепроверить сохранённый результат. Каждый проект хранит один кандидат до подтверждения действия **«Удалить временную папку»**. Если папка изменилась или принадлежность не подтверждается, проверьте рабочие деревья Git и сохраните свои файлы перед повторной попыткой.
 
@@ -813,7 +815,7 @@ IDE отфильтровывает известные секреты и искл
 <details>
 <summary>Посмотреть обе попытки в IDE</summary>
 
-![Сверху результат после исправления с кодом выхода 0 и локальной приёмкой. Ниже первая попытка с кодом 1, которую не приняли](docs/trial-history.ru.png)
+![Сверху результат после исправления с кодом выхода 0 и локальной приёмкой. Ниже первая попытка с кодом 1, которую не приняли](docs/screenshots/trial-history.ru.png)
 
 *История локального примера с Git и Python. Последняя попытка вверху. У каждой версии свой коммит.*
 
@@ -827,7 +829,7 @@ IDE отфильтровывает известные секреты и искл
 
 Первая ошибка, таймаут, отмена или отсутствие кода выхода блокируют приёмку. Когда все команды вернут `0`, проверьте файлы и результаты. Отметьте, что провели ревью, и нажмите **«Принять проверенный кандидат»**. Перед подтверждением сверьте локальную ветку и коммиты. В исходной папке должна быть открыта выбранная ветка без незакоммиченных правок. Git передвинет её на проверенный коммит без отправки на сервер.
 
-![Успешные проверки кандидата Daybreak и отдельное подтверждение локального слияния](docs/gate.ru.png)
+![Успешные проверки кандидата Daybreak и отдельное подтверждение локального слияния](docs/screenshots/gate.ru.png)
 
 После повторного открытия панели отчёт сохранится. Для приёмки заново введите и подтвердите команды. Если изменились вершина любой ветки, порядок задач, дерево кандидата, список команд или таймаут, удалите старый кандидат и соберите новый. Сначала сохраните свои файлы. Даже игнорируемые результаты сборки нужно самостоятельно перенести или убрать перед удалением папки.
 
@@ -839,7 +841,7 @@ IDE отфильтровывает известные секреты и искл
 2. Нажмите **«Что увидит ревьюер…»**. Проверьте, нет ли личных данных в инструкциях, списке коммитов, изменениях и результатах команд. Цели задач попадут в запрос только при включённом **«Общем контексте»**. IDE исключает переписку, вложения, вывод команд и файлы, которые нельзя безопасно передать.
 3. Нажмите **«Отправить на ревью один раз»**. У ревьюера нет инструментов для правки файлов или запуска команд. Кнопка **«В черновик»** добавит замечание как цитату в исходную задачу. Текст можно изменить или удалить до отправки.
 
-![Тестовый провайдер указывает на возможную несовместимость API в строке 2 файла order.js после ошибки интеграционного теста](docs/reviewer.ru.png)
+![Тестовый провайдер указывает на возможную несовместимость API в строке 2 файла order.js после ошибки интеграционного теста](docs/screenshots/reviewer.ru.png)
 
 IDE хранит последний отчёт локально вместе с моделью, временем и коммитом кандидата. После изменений обновите панель. При смене кандидата или повторном запуске проверок отчёт устаревает. Проверьте предположения агента самостоятельно. Для приёмки по-прежнему нужны успешные тесты и подтверждение человека.
 
@@ -847,7 +849,7 @@ IDE хранит последний отчёт локально вместе с 
 
 В разделе **«Задачи → Проверить совместимость»** сверху видно, что делать дальше. В каждой строке показаны ход работы агента, решение по задаче и её зависимости. Сводка отдельно показывает общие пути, конфликты Git, результаты проверок, замечания агента и ваше решение.
 
-![Две задачи Daybreak конфликтуют в booking.js. Можно подготовить уточнение для каждой из них](docs/conflict.ru.png)
+![Две задачи Daybreak конфликтуют в booking.js. Можно подготовить уточнение для каждой из них](docs/screenshots/conflict.ru.png)
 
 - **«Уточнить»** открывает редактируемую цитату в черновике выбранного чата. Проверьте текст перед отправкой. При конфликте проверка останавливается. Для задач, до которых очередь ещё не дошла, уточнение по этому конфликту недоступно.
 - **«Файлы и коммиты»** показывает точные версии. **«Показать diff»** локально сравнивает кандидат с зафиксированной целью. Действуют те же ограничения на файлы и размер, что и при ревью. Перед решением проверьте пропущенные файлы через Git.
@@ -859,7 +861,7 @@ IDE хранит последний отчёт локально вместе с 
 
 Для Git-сервера без API платформы выберите **Pull Requests → Платформа → Git + веб**. Подготовьте черновик без подключения к серверу, переключитесь на другую вкладку и вернитесь к тексту. IDE хранит правки в памяти до закрытия проекта. Если текст понадобится позже, скопируйте его заранее.
 
-![Черновик запроса из feature/monthly-report в main. Видны коммит, список проверок и кнопка перехода к форме на сайте](docs/git-web.ru.png)
+![Черновик запроса из feature/monthly-report в main. Видны коммит, список проверок и кнопка перехода к форме на сайте](docs/screenshots/git-web.ru.png)
 
 Отдельно подтвердите отправку ветки. Создайте запрос в браузере. Согласования и результаты CI проверяйте на сайте.
 
@@ -878,7 +880,7 @@ IDE хранит последний отчёт локально вместе с 
 
 Откройте **Pull Requests → Проверки**, чтобы увидеть результаты CI для выбранного запроса на GitHub. Результаты локальных команд показаны отдельно.
 
-![В запросе №3 на GitHub пройдены проверки Windows, macOS и Linux. Публикация релиза пропущена](docs/pull-requests.ru.png)
+![В запросе №3 на GitHub пройдены проверки Windows, macOS и Linux. Публикация релиза пропущена](docs/screenshots/pull-requests.ru.png)
 
 <details>
 <summary>Как подключить GitHub CLI, проверить изменения и опубликовать PR</summary>
@@ -914,7 +916,7 @@ IDE хранит последний отчёт локально вместе с 
 
 У каждого проекта свой список чатов. Наведите указатель на разговор и нажмите **…**. На снимке в папке «Мастерские» закреплён чат с планом наблюдений за звёздами для 12 гостей.
 
-![В папке «Мастерские» открыт закреплённый чат. В меню видны команды экспорта в Markdown и PDF и переноса в архив](docs/chats.ru.png)
+![В папке «Мастерские» открыт закреплённый чат. В меню видны команды экспорта в Markdown и PDF и переноса в архив](docs/screenshots/chats.ru.png)
 
 | Что хотите сделать | Как это сделать |
 |---|---|
@@ -930,7 +932,7 @@ IDE хранит последний отчёт локально вместе с 
 2. **Уберите чат в архив.** Дождитесь окончания ответа и выберите **… → В архив**. Когда в архиве есть чаты, рядом с кнопкой **Новый** появляется значок архива.
 3. **Верните чат.** Нажмите на значок архива и выберите **… → Восстановить**. Отправка нового сообщения тоже вернёт чат в основной список. Для чтения и экспорта восстанавливать чат не нужно.
 
-![В меню архивного чата «Вечер под звёздами» видна команда «Восстановить». Справа видна копия переписки в файле «Мастерская.pdf»](docs/archive.ru.png)
+![В меню архивного чата «Вечер под звёздами» видна команда «Восстановить». Справа видна копия переписки в файле «Мастерская.pdf»](docs/screenshots/archive.ru.png)
 
 #### Запросы и очередь
 
@@ -960,16 +962,16 @@ IDE хранит последний отчёт локально вместе с 
 3. Сохраните настройки, чтобы выбирать модели и доступные уровни размышления в чате. После смены аккаунта или версии CLI нажмите **«Обновить»**. В списке могут быть встроенные модели CLI. Доступ к ним зависит от аккаунта. У подключения через bb свой список.
 4. Кнопка **«Проверить подключение»** отправит короткий запрос за счёт лимита Codex. Сохраните настройки и выберите модель под полем ввода. Для начала можно попросить «Объясни устройство проекта» в режиме чтения.
 
-![В настройках моделей выбраны Codex CLI и модель default. Ниже находится кнопка «Проверить подключение»](docs/codex.ru.png)
+![В настройках моделей выбраны Codex CLI и модель default. Ниже находится кнопка «Проверить подключение»](docs/screenshots/codex.ru.png)
 
-![В черновике вопрос о поле, которое ожидает клиент. Под ним выбраны модель Codex, очень высокий уровень размышления и режим чтения](docs/codex-chat.ru.png)
+![В черновике вопрос о поле, которое ожидает клиент. Под ним выбраны модель Codex, очень высокий уровень размышления и режим чтения](docs/screenshots/codex-chat.ru.png)
 
 *Запрос на снимке ещё не отправлен. Доступные модели и уровни размышления зависят от каталога CLI и вашего аккаунта.*
 
 <details>
 <summary>Как выглядят настройки после загрузки списка моделей</summary>
 
-![Модель из локального каталога CLI, кнопки выбора и обновления списка и уровень размышления](docs/codex-models.ru.png)
+![Модель из локального каталога CLI, кнопки выбора и обновления списка и уровень размышления](docs/screenshots/codex-models.ru.png)
 
 </details>
 
@@ -990,7 +992,7 @@ IDE передаёт переписку и список доступных ин�
 
 В этом примере связь с тестовым bb оборвалась после трёх уточнений. Когда работа возобновилась, агент включил в приглашение все три детали — наблюдение в телескоп, 12 свободных мест и время начала занятия.
 
-![После восстановления чата с bb видны три сообщения с пометкой «Ваше уточнение» и готовое приглашение в мастерскую астрономии](docs/resume.ru.png)
+![После восстановления чата с bb видны три сообщения с пометкой «Ваше уточнение» и готовое приглашение в мастерскую астрономии](docs/screenshots/resume.ru.png)
 
 #### Работа с файлами и доступ
 
@@ -1050,13 +1052,13 @@ IDE передаёт переписку и список доступных ин�
 
 **1. Проверьте отчёт в Word.** Введите запрос «Посчитай свободные места по каждой мастерской. Сделай в Word отчёт на одну страницу с таблицей и планом действий». Нажмите **Посмотреть** в разделе **Файлы для вас**. Чтобы уточнить цифру, выделите фразу в ответе и нажмите **Спросить об этом**. Цитата появится в черновике.
 
-![Таблица и отчёт Word открыты в соседних вкладках. В черновике процитирована фраза о 12 свободных местах на астрономии](docs/report.ru.png)
+![Таблица и отчёт Word открыты в соседних вкладках. В черновике процитирована фраза о 12 свободных местах на астрономии](docs/screenshots/report.ru.png)
 
 **2. Подготовьте презентацию.** Приложите диаграмму в формате PNG и попросите «Сделай по таблице три слайда PowerPoint. На второй слайд добавь приложенную диаграмму». Проверьте слайд рядом с ответом. В очередь можно отдельно добавить приглашение для школ и листовку для родителей.
 
 **3. Сверьте цифры.** Откройте по очереди таблицу, отчёт и презентацию, как на снимке ниже. Нажмите `Ctrl+Shift+Tab`, чтобы посмотреть отчёт, и `Ctrl+Tab`, чтобы вернуться ко второму слайду. В обоих документах свободны 12 мест на астрономии, 6 на дизайне и 4 на робототехнике. Чтобы оставить только презентацию, выберите **… → Закрыть все, кроме этой**.
 
-![На втором слайде диаграмма с 22 свободными местами. Над ней открыто меню вкладок, а слева в очереди на паузе два запроса](docs/slides.ru.png)
+![На втором слайде диаграмма с 22 свободными местами. Над ней открыто меню вкладок, а слева в очереди на паузе два запроса](docs/screenshots/slides.ru.png)
 
 #### Как открыть, проверить и сохранить файл
 
@@ -1077,7 +1079,7 @@ IDE передаёт переписку и список доступных ин�
 - **Оформление.** Справа вверху можно выбрать тему «Тёмная», «Светлая», «Полночь» или «Бумага». Значок окна берёт цвета акцента и панелей из темы, в том числе при предпросмотре своих цветов. В разделе «Настройки → Общие» есть образцы тем, переключатель анимаций и выбор языка.
 - **Свои цвета.** В разделе «Настройки → Общие» включите «Настроить цвета вручную». Выберите элемент окна или тип ветки Git Flow. Подберите цвет ползунками или вставьте HEX-код. При необходимости программа подправит контраст для читаемости. Нажмите «Сохранить». Если снять галочку, свои цвета останутся в памяти. «Сбросить цвета» очистит только правки выбранной темы.
 
-![Ручная настройка цветов интерфейса и Git Flow в теме «Полночь»](docs/themes.ru.png)
+![Ручная настройка цветов интерфейса и Git Flow в теме «Полночь»](docs/screenshots/themes.ru.png)
 
 ### Горячие клавиши
 
@@ -1109,7 +1111,7 @@ IDE передаёт переписку и список доступных ин�
 
 ### Команда агентов
 
-![Студия в теме «Бумага». Искра передаёт исправление Призме на проверку](docs/studio.ru.png)
+![Студия в теме «Бумага». Искра передаёт исправление Призме на проверку](docs/screenshots/studio.ru.png)
 
 *В демо Мята воспроизводит ошибку, Орбита поручает её исправить, а Искра передаёт результат Призме на проверку. Во время реальной задачи можно нажать на персонажа и просмотреть его шаги.*
 
@@ -1171,7 +1173,7 @@ IDE передаёт переписку и список доступных ин�
 
 ### Git Flow
 
-![Слева черновик коммита для двух файлов, справа граф веток, сообщения, авторы, хеши и даты](docs/git-flow.ru.png)
+![Слева черновик коммита для двух файлов, справа граф веток, сообщения, авторы, хеши и даты](docs/screenshots/git-flow.ru.png)
 
 Вверху вкладки виден следующий шаг для вашей ветки. Чтобы дать истории больше места, нажмите кнопку разворачивания рядом с лупой.
 
@@ -1259,7 +1261,9 @@ bb – это IDE для агентов, которая стоит на серв
 
 ### Для разработчиков
 
-В [руководстве для участников](CONTRIBUTING.md#как-помочь-проекту) описано, как сообщить об ошибке, предложить функцию, запустить программу у себя и подключить тест.
+В [руководстве для участников](docs/CONTRIBUTING.md#как-помочь-проекту) описано, как сообщить об ошибке, предложить функцию, запустить программу у себя и подключить тест.
+
+В [docs](docs/) собраны руководства и снимки экрана, в [launchers](launchers/) лежат сценарии запуска и сборки Windows-приложения. Для запуска используйте файлы `start` в корне проекта.
 
 [Сборка на GitHub](.github/workflows/build.yml) проверяет каждый запрос на слияние на Windows, macOS и Linux и открывает собранную программу. После слияния GitHub может использовать результаты повторно, если дерево файлов в точности совпадает с проверенным. Пакеты для выпуска всегда собираются и проверяются заново по тегу.
 

@@ -104,7 +104,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          ./start.ps1 --exe
+          ./launchers/start.ps1 --exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Archive
         shell: bash
