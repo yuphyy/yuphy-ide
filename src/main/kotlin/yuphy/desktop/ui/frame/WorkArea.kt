@@ -29,6 +29,8 @@ import yuphy.desktop.ui.kit.Note
 import yuphy.desktop.ui.kit.Splitter
 import yuphy.desktop.ui.kit.enterPanel
 import yuphy.desktop.ui.kit.revealPanel
+import yuphy.desktop.ui.pulls.LocalPullView
+import yuphy.desktop.ui.pulls.PullView
 import yuphy.desktop.ui.side.SidePanel
 import yuphy.desktop.ui.state.ATTRIBUTION
 import yuphy.desktop.ui.state.App
@@ -42,13 +44,23 @@ import yuphy.desktop.ui.theme.c
 internal fun WorkArea(app: App, w: Workspace) {
     app.live()
     val sizes = remember { PanelSizes(app.settings) }
-    Row(Modifier.fillMaxSize().padding(end = 6.dp)) {
-        Rail(app, w)
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-            val height = maxHeight
-            Column(Modifier.fillMaxSize()) {
-                WorkRow(app, w, sizes, Modifier.weight(1f).fillMaxWidth())
-                if (!w.talk) BottomPanel(app, w, sizes, height)
+    val views = remember(app) { mutableMapOf<Tab.Pulls, PullView>() }
+    val tab = w.editor.tabs.filterIsInstance<Tab.Pulls>().firstOrNull()
+    val view = tab?.let { views.getOrPut(it) { PullView(app, w) } }
+    SideEffect {
+        views.keys.retainAll(
+            app.projects.flatMap { it.editor.tabs.filterIsInstance<Tab.Pulls>() }.toSet()
+        )
+    }
+    CompositionLocalProvider(LocalPullView provides view) {
+        Row(Modifier.fillMaxSize().padding(end = 6.dp)) {
+            Rail(app, w)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val height = maxHeight
+                Column(Modifier.fillMaxSize()) {
+                    WorkRow(app, w, sizes, Modifier.weight(1f).fillMaxWidth())
+                    if (!w.talk) BottomPanel(app, w, sizes, height)
+                }
             }
         }
     }
@@ -79,23 +91,51 @@ private fun WorkRow(app: App, w: Workspace, sizes: PanelSizes, modifier: Modifie
                 )
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val safeToFold =
+                    !w.answers.busy &&
+                        w.answers.editing == null &&
+                        w.draft.text.isEmpty() &&
+                        w.draft.files.isEmpty() &&
+                        w.scope.taskId == null &&
+                        w.chat?.let { !w.answers.needsUser(it) } != false
+                val collapsed =
+                    !w.talk &&
+                        showEditor &&
+                        (app.chatVisibility[w]?.not()
+                            ?: (safeToFold &&
+                                (maxWidth < CHAT_MIN + RIGHT_MIN + SPLITTER ||
+                                    (!w.selection.configured && w.chat?.messages.isNullOrEmpty()))))
                 val limit = rightLimit(maxWidth)
                 val width = sizes.right.coerceIn(RIGHT_MIN, limit)
                 Row(Modifier.fillMaxSize()) {
-                    ChatPanel(app, w, Modifier.weight(1f).fillMaxHeight())
+                    ChatPanel(
+                        app,
+                        w,
+                        if (collapsed) Modifier.width(0.dp).revealPanel(false, Edge.LEFT)
+                        else Modifier.weight(1f).fillMaxHeight(),
+                    ) {
+                        FileStart(app, w)
+                    }
                     Row(Modifier.revealPanel(showEditor, Edge.RIGHT).fillMaxHeight()) {
-                        Splitter(
-                            true,
-                            {
-                                sizes.right =
-                                    (sizes.right.coerceAtMost(limit) - it).coerceIn(
-                                        RIGHT_MIN,
-                                        limit,
-                                    )
-                            },
-                            { sizes.save(app) },
+                        if (!collapsed)
+                            Splitter(
+                                true,
+                                {
+                                    sizes.right =
+                                        (sizes.right.coerceAtMost(limit) - it).coerceIn(
+                                            RIGHT_MIN,
+                                            limit,
+                                        )
+                                },
+                                { sizes.save(app) },
+                            )
+                        EditorPanel(
+                            app,
+                            w,
+                            (if (collapsed) Modifier.fillMaxWidth() else Modifier.width(width))
+                                .fillMaxHeight(),
+                            collapsed,
                         )
-                        EditorPanel(app, w, Modifier.width(width).fillMaxHeight())
                     }
                 }
             }

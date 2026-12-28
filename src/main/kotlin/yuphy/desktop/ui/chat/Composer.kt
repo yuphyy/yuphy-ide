@@ -39,7 +39,11 @@ fun Composer(app: App, w: Workspace, over: Boolean) {
     val state = remember(w) { ComposerState(app, w) }
     LaunchedEffect(w, w.draft.version) { state.showDraft() }
     val keyboard = remember { FocusRequester() }
-    LaunchedEffect(w, app.composerFocus) { runCatching { keyboard.requestFocus() } }
+    val initial = remember(w) { app.composerFocus }
+    LaunchedEffect(w, app.composerFocus) {
+        if (app.composerFocus != initial || app.panelRequest == 0 && !w.editor.visible)
+            runCatching { keyboard.requestFocus() }
+    }
     LaunchedEffect(w, state.command, state.file) { state.findHints() }
     Column(
         Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 10.dp),

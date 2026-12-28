@@ -148,7 +148,10 @@ internal class PlatformDesk(val view: PullView) {
         else reset(next)
     }
 
-    fun load() = work({ it.snapshot() }, ::reset)
+    fun load() {
+        if (state?.servers?.isEmpty() == true) state = null
+        work({ it.snapshot() }, ::reset)
+    }
 
     fun fetch(snapshot: PlatformSnapshot) {
         forgetChecks()

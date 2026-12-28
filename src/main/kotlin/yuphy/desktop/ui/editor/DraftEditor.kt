@@ -11,8 +11,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.text.TextLayoutResult
@@ -40,7 +44,7 @@ internal fun EditButtons(app: App, w: Workspace, tab: Tab.OpenFile) {
         Action(tr("Edit", "Изменить"), Look.SOFT, small = true) { w.editor.edit(tab) }
         return
     }
-    Action(tr("View", "Просмотр"), Look.QUIET, small = true, enabled = !draft.saving) {
+    Action(tr("Switch to view", "К просмотру"), Look.QUIET, small = true, enabled = !draft.saving) {
         app.closing.view(w, tab)
     }
     Tip(if (MAC) "⌘S" else "Ctrl+S") {
@@ -48,7 +52,7 @@ internal fun EditButtons(app: App, w: Workspace, tab: Tab.OpenFile) {
             tr("Save", "Сохранить"),
             Look.MAIN,
             small = true,
-            enabled = draft.dirty && !draft.saving,
+            enabled = draft.dirty && !draft.saving && !tab.missing,
         ) {
             w.editor.save(tab)
         }
@@ -59,6 +63,7 @@ internal fun EditButtons(app: App, w: Workspace, tab: Tab.OpenFile) {
 @Composable
 internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, draft: FileDraft) {
     app.live()
+    var target by remember(draft) { mutableStateOf<Int?>(null) }
     val keyboard = remember { FocusRequester() }
     val start = w.editor.findStart
     val source = draft.source
@@ -71,6 +76,7 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
     var jumped by remember(draft, source) { mutableStateOf(false) }
     fun update(next: TextFieldValue) {
         if (draft.saving) return
+        target = null
         jumped = false
         if (value.text != next.text) {
             // A delayed search must not select another match while the user is typing.
@@ -93,12 +99,15 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
                 }
             }
         else null
-    LaunchedEffect(draft, tab.jump, w.editor.findRequest, app.closing.pending) {
-        if (w.editor.findRequest == 0 && app.closing.pending == null) keyboard.requestFocus()
-    }
-    LaunchedEffect(draft, tab.jump) {
-        if (tab.line > 0 && draft.caret == 0)
-            update(value.copy(selection = TextRange(lineStart(text, tab.line))))
+    LaunchedEffect(
+        draft,
+        tab.jump,
+        w.editor.focusEvent,
+        w.editor.findRequest,
+        app.closing.pending,
+    ) {
+        if (!w.editor.treeFocus && w.editor.findRequest == 0 && app.closing.pending == null)
+            keyboard.requestFocus()
     }
     draft.problem?.let { Note(it, Modifier.padding(8.dp), c.bad) }
     draft.conflict?.let { ConflictNotice(app, w, tab, it.text != null) }
@@ -109,6 +118,28 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
         }
         val navigation = rememberCoroutineScope()
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+        LaunchedEffect(tab.jump, layout, scroll.viewportSize) {
+            val measured = layout ?: return@LaunchedEffect
+            if (
+                tab.handledJump == tab.jump ||
+                    tab.line <= 0 ||
+                    !tab.selectLine ||
+                    draft.saving ||
+                    scroll.viewportSize == 0 ||
+                    measured.layoutInput.text.text != text
+            )
+                return@LaunchedEffect
+            val offset = lineStart(text, tab.line)
+            update(value.copy(selection = TextRange(offset)))
+            target = offset
+            jumped = true
+            scroll.scrollTo(
+                (measured.getCursorRect(offset).top.toInt() - scroll.viewportSize / 3)
+                    .coerceAtLeast(0)
+            )
+            tab.handledJump = tab.jump
+        }
+        val tint = c.accent.copy(alpha = 0.13f)
         LaunchedEffect(selection, layout) {
             if (selection?.row == null) return@LaunchedEffect
             val current =
@@ -135,7 +166,16 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
                         .fillMaxHeight()
                         .padding(end = 12.dp)
                         .verticalScroll(scroll)
+                        .drawBehind {
+                            val pos = target ?: return@drawBehind
+                            val measured = layout ?: return@drawBehind
+                            if (pos <= measured.layoutInput.text.length) {
+                                val rect = measured.getCursorRect(pos)
+                                drawRect(tint, Offset(0f, rect.top), Size(size.width, rect.height))
+                            }
+                        }
                         .focusRequester(keyboard)
+                        .onFocusChanged { if (it.isFocused) w.editor.treeFocus = false }
                         .onPreviewKeyEvent { event ->
                             if (event.type != KeyEventType.KeyDown || draft.saving)
                                 return@onPreviewKeyEvent false
@@ -221,8 +261,11 @@ private fun DraftStatus(app: App, w: Workspace, tab: Tab.OpenFile, draft: FileDr
     ) {
         Note(
             when {
-                draft.saving -> tr("Saving…", "Сохранение…")
-                draft.dirty -> tr("Unsaved", "Не сохранено")
+                draft.saving -> tr("Saving…", "Сохраняем…")
+                draft.problem != null || draft.conflict != null ->
+                    tr("Save failed", "Не удалось сохранить")
+                tab.missing -> tr("Missing", "Файл не найден")
+                draft.dirty -> tr("Unsaved changes", "Есть изменения")
                 else -> tr("Saved", "Сохранено")
             },
             color = if (draft.dirty) c.warn else c.mute,

@@ -115,6 +115,41 @@ internal fun projectTests(b: Bench) {
         same(2, ChatJson.read(Files.readString(f2)).chats.size)
     }
 
+    test(
+        "terminal: change the last interpretation twice without another process or history entry"
+    ) {
+        val c = ws.console
+        val ansi = charset("windows-1251")
+        val command = "echo text"
+        onUi {
+            c.clear()
+            c.nextEncoding = ansi
+            c.run(" ")
+            same(ansi, c.nextEncoding)
+            c.run(command)
+            same(ansi, c.runningEncoding)
+            same(null, c.nextEncoding)
+        }
+        waitFor("retained output") { !c.busy && c.canReadAgain }
+        val history = onUi { c.history.toList() }
+        val original = onUi { c.lines.toList() }
+        onUi {
+            c.nextEncoding = ansi
+            c.readAgain(Charsets.UTF_16BE)
+        }
+        waitFor("alternate view") { c.lines != original }
+        onUi { c.readAgain(null) }
+        waitFor("original view") { c.lines == original }
+        onUi {
+            same(history, c.history)
+            same(ansi, c.nextEncoding)
+            same(null, c.runningEncoding)
+            c.clear()
+            yes(!c.canReadAgain)
+            c.nextEncoding = null
+        }
+    }
+
     test("the console: output line by line, folders, stopping") {
         onUi {
             ws.console.clear()

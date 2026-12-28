@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.6) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.7) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.6/yuphy-ide-1.7.6.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.7/yuphy-ide-1.7.7.tgz
 yuphy .
 ```
 
@@ -358,6 +358,7 @@ In this example, the connection dropped after three clarifications about an astr
 
 #### Project files and permissions
 
+- **Work without a model.** In Code, start a file or folder from the project card. Hide the chat to make room for the editor. A pending request is marked next to **Show chat**. The file header shows the path and editing mode. If a file moves and its identity is uncertain, locate it or save a new copy.
 - **Start from scratch.** Choose **Create project**, name the new folder and choose its parent. In **Project**, choose **New file** or **New folder**. Use **Create** for the root or the **…** menu on a folder for a child. Right-click an entry or press F2 on a focused row to rename it. Save any edits first. An existing name is never replaced.
 
 - **Attach a project file.** In Code, open **Project** and drag a file from the tree into the chat. Release it inside the highlighted area to add it to your draft. Press Esc or release outside the chat to cancel. Your text stays in place. Dropping the same file twice adds it once. Send the message when you are ready.
@@ -394,7 +395,9 @@ For a Java program with a main method, **Check console output** groups print sta
 
 For a regular commit, filenames are matched literally. Selecting `[a].tsx` leaves `a.tsx` untouched. You can also select a deletion or rename already staged in Git.
 
-- **Commit.** Select files and click **Write it for me**. The draft appears in the editable message field with your team's template (`[{task}] {message}`). If a task number is missing, enter it or click again to skip it. When bb writes the draft, Git history stays on your computer. Review the message and click **Commit** to check for secrets, conflict markers and debugging leftovers.
+- **Pull Requests.** Use **Back to project** or any left panel to leave the wide view. With no remote, open the connection guide and check the local Git configuration again. The IDE never adds a remote for you.
+- **Local review.** Navigate findings by line or with **Previous** and **Next**. Resolve possible secrets and conflict markers first. Advisory findings require explicit confirmation for the same files. Push is separate.
+- **Commit.** Select files and click **Write it for me**. The draft appears in the editable message field with your team's template (`[{task}] {message}`). If a task number is missing, enter it or click again to skip it. When bb writes the draft, Git history stays on your computer. Review the message and click **Create commit** to check for secrets, conflict markers and debugging leftovers.
 - **Branches.** Press the name of the branch at the top, or Ctrl+B: find, switch, create, update, push, merge, rename, delete. See [below](#branches).
 - **Git Flow.** The icon with branches on the left: a picture of all the branches, and the way of a change step by step. See [below](#git-flow).
 
@@ -445,7 +448,7 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 ### Themes and layout
 
 - **Panels.** The three buttons at the top right show or hide the left sidebar, bottom panel and editor independently. Hiding the editor keeps your tabs open. Opening a file shows the editor again.
-- **Terminal.** On Windows the shell name and output encoding appear together. If a command prints unreadable text, choose **OEM 866** or **UTF-8** for the next command. The next run returns to **Auto**. Press Ctrl+J to toggle the terminal below the workspace. Drag its top edge to resize it. It runs commands in the project folder and shows the agent’s output. Interactive and full-screen programs are unsupported.
+- **Terminal.** On Windows the shell name and output encoding appear together. If a command prints unreadable text, choose **Windows-1251**, **OEM 866** or **UTF-8** for the next command. **Read as…** reinterprets the last retained output in memory without running the command again. Auto detection is an estimate. The next run returns to **Auto**. Press Ctrl+J to toggle the terminal below the workspace. Drag its top edge to resize it. It runs commands in the project folder and shows the agent’s output. Interactive and full-screen programs are unsupported.
 - **Appearance.** Choose Dark, Light, Midnight or Paper from the theme menu at the top right. The window icon follows the theme’s accent and panel colors, including custom color previews. Settings → General has previews, a switch for animations and the English and Russian language options.
 - **Custom colors.** In Settings → General, check “Customize colors”. Pick an interface element or a Git Flow branch type and use the sliders or paste a hex color. The preview adjusts contrast for readability. Save keeps the colors for this theme. Uncheck the box to use the preset without losing your colors. “Reset colors” clears only the selected theme’s overrides.
 
@@ -670,7 +673,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.6) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.7) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -693,7 +696,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.6/yuphy-ide-1.7.6.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.7/yuphy-ide-1.7.7.tgz
 yuphy .
 ```
 
@@ -1020,6 +1023,7 @@ IDE передаёт переписку и список доступных ин�
 
 #### Работа с файлами и доступ
 
+- **Работа без модели.** В режиме «Код» создайте файл или папку из карточки проекта. Сверните чат, чтобы расширить редактор. Рядом с кнопкой «Показать чат» появится подсказка, если нужен ответ. В шапке файла видны путь и режим. Если файл переместили и его не удалось опознать, найдите его или сохраните новую копию.
 - **Начать с нуля.** Нажмите **Создать проект**, назовите новую папку и выберите, где её создать. В панели **Проект** нажмите **Новый файл** или **Новая папка**. Для корня используйте **Создать**, для вложенных файлов откройте **…** у папки. Чтобы переименовать файл или папку, откройте меню правой кнопкой или нажмите F2 на строке в фокусе. Сначала сохраните правки. Занятое имя заменить нельзя.
 
 - **Вложение из проекта.** В режиме «Код» откройте панель **Проект** и перетащите файл из дерева в чат. Отпустите его в подсвеченной области, чтобы добавить в черновик. Для отмены нажмите Esc или отпустите файл за пределами чата. Набранный текст сохранится. Если перетащить тот же файл ещё раз, второй копии не появится. Сообщение отправляете вы.
@@ -1056,7 +1060,9 @@ IDE передаёт переписку и список доступных ин�
 
 При обычном коммите имена файлов учитываются буквально. Если выбрать `[a].tsx`, файл `a.tsx` останется без изменений. Можно выбрать уже подготовленные в Git удаление или переименование.
 
-- **Коммит.** Отметьте файлы и нажмите «Написать за меня». В поле сообщения появится черновик по шаблону команды (`[{task}] {message}`). Если номера задачи нет, введите его или нажмите кнопку ещё раз, чтобы пропустить. При подготовке черновика через bb история Git остаётся на компьютере. Текст можно поправить. По кнопке «Закоммитить» программа проверит изменения на секреты, метки конфликтов и отладочный код.
+- **Pull Requests.** Нажмите «К проекту» или выберите панель слева для выхода из широкого режима. Если нет удалённого репозитория, откройте справку и проверьте локальные настройки Git ещё раз. IDE сама не добавляет адрес.
+- **Проверка коммита.** Переходите по строкам либо кнопками «Предыдущая» и «Следующая». Сначала устраните возможные секреты и метки конфликтов. Для советов нужно явное подтверждение с теми же файлами. Отправка на сервер выполняется отдельно.
+- **Коммит.** Отметьте файлы и нажмите «Написать за меня». В поле сообщения появится черновик по шаблону команды (`[{task}] {message}`). Если номера задачи нет, введите его или нажмите кнопку ещё раз, чтобы пропустить. При подготовке черновика через bb история Git остаётся на компьютере. Текст можно поправить. По кнопке «Создать коммит» программа проверит изменения на секреты, метки конфликтов и отладочный код.
 - **Ветки.** Нажмите на имя ветки вверху или Ctrl+B: найти, перейти, создать, обновить, отправить, влить, переименовать, удалить. Подробнее [ниже](#ветки).
 - **Git Flow.** Значок с ветками слева: схема всех веток и путь правки по шагам. Подробнее [ниже](#git-flow-1).
 
@@ -1107,7 +1113,7 @@ IDE передаёт переписку и список доступных ин�
 ### Темы и панели
 
 - **Панели.** Три кнопки справа вверху независимо скрывают и возвращают левую панель (Ctrl+Shift+L), нижнюю панель и редактор (Ctrl+Shift+R). Вкладки остаются открытыми. При открытии файла редактор появляется снова. На macOS используйте ⌘ вместо Ctrl.
-- **Терминал.** В Windows рядом с оболочкой видна кодировка вывода. Если буквы искажены, выберите **OEM 866** или **UTF-8** для одной команды. Затем вернётся режим **Авто**. Ctrl+J открывает и скрывает терминал под рабочей областью. Чтобы изменить высоту, потяните за верхнюю границу. Терминал запускает команды в папке проекта и показывает вывод команд агента. Программы, которые задают вопросы или рисуют на весь экран, в нём не работают.
+- **Терминал.** В Windows рядом с оболочкой видна кодировка вывода. Если буквы искажены, выберите **Windows-1251**, **OEM 866** или **UTF-8** для одной команды. «Прочитать иначе» меняет кодировку последнего доступного вывода в памяти без повторного запуска. Автоматический выбор может ошибаться. Затем вернётся режим **Авто**. Ctrl+J открывает и скрывает терминал под рабочей областью. Чтобы изменить высоту, потяните за верхнюю границу. Терминал запускает команды в папке проекта и показывает вывод команд агента. Программы, которые задают вопросы или рисуют на весь экран, в нём не работают.
 - **Оформление.** Справа вверху можно выбрать тему «Тёмная», «Светлая», «Полночь» или «Бумага». Значок окна берёт цвета акцента и панелей из темы, в том числе при предпросмотре своих цветов. В разделе «Настройки → Общие» есть образцы тем, переключатель анимаций и выбор языка.
 - **Свои цвета.** В разделе «Настройки → Общие» включите «Настроить цвета вручную». Выберите элемент окна или тип ветки Git Flow. Подберите цвет ползунками или вставьте HEX-код. При необходимости программа подправит контраст для читаемости. Нажмите «Сохранить». Если снять галочку, свои цвета останутся в памяти. «Сбросить цвета» очистит только правки выбранной темы.
 

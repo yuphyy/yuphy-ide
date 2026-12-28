@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import yuphy.desktop.application.chat.RequestEdit
+import yuphy.desktop.application.editor.aroundPicker
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.MAC
 import yuphy.desktop.common.tr
@@ -35,8 +36,17 @@ internal fun RequestEditor(app: App, w: Workspace) {
             edit.draft.files.toList(),
             busy = w.answers.busy,
             attach = {
-                val files = FileDialogs(app.window).files(tr("Attach files", "Прикрепить файлы"))
-                if (files.isNotEmpty()) edit.draft.attach(files)
+                w.editor.aroundPicker(
+                    {
+                        if (app.workspace === w) {
+                            val files =
+                                FileDialogs(app.window)
+                                    .files(tr("Attach files", "Прикрепить файлы"))
+                            if (files.isNotEmpty() && app.workspace === w) edit.draft.attach(files)
+                        }
+                    },
+                    w::filesChanged,
+                )
             },
             cancel = {
                 w.answers.cancelEdit()

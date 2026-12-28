@@ -103,7 +103,10 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     fun showTalk(on: Boolean) {
         branchesShown = false
-        if (talking != on) sharing.close()
+        if (talking != on) {
+            sharing.close()
+            workspace?.console?.forgetOutput()
+        }
         if (talking != on) workspace?.selection?.takeGrant()
         if (talking != on) update { it.copy(mode = if (on) "chat" else "code") }
         focusComposer()
@@ -148,7 +151,10 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         }
         val info = services.projects.open(dir)
         val path = info.base().toString()
-        if (workspace?.project?.key() != info.key()) workspace?.selection?.takeGrant()
+        if (workspace?.project?.key() != info.key()) {
+            workspace?.selection?.takeGrant()
+            workspace?.console?.forgetOutput()
+        }
         sharing.close()
         project = workspaceOf(info, task, history)
         update {
@@ -181,6 +187,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
             )
 
         closing.request(listOf(workspace)) {
+            chatVisibility.remove(workspace)
             workspace.dispose()
             if (sharing.owner === workspace) sharing.close()
             open.values.remove(workspace)
@@ -206,9 +213,23 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     internal val panels = Panels()
     internal val fileDrag = ProjectFileDrag()
+    internal val chatVisibility = androidx.compose.runtime.mutableStateMapOf<Workspace, Boolean>()
+    internal var createEntry by mutableStateOf<yuphy.desktop.application.editor.ProjectEntry?>(null)
+    internal var panelRequest by mutableIntStateOf(0)
+    private val widePulls
+        get() =
+            workspace?.editor?.let {
+                it.visible && it.current is yuphy.desktop.application.editor.Tab.Pulls
+            } == true
+
     var side: Side?
-        get() = panels.left
+        get() = if (widePulls) null else panels.left
         set(value) {
+            if (value != null && widePulls) {
+                workspace?.editor?.leavePulls()
+                panelRequest++
+            }
+            if (value == Side.CHATS) workspace?.let { chatVisibility[it] = true }
             panels.left = value
         }
 

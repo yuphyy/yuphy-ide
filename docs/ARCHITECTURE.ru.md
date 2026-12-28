@@ -50,6 +50,10 @@ Main.kt собирает всё вместе, и больше никто не з
 | Результаты команд и решения проверяющих по кругам задачи | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | Открытый проект и его части | `application/project/Workspace.kt` |
 | Черновики и позиции редактора в проекте | `application/project/WorkspaceSession.kt`, `application/chat/MessageDraft.kt`, `application/editor/EditorTabs.kt` |
+| Локальный старт, видимость чата и возврат из Pull Requests | `ui/frame/FileStart.kt`, `ui/frame/WorkArea.kt`, `ui/pulls/LocalRepository.kt` |
+| Восстановление пути после закрытия диалога и проверка идентичности файла | `application/editor/FileRecovery.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/WindowsFileId.kt` |
+| Повторное чтение последнего вывода без запуска команды | `engine/process/TerminalText.java`, `application/project/Console.kt`, `ui/editor/ConsolePanel.kt` |
+| Повторная проверка файлов и ветки перед коммитом | `application/git/CommitPanel.kt`, `ui/git/CommitPanelView.kt` |
 | Создание и переименование в дереве проекта | `application/editor/ProjectEntry.kt`, `ui/side/FilesTree.kt`, `ui/frame/NewProject.kt` |
 | Предпросмотр документов в редакторе | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
 | Локальные движки документов, панель Excel в Windows и просмотр изображений | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |

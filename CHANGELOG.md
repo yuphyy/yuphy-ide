@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.7
+
+### Local files, terminal output and commit review
+
+- Start a project without a model, fold the chat and see the active path, editing mode and save status. F2 keeps focus in the project tree. Renames preserve open edits. If a move cannot be verified, locate the file or save a copy.
+- Return from Pull Requests to a panel in one click. Local setup guidance distinguishes a missing remote, an unsupported address and a Git read error.
+- On Windows, choose Windows-1251, OEM 866 or UTF-8 per command. Reinterpret the last available output in memory without rerunning the command.
+- Jump to each finding in the editor and see the selected files and branch before committing locally. Changed files invalidate earlier approval. Possible secrets and conflict markers block the commit.
+
+### Локальные файлы, вывод терминала и проверка коммита
+
+- Начните проект без модели, сверните чат и следите за путём файла, режимом и сохранением. F2 удерживает фокус в дереве. Переименование сохраняет открытые правки. Если перемещение нельзя подтвердить, можно найти файл или сохранить копию.
+- Из Pull Requests можно вернуться к нужной панели одним нажатием. Справка различает отсутствие удалённого репозитория, неподходящий адрес и ошибку чтения настроек Git.
+- В Windows можно выбрать Windows-1251, OEM 866 или UTF-8 для одной команды и перечитать последний доступный вывод из памяти без повторного запуска.
+- Переходите к каждому замечанию в редакторе и сверяйте выбранные файлы и ветку перед локальным коммитом. Изменение файлов отменяет прежнее согласие. Возможные секреты и метки конфликтов блокируют коммит.
+
 ## 1.7.6
 
 ### Start a project and pick up where you left off

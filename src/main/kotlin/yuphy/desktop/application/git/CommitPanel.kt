@@ -70,6 +70,7 @@ class CommitPanel(
     fun isChosen(change: Change): Boolean = change.path !in unchecked
 
     fun choose(change: Change, on: Boolean) {
+        if (doing != null) return
         if (on) unchecked.remove(change.path) else unchecked.add(change.path)
         forgetFindings()
     }
@@ -111,6 +112,7 @@ class CommitPanel(
 
     /** Everything on the branch is different now. */
     fun branchChanged() {
+        checked = null
         findings = emptyList()
         done = null
         problem = null
@@ -161,24 +163,108 @@ class CommitPanel(
 
     // ------------------------------------------------------------ the commit --
 
-    /** Looks at the added lines first; [anyway] makes the commit in spite of what was found. */
+    private data class Review(
+        val branch: String,
+        val head: String,
+        val files: List<Change>,
+        val digests: List<String>,
+    )
+
+    private var checked: Review? = null
+    internal val blocked
+        get() = findings.any { it.blocks() }
+
+    private fun CommitCheck.Finding.blocks() =
+        when (kind()) {
+            CommitCheck.Kind.SECRET,
+            CommitCheck.Kind.SECRET_FILE,
+            CommitCheck.Kind.CONFLICT -> true
+            else -> false
+        }
+
+    private fun digest(file: Path): String {
+        if (Files.isSymbolicLink(file)) return Files.readSymbolicLink(file).toString()
+        if (!Files.isRegularFile(file)) return ""
+        val hash = java.security.MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(file, java.nio.file.LinkOption.NOFOLLOW_LINKS).use { stream ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val size = stream.read(buffer)
+                if (size < 0) break
+                hash.update(buffer, 0, size)
+            }
+        }
+        return java.util.HexFormat.of().formatHex(hash.digest())
+    }
+
     fun commit(anyway: Boolean = false) {
         val text = message.trim()
         if (text.isEmpty()) return fail(tr("Write a message first.", "Сначала напишите сообщение."))
+        val branch = tree?.branch ?: return
+        val approved = if (anyway && !blocked) checked else null
+        val stale =
+            tr(
+                "The selection or files changed. Review again.",
+                "Изменились файлы или выбор. Проверьте ещё раз.",
+            )
         act(tr("Checking and committing…", "Проверяю и делаю коммит…"), null) { root, files ->
-            val found = if (anyway) emptyList() else CommitCheck.find(reader.texts(root, files))
-            val trouble = if (found.isEmpty()) reader.commit(root, files, text) else null
-            scope.ui {
-                findings = found
-                if (found.isEmpty()) finishCommit(text, trouble)
+            val now = reader.read()
+            if (
+                now.root != root ||
+                    now.branch != branch ||
+                    !now.changes.containsAll(files) ||
+                    (now.going != null && files != now.changes)
+            ) {
+                scope.ui {
+                    forgetFindings()
+                    refresh()
+                    fail(stale)
+                }
+                return@act
             }
+            fun snapshot() =
+                Review(
+                    branch,
+                    reader.head(root),
+                    files,
+                    files.map { digest(root.resolve(it.path)) },
+                )
+            val before = snapshot()
+            val found = CommitCheck.find(reader.texts(root, files))
+            val changed = approved != null && approved != before
+            val allowed =
+                if (anyway) approved == before && found.none { it.blocks() } else found.isEmpty()
+            if (!allowed) {
+                scope.ui {
+                    if (chosen == files && tree?.branch == branch) {
+                        findings = found
+                        checked = before.takeIf { found.isNotEmpty() }
+                    }
+                    if (changed || found.isEmpty()) fail(stale)
+                }
+                return@act
+            }
+            if (before != snapshot() || reader.read().branch != branch) {
+                scope.ui {
+                    forgetFindings()
+                    refresh()
+                    fail(stale)
+                }
+                return@act
+            }
+            val trouble = reader.commit(root, files, text)
+            val id = if (trouble == null) reader.head(root).take(8) else ""
+            scope.ui { finishCommit(text, trouble, id) }
         }
     }
 
-    private fun finishCommit(text: String, trouble: String?) {
+    private fun finishCommit(text: String, trouble: String?, id: String) {
         if (trouble == null) {
-            replaceMessage("")
-            done = tr("Committed: ", "Коммит сделан: ") + text.lineSequence().first()
+            forgetFindings()
+            if (message.trim() == text) replaceMessage("")
+            done =
+                tr("Commit created locally", "Коммит создан локально") +
+                    if (id.isEmpty()) "" else " · $id"
             committed()
         } else {
             problem = trouble
@@ -187,6 +273,7 @@ class CommitPanel(
     }
 
     fun forgetFindings() {
+        checked = null
         findings = emptyList()
         scope.changed()
     }

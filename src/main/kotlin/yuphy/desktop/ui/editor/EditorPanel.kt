@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.editor.recover
 import yuphy.desktop.application.git.GitFlow
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.MAC
@@ -33,19 +34,22 @@ import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Menu
 import yuphy.desktop.ui.kit.Tip
+import yuphy.desktop.ui.kit.WrapRow
 import yuphy.desktop.ui.kit.press
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.system.FileDialogs
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 
 /** Files and comparisons. */
 @Composable
-fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
+fun EditorPanel(app: App, w: Workspace, modifier: Modifier, folded: Boolean = false) =
     Column(modifier.background(c.panel, round(11)).clip(round(11))) {
         app.live()
         val tab = w.editor.current
         val history = remember(w.editor.tabs.firstOrNull { it is Tab.GitFlow }) { HistoryState() }
+        if (folded && tab == null) ShowChat(app, w)
         if (tab == null) {
             EmptyEditor(app, w)
             return@Column
@@ -55,6 +59,7 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             Modifier.fillMaxWidth().height(40.dp).padding(start = 8.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (folded) ShowChat(app, w)
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                 for (t in w.editor.tabs.toList()) key(t.key) {
                     TabButton(app, w, t, t === tab, menu)
@@ -114,6 +119,42 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
             }
         }
         Divider()
+        if (tab is Tab.OpenFile)
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(c.raise)
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Tip(tab.name, Modifier.weight(1f)) {
+                    Label(compactPath(tab.name), color = c.mute, lines = 1)
+                }
+                Label(
+                    if (tab.draft == null) tr("Viewing", "Просмотр") else tr("Editing", "Правка"),
+                    color = c.accent,
+                    lines = 1,
+                )
+            }
+        if (tab is Tab.OpenFile && tab.missing) {
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Label(tr("File moved or deleted", "Файл перемещён или удалён"), color = c.warn)
+                WrapRow {
+                    Action(tr("Locate file…", "Найти файл…"), Look.SOFT, small = true) {
+                        FileDialogs(app.window)
+                            .files(tr("Locate file", "Найти файл"))
+                            .singleOrNull()
+                            ?.let { w.editor.recover(tab, it, false) }
+                    }
+                    if (tab.draft != null || w.editor.content(tab)?.editSource != null)
+                        Action(tr("Save as…", "Сохранить как…"), Look.SOFT, small = true) {
+                            FileDialogs(app.window).saveCopy(tab.title)?.let {
+                                w.editor.recover(tab, it, true)
+                            }
+                        }
+                }
+            }
+        }
         if (tab is Tab.Pulls) yuphy.desktop.ui.pulls.PullTab(app, w)
         else if (tab is Tab.GitFlow) GitFlowTab(app, w, history)
         else
@@ -132,6 +173,16 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier) =
                 }
             }
     }
+
+@Composable
+private fun ShowChat(app: App, w: Workspace) {
+    Action(tr("Show chat", "Показать чат"), Look.SOFT, small = true) {
+        app.chatVisibility[w] = true
+        app.focusComposer()
+    }
+    if (w.conversations.all.any { w.answers.needsUser(it) })
+        Label(tr("Reply needed", "Нужен ответ"), color = c.warn)
+}
 
 @Composable
 private fun EmptyEditor(app: App, w: Workspace) {
@@ -230,7 +281,10 @@ private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean, menu: Tab
                         t is Tab.OpenFile && t.draft?.dirty == true -> "● "
                         t is Tab.Compare || t is Tab.Versions -> "± "
                         else -> ""
-                    }) + t.title,
+                    }) +
+                        (if (t is Tab.OpenFile && w.editor.tabs.count { it.title == t.title } > 1)
+                            compactPath(t.name, 36)
+                        else t.title),
                     color = if (active) p.ink else p.mute,
                     lines = 1,
                 )
@@ -247,3 +301,7 @@ private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean, menu: Tab
         }
     }
 }
+
+internal fun compactPath(name: String, limit: Int = 64) =
+    if (name.length <= limit) name
+    else name.take(limit / 3) + "…" + name.takeLast(limit - limit / 3 - 1)
