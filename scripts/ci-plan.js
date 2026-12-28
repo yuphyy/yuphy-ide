@@ -21,7 +21,7 @@ function checked(jobs, run, label) {
     if (matches.length !== 1) return false;
     const job = matches[0];
     if (job.run_id !== run.id || job.head_sha !== run.head_sha || !passed(job)) return false;
-    return [label, 'Tests', 'Program', 'Archive', ...extra].every(step => {
+    return [label, 'Compile test classes', 'Tests', 'Program', 'Archive', ...extra].every(step => {
       const results = job.steps.filter(result => result.name === step);
       return results.length === 1 && passed(results[0]);
     });

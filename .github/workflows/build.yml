@@ -77,9 +77,13 @@ jobs:
       - name: Format
         if: runner.os == 'Linux' && needs.plan.outputs.reuse != 'true'
         run: npm install --ignore-scripts && npm run format:check
+      - name: Compile test classes
+        if: needs.plan.outputs.reuse != 'true'
+        run: ./gradlew testClasses
+        shell: bash
       - name: Tests
         if: needs.plan.outputs.reuse != 'true'
-        run: ./gradlew selfTest
+        run: ./gradlew selfTest -PparallelDesktop=${{ runner.os == 'Windows' }}
         shell: bash
       - name: Program
         run: ./gradlew createDistributable
