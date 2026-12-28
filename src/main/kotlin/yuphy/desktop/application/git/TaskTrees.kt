@@ -34,6 +34,9 @@ data class WorkTask(
         get() = Path.of(repository)
 }
 
+/** A single observation of a checkout. Never retained between validations. */
+internal data class GitLayout(val common: Path, val admin: Path)
+
 class TaskTrees(
     internal val app: AppServices,
     internal val cancel: Cancel = Cancel(),
@@ -118,7 +121,7 @@ class TaskTrees(
     internal fun run(dir: Path, vararg args: String): String =
         raw(dir, *args).text().removeSuffix("\n").removeSuffix("\r")
 
-    internal fun result(dir: Path, vararg args: String): Git.Raw {
+    internal fun result(dir: Path, vararg args: String, input: ByteArray? = null): Git.Raw {
         check(
             listOf(
                     "GIT_DIR",
@@ -140,7 +143,7 @@ class TaskTrees(
                         put("GIT_TERMINAL_PROMPT", "0")
                         if (localOnly) put("GIT_NO_LAZY_FETCH", "1")
                     },
-                    null,
+                    input,
                     cancel,
                     *args,
                 )
@@ -151,14 +154,29 @@ class TaskTrees(
         return result
     }
 
-    internal fun raw(dir: Path, vararg args: String): Git.Raw {
-        val result = result(dir, *args)
+    internal fun raw(dir: Path, vararg args: String, input: ByteArray? = null): Git.Raw {
+        val result = result(dir, *args, input = input)
         check(result.ok()) {
             tr("Git failed", "Ошибка Git") +
                 " (${result.code()}): " +
                 Secrecy.mask(result.err().ifEmpty { result.text() }).take(1500)
         }
         return result
+    }
+
+    internal fun areCommits(dir: Path, heads: List<String>): Boolean {
+        val objectId = Regex("[0-9a-f]{40}([0-9a-f]{24})?")
+        if (heads.isEmpty() || !heads.all(objectId::matches)) return false
+        // Batch mode can exit successfully even for missing objects. Match every row and type.
+        val reply =
+            raw(
+                    dir,
+                    "cat-file",
+                    "--batch-check=%(objectname) %(objecttype)",
+                    input = heads.joinToString("\n", postfix = "\n").toByteArray(),
+                )
+                .text()
+        return reply == heads.joinToString("\n", postfix = "\n") { "$it commit" }
     }
 
     internal fun head(dir: Path) = run(dir, "rev-parse", "--verify", "HEAD")
@@ -168,14 +186,28 @@ class TaskTrees(
     internal fun admin(dir: Path) =
         Path.of(run(dir, "rev-parse", "--absolute-git-dir")).toRealPath()
 
-    internal fun repository(dir: Path): Path {
-        check(Path.of(run(dir, "rev-parse", "--show-toplevel")).toRealPath() == dir) { mismatch }
-        return Path.of(run(dir, "rev-parse", "--path-format=absolute", "--git-common-dir"))
-            .toRealPath()
+    internal fun repository(dir: Path): Path = layout(dir).common
+
+    internal fun layout(dir: Path): GitLayout {
+        val flags = arrayOf("--show-toplevel", "--git-common-dir", "--absolute-git-dir")
+        fun query(vararg options: String) =
+            raw(dir, "rev-parse", "--path-format=absolute", *options).text().removeSuffix("\n")
+        val lines = query(*flags).split('\n')
+        // rev-parse has no NUL separator. Read each field separately for names containing LF.
+        val names = if (lines.size == flags.size) lines else flags.map { query(it) }
+        val paths =
+            names.map {
+                val path = Path.of(if (yuphy.desktop.common.WINDOWS) it.removeSuffix("\r") else it)
+                check(path.isAbsolute) { mismatch }
+                path.toRealPath()
+            }
+        check(paths[0] == dir) { mismatch }
+        return GitLayout(paths[1], paths[2])
     }
 
-    internal fun idle(dir: Path) {
-        val admin = admin(dir)
+    internal fun idle(dir: Path) = checkIdle(admin(dir))
+
+    internal fun checkIdle(admin: Path) {
         val pending =
             UnfinishedGit.of(admin)
                 ?: listOf("index.lock", "locked", "sequencer", "BISECT_START").find {
@@ -199,8 +231,8 @@ class TaskTrees(
             tr("Enter a title, goal and base", "Укажите название, цель и основу")
         }
         check(!home.startsWith(origin) && !origin.startsWith(root)) { mismatch }
-        val common = repository(origin)
-        idle(origin)
+        val (common, adminDir) = layout(origin)
+        checkIdle(adminDir)
         val source =
             if (ref == "HEAD" || ref.matches(Regex("[a-fA-F0-9]{7,64}"))) ref
             else {
@@ -248,18 +280,15 @@ class TaskTrees(
 
     private fun identity(task: WorkTask): Path {
         check(read(task.id) == task && task.origin.toRealPath() == task.origin) { mismatch }
-        val common = repository(task.origin)
+        val (common, primary) = layout(task.origin)
         check(common.toString() == task.common) { mismatch }
         val dir = task.dir
         val link = dir.resolve(".git")
         check(Files.isRegularFile(link, NOFOLLOW_LINKS)) { interrupted }
-        check(dir.toRealPath() == dir && repository(dir) == common && branch(dir) == task.branch) {
-            mismatch
-        }
-        val admin = admin(dir)
-        check(admin.parent == common.resolve("worktrees") && admin != admin(task.origin)) {
-            mismatch
-        }
+        check(dir.toRealPath() == dir) { mismatch }
+        val (linked, admin) = layout(dir)
+        check(linked == common && branch(dir) == task.branch) { mismatch }
+        check(admin.parent == common.resolve("worktrees") && admin != primary) { mismatch }
         check(
             admin.resolve(Files.readString(admin.resolve("gitdir")).trimEnd()).toRealPath() == link
         ) {
@@ -276,7 +305,7 @@ class TaskTrees(
         check(run(task.dir, "merge-base", task.base, "HEAD") == task.base) {
             tr("The task base changed", "Основа задачи изменилась")
         }
-        idle(task.dir)
+        checkIdle(marker.parent)
     }
 
     internal fun clean(dir: Path, ignored: Boolean = false) {

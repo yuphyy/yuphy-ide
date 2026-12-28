@@ -122,6 +122,7 @@ fun main() {
     architectureTests()
     repositoryTests()
     worktreeTests()
+    yuphy.desktop.application.git.gitQueriesTests()
     taskReviewTests()
     taskOverlapTests()
     yuphy.desktop.domain.git.pullTests()
