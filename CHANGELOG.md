@@ -2,6 +2,18 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.4
+
+### Editing code
+
+- Selecting **Edit** keeps line numbers and syntax highlighting visible. Colors follow the current theme and update as you type.
+- Numbers follow the text as you scroll. A wrapped line gets one number, and blank lines keep their place. Numbers stay outside copied and saved text.
+
+### Редактирование кода
+
+- После нажатия **«Изменить»** номера строк и подсветка синтаксиса остаются на экране. Цвета соответствуют выбранной теме и обновляются при вводе.
+- При прокрутке номера движутся вместе с текстом. Пустые строки учитываются, а при переносе длинной строки её номер показывается один раз. В буфер обмена и файл номера не попадают.
+
 ## 1.7.3
 
 ### Codex CLI, PR drafts and safer commands
