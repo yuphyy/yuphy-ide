@@ -38,6 +38,7 @@
     "docs/ARCHITECTURE.ru.md",
     "AGENTS.md",
     "docs/CONTEXT.md",
+    "docs/context/*.md",
     "CHANGELOG.md",
     "SECURITY.md",
     "NOTICE.md",
