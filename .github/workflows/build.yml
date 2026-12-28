@@ -1,7 +1,5 @@
 # Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
-# Builds the program for every system and checks that its window opens.
-# A tag like v1.0.3 also makes a release, described by the section of CHANGELOG.md. The command yuphy takes the ready
-# program from there.
+# Only a tag push can publish, and its packages always come from that same run.
 name: build
 on:
   push:
@@ -13,8 +11,48 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tree: ${{ steps.source.outputs.tree }}
+      label: ${{ steps.source.outputs.label }}
+      reuse: ${{ steps.checks.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Identify the checked-out tree
+        id: source
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          if [[ -n "$PR" && "$(git show -s --format=%P HEAD)" == "$BASE $HEAD_SHA" ]]; then
+            echo "label=PR #$PR $BASE $tree" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the merged pull request
+        id: checks
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-plan.js
+
   build:
+    needs: plan
+    if: needs.plan.outputs.reuse != 'true' || startsWith(github.ref, 'refs/tags/')
     strategy:
       fail-fast: false
       matrix:
@@ -25,15 +63,22 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      # The jobs API exposes step names. Record what each runner actually verified.
+      - name: ${{ needs.plan.outputs.label || 'Verify source tree' }}
+        shell: bash
+        env:
+          EXPECTED_TREE: ${{ needs.plan.outputs.tree }}
+        run: test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
       - name: Format
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && needs.plan.outputs.reuse != 'true'
         run: npm install --ignore-scripts && npm run format:check
       - name: Tests
+        if: needs.plan.outputs.reuse != 'true'
         run: ./gradlew selfTest
         shell: bash
       - name: Program
@@ -84,7 +129,7 @@ jobs:
           path: dist/*
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success'
     needs: build
     runs-on: ubuntu-latest
     permissions:

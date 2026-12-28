@@ -634,7 +634,7 @@ npm install && npm run format  # lays out the sources, format:check only looks
 ./gradlew run
 ```
 
-`.github/workflows/build.yml` builds the program on all three systems and checks that its window opens.
+The [build workflow](.github/workflows/build.yml) tests pull requests on Windows, macOS and Linux and opens the packaged app. After a merge, GitHub can reuse the results for the exact tree it tested. Release packages are always built and checked again from the tag.
 
 **A release.** The owner updates the version in `package.json` and the texts, describes the release in [CHANGELOG.md](CHANGELOG.md), commits the changes and pushes the tag `v<version>`. GitHub builds the program for all the systems, checks that its window opens and publishes the release with that description.
 
@@ -1260,6 +1260,8 @@ bb – это IDE для агентов, которая стоит на серв
 ### Для разработчиков
 
 В [руководстве для участников](CONTRIBUTING.md#как-помочь-проекту) описано, как сообщить об ошибке, предложить функцию, запустить программу у себя и подключить тест.
+
+[Сборка на GitHub](.github/workflows/build.yml) проверяет каждый запрос на слияние на Windows, macOS и Linux и открывает собранную программу. После слияния GitHub может использовать результаты повторно, если дерево файлов в точности совпадает с проверенным. Пакеты для выпуска всегда собираются и проверяются заново по тегу.
 
 ### Лицензия
 
