@@ -36,7 +36,7 @@ Read [the project context](CONTEXT.md) and [the repository rules](../AGENTS.md) 
 
 - **Strings.** Put both languages together in `tr("Save", "Сохранить")` in Kotlin or `Lang.t("Save", "Сохранить")` in Java. For counts use `count(n, "file", "files", "файл", "файла", "файлов")`.
 - **Tests.** Cover new behavior. For a fix, reproduce the bug with a failing test first. Keep existing checks intact.
-- **Documentation.** Update both halves of [README](../README.md) for behavior changes, [English](ARCHITECTURE.md) and [Russian](ARCHITECTURE.ru.md) architecture guides for structural changes, and [CONTEXT.md](CONTEXT.md) for important decisions.
+- **Documentation.** Update both languages in the [README](../README.md) after every task, including changes to documentation and CI. Keep both [English](ARCHITECTURE.md) and [Russian](ARCHITECTURE.ru.md) architecture guides current. Use the [context index](CONTEXT.md) to find the relevant topic and record important decisions and their reasons there.
 
 Discuss new dependencies, external addresses, agent permissions, changes to user guarantees or removal of existing features with the owner first.
 
@@ -109,7 +109,7 @@ npm install
 
 - **Тексты.** Пишите оба перевода рядом. В Kotlin используйте `tr("Save", "Сохранить")`, в Java — `Lang.t("Save", "Сохранить")`. Для чисел подходит `count(n, "file", "files", "файл", "файла", "файлов")`.
 - **Тесты.** Добавьте тест на новое поведение. При исправлении ошибки сначала воспроизведите её тестом, который падает без исправления. Сохраните все существующие проверки.
-- **Документация.** При изменении поведения обновите обе части [README](../README.md). При изменении устройства программы поправьте описание архитектуры [на русском](ARCHITECTURE.ru.md) и [на английском](ARCHITECTURE.md). Причину важного решения запишите в [CONTEXT.md](CONTEXT.md).
+- **Документация.** После каждой задачи, включая правки документации и CI, обновите обе языковые части [README](../README.md). При изменении устройства программы поправьте описание архитектуры [на русском](ARCHITECTURE.ru.md) и [на английском](ARCHITECTURE.md). Найдите раздел по [оглавлению контекста](CONTEXT.md) и запишите там важное решение и его причину.
 
 Заранее согласуйте с владельцем новую библиотеку, внешний адрес, расширение прав агента, изменение обещаний пользователю или удаление существующей функции.
 

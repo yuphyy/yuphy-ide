@@ -646,7 +646,11 @@ systemProp.https.proxyPort=8080
 
 The [guides and screenshots](docs/) live together. [Launchers](launchers/) contains the startup scripts and the Windows executable builder. Use the `start` files in the project root to open the app.
 
-The engine is Java 21 (`src/main/java/yuphy/engine`), the program is Kotlin and Compose Desktop (`src/main/kotlin/yuphy/desktop`) in layers: `domain`, `application`, `infrastructure`, `ui`. What goes where and how to add a tool, a provider or a page of settings is in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Before a change read the rules in [AGENTS.md](AGENTS.md) and the reasons behind them in [CONTEXT.md](docs/CONTEXT.md), both in Russian: agents read them too, and the tests hold what a program can check.
+The Java 21 engine lives in `src/main/java/yuphy/engine`. The desktop app uses Kotlin and Compose Desktop in `src/main/kotlin/yuphy/desktop`. The [architecture guide](docs/ARCHITECTURE.md) maps each feature to its layer.
+
+Start with the [repository rules](AGENTS.md) and [project context](docs/CONTEXT.md), both in Russian. Follow the links for your task. For example, [editor decisions](docs/context/editor.md) explain how the IDE preserves edits, and [storage decisions](docs/context/storage.md) cover session recovery. The team’s per-task `.digital-agent/<task>/CONTEXT.md` is separate.
+
+Update the English and Russian sections of this README after every task. Describe how the feature or workflow works today. Release history belongs in the [changelog](CHANGELOG.md).
 
 ```
 ./gradlew selfTest     # all the tests against a fake provider, no key needed
@@ -1302,6 +1306,12 @@ bb – это IDE для агентов, которая стоит на серв
 В [руководстве для участников](docs/CONTRIBUTING.md#как-помочь-проекту) описано, как сообщить об ошибке, предложить функцию, запустить программу у себя и подключить тест.
 
 В [docs](docs/) собраны руководства и снимки экрана, в [launchers](launchers/) лежат сценарии запуска и сборки Windows-приложения. Для запуска используйте файлы `start` в корне проекта.
+
+Движок на Java 21 находится в `src/main/java/yuphy/engine`, приложение на Kotlin и Compose Desktop — в `src/main/kotlin/yuphy/desktop`. Найти нужный слой и пакет поможет [описание архитектуры](docs/ARCHITECTURE.ru.md).
+
+Начните с [правил репозитория](AGENTS.md) и [контекста проекта](docs/CONTEXT.md). В таблице выберите разделы по задаче. Например, в [решениях по редактору](docs/context/editor.md) описано сохранение правок, а в [разделе о данных](docs/context/storage.md) — восстановление сеанса. У команды агентов есть отдельный файл поручения `.digital-agent/<задача>/CONTEXT.md`.
+
+После каждой задачи обновляйте английскую и русскую части README. Описывайте текущие возможности и порядок работы. Историю выпусков оставляйте в [журнале изменений](CHANGELOG.md).
 
 [Сборка на GitHub](.github/workflows/build.yml) проверяет каждый запрос на слияние на Windows, macOS и Linux и открывает собранную программу. После слияния GitHub может использовать результаты повторно, если дерево файлов в точности совпадает с проверенным. Пакеты для выпуска всегда собираются и проверяются заново по тегу.
 
