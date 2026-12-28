@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import yuphy.desktop.application.editor.FileDraft
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.project.Workspace
@@ -96,6 +97,7 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
     draft.conflict?.let { ConflictNotice(app, w, tab, it.text != null) }
     Box(Modifier.weight(1f).fillMaxWidth()) {
         val scroll = rememberScrollState()
+        val navigation = rememberCoroutineScope()
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         LaunchedEffect(selection, layout) {
             if (selection?.row == null) return@LaunchedEffect
@@ -123,23 +125,11 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
                     .verticalScroll(scroll)
                     .focusRequester(keyboard)
                     .onPreviewKeyEvent { event ->
-                        if (
-                            event.key != Key.Tab ||
-                                event.type != KeyEventType.KeyDown ||
-                                event.isShiftPressed ||
-                                event.isCtrlPressed ||
-                                event.isMetaPressed ||
-                                draft.saving
-                        )
+                        if (event.type != KeyEventType.KeyDown || draft.saving)
                             return@onPreviewKeyEvent false
-                        val range = value.selection
-                        update(
-                            TextFieldValue(
-                                text.replaceRange(range.min, range.max, "\t"),
-                                TextRange(range.min + 1),
-                            )
-                        )
-                        true
+                        event.editDraft(value, ::update) { end ->
+                            navigation.launch { scroll.scrollTo(if (end) scroll.maxValue else 0) }
+                        }
                     },
                 readOnly = draft.saving,
                 visualTransformation =
@@ -153,6 +143,39 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
     }
     Divider()
     DraftStatus(app, w, tab, draft)
+}
+
+private fun KeyEvent.editDraft(
+    value: TextFieldValue,
+    update: (TextFieldValue) -> Unit,
+    scrollToEdge: (end: Boolean) -> Unit,
+): Boolean {
+    val range = value.selection
+    if (key == Key.Tab && !isShiftPressed && !isCtrlPressed && !isMetaPressed) {
+        update(
+            TextFieldValue(
+                value.text.replaceRange(range.min, range.max, "\t"),
+                TextRange(range.min + 1),
+            )
+        )
+        return true
+    }
+    val shortcut = if (isMetaPressed) MAC && !isCtrlPressed else isCtrlPressed
+    if (!shortcut || isAltPressed || value.composition != null) return false
+    val end =
+        when (key) {
+            Key.MoveHome,
+            Key.NumPadMoveHome -> false
+            Key.MoveEnd,
+            Key.NumPadMoveEnd -> true
+            else -> return false
+        }
+    val target = if (end) value.text.length else 0
+    val anchor = if (isShiftPressed) range.start else target
+    update(value.copy(selection = TextRange(anchor, target)))
+    // A repeated jump after manual scrolling need not change the selection.
+    scrollToEdge(end)
+    return true
 }
 
 private fun lineStart(text: String, line: Int): Int {

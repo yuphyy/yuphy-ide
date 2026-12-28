@@ -10,6 +10,9 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -18,6 +21,7 @@ import java.nio.file.Files
 import java.util.concurrent.FutureTask
 import javax.swing.SwingUtilities
 import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.common.MAC
 import yuphy.desktop.testing.*
 import yuphy.desktop.ui.chat.chatNodes
 import yuphy.desktop.ui.state.App
@@ -25,6 +29,61 @@ import yuphy.desktop.ui.theme.*
 import yuphy.engine.testing.FakeProvider
 
 internal fun draftAppearanceTests() {
+    test("editor: Ctrl+End and Ctrl+Home reveal the caret even after scrolling away") {
+        val source = "int x; // Строка\n".repeat(2002)
+        editorScene(source, DARK) {
+            same(1, numbers().first())
+            jump(Key.MoveEnd)
+            same(TextRange(source.length), field()[SemanticsProperties.TextSelectionRange])
+            same(2003, numbers().last())
+            val scroll =
+                chatNodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config }
+            yes(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, -900f))
+            // Finish the animated accessibility scroll on the scene clock.
+            chatNodes()
+            render(System.nanoTime() + 1_000_000_000L).close()
+            yes(numbers().last() < 2003)
+            same(TextRange(source.length), field()[SemanticsProperties.TextSelectionRange])
+            jump(Key.MoveEnd)
+            same(2003, numbers().last())
+            jump(Key.MoveHome)
+            same(TextRange.Zero, field()[SemanticsProperties.TextSelectionRange])
+            same(1, numbers().first())
+            same(source, field()[SemanticsProperties.EditableText].text)
+        }
+    }
+    test("editor: Shift extends from the original anchor to either end across wrapped lines") {
+        val source = "int n;\n" + "long ".repeat(600) + "конец 🎫"
+        editorScene(source, LIGHT) {
+            val anchor = 4
+            yes(field()[SemanticsActions.SetSelection].action!!.invoke(anchor, anchor, false))
+            chatNodes()
+            jump(Key.MoveEnd, shift = true)
+            same(TextRange(anchor, source.length), field()[SemanticsProperties.TextSelectionRange])
+            val range =
+                chatNodes()
+                    .mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }
+                    .single()
+            yes(range.maxValue() > 0)
+            same(range.maxValue(), range.value())
+            jump(Key.MoveHome, shift = true)
+            same(TextRange(anchor, 0), field()[SemanticsProperties.TextSelectionRange])
+            same(0f, range.value())
+        }
+    }
+    test("editor: keypad jumps use the unsaved draft and Tab inserts at the new caret") {
+        editorScene("int x;", LIGHT) {
+            val edited = "int x;\n".repeat(90) + "return x;"
+            replace(edited)
+            jump(Key.NumPadMoveHome, command = MAC)
+            same(1, numbers().first())
+            jump(Key.NumPadMoveEnd, command = MAC)
+            same(91, numbers().last())
+            same(TextRange(edited.length), field()[SemanticsProperties.TextSelectionRange])
+            yes(sendKeyEvent(KeyEvent(Key.Tab, KeyEventType.KeyDown)))
+            same(edited + "\t", field()[SemanticsProperties.EditableText].text)
+        }
+    }
     test("editor: Edit keeps Java token colors and raw offsets through selection and typing") {
         val initial = "public class A {\n\t/* Привет\n\t   мир */ int n = 12;\n}"
         editorScene(initial, DARK) {
@@ -104,6 +163,20 @@ internal fun draftAppearanceTests() {
 
 private fun AnnotatedString.colorAt(word: String) =
     spanStyles.firstOrNull { text.indexOf(word) in it.start until it.end }?.item?.color
+
+private fun ImageComposeScene.jump(key: Key, shift: Boolean = false, command: Boolean = false) {
+    fun event(type: KeyEventType) =
+        KeyEvent(
+            key,
+            type,
+            isCtrlPressed = !command,
+            isMetaPressed = command,
+            isShiftPressed = shift,
+        )
+    yes(sendKeyEvent(event(KeyEventType.KeyDown)))
+    sendKeyEvent(event(KeyEventType.KeyUp))
+    repeat(3) { chatNodes() }
+}
 
 private fun ImageComposeScene.field() =
     chatNodes().single { SemanticsActions.SetText in it.config }.config
