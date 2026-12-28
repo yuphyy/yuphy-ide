@@ -137,6 +137,7 @@ class Workspace(
         pulls.stop()
         answers.dispose()
         console.stop()
+        console.clear()
         commits.cancelMessage()
         branches.stop()
         scope.dispose()
@@ -192,8 +193,8 @@ class Workspace(
             return scope.flash(
                 tr("Enable Git in Commit first.", "Сначала включите Git на панели «Коммит».")
             )
-        pulls.task = task
-        editor.show(Tab.Pulls())
+        if (task != null) pulls.task = task
+        editor.show(editor.tabs.filterIsInstance<Tab.Pulls>().firstOrNull() ?: Tab.Pulls())
     }
 
     fun showGitFlow() {

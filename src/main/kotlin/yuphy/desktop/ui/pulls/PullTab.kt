@@ -38,6 +38,8 @@ internal enum class Section {
         }
 }
 
+internal val LocalPullView = compositionLocalOf<PullView?> { null }
+
 internal class PullView(val app: App, val workspace: Workspace) {
     val center = workspace.pulls
     val desk = PlatformDesk(this)
@@ -73,7 +75,7 @@ internal class PullView(val app: App, val workspace: Workspace) {
 
 @Composable
 internal fun PullTab(app: App, w: Workspace) {
-    val view = remember(w, w.editor.current) { PullView(app, w) }
+    val view = LocalPullView.current ?: remember(w) { PullView(app, w) }
     app.live()
     if (!w.scope.gitEnabled)
         return Label(
@@ -81,8 +83,16 @@ internal fun PullTab(app: App, w: Workspace) {
             Modifier.padding(16.dp),
         )
     val desk = view.desk
-    DisposableEffect(view) { onDispose { desk.stop() } }
-    LaunchedEffect(view) { desk.load() }
+    if (desk.task != view.center.task && view.center.task != null)
+        LaunchedEffect(view.center.task) { desk.select(view.center.task) }
+    DisposableEffect(view) {
+        onDispose {
+            desk.stop()
+            view.confirm = null
+            desk.transfer = null
+        }
+    }
+    LaunchedEffect(view) { if (desk.state == null) desk.load() }
     val hub =
         desk.state?.let { state ->
             state.server
@@ -202,6 +212,7 @@ private fun Toolbar(view: PullView) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ReturnToProject(view)
         Action(
             tr("Platform", "Платформа"),
             Look.SOFT,
@@ -327,12 +338,21 @@ private fun PullList(view: PullView, modifier: Modifier) {
             items(found, key = { it.revision.id }) { p -> PullTile(view, p) }
             if (found.isEmpty())
                 item {
-                    Note(
-                        tr(
-                            "No matches on loaded pages.",
-                            "На загруженных страницах совпадений нет.",
-                        )
-                    )
+                    if (!center.busy && center.problem == null) {
+                        if (f == PullFilter())
+                            Note(tr("No open pull requests yet.", "Открытых запросов пока нет."))
+                        else {
+                            Note(
+                                tr(
+                                    "No results for these filters.",
+                                    "По этим фильтрам ничего не найдено.",
+                                )
+                            )
+                            Action(tr("Reset filters", "Сбросить фильтры"), Look.SOFT) {
+                                view.filter = PullFilter()
+                            }
+                        }
+                    }
                 }
             if (center.next != null)
                 item {

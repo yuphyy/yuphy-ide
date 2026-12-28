@@ -50,6 +50,7 @@ internal data class PlatformSnapshot(
     val github: Boolean,
     val jobs: List<PullJob>,
     val owner: Path,
+    val configured: Boolean = servers.isNotEmpty(),
 ) {
     val profile
         get() =
@@ -176,7 +177,10 @@ internal class PlatformRepository(val app: AppServices, base: Path, val cancel: 
     }
 
     fun servers(folder: Path = root): List<GitServer> =
-        git.run(folder, "remote")
+        readServers(folder, git.run(folder, "remote"))
+
+    private fun readServers(folder: Path, names: String): List<GitServer> =
+        names
             .lines()
             .filter {
                 it.matches(Regex("[A-Za-z0-9_][A-Za-z0-9._/-]*")) && ".." !in it && privacy.safe(it)
@@ -192,10 +196,11 @@ internal class PlatformRepository(val app: AppServices, base: Path, val cancel: 
 
     fun snapshot(): PlatformSnapshot {
         val book = read()
-        val servers = servers()
+        val names = git.run(root, "remote")
+        val servers = readServers(root, names)
         val github =
             servers.any { PullRemote.github(it.fetch.address) != null } &&
-                git.run(root, "remote").lines().count { it.isNotBlank() } == 1
+                names.lines().count { it.isNotBlank() } == 1
         val branches =
             git.run(root, "for-each-ref", "--format=%(refname:strip=2)", "refs/heads/")
                 .lines()
@@ -212,6 +217,7 @@ internal class PlatformRepository(val app: AppServices, base: Path, val cancel: 
             github,
             work.jobs(),
             root,
+            names.isNotBlank(),
         )
     }
 

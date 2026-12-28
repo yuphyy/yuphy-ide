@@ -71,6 +71,26 @@ private fun refused(action: () -> Unit) {
 }
 
 internal fun platformTests() {
+    test("local Git distinguishes missing and rejected remotes without network access") {
+        val net = LocalTransport()
+        TrialFixture(net).use { f ->
+            val service = PlatformRepository(f.app, f.repo)
+            yes(!service.snapshot().configured)
+            for (url in
+                listOf("file:///local", "https://account:password@internal.example/path", ssh)) {
+                sh(f.repo, "git", "remote", "add", "bad", url)
+                if (url == ssh) sh(f.repo, "git", "remote", "set-url", "--add", "bad", https)
+                val result = service.snapshot()
+                yes(result.configured && result.servers.isEmpty())
+                yes(!result.toString().contains("password"))
+                sh(f.repo, "git", "remote", "add", "good", https)
+                same("good", service.snapshot().servers.single().name)
+                sh(f.repo, "git", "remote", "remove", "good")
+                sh(f.repo, "git", "remote", "remove", "bad")
+            }
+            yes(net.transfers.isEmpty())
+        }
+    }
     test(
         "Git + Web publishes only a confirmed SHA, verifies the web form and keeps manual PR history separate from Git"
     ) {

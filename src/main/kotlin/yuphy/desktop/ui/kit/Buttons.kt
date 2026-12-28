@@ -23,6 +23,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -75,6 +76,7 @@ fun Action(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     small: Boolean = false,
+    lines: Int = 1,
     onClick: () -> Unit,
 ) {
     val p = c
@@ -122,7 +124,7 @@ fun Action(
             weight =
                 if (look == Look.MAIN || look == Look.SOFT) FontWeight.SemiBold
                 else FontWeight.Normal,
-            lines = 1,
+            lines = lines,
         )
     }
 }
@@ -168,7 +170,10 @@ fun IconButton(
                     enabled,
                     onClick = onClick,
                 )
-                .semantics { contentDescription = name },
+                .semantics {
+                    contentDescription = name
+                    if (active) selected = true
+                },
             contentAlignment = Alignment.Center,
         ) {
             icon.Draw(if (active) c.accent else c.mute, glyph.dp)

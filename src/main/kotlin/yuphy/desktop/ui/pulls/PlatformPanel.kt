@@ -33,34 +33,35 @@ internal fun PlatformPanel(d: PlatformDesk) {
         Column(Modifier.fillMaxSize()) {
             PlatformHeader(d, s)
             Divider()
+            if (s == null || s.servers.isEmpty()) {
+                LocalRepository(d, s)
+                return@Column
+            }
             if (d.issue.isNotEmpty() || d.info.isNotEmpty() || d.busy)
                 Label(
                     if (d.busy) tr("Checking…", "Проверяю…") else d.issue.ifBlank { d.info },
                     Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
                     color = if (d.issue.isBlank()) c.accent else c.warn,
                 )
-            if (s != null)
-                key(editing) {
-                    Box(
-                        Modifier.fillMaxSize()
-                            .background(c.bg)
-                            .verticalScroll(rememberScrollState()),
-                        contentAlignment = Alignment.TopCenter,
+            key(editing) {
+                Box(
+                    Modifier.fillMaxSize().background(c.bg).verticalScroll(rememberScrollState()),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Column(
+                        Modifier.widthIn(max = 930.dp).fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Column(
-                            Modifier.widthIn(max = 930.dp).fillMaxWidth().padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            if (editing) PlatformSettings(d, s)
-                            else {
-                                ProjectCard(d, s)
-                                if (s.profile.mode == PlatformMode.WEB) Registry(d, s)
-                                ProposalPicker(d, s)
-                                d.proposal?.let { key(it) { ProposalCard(d, s, it) } }
-                            }
+                        if (editing) PlatformSettings(d, s)
+                        else {
+                            ProjectCard(d, s)
+                            if (s.profile.mode == PlatformMode.WEB) Registry(d, s)
+                            ProposalPicker(d, s)
+                            d.proposal?.let { key(it) { ProposalCard(d, s, it) } }
                         }
                     }
                 }
+            }
         }
         if (d.view.confirm != null) Confirmation(d.view)
     }
@@ -85,9 +86,10 @@ private fun PlatformHeader(d: PlatformDesk, s: PlatformSnapshot?) {
                     size = 17.sp,
                     lines = 1,
                 )
+                ReturnToProject(d.view)
                 if (showActions && !compact) PlatformActions(d)
                 if (d.busy) Action(tr("Stop", "Остановить"), Look.SOFT, small = true) { d.stop() }
-                else if (!d.editing || s?.server == null)
+                else if (s != null && s.servers.isNotEmpty() && (!d.editing || s.server == null))
                     IconButton(Icons.refresh, tr("Refresh", "Обновить"), size = 28) { d.load() }
             }
             if (showActions && compact) WrapRow { PlatformActions(d) }

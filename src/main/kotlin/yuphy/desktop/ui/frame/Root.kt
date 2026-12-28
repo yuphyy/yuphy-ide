@@ -202,11 +202,13 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
 internal fun keyName(k: String) = if (MAC) "⌘$k" else "Ctrl+$k"
 
 internal fun App.toggleLeftPanel() {
-    panels.toggleLeft()
+    if (side == null) side = panels.lastLeft else panels.toggleLeft()
     if (side == null) focusComposer()
 }
 
 internal fun App.toggleRightPanel(w: Workspace) {
+    if (w.editor.visible && w.editor.current is Tab.Pulls)
+        return w.editor.leavePulls(restore = true)
     w.editor.toggle()
     if (!w.editor.visible) focusComposer()
 }

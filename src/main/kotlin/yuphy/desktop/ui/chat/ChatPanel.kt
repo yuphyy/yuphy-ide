@@ -31,9 +31,18 @@ import yuphy.desktop.ui.theme.c
 
 /** The middle of the window: the conversation and the composer. */
 @Composable
-fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
+fun ChatPanel(app: App, w: Workspace, modifier: Modifier, start: @Composable () -> Unit) {
     app.live()
     val chat = w.chat
+    val startVisible =
+        !w.talk &&
+            w.scope.taskId == null &&
+            w.editor.tabs.isEmpty() &&
+            !w.answers.busy &&
+            w.draft.text.isEmpty() &&
+            w.draft.files.isEmpty() &&
+            w.answers.editing == null &&
+            chat?.messages.isNullOrEmpty()
     val place = rememberWorkPlace(app, w)
     var over by remember { mutableStateOf(false) }
     val highlight = over || app.fileDrag.overChat
@@ -53,13 +62,18 @@ fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Label(
-                chat?.title ?: tr("New chat", "Новый чат"),
+                if (startVisible) w.displayName else chat?.title ?: tr("New chat", "Новый чат"),
                 Modifier.weight(1f),
                 size = 14.sp,
                 weight = FontWeight.SemiBold,
                 lines = 1,
             )
             if (place != null) WorkPlaceIndicator(place, w)
+            if (!w.talk && w.editor.visible)
+                Action(tr("Hide chat", "Свернуть чат"), Look.QUIET, small = true) {
+                    app.chatVisibility[w] = false
+                    w.editor.requestEditor()
+                }
         }
         val was = chat?.branch ?: ""
         if (
@@ -88,7 +102,8 @@ fun ChatPanel(app: App, w: Workspace, modifier: Modifier) {
         }
         Divider()
         Box(Modifier.weight(1f).fillMaxWidth().enterPanel(chat?.id)) {
-            if (chat == null || chat.messages.isEmpty()) EmptyChat(app, w, place)
+            if (startVisible) start()
+            else if (chat == null || chat.messages.isEmpty()) EmptyChat(app, w, place)
             else MessageList(app, w, chat)
         }
         Reading(848) { Composer(app, w, highlight) }

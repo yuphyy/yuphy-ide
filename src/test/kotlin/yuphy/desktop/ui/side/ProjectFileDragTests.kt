@@ -24,6 +24,150 @@ import yuphy.engine.testing.FakeProvider
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 internal fun projectFileDragTests() {
+    test("file-first start, hidden project panel and chat visibility preserve drafts") {
+        val b = Bench(FakeProvider(0))
+        val dir = Files.createDirectory(b.dir.resolve("Проект Java"))
+        val app = App(b.services, b.engine)
+        val scene = window {
+            app.update { it.copy(animations = false, language = "en", model = "", baseUrl = "") }
+            app.openProject(dir)
+            app.side = null
+            app.bottom = null
+            ImageComposeScene(940, 656) { Root(app) {} }
+        }
+        val w = app.workspace!!
+        try {
+            waitFor("file-first start") {
+                window { scene.row("Start with your first file") != null }
+            }
+            window {
+                val button = requireNotNull(scene.row("Create file"))
+                scene.mouse(PointerEventType.Press, button)
+                scene.mouse(PointerEventType.Release, button)
+            }
+            waitFor("name field") {
+                window { scene.row("New file") != null && app.side == Side.FILES }
+            }
+            window {
+                yes(scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown)))
+                w.draft.replace("my draft")
+                w.editor.open(Files.writeString(dir.resolve("Main.java"), "class Main {}"))
+            }
+            waitFor("draft stays open") { window { scene.row("Hide chat") != null } }
+            for (label in listOf("Hide chat", "Show chat")) {
+                window {
+                    val button = requireNotNull(scene.row(label))
+                    scene.mouse(PointerEventType.Press, button)
+                    scene.mouse(PointerEventType.Release, button)
+                }
+                waitFor("chat visibility") {
+                    window {
+                        scene.row(if (label == "Hide chat") "Show chat" else "Hide chat") != null
+                    }
+                }
+                same("my draft", w.draft.text)
+            }
+            yes(!w.scope.gitEnabled && b.provider.requests.isEmpty())
+        } finally {
+            window {
+                scene.close()
+                app.closeProject(w)
+            }
+            b.close()
+            b.provider.close()
+        }
+    }
+    for (action in listOf("tree", "line", "pulls")) test("editor navigation from $action") {
+        val b = Bench(FakeProvider(0))
+        val a =
+            Files.writeString(b.dir.resolve("First.java"), (1..20).joinToString("\n") { "row $it" })
+        val other = Files.writeString(b.dir.resolve("Other.java"), "untouched")
+        val app = App(b.services, b.engine)
+        val scene = window {
+            app.update { it.copy(animations = false) }
+            app.openProject(b.dir)
+            app.side = Side.FILES
+            app.bottom = null
+            ImageComposeScene(1100, 740) { Root(app) {} }
+        }
+        val editor = app.workspace!!.editor
+        try {
+            waitFor("tree ready") { window { scene.row("First.java") != null } }
+            for (file in listOf(a, other)) {
+                window { editor.open(file) }
+                waitFor("draft ready") {
+                    window {
+                        val tab = editor.current as Tab.OpenFile
+                        editor.edit(tab)
+                        scene.render().close()
+                        tab.draft != null
+                    }
+                }
+            }
+            if (action == "line") {
+                for (number in listOf(8, 11, 9, 10, 10)) {
+                    val draft = window {
+                        val draft = (editor.tabs.first() as Tab.OpenFile).draft!!
+                        draft.caret = 3
+                        editor.open(a, number)
+                        draft
+                    }
+                    waitFor("explicit jump to $number", 5) {
+                        window {
+                            scene.render().close()
+                            draft.caret == draft.text.indexOf("row $number")
+                        }
+                    }
+                }
+            } else
+                window {
+                    when (action) {
+                        "tree" ->
+                            repeat(10) { i ->
+                                val name = if (i % 2 == 0) "First.java" else "Other.java"
+                                val pos = requireNotNull(scene.row(name))
+                                scene.mouse(PointerEventType.Press, pos)
+                                scene.mouse(PointerEventType.Release, pos)
+                                repeat(i % 3) { scene.render().close() }
+                                yes(editor.treeFocus)
+                                same(name, editor.current?.title)
+                                yes(scene.sendKeyEvent(KeyEvent(Key.F2, KeyEventType.KeyDown)))
+                                yes(
+                                    scene.row(yuphy.desktop.common.tr("Rename", "Переименовать")) !=
+                                        null
+                                )
+                                yes(scene.sendKeyEvent(KeyEvent(Key.Escape, KeyEventType.KeyDown)))
+                                scene.render().close()
+                                yes(
+                                    editor.tabs.filterIsInstance<Tab.OpenFile>().all {
+                                        it.draft?.dirty == false
+                                    }
+                                )
+                            }
+                        else -> {
+                            editor.show(Tab.Pulls())
+                            scene.render().close()
+                            same(null, app.side)
+                            app.side = Side.FILES
+                            same(Side.FILES, app.side)
+                            yes(editor.current !is Tab.Pulls)
+                            yes(editor.tabs.any { it is Tab.Pulls })
+                        }
+                    }
+                }
+            if (action == "pulls")
+                waitFor("file tree returned") {
+                    window { scene.row("First.java") != null && scene.row("Other.java") != null }
+                }
+        } finally {
+            window {
+                scene.close()
+                app.closeProject(app.workspace!!)
+            }
+            b.close()
+            b.provider.close()
+        }
+    }
     test("tree: mouse drag to chat, cancel, repeat, keep draft and click to open") {
         val bench = Bench(FakeProvider(0))
         val name = "Задачи на май.md"
