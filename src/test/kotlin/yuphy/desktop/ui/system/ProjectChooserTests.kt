@@ -3,20 +3,23 @@
 package yuphy.desktop.ui.system
 
 import java.awt.Container
+import java.lang.reflect.InvocationTargetException
 import java.nio.file.Files
 import javax.swing.*
 import javax.swing.plaf.basic.BasicFileChooserUI
+import javax.swing.plaf.metal.MetalLookAndFeel
+import yuphy.desktop.common.MAC
 import yuphy.desktop.testing.*
 import yuphy.engine.common.Lang
 
 internal fun projectChooserTests() {
-    test("dialog language follows the IDE and both renamed attachments follow selection") {
+    test("folder picker follows the IDE language without changing Swing defaults") {
         val dir = Files.createTempDirectory("Проект")
         val language = if (Lang.russian()) "ru" else "en"
         fun Container.buttons(): List<JButton> =
             components.filterIsInstance<JButton>() +
                 components.filterIsInstance<Container>().flatMap { it.buttons() }
-        SwingUtilities.invokeAndWait {
+        withChooser {
             val previous = UIManager.get("FileChooser.cancelButtonText")
             try {
                 for (code in listOf("ru", "en")) {
@@ -28,23 +31,46 @@ internal fun projectChooserTests() {
                     yes((if (code == "ru") "Отмена" else "Cancel") in actions)
                     same(previous, UIManager.get("FileChooser.cancelButtonText"))
                 }
-                val files = projectChooser(dir, "Attach", false)
-                var file = Files.writeString(dir.resolve("Как запустить.md"), "contents")
-                files.selectedFiles = arrayOf(file.toFile())
-                for (name in listOf("Запуск проекта.md", "Запуск приложения.md")) {
-                    file = Files.move(file, dir.resolve(name))
-                    files.selectedFiles = arrayOf(file.toFile())
-                    same(name, (files.ui as BasicFileChooserUI).fileName)
-                    same(listOf(file), selectedAttachments(files))
-                }
-                val other = Files.writeString(dir.resolve("Other.java"), "data")
-                files.selectedFiles = arrayOf(file.toFile(), other.toFile())
-                same(setOf(file, other), selectedAttachments(files).toSet())
-                Files.delete(file)
-                yes(selectedAttachments(files).isEmpty())
             } finally {
                 Lang.set(language)
             }
         }
+    }
+    test("attachment selection and name follow two renames and reject a missing file") {
+        val dir = Files.createTempDirectory("Проект")
+        withChooser {
+            val files = projectChooser(dir, "Attach", false)
+            var file = Files.writeString(dir.resolve("Как запустить.md"), "contents")
+            files.selectedFiles = arrayOf(file.toFile())
+            for (name in listOf("Запуск проекта.md", "Запуск приложения.md")) {
+                file = Files.move(file, dir.resolve(name))
+                files.selectedFiles = arrayOf(file.toFile())
+                same(name, (files.ui as BasicFileChooserUI).fileName)
+                same(listOf(file), selectedAttachments(files))
+            }
+            val other = Files.writeString(dir.resolve("Other.java"), "data")
+            files.selectedFiles = arrayOf(file.toFile(), other.toFile())
+            same(setOf(file, other), selectedAttachments(files).toSet())
+            Files.delete(file)
+            yes(selectedAttachments(files).isEmpty())
+        }
+    }
+}
+
+// macOS opens the native FileDialog in the app. To exercise the Swing picker there,
+// use the same BasicFileChooserUI family as on the supported Swing platforms.
+private fun withChooser(check: () -> Unit) {
+    try {
+        SwingUtilities.invokeAndWait {
+            val previous = UIManager.getLookAndFeel()
+            try {
+                if (MAC) UIManager.setLookAndFeel(MetalLookAndFeel())
+                check()
+            } finally {
+                if (MAC) UIManager.setLookAndFeel(previous)
+            }
+        }
+    } catch (e: InvocationTargetException) {
+        throw e.targetException
     }
 }
