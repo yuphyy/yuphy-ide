@@ -28,6 +28,23 @@ public final class CommandEnvironmentTest {
                         var bytes = new java.io.ByteArrayOutputStream();
                         byte[] utf = "Проверка\n".getBytes(StandardCharsets.UTF_8);
                         Charset oem = Charset.forName("IBM866");
+                        for (String original :
+                                List.of(
+                                        "Проверка",
+                                        "Задача 1",
+                                        "Готово",
+                                        "Проект Java/Main.java",
+                                        "Страница: 866")) {
+                            for (Charset encoding :
+                                    List.of(
+                                            oem,
+                                            Charset.forName("windows-1251"),
+                                            StandardCharsets.UTF_8)) {
+                                same(
+                                        Shell.decode(original.getBytes(encoding), null, true),
+                                        original);
+                            }
+                        }
                         byte[] cmd = "Проверка\r\n".getBytes(oem);
                         bytes.writeBytes(utf);
                         bytes.writeBytes(cmd);
@@ -41,6 +58,28 @@ public final class CommandEnvironmentTest {
                         if (before == null) System.clearProperty("native.encoding");
                         else System.setProperty("native.encoding", before);
                     }
+                });
+        test(
+                "terminal auto mode respects line boundaries, ambiguity, box drawings and explicit"
+                        + " overrides",
+                () -> {
+                    Charset ansi = Charset.forName("windows-1251"), oem = Charset.forName("IBM866");
+                    var bytes = new java.io.ByteArrayOutputStream();
+                    bytes.writeBytes("Hello\nЖурнал\n".getBytes(StandardCharsets.UTF_8));
+                    bytes.writeBytes("Проект Java\n".getBytes(ansi));
+                    bytes.writeBytes("┌──┐\nЗадача 2".getBytes(oem));
+                    var mixed = TerminalText.read(bytes.toByteArray(), null, ansi);
+                    same(mixed.text(), "Hello\nЖурнал\nПроект Java\n┌──┐\nЗадача 2");
+                    same(mixed.encoding(), "mixed");
+                    var ambiguous = TerminalText.read(new byte[] {(byte) 0xe1}, null, ansi);
+                    same(ambiguous.uncertain(), true);
+                    same(ambiguous.encoding(), oem.name());
+                    same(TerminalText.read(new byte[] {(byte) 0xe1}, ansi, ansi).text(), "б");
+                    same(
+                            TerminalText.read(
+                                            new byte[] {(byte) 0xd0}, null, StandardCharsets.UTF_8)
+                                    .text(),
+                            "�");
                 });
         test(
                 "commands: exact variable names keep paths and locale, dropping private values",

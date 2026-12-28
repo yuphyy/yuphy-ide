@@ -42,6 +42,12 @@ public final class Shell {
      */
     public record Output(int code, String text, long millis) {}
 
+    private TerminalText last;
+
+    public TerminalText lastOutput() {
+        return last;
+    }
+
     private final ProcessLauncher launcher;
     private final String bash;
     private final boolean userTerminal;
@@ -149,12 +155,11 @@ public final class Shell {
         Files.createDirectories(scratch);
         Script script = bash != null ? forBash(command, scratch) : forPowerShell(command, scratch);
         try {
-            return run(
-                    script.call,
-                    workDir,
-                    timeoutSec,
-                    cancel,
-                    new Tail(live, filter, encoding, userTerminal && Platform.WINDOWS));
+            var tail = new Tail(live, filter, encoding, userTerminal && Platform.WINDOWS);
+            last = null;
+            Output result = run(script.call, workDir, timeoutSec, cancel, tail);
+            if (userTerminal && filter == null) last = tail.snapshot();
+            return result;
         } finally {
             script.delete();
         }
@@ -341,6 +346,12 @@ public final class Shell {
             tail = joined;
         }
 
+        synchronized TerminalText snapshot() {
+            return head.size() == 0 || tail.length != 0 || cut
+                    ? null
+                    : new TerminalText(head.toByteArray());
+        }
+
         synchronized String text() {
             Charset output = filter == null ? encoding : StandardCharsets.UTF_8;
             String s = decode(head.toByteArray(), output, windowsTerminal);
@@ -358,22 +369,23 @@ public final class Shell {
         return decode(b, null, false);
     }
 
+    static Charset nativeCharset() {
+        try {
+            return Charset.forName(System.getProperty("native.encoding", "UTF-8"));
+        } catch (RuntimeException ignored) {
+            // Use UTF-8 when the platform encoding is unavailable.
+            return StandardCharsets.UTF_8;
+        }
+    }
+
     static String decode(byte[] b, Charset encoding, boolean windowsTerminal) {
+        if (windowsTerminal) return TerminalText.read(b, encoding, nativeCharset()).text();
         String s =
                 encoding == null
                         ? TextFile.strict(b, StandardCharsets.UTF_8)
                         : new String(b, encoding);
         if (s == null) {
-            Charset sys = StandardCharsets.UTF_8;
-            try {
-                sys = Charset.forName(System.getProperty("native.encoding", "UTF-8"));
-            } catch (RuntimeException ignored) {
-                // an encoding Java does not know: UTF-8 stays
-            }
-            // Russian Windows uses ANSI 1251 for applications but OEM 866 for console output.
-            if (windowsTerminal
-                    && sys.name().equalsIgnoreCase("windows-1251")
-                    && Charset.isSupported("IBM866")) sys = Charset.forName("IBM866");
+            Charset sys = nativeCharset();
             StringBuilder sb = new StringBuilder();
             int from = 0;
             for (int i = 0; i <= b.length; i++) {
@@ -385,6 +397,10 @@ public final class Shell {
             }
             s = sb.toString();
         }
+        return clean(s);
+    }
+
+    static String clean(String s) {
         // colors and cursor movements, progress bars redrawn with \r
         s =
                 s.replaceAll("\u001B\\[[0-9;?]*[ -/]*[@-~]", "")
