@@ -3,7 +3,6 @@ package yuphy.desktop.ui.system
 
 import java.awt.FileDialog
 import java.awt.Frame
-import java.io.File
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import javax.swing.JFileChooser
@@ -15,8 +14,7 @@ import yuphy.desktop.common.tr
 /** Windows of the system that choose files and folders. */
 class FileDialogs(private val window: Frame?) {
     /** @param near where to begin */
-    fun folder(near: Path?): Path? {
-        val title = tr("Open a project", "Открыть проект")
+    fun folder(near: Path?, title: String = tr("Open a project", "Открыть проект")): Path? {
         if (MAC) {
             System.setProperty(MAC_FOLDERS, "true")
             try {
@@ -25,10 +23,8 @@ class FileDialogs(private val window: Frame?) {
                 System.setProperty(MAC_FOLDERS, "false")
             }
         }
-        val dialog = JFileChooser(near?.toFile() ?: File(System.getProperty("user.home")))
-        dialog.dialogTitle = title
-        dialog.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
         return try {
+            val dialog = projectChooser(near, title, true)
             if (dialog.showOpenDialog(window) == JFileChooser.APPROVE_OPTION)
                 dialog.selectedFile?.toPath()
             else null
@@ -46,6 +42,20 @@ class FileDialogs(private val window: Frame?) {
 
     /** @param ending only files with it are offered, ".zip" */
     fun files(title: String, ending: String? = null): List<Path> {
+        if (WINDOWS && ending == null) {
+            val chooser = projectChooser(null, title, false)
+            if (chooser.showOpenDialog(window) != JFileChooser.APPROVE_OPTION) return emptyList()
+            val selection = selectedAttachments(chooser)
+            if (selection.isEmpty())
+                JOptionPane.showMessageDialog(
+                    window,
+                    tr(
+                        "File no longer available. Select the files again.",
+                        "Файл больше недоступен. Выберите файлы заново.",
+                    ),
+                )
+            return selection
+        }
         val dialog = FileDialog(window, title, FileDialog.LOAD)
         dialog.isMultipleMode = true
         if (ending != null) {
