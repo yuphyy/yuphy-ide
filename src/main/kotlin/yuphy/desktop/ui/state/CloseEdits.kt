@@ -81,6 +81,15 @@ internal class CloseEdits(private val app: App) {
                 }
             }
         }
+        if (only == null) {
+            for (workspace in projects) {
+                if (!workspace.conversations.readyToClose()) {
+                    if (app.workspace !== workspace)
+                        workspace.scope.flash?.let { app.flash(workspace.displayName + " — " + it) }
+                    return
+                }
+            }
+        }
         // Cancel or a failed save in a later tab must not destroy an earlier draft.
         if (discarded.isNotEmpty())
             for (workspace in projects) {

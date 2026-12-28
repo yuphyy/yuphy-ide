@@ -16,6 +16,7 @@ import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.blockDecisionTests
 import yuphy.desktop.application.chat.chatExportTests
 import yuphy.desktop.application.chat.chatLibraryTests
+import yuphy.desktop.application.chat.chatSavingTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.codexTests
 import yuphy.desktop.application.chat.languageTests
@@ -152,6 +153,7 @@ fun main() {
     questionDraftTests()
     messageQueueTests()
     chatLibraryTests()
+    chatSavingTests()
     chatExportTests()
     bbGuidanceTests()
     bbCompatibilityTests()
