@@ -81,9 +81,13 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 
 ### Parallel tasks
 
+If a local task record is unreadable, the board shows a warning and continues listing available tasks. Check the `task-links` folder in the IDE data directory. Keep the original records for recovery.
+
 **Agent Workspace** lets two agents work on the same file in different branches. In **Code**, enable Git in **Commit**, open the repository root and choose **Tasks → New task**. Enter a goal and a local branch or commit. Git creates a new branch and folder from that commit. Your uncommitted changes stay where they are.
 
 **Tasks → Task builder** lets you describe the result in plain language or fill in a form. You can also import a UTF-8 TASK.md with a title, goal, requirements and acceptance criteria. Review the form before approving. Export writes a new file. To get suggestions from a model, select a connection, preview the request and send it once. Apply or dismiss each suggestion yourself.
+
+In **Skills**, check the worker and reviewer destinations before approval. When Codex CLI lists a model already entered by hand with different capitalization, the menu shows it once. Saved assignments keep their exact model IDs.
 
 Link every mandatory requirement to a required check. Choose who receives each project file, note or skill. Both roles see the specification. Review the previews under **Overview** and confirm the version. You can still open a simple task without a specification.
 
@@ -282,6 +286,8 @@ Click a folder name to collapse or expand it. Click the pencil beside the name t
 
 #### Exporting and restoring chats
 
+Long table cells continue on the next page of a PDF. If the IDE cannot save changes to a chat, it warns you and keeps the project open. Check disk space and folder permissions, then try closing again. If the history is unreadable, look for a `state.broken*.json` backup in the chat folder.
+
 1. **Save a local copy.** Open **… → Export to Markdown** for editable text or **Export to PDF** for a document to share or print. Choose a new file name. The copy includes messages, clarifications and file names. It leaves out attachments, internal steps and tool logs. The IDE masks recognizable secrets and keys it can read from configured connections. Export does not follow links or load pictures. Review the text before sharing.
 2. **Archive the chat.** Once the answer is complete, choose **… → Archive**. The archive icon appears beside **New** when the archive contains a chat.
 3. **Bring it back.** Click the archive icon and open **… → Restore**. Sending a new message also restores the conversation. You can read or export an archived chat without restoring it.
@@ -377,6 +383,8 @@ Right-click any tab to act on it, or click **…** in the editor toolbar for the
 [See an example with a spreadsheet, report and presentation](#try-it-with-one-spreadsheet).
 
 #### From edit to commit
+
+For a regular commit, filenames are matched literally. Selecting `[a].tsx` leaves `a.tsx` untouched. You can also select a deletion or rename already staged in Git.
 
 - **Commit.** Select files and click **Write it for me**. The draft appears in the editable message field with your team's template (`[{task}] {message}`). If a task number is missing, enter it or click again to skip it. When bb writes the draft, Git history stays on your computer. Review the message and click **Commit** to check for secrets, conflict markers and debugging leftovers.
 - **Branches.** Press the name of the branch at the top, or Ctrl+B: find, switch, create, update, push, merge, rename, delete. See [below](#branches).
@@ -727,9 +735,13 @@ yuphy .
 
 ### Параллельные задачи
 
+Если локальная запись задачи не читается, панель покажет предупреждение и остальные доступные задачи. Проверьте папку `task-links` в каталоге данных IDE. Сохраните исходные записи для восстановления.
+
 **Agent Workspace** позволяет двум агентам работать над одним файлом в разных ветках. В режиме **«Код»** включите Git в разделе **«Коммит»**, откройте корень репозитория и нажмите **«Задачи → Новая задача»**. Укажите цель и локальную ветку или коммит. Git создаст новую ветку и папку от выбранного коммита. Незакоммиченные правки останутся на месте.
 
 В разделе **«Задачи → Конструктор ТЗ»** опишите желаемый результат своими словами или заполните форму. Можно импортировать TASK.md в UTF-8 с названием, целью, требованиями и критериями приёмки. Проверьте форму перед утверждением. Экспорт создаёт новый файл. Для подсказок модели выберите подключение, просмотрите запрос и отправьте его один раз. Каждое предложение можно изменить, принять или отклонить.
+
+Во вкладке **«Навыки»** перед утверждением проверьте провайдера и модель исполнителя и ревьюера. Если название модели Codex CLI отличается от введённого вручную только регистром, в меню появится один вариант. В существующих назначениях ID моделей не меняются.
 
 Свяжите каждое обязательное требование с обязательным критерием. Выберите, кому доступны файлы проекта, заметки и навыки. Само ТЗ видят обе роли. Проверьте материалы на вкладке «Обзор» и утвердите версию. По-прежнему можно создать простую задачу без ТЗ.
 
@@ -928,6 +940,8 @@ IDE хранит последний отчёт локально вместе с 
 
 #### Экспорт и восстановление чатов
 
+Длинные ячейки таблиц в PDF продолжаются на следующей странице. Если сохранить изменения чата не удалось, IDE предупредит и оставит проект открытым. Проверьте свободное место и права на запись, затем повторите закрытие. Если история не читается, проверьте резервные копии `state.broken*.json` в папке чатов.
+
 1. **Сохраните копию на компьютере.** Выберите **… → Экспорт в Markdown**, чтобы отредактировать текст, или **Экспорт в PDF**, чтобы поделиться документом или распечатать его. Укажите новое имя файла. В копию входят сообщения, уточнения и имена файлов. Сами вложения, служебные шаги и журналы инструментов в неё не попадают. IDE скрывает распознанные секреты и доступные ей ключи из настроенных подключений. При экспорте ссылки не открываются, изображения не загружаются. Перед отправкой проверьте текст.
 2. **Уберите чат в архив.** Дождитесь окончания ответа и выберите **… → В архив**. Когда в архиве есть чаты, рядом с кнопкой **Новый** появляется значок архива.
 3. **Верните чат.** Нажмите на значок архива и выберите **… → Восстановить**. Отправка нового сообщения тоже вернёт чат в основной список. Для чтения и экспорта восстанавливать чат не нужно.
@@ -1023,6 +1037,8 @@ IDE передаёт переписку и список доступных ин�
 [Посмотреть пример с таблицей, отчётом и презентацией](#одна-таблица-два-документа).
 
 #### От правки до коммита
+
+При обычном коммите имена файлов учитываются буквально. Если выбрать `[a].tsx`, файл `a.tsx` останется без изменений. Можно выбрать уже подготовленные в Git удаление или переименование.
 
 - **Коммит.** Отметьте файлы и нажмите «Написать за меня». В поле сообщения появится черновик по шаблону команды (`[{task}] {message}`). Если номера задачи нет, введите его или нажмите кнопку ещё раз, чтобы пропустить. При подготовке черновика через bb история Git остаётся на компьютере. Текст можно поправить. По кнопке «Закоммитить» программа проверит изменения на секреты, метки конфликтов и отладочный код.
 - **Ветки.** Нажмите на имя ветки вверху или Ctrl+B: найти, перейти, создать, обновить, отправить, влить, переименовать, удалить. Подробнее [ниже](#ветки).
