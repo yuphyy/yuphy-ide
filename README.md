@@ -4,7 +4,7 @@
 
 [**По-русски**](#по-русски) · [Download 1.7.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.3) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
-**yuphy IDE is a free desktop app for Windows, macOS and Linux.** Ask one agent to fix a bug or split the work across a team. Follow the conversation, inspect the code and decide which changes to keep. You can also open Chat without a project to work on documents.
+**yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
 Connect [Codex CLI](#codex-cli), a [bb server](#bb-on-a-server) or an OpenAI-compatible provider such as Z.ai (GLM), DeepSeek, OpenAI, OpenRouter or Yandex AI Studio. For local models, use Ollama or LM Studio. The IDE has no ads or telemetry and requires no yuphy account.
 
@@ -75,7 +75,9 @@ Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider,
 | Review a fix | [Set permissions](#project-files-and-permissions), inspect the edits and [select files for a commit](#from-edit-to-commit). |
 | Divide the work | [Assign team roles](#a-team-of-agents) or [run tasks in separate branches](#parallel-tasks). |
 | Work with documents | [Turn a spreadsheet into a report and slides](#working-with-documents) and preview them in the editor. |
-| Follow changes | [Browse the branch graph](#git-flow). You can also [compare tasks](#task-overlaps), [link them](#task-dependencies), [share progress](#shared-context), [try a merge](#trial-integration), [test the candidate](#required-checks), [ask an agent to review it](#agent-reviewer), [handle conflicts](#conflicts-and-acceptance) and [review GitHub PRs](#pull-requests). |
+| Coordinate agents | [See which files overlap](#task-overlaps), [set dependencies](#task-dependencies) and [share a progress summary](#shared-context). |
+| Check the combined result | [Build a trial candidate](#trial-integration), [run project tests](#required-checks), [request an agent review](#agent-reviewer) and [decide whether to accept it](#conflicts-and-acceptance). |
+| Prepare a pull request | [Inspect the branch graph](#git-flow), then [draft a request for your Git server or check a GitHub PR](#pull-requests). |
 
 ### Parallel tasks
 
@@ -88,6 +90,13 @@ Link every mandatory requirement to a required check. Choose who receives each p
 Choose **Approve and start** or open **Execution** on an existing task. Select the worker and check its access before starting. The chat keeps the history and any questions. Approval alone sends nothing.
 
 **Automatic review** is off by default. For a direct run, choose whether to send the approved review materials, filtered commit diff and check results to a read-only reviewer. Enable rework and repeat review separately. Only failures on required criteria can trigger a return. A task with uncommitted changes pauses. Inspect and commit the files, then choose **Continue with review**. Each explicit start has its own limits. Usage is checked between turns, so a single turn can exceed the budget. The dollar estimate uses your rate per million tokens.
+
+<details>
+<summary>Choose a worker, a reviewer and a limit on rework</summary>
+
+![A monthly report task with automatic review and rework enabled. Another review after rework is optional](docs/task-run.png)
+
+</details>
 
 Open **Specification → Acceptance** to see what each criterion needs. Record manual evidence, confirm a command or request an independent review. Commands use your system permissions. A combined criterion needs all three. For criteria scoped to a combined candidate, first accept the individual results for comparison. Run the matching commands in the candidate checks and complete the candidate checklist. Confirm the local merge separately.
 
@@ -150,7 +159,23 @@ Reopen the panel or use **Refresh** to recheck the saved result. Each project ke
 
 ### Required checks
 
-In the trial panel, enter the checks that matter for this combination of tasks. For example, run the test that calls a changed API from the client. Enter one command per line (1–12 commands) and set a timeout of 1–3,600 seconds per command. Git and command access must be enabled for this project and the selected tasks.
+**Two branches can merge cleanly and still break the app.** One agent renames the API field `seats` to `free`. Another agent writes a client that reads `seats`. Here’s what the same check shows before and after the client is updated.
+
+| Client reads | `python3 -B verify.py` | What happens to `main` |
+|---|---|---|
+| `seats` | Exit `1`, `KeyError` | Acceptance is blocked. The branch stays unchanged. |
+| `free` after a fix | Exit `0` | The new candidate still needs review and explicit confirmation. |
+
+<details>
+<summary>See both attempts in the IDE</summary>
+
+![The most recent candidate was accepted locally after exit code 0. The earlier attempt exited with code 1 and was not accepted](docs/trial-history.png)
+
+*History from a local Git and Python example. The newest attempt comes first. Each candidate has its own commit.*
+
+</details>
+
+In the trial panel, enter 1–12 commands you trust, one per line, and set a timeout of 1–3,600 seconds per command. Git and command access must be enabled for this project and the selected tasks.
 
 **Review commands** shows the exact list and working folder. **Confirm and run** starts them there in order. The shell has your system permissions and can reach outside the folder. Run only trusted code. Keep secrets out of commands and output. The IDE stores commands and a short, filtered output locally.
 
@@ -188,7 +213,11 @@ The IDE stores the latest report locally with the model, time and candidate comm
 
 ### Pull Requests
 
-For a company server, choose **Pull Requests → Platform → Git + Web**. You can prepare a draft offline and use your company's website to submit it.
+For a Git server without a platform API, choose **Pull Requests → Platform → Git + Web**. Prepare a draft offline, switch tabs to inspect the changes and come back to your text. The IDE keeps edits in memory until you close the project. Copy the draft first if you need it later.
+
+![A local draft for feature/monthly-report into main, with a commit, a checklist and a link to the web form](docs/git-web.png)
+
+Confirm the push separately. Submit the request in your browser and check reviews and CI on your site.
 
 <details>
 <summary>Use SSH or HTTPS without a platform API</summary>
@@ -196,7 +225,7 @@ For a company server, choose **Pull Requests → Platform → Git + Web**. You c
 1. Open the existing checkout or choose **Clone repository** in the project menu. Use a trusted address without a password or token. Sign in through your system SSH agent or Git credential manager. Enable Git in **Commit**.
 2. Select the remote and a local target branch. Check both fetch and push addresses. Choose **Git** for Git commands alone or **Git + Web** for browser links. Save, then test the connection on your company network. Fetch reads the selected target. Updating a clean checked-out target needs separate confirmation and a fast-forward.
 3. Enter your HTTPS site including any port. Copy paths from your own site and replace values with placeholders. For example, `/{namespace}/{repository}/pull-requests/new?source={sourceBranch}&target={targetBranch}` is just an illustration. `{host}` is the web host, `{namespace}` includes all groups, `{project}` is the first group. Other pages may use `{commit}`, `{taskId}` or `{prId}`. Check the example and the actual destination. Leave unsupported pages blank. Authentication stays in your browser.
-4. Commit the task changes, choose a task or the current branch and click **Prepare**. Review the files and checks. Refresh Pull Requests to update the branch shown in the header after changing branches in a terminal. Your edited draft survives switching tabs while the project is open. If the comparison changes, copy the old text before preparing a new draft. Confirm push separately. The PR form checks the published source and target commits again. Submit the PR yourself on the site. Paste its number and link into the IDE.
+4. Commit your changes, choose a task or the current branch and click **Prepare**. Review the files and checks. After switching branches in a terminal, refresh Pull Requests. If the comparison changes, copy any text you need before replacing the old draft. The IDE rechecks the published source and target commits before opening the creation form. Paste the new request number and link into the IDE.
 5. A linked request stores a local snapshot. Set its status manually and verify CI, reviews and merges on the site. Git ancestry alone cannot identify squash or rebase merges. You can quote feedback in the linked task draft for the recorded commit and review it before sending.
 
 Automatic Git checks and AI editing start off. Enabling polling checks Git every 90 seconds while the tab is visible. AI editing requires a separate preview and confirmation for the selected model. Only send text allowed by your company.
@@ -288,6 +317,17 @@ A running command finishes before the agent receives your clarification. Attachm
 4. **Check the connection** sends a short request using your Codex allowance. Save and select the model below the chat input. Try “Explain this project” with read-only access.
 
 ![Settings → Models with Codex CLI selected, the default model and the Check the connection button](docs/codex.png)
+
+![A draft asking which field the client expects, with a Codex model, very high reasoning and read-only access selected](docs/codex-chat.png)
+
+*This draft has not been sent. The available models and reasoning levels depend on your CLI catalog and account.*
+
+<details>
+<summary>See the settings with the model list loaded</summary>
+
+![A model from the local CLI catalog with the selection and refresh buttons and the reasoning level](docs/codex-models.png)
+
+</details>
 
 The IDE passes the conversation and available tools to the local CLI. Codex uses your sign-in and contacts its model service. The IDE never asks for your Codex credentials. Each step uses an ephemeral `codex exec` process with a read-only sandbox and without your CLI configuration. The IDE manages chat history, permissions, edits and undo. Results appear after each step. If your CLI does not support `--ignore-user-config`, update it before use.
 
@@ -614,7 +654,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 [**English**](#yuphy-ide) · [Скачать 1.7.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.3) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
-**yuphy IDE — бесплатная программа для Windows, macOS и Linux.** Поручите исправление ошибки одному агенту или разделите работу между несколькими. Следите за обсуждением, проверяйте код рядом с чатом и выбирайте, какие правки сохранить. Для работы с документами можно открыть чат без проекта.
+**yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
 Подключите [Codex CLI](#подключение-codex-cli), [сервер bb](#bb-на-сервере) или OpenAI-совместимый сервис, например Z.ai (GLM), DeepSeek, OpenAI, OpenRouter или Yandex AI Studio. Для локальных моделей подойдут Ollama и LM Studio. В IDE нет рекламы и телеметрии. Регистрироваться в yuphy не нужно.
 
@@ -679,7 +719,9 @@ yuphy .
 | Проверить исправление | [Задайте права](#работа-с-файлами-и-доступ), просмотрите правки и [выберите файлы для коммита](#от-правки-до-коммита). |
 | Распределить работу | [Назначьте роли в команде](#команда-агентов) или [запустите задачи в отдельных ветках](#параллельные-задачи). |
 | Подготовить документы | [Соберите отчёт и презентацию по таблице](#работа-с-документами) и откройте их в редакторе. |
-| Проследить за изменениями | [Откройте граф веток](#git-flow-1). Также можно [сравнить задачи](#пересечения-задач), [связать их](#зависимости-задач), [передать сводку](#общий-контекст), [проверить совместимость](#пробное-объединение), [запустить проверки](#обязательные-проверки), [запросить ревью агента](#агент-ревьюер), [разобрать конфликт](#конфликты-и-приёмка) и [проверить PR на GitHub](#запросы-на-слияние). |
+| Согласовать работу агентов | [Посмотрите пересечения по файлам](#пересечения-задач), [задайте зависимости](#зависимости-задач) и [поделитесь сводкой](#общий-контекст). |
+| Проверить общий результат | [Объедините правки в пробной версии](#пробное-объединение), [запустите тесты](#обязательные-проверки), [запросите ревью агента](#агент-ревьюер) и [решите, что принять](#конфликты-и-приёмка). |
+| Подготовить запрос на слияние | [Посмотрите граф веток](#git-flow-1), затем [составьте черновик для своего Git-сервера или проверьте PR на GitHub](#запросы-на-слияние). |
 
 ### Параллельные задачи
 
@@ -692,6 +734,13 @@ yuphy .
 Выберите **«Утвердить и запустить»** или откройте **«Исполнение»** у существующей задачи. Выберите исполнителя и проверьте доступ. История и вопросы останутся в чате. Само утверждение ТЗ ничего не отправляет.
 
 **Автоматическое ревью** по умолчанию выключено. При прямом запуске можно передать ревьюеру утверждённые для него материалы, отфильтрованный diff коммита и результаты проверок. Ревьюер работает только на чтение. Возврат на доработку и повторное ревью включаются отдельно. Возврат возможен при замечании по обязательному критерию. Если остались правки без коммита, проверьте файлы, сделайте коммит и нажмите **«Продолжить с ревью»**. Лимит действует на один запуск и проверяется между шагами. Один шаг может превысить бюджет. Оценка в долларах использует ваш тариф за миллион токенов.
+
+<details>
+<summary>Как выбрать исполнителя, ревьюера и лимит доработок</summary>
+
+![Для отчёта за месяц включены автоматическое ревью и возврат на доработку. Повторное ревью можно включить отдельно](docs/task-run.ru.png)
+
+</details>
 
 В разделе **«ТЗ → Приёмка»** видно, как проверить каждый критерий. Запишите наблюдения, подтвердите запуск команды или запросите независимое ревью. Команды используют ваши системные права. Комбинированная проверка требует всех трёх результатов. Для проверки общего кандидата сначала примите отдельные результаты для сравнения. Подтвердите соответствующие команды в проверках кандидата и заполните его перечень критериев. Локальное слияние требует отдельного подтверждения.
 
@@ -754,7 +803,23 @@ IDE отфильтровывает известные секреты и искл
 
 ### Обязательные проверки
 
-В панели пробного объединения укажите проверки, которые важны для выбранных задач. Например, запустите тест, в котором клиент обращается к изменённому API. Введите от 1 до 12 команд по одной на строку. Задайте таймаут от 1 до 3 600 секунд на каждую. В проекте и выбранных задачах нужны доступ к Git и разрешение на запуск команд.
+**Git объединил ветки без конфликта, но приложение сломалось.** В примере один агент переименовал поле API из `seats` в `free`. Другой написал клиент, который читает `seats`. Сравните результаты одной и той же проверки до и после исправления клиента.
+
+| Поле в клиенте | `python3 -B verify.py` | Что происходит с `main` |
+|---|---|---|
+| `seats` | Код выхода `1`, `KeyError` | Приёмка заблокирована. Ветка остаётся без изменений. |
+| `free` после исправления | Код выхода `0` | Новую версию ещё нужно проверить и явно подтвердить слияние. |
+
+<details>
+<summary>Посмотреть обе попытки в IDE</summary>
+
+![Сверху результат после исправления с кодом выхода 0 и локальной приёмкой. Ниже первая попытка с кодом 1, которую не приняли](docs/trial-history.ru.png)
+
+*История локального примера с Git и Python. Последняя попытка вверху. У каждой версии свой коммит.*
+
+</details>
+
+В панели пробного объединения введите от 1 до 12 команд, по одной на строку. Используйте только команды, которым доверяете. Задайте таймаут от 1 до 3600 секунд на команду. В проекте и выбранных задачах нужны доступ к Git и разрешение на запуск команд.
 
 Нажмите **«Проверить команды»** и сверьте список и папку. Кнопка **«Подтвердить и запустить»** запускает команды по порядку в этой папке. Оболочка работает с вашими системными правами и может менять файлы за пределами папки. Запускайте только доверенный код. Исключите секреты из команд и вывода. IDE хранит команды и часть отфильтрованного вывода на вашем компьютере.
 
@@ -792,7 +857,11 @@ IDE хранит последний отчёт локально вместе с 
 
 ### Запросы на слияние
 
-Для корпоративного сервера выберите **Pull Requests → Платформа → Git + веб**. Подготовить черновик можно без сети. Сам PR создаётся на сайте компании.
+Для Git-сервера без API платформы выберите **Pull Requests → Платформа → Git + веб**. Подготовьте черновик без подключения к серверу, переключитесь на другую вкладку и вернитесь к тексту. IDE хранит правки в памяти до закрытия проекта. Если текст понадобится позже, скопируйте его заранее.
+
+![Черновик запроса из feature/monthly-report в main. Видны коммит, список проверок и кнопка перехода к форме на сайте](docs/git-web.ru.png)
+
+Отдельно подтвердите отправку ветки. Создайте запрос в браузере. Согласования и результаты CI проверяйте на сайте.
 
 <details>
 <summary>Работа через SSH или HTTPS без API платформы</summary>
@@ -800,7 +869,7 @@ IDE хранит последний отчёт локально вместе с 
 1. Откройте существующий проект или выберите «Клонировать репозиторий» в меню проектов. Укажите доверенный адрес без пароля и токена. Для входа используйте системный SSH-агент или менеджер учётных данных Git. Включите Git на панели «Коммит».
 2. Выберите удалённый репозиторий и локальную целевую ветку. Сверьте адреса чтения и отправки. Для команд Git выберите **Git**, для ссылок в браузере — **«Git + веб»**. Сохраните настройки и проверьте подключение в сети компании. Fetch получает выбранную ветку. Обновить её можно при чистой рабочей папке и отдельном подтверждении, только через fast-forward.
 3. Укажите HTTPS-сайт с портом, если он нужен. Возьмите пути с вашего сайта и подставьте переменные. Пример шаблона формы — `/{namespace}/{repository}/pull-requests/new?source={sourceBranch}&target={targetBranch}`. Точный путь зависит от вашей установки. `{host}` обозначает адрес сайта, `{namespace}` — все группы, `{project}` — первую группу. Для других страниц доступны `{commit}`, `{taskId}`, `{prId}`. Проверьте пример и конечный адрес. Ненужные шаблоны оставьте пустыми. Авторизация остаётся в браузере.
-4. Создайте коммит, выберите задачу или текущую ветку и нажмите «Подготовить». Сверьте файлы и проверки. Если сменили ветку в терминале, обновите Pull Requests, чтобы увидеть текущую ветку и в заголовке окна. При смене вкладки правки черновика сохраняются, пока открыт проект. Если сравнение изменилось, скопируйте старый текст перед подготовкой нового черновика. Подтвердите push отдельно. Перед открытием формы IDE сверит опубликованные коммиты обеих веток. Создайте PR на сайте и вставьте в IDE его номер и ссылку.
+4. Создайте коммит, выберите задачу или текущую ветку и нажмите **«Подготовить»**. Сверьте файлы и проверки. После смены ветки в терминале обновите Pull Requests. Если сравнение изменилось, скопируйте нужный текст перед заменой черновика. Перед открытием формы IDE заново сверит опубликованные коммиты исходной и целевой веток. Вставьте в IDE номер PR и ссылку на него.
 5. Привязка сохраняет локальный снимок. Укажите статус вручную. CI, согласования и слияние проверяйте на сайте. По истории Git нельзя однозначно установить слияние через squash или rebase. Для сохранённого коммита можно перенести замечание в черновик исходной задачи и проверить его перед отправкой.
 
 Автопроверка Git и правка описания с ИИ изначально выключены. При включении опроса IDE сверяет Git раз в 90 секунд, пока видна вкладка. Запрос к выбранной модели требует отдельного просмотра и подтверждения. Отправляйте только разрешённый в компании текст.
@@ -892,6 +961,17 @@ IDE хранит последний отчёт локально вместе с 
 4. Кнопка **«Проверить подключение»** отправит короткий запрос за счёт лимита Codex. Сохраните настройки и выберите модель под полем ввода. Для начала можно попросить «Объясни устройство проекта» в режиме чтения.
 
 ![В настройках моделей выбраны Codex CLI и модель default. Ниже находится кнопка «Проверить подключение»](docs/codex.ru.png)
+
+![В черновике вопрос о поле, которое ожидает клиент. Под ним выбраны модель Codex, очень высокий уровень размышления и режим чтения](docs/codex-chat.ru.png)
+
+*Запрос на снимке ещё не отправлен. Доступные модели и уровни размышления зависят от каталога CLI и вашего аккаунта.*
+
+<details>
+<summary>Как выглядят настройки после загрузки списка моделей</summary>
+
+![Модель из локального каталога CLI, кнопки выбора и обновления списка и уровень размышления](docs/codex-models.ru.png)
+
+</details>
 
 IDE передаёт переписку и список доступных инструментов локальной команде Codex. Команда использует ваш вход и обращается к сервису модели. Вводить ключи Codex в IDE не нужно. Для каждого шага IDE запускает отдельный временный сеанс `codex exec` в режиме чтения без пользовательской конфигурации CLI. Историей чата, разрешениями, правками и откатом управляет IDE. Результат появляется после каждого шага. Если команда не поддерживает `--ignore-user-config`, обновите Codex CLI.
 
