@@ -61,6 +61,10 @@ npm run format:check
 
 `format` rewrites Java and Kotlin sources. `format:check` only checks them. `selfTest` runs both suites, including the repository rules. The [build workflow](.github/workflows/build.yml) also checks that the packaged window opens on Windows, macOS and Linux.
 
+Each pull request runs the full matrix. A new commit cancels older runs for that PR. After a merge into `main` or `master`, the **plan** job links to the successful PR run if both parents, the tree and all required steps match. Otherwise the full matrix runs again. Direct commits, squash merges and manual runs get full checks. Use **Actions → build → Run workflow** to rebuild without publishing.
+
+Only a push of a `v*` tag can publish. With the same proof, it skips repeated `format:check` and `selfTest` runs. It always builds fresh packages, opens each app and verifies the archives and checksums from that run.
+
 For UI changes, run `./gradlew run` and inspect the changed screen in both languages and both themes. In the [pull request template](.github/PULL_REQUEST_TEMPLATE.md), include what you tested, failures and anything you skipped. On Windows, the `paths outside the project` test needs permission to create symbolic links. If Windows denies it, include that in your report.
 
 The owner handles opening GitHub issues, publishing changes and releasing versions separately.
@@ -129,6 +133,10 @@ npm run format:check
 ```
 
 `format` форматирует исходники Java и Kotlin. `format:check` только проверяет их. `selfTest` запускает обе группы тестов вместе с проверками правил репозитория. [Сборка на GitHub](.github/workflows/build.yml) также проверяет, открывается ли окно собранной программы на Windows, macOS и Linux.
+
+Каждый запрос на слияние проходит полную проверку. Новый коммит отменяет предыдущие запуски для того же запроса. После слияния в `main` или `master` задание **plan** даёт ссылку на успешный запуск, если совпали оба родительских коммита, дерево файлов и все обязательные шаги. Иначе все проверки идут заново. Прямые коммиты, слияния через squash и ручные запуски проходят полную проверку. Для повторной сборки без публикации выберите **Actions → build → Run workflow**.
+
+Выпуск возможен только при отправке тега `v*`. Если проверка подтверждена тем же способом, GitHub пропускает повторные `format:check` и `selfTest`. Сборка пакетов, запуск программы на каждой системе, проверка архивов и контрольных сумм текущей сборки обязательны всегда.
 
 Если меняли окно, выполните `./gradlew run` и посмотрите на изменённый экран на обоих языках в обеих темах. В [шаблоне запроса на слияние](.github/PULL_REQUEST_TEMPLATE.md) укажите, что проверили, что не прошло и что пропустили. Если в Windows тест `paths outside the project` упал на `Files.createSymbolicLink` из-за нехватки прав на создание символьных ссылок, укажите это в отчёте.
 

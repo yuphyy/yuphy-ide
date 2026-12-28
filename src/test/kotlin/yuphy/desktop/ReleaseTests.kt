@@ -11,6 +11,14 @@ import yuphy.desktop.testing.*
 /** The publish job runs on Linux, where both bash and GNU sha256sum are available. */
 internal fun releaseTests() {
     if (!OS_NAME.startsWith("linux")) return
+    test("CI reuses only complete checks for the exact merged tree") {
+        val process =
+            ProcessBuilder("node", "--test", "scripts/ci-plan.test.js")
+                .redirectErrorStream(true)
+                .start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        yes(process.waitFor() == 0, output)
+    }
     test("Release packages have matching checksums, with both text and binary runner formats") {
         val dir = Files.createTempDirectory("release files ")
         val archives =
