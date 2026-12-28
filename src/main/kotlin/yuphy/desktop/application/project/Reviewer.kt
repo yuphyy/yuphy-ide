@@ -9,6 +9,9 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.domain.settings.TeamMember
+import yuphy.desktop.domain.settings.menuIds
+import yuphy.desktop.domain.settings.modelCaption
+import yuphy.desktop.domain.settings.providerNames
 import yuphy.engine.api.Role
 import yuphy.engine.common.Cancel
 import yuphy.engine.common.Secrecy
@@ -23,14 +26,18 @@ internal data class Reviewer(
     val role: Role,
     val connection: Connection,
     val model: String,
+    val destination: String = connection.host.substringAfterLast('@'),
 ) {
     val key
         get() = listOf(team.orEmpty(), role.id(), connection.id, model).joinToString("/")
 
+    val workerLabel
+        get() = Secrecy.mask(connection.modelCaption(destination, model))
+
     val label
         get() =
             Secrecy.mask(
-                listOf(teamName, role.name(), connection.host.substringAfterLast('@'), model)
+                listOf(role.name(), workerLabel, teamName)
                     .filter { it.isNotBlank() }
                     .joinToString(" · ")
             )
@@ -60,6 +67,7 @@ internal data class Reviewer(
 }
 
 internal fun Settings.reviewersForTrial(): List<Reviewer> = buildList {
+    val names = providerNames()
     val preset = TeamMember.preset(Role.REVIEW)
     val direct = Role("", preset.name, preset.kind, preset.purpose, preset.instructions, "", "", "")
     fun offer(id: String?, title: String, role: Role) {
@@ -69,7 +77,16 @@ internal fun Settings.reviewersForTrial(): List<Reviewer> = buildList {
             }) {
             for (option in connection.models()) {
                 if (role.model().isNotEmpty() && option.id() != role.model()) continue
-                add(Reviewer(id, title, role, connection, option.id()))
+                add(
+                    Reviewer(
+                        id,
+                        title,
+                        role,
+                        connection,
+                        option.id(),
+                        names.getValue(connection.id),
+                    )
+                )
             }
         }
     }
@@ -83,6 +100,28 @@ internal fun Settings.reviewersForTrial(): List<Reviewer> = buildList {
         }
     }
 }
+
+/** Filter presentation only. The full set is still checked before every request. */
+internal fun List<Reviewer>.forMenu(
+    selected: String = "",
+    worker: Boolean = false,
+): List<Reviewer> =
+    groupBy { Triple(it.team, it.role.id(), it.connection.id) }
+        .values
+        .flatMap { group ->
+            val connection = group.first().connection
+            val pinned =
+                group.firstOrNull {
+                    (if (worker) it.connection.id + "/" + it.model else it.key) == selected
+                }
+            val ids = connection.menuIds(group.map { it.model }, pinned?.model.orEmpty())
+            group.filter { it.model in ids }
+        }
+
+internal fun List<Reviewer>.workers(selected: String): Map<String, String> =
+    filter { it.team == null }
+        .forMenu(selected, true)
+        .associate { (it.connection.id + "/" + it.model) to it.workerLabel }
 
 internal enum class FindingKind {
     DUPLICATE,

@@ -22,16 +22,20 @@ import yuphy.desktop.ui.theme.Icons
 /** Models of the user first, then every server of bb with its agents. */
 fun choices(models: List<ModelChoice>, use: (ModelChoice) -> Unit): List<Choice> {
     val out = ArrayList<Choice>()
-    val servers = models.map { it.group }.filter { it.isNotEmpty() }.distinct()
+    val servers = models.map { it.group }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount()
     var last = ""
     for (m in models) {
         // a server that offers nothing more than itself needs no title
-        if (m.group != last && m.group.isNotEmpty() && models.count { it.group == m.group } > 1)
+        if (m.group != last && m.group.isNotEmpty() && (servers[m.group] ?: 0) > 1)
             out.add(Choice(m.group, head = true) {})
         last = m.group
-        val whole =
-            m.group.isNotEmpty() && m.model.isEmpty() && models.count { it.group == m.group } > 1
-        val hint = if (whole && servers.size == 1 || m.hint == m.label) "" else m.hint
+        val whole = m.group.isNotEmpty() && m.model.isEmpty() && (servers[m.group] ?: 0) > 1
+        val hint =
+            when {
+                m.group.isNotEmpty() && servers.size > 1 -> m.group
+                whole || m.hint == m.label -> ""
+                else -> m.hint
+            }
         out.add(
             Choice(
                 if (whole) tr("As set in bb", "Как настроено в bb") else m.label,

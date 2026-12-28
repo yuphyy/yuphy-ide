@@ -93,7 +93,7 @@ private fun ReviewChooser(panel: ReviewerPanel, choices: List<Reviewer>) {
             Menu(
                 open,
                 { open = false },
-                choices.map { option ->
+                choices.forMenu(current?.key.orEmpty()).map { option ->
                     Choice(option.label, chosen = current == option) { panel.choose(option) }
                 },
                 above = true,

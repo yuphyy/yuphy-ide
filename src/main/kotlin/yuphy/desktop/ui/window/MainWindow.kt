@@ -55,7 +55,7 @@ fun showWindow(app: App, start: WindowStart, request: () -> String?) {
             )
         Window(
             onCloseRequest = {
-                app.closing.request(app.projects) {
+                app.requestExit {
                     if (state.placement == WindowPlacement.Floating)
                         app.update {
                             it.copy(

@@ -95,8 +95,8 @@ fun Menu(
         ) {
             if (header != null) Note(header, Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
             val scroll = rememberScrollState()
-            var find by remember { mutableStateOf("") }
             val long = items.size > LONG
+            var find by remember(long) { mutableStateOf("") }
             if (long) {
                 val keyboard = remember { FocusRequester() }
                 LaunchedEffect(Unit) { runCatching { keyboard.requestFocus() } }
@@ -111,9 +111,23 @@ fun Menu(
             val shown =
                 if (words.isEmpty()) items
                 else
-                    items.filter {
-                        !it.head &&
-                            (it.title.contains(words, true) || it.hint.contains(words, true))
+                    buildList {
+                        var group: Choice? = null
+                        var matched = false
+                        for (item in items) {
+                            if (item.head) {
+                                group = item
+                                matched = item.title.contains(words, true)
+                            } else if (
+                                matched ||
+                                    item.title.contains(words, true) ||
+                                    item.hint.contains(words, true)
+                            ) {
+                                group?.let { add(it) }
+                                group = null
+                                add(item)
+                            }
+                        }
                     }
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(scroll)) {
                 for (i in shown) if (i.head)

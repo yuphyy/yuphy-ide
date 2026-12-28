@@ -168,6 +168,9 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     internal val closing = CloseEdits(this)
 
+    internal fun requestExit(finish: () -> Unit) =
+        closing.request(open.values.toList(), finish = finish)
+
     fun closeProject(workspace: Workspace) {
         if (workspace.scope.taskId != null && workspace.inUse)
             return flash(

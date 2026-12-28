@@ -28,13 +28,13 @@ Main.kt puts all of them together, and nobody else knows them all.
 | `infrastructure` | the ports for a real computer: settings on the disk, protected storage, processes, ssh, bb | the window |
 | `ui` | screens by packages; the state of a big form stands beside it (`ComposerState`, `SettingsDraft`) | files, network, `infrastructure` |
 
-`ArchitectureTests.kt` holds these rules: a wrong import fails the build. It also checks that packages do not go in circles. `RepositoryTests.kt` holds the other rules of [AGENTS.md](AGENTS.md).
+`ArchitectureTests.kt` holds these rules: a wrong import fails the build. It also checks that packages do not go in circles. `RepositoryTests.kt` holds the other rules of [AGENTS.md](../AGENTS.md).
 
 ## Where to look
 
 | What | Where |
 |---|---|
-| Start of the program | `StartOptions.kt`, `Main.kt`, `ui/window/MainWindow.kt`. On Linux, `scripts/launch-linux.sh` selects a UTF-8 locale before the packaged JVM starts. |
+| Start of the program | `StartOptions.kt`, `Main.kt`, `ui/window/MainWindow.kt`. On Linux, `launchers/launch-linux.sh` selects a UTF-8 locale before the packaged JVM starts. |
 | State of the whole program | `ui/state/App.kt` |
 | Left and bottom panels, editor visibility and resizing | `ui/state/Navigation.kt`, `application/editor/EditorTabs.kt`, `ui/frame/WorkArea.kt` |
 | Transitions when opening, hiding or switching panels | `ui/kit/Transitions.kt` |

@@ -323,9 +323,16 @@ internal class TaskBoard(private val app: App) {
         val token = Cancel()
         operation = token
         app.background {
-            val result = runCatching { run(TaskTrees(app.services, token)) }
+            val trees = TaskTrees(app.services, token)
+            val result = runCatching { run(trees) }
             app.ui {
                 operation = null
+                if (trees.skippedRecords)
+                    error =
+                        tr(
+                            "Some local task records could not be read. Check the task-links folder.",
+                            "Часть локальных записей задач не удалось прочитать. Проверьте папку task-links.",
+                        )
                 result.fold(done) {
                     error =
                         if (token.isCancelled)

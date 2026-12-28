@@ -16,6 +16,7 @@ import yuphy.desktop.application.chat.accessTests
 import yuphy.desktop.application.chat.blockDecisionTests
 import yuphy.desktop.application.chat.chatExportTests
 import yuphy.desktop.application.chat.chatLibraryTests
+import yuphy.desktop.application.chat.chatSavingTests
 import yuphy.desktop.application.chat.chatTests
 import yuphy.desktop.application.chat.codexTests
 import yuphy.desktop.application.chat.languageTests
@@ -34,6 +35,7 @@ import yuphy.desktop.application.editor.fileDraftTests
 import yuphy.desktop.application.editor.projectSearchTests
 import yuphy.desktop.application.editor.reviewLinesTests
 import yuphy.desktop.application.git.branchTests
+import yuphy.desktop.application.git.commitSelectionTests
 import yuphy.desktop.application.git.commitTests
 import yuphy.desktop.application.git.gitFlowTests
 import yuphy.desktop.application.git.historyTests
@@ -96,6 +98,7 @@ import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
 import yuphy.desktop.ui.tasks.acceptanceTests
+import yuphy.desktop.ui.tasks.assignmentMenuTests
 import yuphy.desktop.ui.tasks.contextPanelTests
 import yuphy.desktop.ui.tasks.dependencyBoardTests
 import yuphy.desktop.ui.tasks.developmentTests
@@ -141,6 +144,7 @@ fun main() {
     agentReviewTests()
     specificationTests()
     specWindowTests()
+    assignmentMenuTests()
     developmentTests()
     trialActionTests()
     acceptanceTests()
@@ -152,6 +156,8 @@ fun main() {
     questionDraftTests()
     messageQueueTests()
     chatLibraryTests()
+    chatSavingTests()
+    commitSelectionTests()
     chatExportTests()
     bbGuidanceTests()
     bbCompatibilityTests()

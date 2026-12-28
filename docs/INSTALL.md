@@ -39,13 +39,13 @@ On Windows x64, Linux x64 and Macs with Apple silicon, the first launch download
 
 Take `yuphy.exe` from the page of [the release](https://github.com/yuphyy/yuphy-ide/releases/latest), put it wherever you like. Nothing is installed. The first start takes a little longer: the file unpacks itself into `%LOCALAPPDATA%\yuphy`.
 
-The executable is unsigned. Before opening it, [compare its checksum](SECURITY.md#check-a-download) with `SHA256SUMS` from the same release. If the values differ or you cannot verify the source, stop.
+The executable is unsigned. Before opening it, [compare its checksum](../SECURITY.md#check-a-download) with `SHA256SUMS` from the same release. If the values differ or you cannot verify the source, stop.
 
 **To build the exe yourself:**
 
 1. Download the source code (`Source code (zip)` on the page of the release) and unpack it, for example, into `C:\yuphy`. A path with Latin letters only is safer.
-2. Double-click `make-exe.bat` and wait for the word `Ready`.
-3. `yuphy.exe` appears next to it. You can give it to others.
+2. Double-click `launchers/make-exe.bat` and wait for the word `Ready`.
+3. `yuphy.exe` appears in the project root. You can give it to others.
 
 ## 3. The start script
 

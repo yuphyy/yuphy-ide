@@ -3,7 +3,6 @@ package yuphy.desktop.application.chat
 
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.util.concurrent.ScheduledFuture
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.common.tr
@@ -13,9 +12,15 @@ import yuphy.desktop.domain.chat.ChatState
 import yuphy.desktop.domain.chat.Message
 
 /** Chats of a project, the newest first, and which of them is open. */
-class Conversations(private val scope: ProjectScope) {
+class Conversations
+internal constructor(private val scope: ProjectScope, private val submit: (() -> Unit) -> Unit) {
+    constructor(scope: ProjectScope) : this(scope, scope::execute)
+
     private val file: Path = scope.dataDir.resolve("state.json")
     private var state = ChatState()
+    @Volatile private var revision = 0L
+    @Volatile private var persisted = 0L
+    private var needsBackup = false
     private var saving: ScheduledFuture<*>? = null
 
     val all: List<Chat>
@@ -33,39 +38,84 @@ class Conversations(private val scope: ProjectScope) {
         }
         state =
             try {
-                if (Files.isRegularFile(file)) ChatJson.read(Files.readString(file))
-                else ChatState()
+                if (Files.notExists(file)) ChatState() else ChatJson.read(Files.readString(file))
             } catch (e: Exception) {
                 scope.services.log("Chats were not read", e)
-                runCatching {
-                    Files.copy(
-                        file,
-                        file.resolveSibling("state.broken.json"),
-                        StandardCopyOption.REPLACE_EXISTING,
-                    )
-                }
+                needsBackup = !backup()
+                scope.flash(
+                    if (needsBackup)
+                        tr(
+                            "Could not read or back up chat history. Check folder permissions.",
+                            "Не удалось прочитать историю чатов и сделать копию. Проверьте права на папку.",
+                        )
+                    else
+                        tr(
+                            "Could not read chat history. A backup is in the chat folder.",
+                            "Не удалось прочитать историю. Копия сохранена в папке чатов.",
+                        )
+                )
                 ChatState()
             }
     }
 
+    private fun backup(): Boolean =
+        runCatching {
+                val standard = file.resolveSibling("state.broken.json")
+                val target =
+                    if (Files.notExists(standard)) standard
+                    else file.resolveSibling("state.broken-${java.util.UUID.randomUUID()}.json")
+                Files.copy(file, target)
+            }
+            .onFailure { scope.services.log("Unreadable chats were not copied", it) }
+            .isSuccess
+
+    private val saveError: String
+        get() =
+            tr(
+                "Could not save chats. Check free space and permissions, then try again.",
+                "Не удалось сохранить чаты. Проверьте свободное место и права на запись, затем повторите попытку.",
+            )
+
     /** Writes the chats a moment later, so that a stream of changes becomes one write. */
     fun save(now: Boolean = false) {
+        val snapshot = ++revision
         saving?.cancel(false)
         saving =
             scope.later(if (now) 0 else SAVE_DELAY) {
+                if (revision != snapshot) return@later
                 val text = ChatJson.write(state)
-                scope.execute { if (!scope.disposed) write(text) }
+                submit {
+                    if (!scope.disposed && !write(text, snapshot))
+                        scope.ui { if (revision == snapshot) scope.flash(saveError) }
+                }
             }
     }
 
-    /** The program ends: there is no later. */
-    fun saveAtOnce() = write(ChatJson.write(state))
+    /** Check unsaved work before discarding editor drafts or shutting down a project. */
+    fun readyToClose() = persisted == revision || saveAtOnce()
 
-    private fun write(text: String) =
+    fun saveAtOnce(): Boolean {
+        saving?.cancel(false)
+        val snapshot = ++revision
+        val saved = write(ChatJson.write(state), snapshot)
+        if (!saved) scope.flash(saveError)
+        return saved
+    }
+
+    private fun write(text: String, snapshot: Long): Boolean =
         synchronized(file) {
-            runCatching { writeAtomically(file, text) }
+            // A cancelled timer may already have queued a writer behind the final save.
+            if (snapshot != revision) return@synchronized true
+            if (needsBackup) {
+                if (!backup()) return@synchronized false
+                needsBackup = false
+            }
+            runCatching {
+                    writeAtomically(file, text)
+                    persisted = snapshot
+                }
                 .onFailure { scope.services.log("Chats were not saved", it) }
-            Unit
+                .isSuccess
         }
 
     fun open(chat: Chat?) {

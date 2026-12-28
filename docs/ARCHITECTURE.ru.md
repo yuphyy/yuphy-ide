@@ -28,13 +28,13 @@ Main.kt собирает всё вместе, и больше никто не з
 | `infrastructure` | порты для настоящего компьютера: настройки на диске, защищённое хранилище, процессы, ssh, bb | окна |
 | `ui` | экраны, разложенные по пакетам; состояние большой формы лежит рядом с ней (`ComposerState`, `SettingsDraft`) | файлов, сети, `infrastructure` |
 
-Эти правила держит `ArchitectureTests.kt`: с неправильным импортом сборка не пройдёт. Он же проверяет, что пакеты не ходят по кругу. Остальные правила из [AGENTS.md](AGENTS.md) держит `RepositoryTests.kt`.
+Эти правила держит `ArchitectureTests.kt`: с неправильным импортом сборка не пройдёт. Он же проверяет, что пакеты не ходят по кругу. Остальные правила из [AGENTS.md](../AGENTS.md) держит `RepositoryTests.kt`.
 
 ## Где что искать
 
 | Что | Где |
 |---|---|
-| Запуск программы | `StartOptions.kt`, `Main.kt`, `ui/window/MainWindow.kt`. В сборке для Linux `scripts/launch-linux.sh` выбирает локаль UTF-8 до запуска JVM. |
+| Запуск программы | `StartOptions.kt`, `Main.kt`, `ui/window/MainWindow.kt`. В сборке для Linux `launchers/launch-linux.sh` выбирает локаль UTF-8 до запуска JVM. |
 | Состояние всей программы | `ui/state/App.kt` |
 | Левая и нижняя панели, видимость редактора и размеры панелей | `ui/state/Navigation.kt`, `application/editor/EditorTabs.kt`, `ui/frame/WorkArea.kt` |
 | Анимации при открытии, сворачивании и переключении панелей | `ui/kit/Transitions.kt` |

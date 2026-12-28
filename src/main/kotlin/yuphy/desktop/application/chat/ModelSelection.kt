@@ -10,6 +10,7 @@ import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.ModelRef
 import yuphy.desktop.domain.settings.Settings
+import yuphy.desktop.domain.settings.modelMenu
 import yuphy.engine.api.TeamSetup
 import yuphy.engine.llm.Efforts
 
@@ -160,7 +161,14 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
 
     /** Whether new chats begin with what is chosen here. */
     val isMain: Boolean
-        get() = settings.main() == now
+        get() {
+            val main = settings.main()
+            return if (bb != null) main == now
+            else
+                main.place == connection.id &&
+                    main.effort == effort &&
+                    main.model.ifBlank { connection.model.trim() } == modelId
+        }
 
     /** Agents this chat may give tasks to: an ordinary conversation has none. */
     val team: List<String>
@@ -182,26 +190,30 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
             else settings.bb.filter { it.ready }.flatMap(::modelsOf)
 
     private fun modelsOfProviders(): List<ModelChoice> {
-        val all = settings.connections().filter { it.ready }
-        val several = all.size > 1
         val chosen = if (bb == null) connection.id else ""
+        val selected = if (chosen.isNotEmpty()) modelId else ""
         val main = settings.main()
-        return all.flatMap { c ->
-            c.models().mapIndexed { i, m ->
-                val id = if (i == 0) "" else m.id()
-                ModelChoice(
-                    c.id,
-                    id,
-                    label =
-                        if (!several) m.label()
-                        else if (i == 0) c.title
-                        else if (c.name.isBlank()) m.label() else c.name.trim() + " · " + m.label(),
-                    hint = if (several) m.id() + " · " + c.host else m.id(),
-                    chosen = c.id == chosen && m.id() == modelId,
-                    main = c.id == main.place && id == main.model,
-                )
-            }
+        return settings.modelMenu(chosen, selected).map { item ->
+            val c = item.connection
+            ModelChoice(
+                c.id,
+                item.id,
+                item.label,
+                item.hint,
+                chosen = c.id == chosen && item.actual == selected,
+                main = c.id == main.place && item.actual == main.model.ifEmpty { c.model.trim() },
+            )
         }
+    }
+
+    /** Approved tasks use the exact stored identifier even when an alias is hidden in a menu. */
+    internal fun assignedModel(key: String): ModelChoice? {
+        val place = key.substringBefore('/')
+        val id = key.substringAfter('/', "")
+        return settings
+            .modelMenu(place, id)
+            .firstOrNull { it.connection.id == place && it.actual == id }
+            ?.let { ModelChoice(place, it.id, it.label, it.hint, false) }
     }
 
     private fun modelsOf(server: BbServer): List<ModelChoice> {

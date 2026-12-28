@@ -86,13 +86,35 @@ class WorkingTreeReader(services: AppServices, private val base: Path) {
     /** Commits only the chosen files. Returns null on success or what git has said. */
     fun commit(root: Path, changes: List<Change>, message: String): String? {
         val paths = changes.flatMap { listOfNotNull(it.old, it.path) }.distinct().toTypedArray()
-        val add = git.run(root, "add", "-A", "--", *paths)
-        if (!add.ok()) return add.text().trim()
-        // during a merge git commits everything at once
+        if (paths.isEmpty()) return tr("Select files to commit.", "Выберите файлы для коммита.")
         val merging = git.run(root, "rev-parse", "-q", "--verify", "MERGE_HEAD").ok()
+        // --only reads tracked paths from the working tree, including removals. The old
+        // name of an indexed rename or deletion no longer exists for git add.
+        val stage =
+            changes
+                .filter {
+                    it.code == "??" || (merging && !it.code.startsWith("D")) || it.isConflict
+                }
+                .map { it.path }
+                .distinct()
+        if (stage.isNotEmpty()) {
+            val add = git.run(root, "--literal-pathspecs", "add", "-A", "--", *stage.toTypedArray())
+            if (!add.ok()) return add.text().trim()
+        }
         val out =
             if (merging) git.runWithInput(root, message, "commit", "-F", "-")
-            else git.runWithInput(root, message, "commit", "-F", "-", "--only", "--", *paths)
+            else
+                git.runWithInput(
+                    root,
+                    message,
+                    "--literal-pathspecs",
+                    "commit",
+                    "-F",
+                    "-",
+                    "--only",
+                    "--",
+                    *paths,
+                )
         return if (out.ok()) null
         else
             out.text().trim().ifEmpty {

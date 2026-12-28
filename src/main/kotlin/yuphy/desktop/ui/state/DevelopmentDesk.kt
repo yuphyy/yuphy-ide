@@ -91,11 +91,7 @@ internal class DevelopmentDesk(val app: App) {
                     ) {
                         finishFirst
                     }
-                    val model =
-                        choice.models().firstOrNull {
-                            it.connection == worker.connection.id &&
-                                it.model.ifBlank { worker.connection.model.trim() } == worker.model
-                        }
+                    val model = choice.assignedModel(assignment.worker)
                     check(
                         model != null &&
                             worker in app.settings.reviewersForTrial() &&

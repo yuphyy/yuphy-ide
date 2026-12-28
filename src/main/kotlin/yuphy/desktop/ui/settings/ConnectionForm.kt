@@ -10,6 +10,7 @@ import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.Settings
+import yuphy.desktop.domain.settings.menuModels
 import yuphy.desktop.ui.kit.Action
 import yuphy.desktop.ui.kit.Choice
 import yuphy.desktop.ui.kit.Dropdown
@@ -240,7 +241,7 @@ private fun CodexModelPicker(one: Connection, check: ProviderCheck, change: (Con
         Menu(
             check.pickingCodex,
             { check.pickingCodex = false },
-            one.models().map { option ->
+            one.menuModels(one.model.trim()).map { option ->
                 Choice(option.label(), option.id(), option.id() == one.model.trim()) {
                     change(one.pickCodex(option.id()))
                 }

@@ -42,15 +42,32 @@ final class PdfTable {
 
     void draw() throws IOException {
         canvas.need(3 * (lineHeight + 2 * PADDING));
+        Row header = row(0);
+        canvas.need(height(header.lines));
         for (int i = 0; i < table.rows().size(); i++) {
-            Row row = row(i);
-            if (canvas.room() < row.height && !canvas.isEmpty()) {
-                canvas.nextPage();
-                if (i > 0) draw(row(0));
+            Row current = i == 0 ? header : row(i);
+            // Keep ordinary rows together. A single cell may need several pages.
+            if (i > 1 && canvas.room() < height(current.lines)) nextPage(header);
+            for (int first = 0; first < current.lines; ) {
+                if (canvas.room() < height(1)) nextPage(current.header ? null : header);
+                int capacity = (int) ((canvas.room() - 2 * PADDING + 1) / lineHeight);
+                int count = Math.min(current.lines - first, Math.max(1, capacity));
+                draw(current, first, count);
+                first += count;
             }
-            draw(row);
         }
         canvas.down(11);
+    }
+
+    private float height(int lines) {
+        return lines * lineHeight + 2 * PADDING - 1;
+    }
+
+    private void nextPage(Row header) throws IOException {
+        canvas.nextPage();
+        // A giant header would crowd out the data or prevent any forward progress.
+        if (header != null && height(header.lines) <= canvas.room() / 2)
+            draw(header, 0, header.lines);
     }
 
     // -------------------------------------------------------------- widths --
@@ -100,7 +117,7 @@ final class PdfTable {
     /**
      * @param cells lines of every cell
      */
-    private record Row(List<List<List<Word>>> cells, float height, boolean header) {}
+    private record Row(List<List<List<Word>>> cells, int lines, boolean header) {}
 
     private List<Word> cell(int row, int column) throws IOException {
         List<Run> runs = table.rows().get(row).get(column);
@@ -115,15 +132,18 @@ final class PdfTable {
             cells.add(cell);
             lines = Math.max(lines, cell.size());
         }
-        return new Row(cells, lines * lineHeight + 2 * PADDING - 1, number == 0);
+        return new Row(cells, lines, number == 0);
     }
 
-    private void draw(Row row) throws IOException {
-        float y = canvas.y(), bottom = y - row.height, x = LEFT;
-        if (row.header) canvas.fill(LEFT, bottom, WIDTH, row.height, HEADER);
+    private void draw(Row row, int first, int count) throws IOException {
+        float height = height(count);
+        float y = canvas.y(), bottom = y - height, x = LEFT;
+        if (row.header) canvas.fill(LEFT, bottom, WIDTH, height, HEADER);
         for (int i = 0; i < widths.length; i++) {
             float base = y - PADDING - size;
-            for (List<Word> line : row.cells.get(i)) {
+            List<List<Word>> lines = row.cells.get(i);
+            for (int n = first; n < Math.min(lines.size(), first + count); n++) {
+                List<Word> line = lines.get(n);
                 float atRight = x + widths[i] - PADDING - Words.widthOf(line);
                 canvas.text(line, numeric[i] ? atRight : x + PADDING, base);
                 base -= lineHeight;
@@ -131,6 +151,6 @@ final class PdfTable {
             x += widths[i];
         }
         canvas.rule(bottom, 0.6f);
-        canvas.down(row.height);
+        canvas.down(height);
     }
 }

@@ -25,9 +25,10 @@ foreach ($a in $args) {
     else { Write-Host "Unknown option or folder: $a"; exit 1 }
 }
 
-Set-Location -LiteralPath $PSScriptRoot
-$exe = Join-Path $PSScriptRoot 'build\compose\binaries\main\app\yuphy\yuphy.exe'
-$mark = Join-Path $PSScriptRoot 'build\.built'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $projectRoot
+$exe = Join-Path $projectRoot 'build\compose\binaries\main\app\yuphy\yuphy.exe'
+$mark = Join-Path $projectRoot 'build\.built'
 
 # A JDK from 21 to 25 with a compiler and jpackage.
 function Test-Jdk([string]$dir) {
@@ -44,7 +45,7 @@ function Test-Jdk([string]$dir) {
 
 function Find-Jdk {
     $places = @()
-    $own = Join-Path $PSScriptRoot '.jdk'
+    $own = Join-Path $projectRoot '.jdk'
     if (Test-Path -LiteralPath $own) { $places += Get-ChildItem -LiteralPath $own -Directory | ForEach-Object { $_.FullName } }
     if ($env:JAVA_HOME) { $places += $env:JAVA_HOME }
     $javac = Get-Command javac.exe -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -63,7 +64,7 @@ function Get-Jdk {
     if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { $arch = 'aarch64' }
     Write-Host 'Java 21 was not found. Downloading it into this folder (about 200 MB)...'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $own = Join-Path $PSScriptRoot '.jdk'
+    $own = Join-Path $projectRoot '.jdk'
     New-Item -ItemType Directory -Force -Path $own | Out-Null
     $zip = Join-Path $own 'jdk.zip'
     Invoke-WebRequest -UseBasicParsing -Uri "https://api.adoptium.net/v3/binary/latest/21/ga/windows/$arch/jdk/hotspot/normal/eclipse" -OutFile $zip
@@ -87,7 +88,7 @@ function Invoke-Gradle([string[]]$tasks) {
     # programs write notes to the error stream, which is not a failure
     $ErrorActionPreference = 'Continue'
     $all = @('--no-daemon', '--console=plain') + $tasks
-    & (Join-Path $PSScriptRoot 'gradlew.bat') @all | Out-Host
+    & (Join-Path $projectRoot 'gradlew.bat') @all | Out-Host
     if ($LASTEXITCODE -ne 0) {
         Write-Host ''
         Write-Host 'The build has failed: the reason is above, after "What went wrong".'
@@ -103,7 +104,7 @@ function New-SingleExe {
     if (-not (Test-Path -LiteralPath $csc)) { $csc = Join-Path $env:windir 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
     if (-not (Test-Path -LiteralPath $csc)) { throw 'The C# compiler of Windows (.NET Framework 4) was not found.' }
     Write-Host 'Packing everything into one file...'
-    $work = Join-Path $PSScriptRoot 'build\single'
+    $work = Join-Path $projectRoot 'build\single'
     if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
     New-Item -ItemType Directory -Path $work | Out-Null
     $zip = Join-Path $work 'app.zip'
@@ -112,10 +113,10 @@ function New-SingleExe {
     [IO.Compression.ZipFile]::CreateFromDirectory((Split-Path $exe), $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
     $id = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.Substring(0, 12).ToLower()
     [IO.File]::WriteAllText((Join-Path $work 'id.txt'), $id)
-    $ready = Join-Path $PSScriptRoot 'yuphy.exe'
+    $ready = Join-Path $projectRoot 'yuphy.exe'
     # short names without spaces, and the compiler works in the folder with them
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows\Launcher.cs') -Destination $work
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'icons\icon.ico') -Destination $work
+    Copy-Item -LiteralPath (Join-Path $projectRoot 'icons\icon.ico') -Destination $work
     Push-Location -LiteralPath $work
     try {
         $options = @('/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/out:yuphy.exe', '/win32icon:icon.ico',
@@ -132,7 +133,7 @@ function New-SingleExe {
 }
 
 try {
-    if ($PSScriptRoot -match '[^\x20-\x7E]') {
+    if ($projectRoot -match '[^\x20-\x7E]') {
         Write-Host 'Note: the path of this folder has letters that are not Latin. If the build fails, move it, for example, to C:\yuphy.'
     }
     if ($run) {

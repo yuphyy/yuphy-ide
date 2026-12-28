@@ -4,6 +4,7 @@ package yuphy.desktop.application.chat
 import java.nio.file.Files
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.text.PDFTextStripper
+import org.apache.pdfbox.text.TextPosition
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.domain.chat.AnswerPart
 import yuphy.desktop.domain.chat.Chat
@@ -12,6 +13,54 @@ import yuphy.desktop.infrastructure.DesktopServices
 import yuphy.desktop.testing.*
 
 internal fun chatExportTests() {
+    test("long table cells and headers stay visible across PDF pages") {
+        val folder = Files.createTempDirectory("table pages")
+        val host = DesktopServices(folder)
+        val scope = ProjectScope(host, host.projects.talk(), ::runOnUi, {})
+        try {
+            val long = "Строка body ".repeat(1000) + "LAST-CELL"
+            for (header in listOf(false, true)) {
+                val table =
+                    if (header) "| Key | $long |\n|---|---|\n| A | Value |"
+                    else "| Key | Description |\n|---|---|\n| A | $long |"
+                val chat =
+                    Chat().apply {
+                        messages.add(
+                            Message().apply {
+                                role = Message.USER
+                                text = "$table\n| B | END-ROW |\n\nAfter"
+                            }
+                        )
+                    }
+                val pdf = folder.resolve("table-$header.pdf")
+                onUi { ChatExport(scope).save(chat, ChatFormat.PDF) { pdf } }
+                waitFor("PDF with a large cell") { Files.exists(pdf) }
+                PDDocument.load(pdf.toFile()).use { document ->
+                    val reader =
+                        object : PDFTextStripper() {
+                            override fun processTextPosition(position: TextPosition) {
+                                yes(
+                                    position.yDirAdj in 0f..position.pageHeight,
+                                    "text outside page at ${position.yDirAdj}",
+                                )
+                                super.processTextPosition(position)
+                            }
+                        }
+                    val text = reader.getText(document)
+                    same(1000, Regex("Строка").findAll(text).count())
+                    yes(
+                        text.contains("LAST-CELL") &&
+                            text.contains("END-ROW") &&
+                            text.contains("After")
+                    )
+                    if (!header) yes(Regex("Description").findAll(text).count() > 1)
+                }
+            }
+        } finally {
+            scope.dispose()
+        }
+    }
+
     test("export masks a private block spanning multiple messages with a provider configured") {
         val b = Bench(yuphy.engine.testing.FakeProvider(0))
         try {
