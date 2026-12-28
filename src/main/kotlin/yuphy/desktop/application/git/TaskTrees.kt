@@ -86,15 +86,31 @@ class TaskTrees(
         return task
     }
 
+    var skippedRecords = false
+        private set
+
     fun list(repository: Path): List<WorkTask> {
+        skippedRecords = false
         if (Files.notExists(records)) return emptyList()
         val actual = repository.toRealPath()
         return Files.list(records).use { files ->
             files
                 .filter { it.toString().endsWith(".json") }
-                .map { read(it.fileName.toString().removeSuffix(".json")) }
-                .filter { it.origin == actual }
-                .sorted(compareBy { it.title })
+                .iterator()
+                .asSequence()
+                .mapNotNull { file ->
+                    try {
+                        val task = read(file.fileName.toString().removeSuffix(".json"))
+                        requireNotNull(task.title)
+                        task.takeIf { it.origin == actual }
+                    } catch (e: Exception) {
+                        // Records for all repositories share one folder. Keep direct reads
+                        // strict, and never copy the contents of a damaged record to logs.
+                        skippedRecords = true
+                        null
+                    }
+                }
+                .sortedBy { it.title }
                 .toList()
         }
     }

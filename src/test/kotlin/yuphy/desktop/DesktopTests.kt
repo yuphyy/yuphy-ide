@@ -35,6 +35,7 @@ import yuphy.desktop.application.editor.fileDraftTests
 import yuphy.desktop.application.editor.projectSearchTests
 import yuphy.desktop.application.editor.reviewLinesTests
 import yuphy.desktop.application.git.branchTests
+import yuphy.desktop.application.git.commitSelectionTests
 import yuphy.desktop.application.git.commitTests
 import yuphy.desktop.application.git.gitFlowTests
 import yuphy.desktop.application.git.historyTests
@@ -154,6 +155,7 @@ fun main() {
     messageQueueTests()
     chatLibraryTests()
     chatSavingTests()
+    commitSelectionTests()
     chatExportTests()
     bbGuidanceTests()
     bbCompatibilityTests()
