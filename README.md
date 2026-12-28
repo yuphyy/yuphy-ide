@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.5](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.5) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.6) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.5/yuphy-ide-1.7.5.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.6/yuphy-ide-1.7.6.tgz
 yuphy .
 ```
 
@@ -296,6 +296,8 @@ Long table cells continue on the next page of a PDF. If the IDE cannot save chan
 
 #### Requests and the queue
 
+Unsent text is saved locally per project and chat. Restoring a draft never sends it. Known secrets are masked. Attachments, the temporary queue and one-time permissions are excluded. Check the text and reattach files before sending.
+
 **When an agent needs your decision**, choose a numbered option or type your own answer and click **Answer and continue**. The reply goes directly to the agent waiting in this chat. It leaves the message queue and permissions unchanged. The chat list and Agent Studio show who is waiting. Models that support tools can use `AskUser` with two or three choices. For bb the card follows the questions, selection rules and free-text support sent by the server. An ordinary question in a text response stays text.
 
 **Edit a sent request.** Click the pencil beside your message, change the text or attachments and press **Send**. The new request continues the same chat. If the agent is busy, it joins the queue. Earlier messages and your current draft stay in place. After reopening the project, select any attachments again.
@@ -356,6 +358,8 @@ In this example, the connection dropped after three clarifications about an astr
 
 #### Project files and permissions
 
+- **Start from scratch.** Choose **Create project**, name the new folder and choose its parent. In **Project**, choose **New file** or **New folder**. Use **Create** for the root or the **…** menu on a folder for a child. Right-click an entry or press F2 on a focused row to rename it. Save any edits first. An existing name is never replaced.
+
 - **Attach a project file.** In Code, open **Project** and drag a file from the tree into the chat. Release it inside the highlighted area to add it to your draft. Press Esc or release outside the chat to cancel. Your text stays in place. Dropping the same file twice adds it once. Send the message when you are ready.
 
 - **Secrets.** Read and Grep hide the contents of secret files such as `.env`. The IDE masks lines it recognizes as containing keys or passwords in tool results, team reports, provider errors, the diagnostic log and generated commit messages. A command can still read files within its permissions. Review it before approving.
@@ -376,6 +380,8 @@ In this example, the connection dropped after three clarifications about an astr
 
 #### Editor tabs
 
+When you reopen a project, the editor restores its visibility, tab order and last active file. It reopens saved files inside the project, skipping missing files and sensitive names. Save edits before closing. In Settings, preview a theme and click **Save** to keep it or **Cancel** to revert.
+
 Press `Ctrl+Tab` for the next tab and `Ctrl+Shift+Tab` for the previous one. Use Control on macOS too. The selection follows the order on the tab bar and wraps at either end. The active tab scrolls into view.
 
 Right-click any tab to act on it, or click **…** in the editor toolbar for the current tab. Choose **Close tab**, **Close other tabs** or **Close all tabs**. The IDE asks about each file with unsaved changes. If you cancel or a save fails, the tabs stay open and you keep your unsaved drafts.
@@ -383,6 +389,8 @@ Right-click any tab to act on it, or click **…** in the editor toolbar for the
 [See an example with a spreadsheet, report and presentation](#try-it-with-one-spreadsheet).
 
 #### From edit to commit
+
+For a Java program with a main method, **Check console output** groups print statements by file. Click a line to inspect it. **Go back** keeps your selection.
 
 For a regular commit, filenames are matched literally. Selecting `[a].tsx` leaves `a.tsx` untouched. You can also select a deletion or rename already staged in Git.
 
@@ -437,7 +445,7 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 ### Themes and layout
 
 - **Panels.** The three buttons at the top right show or hide the left sidebar, bottom panel and editor independently. Hiding the editor keeps your tabs open. Opening a file shows the editor again.
-- **Terminal.** Press Ctrl+J to toggle the terminal below the workspace. Drag its top edge to resize it. It runs commands in the project folder and shows the agent’s output. Interactive and full-screen programs are unsupported.
+- **Terminal.** On Windows the shell name and output encoding appear together. If a command prints unreadable text, choose **OEM 866** or **UTF-8** for the next command. The next run returns to **Auto**. Press Ctrl+J to toggle the terminal below the workspace. Drag its top edge to resize it. It runs commands in the project folder and shows the agent’s output. Interactive and full-screen programs are unsupported.
 - **Appearance.** Choose Dark, Light, Midnight or Paper from the theme menu at the top right. The window icon follows the theme’s accent and panel colors, including custom color previews. Settings → General has previews, a switch for animations and the English and Russian language options.
 - **Custom colors.** In Settings → General, check “Customize colors”. Pick an interface element or a Git Flow branch type and use the sliders or paste a hex color. The preview adjusts contrast for readability. Save keeps the colors for this theme. Uncheck the box to use the preset without losing your colors. “Reset colors” clears only the selected theme’s overrides.
 
@@ -662,7 +670,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.5](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.5) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.6](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.6) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -685,7 +693,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.5/yuphy-ide-1.7.5.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.6/yuphy-ide-1.7.6.tgz
 yuphy .
 ```
 
@@ -950,6 +958,8 @@ IDE хранит последний отчёт локально вместе с 
 
 #### Запросы и очередь
 
+Неотправленный текст сохраняется локально для каждого проекта и чата. При восстановлении черновика отправка не происходит. Известные секреты маскируются. Вложения, временная очередь и разовые разрешения в черновик не входят. Перед отправкой проверьте текст и заново приложите файлы.
+
 **Когда агенту нужно ваше решение**, выберите вариант по номеру или заполните поле **Свой ответ** и нажмите **Ответить и продолжить**. Ответ сразу получит тот агент, который задал вопрос в этом чате. Очередь сообщений и разрешения останутся прежними. В списке чатов и на панели агентов видно, кто ждёт ответа. Модели с поддержкой инструментов могут вызвать `AskUser` с двумя или тремя вариантами. Для bb варианты, множественный выбор и возможность написать свой ответ задаёт сервер. Вопрос в обычном тексте останется текстом.
 
 **Правка отправленного запроса.** Нажмите карандаш рядом со своим сообщением, измените текст или вложения и нажмите **Отправить**. Разговор продолжится в том же чате. Если агент занят, запрос попадёт в очередь. Предыдущие ответы и текущий черновик сохранятся. После повторного открытия проекта вложения нужно выбрать заново.
@@ -1010,6 +1020,8 @@ IDE передаёт переписку и список доступных ин�
 
 #### Работа с файлами и доступ
 
+- **Начать с нуля.** Нажмите **Создать проект**, назовите новую папку и выберите, где её создать. В панели **Проект** нажмите **Новый файл** или **Новая папка**. Для корня используйте **Создать**, для вложенных файлов откройте **…** у папки. Чтобы переименовать файл или папку, откройте меню правой кнопкой или нажмите F2 на строке в фокусе. Сначала сохраните правки. Занятое имя заменить нельзя.
+
 - **Вложение из проекта.** В режиме «Код» откройте панель **Проект** и перетащите файл из дерева в чат. Отпустите его в подсвеченной области, чтобы добавить в черновик. Для отмены нажмите Esc или отпустите файл за пределами чата. Набранный текст сохранится. Если перетащить тот же файл ещё раз, второй копии не появится. Сообщение отправляете вы.
 
 - **Секреты.** Инструменты Read и Grep скрывают содержимое секретных файлов, например `.env`. В результатах инструментов, отчётах команды, ошибках провайдера, журнале диагностики и черновиках коммитов IDE скрывает строки, в которых распознала ключи или пароли. Команда по-прежнему может читать доступные ей файлы. Проверяйте её перед запуском.
@@ -1030,6 +1042,8 @@ IDE передаёт переписку и список доступных ин�
 
 #### Вкладки редактора
 
+Когда вы возвращаетесь в проект, редактор восстанавливает видимость панели, порядок вкладок и последний активный файл. Открываются сохранённые файлы внутри проекта. Пропавшие файлы и имена, указывающие на секреты, пропускаются. Сохраните правки перед выходом. В настройках можно примерить тему и нажать **Сохранить** либо вернуть прежнюю кнопкой **Отмена**.
+
 Нажмите `Ctrl+Tab`, чтобы перейти к следующей вкладке, или `Ctrl+Shift+Tab`, чтобы вернуться к предыдущей. На macOS тоже используйте Control. Вкладки переключаются по кругу в том порядке, в каком видны на панели. Если вкладка скрыта за краем окна, панель прокрутится до неё.
 
 Щёлкните правой кнопкой по нужной вкладке или нажмите **…** в панели редактора для текущей вкладки. Выберите **Закрыть вкладку**, **Закрыть все, кроме этой** или **Закрыть все вкладки**. IDE спросит о каждом файле с несохранёнными изменениями. Если вы отмените закрытие или сохранение завершится ошибкой, вкладки останутся открытыми, а черновики сохранятся.
@@ -1037,6 +1051,8 @@ IDE передаёт переписку и список доступных ин�
 [Посмотреть пример с таблицей, отчётом и презентацией](#одна-таблица-два-документа).
 
 #### От правки до коммита
+
+Для Java-приложения с методом main подсказка **Проверьте вывод в консоль** объединяет вызовы печати по файлам. Нажмите номер строки, чтобы перейти к коду. Кнопка **Вернуться** сохраняет выбор файлов.
 
 При обычном коммите имена файлов учитываются буквально. Если выбрать `[a].tsx`, файл `a.tsx` останется без изменений. Можно выбрать уже подготовленные в Git удаление или переименование.
 
@@ -1091,7 +1107,7 @@ IDE передаёт переписку и список доступных ин�
 ### Темы и панели
 
 - **Панели.** Три кнопки справа вверху независимо скрывают и возвращают левую панель (Ctrl+Shift+L), нижнюю панель и редактор (Ctrl+Shift+R). Вкладки остаются открытыми. При открытии файла редактор появляется снова. На macOS используйте ⌘ вместо Ctrl.
-- **Терминал.** Ctrl+J открывает и скрывает терминал под рабочей областью. Чтобы изменить высоту, потяните за верхнюю границу. Терминал запускает команды в папке проекта и показывает вывод команд агента. Программы, которые задают вопросы или рисуют на весь экран, в нём не работают.
+- **Терминал.** В Windows рядом с оболочкой видна кодировка вывода. Если буквы искажены, выберите **OEM 866** или **UTF-8** для одной команды. Затем вернётся режим **Авто**. Ctrl+J открывает и скрывает терминал под рабочей областью. Чтобы изменить высоту, потяните за верхнюю границу. Терминал запускает команды в папке проекта и показывает вывод команд агента. Программы, которые задают вопросы или рисуют на весь экран, в нём не работают.
 - **Оформление.** Справа вверху можно выбрать тему «Тёмная», «Светлая», «Полночь» или «Бумага». Значок окна берёт цвета акцента и панелей из темы, в том числе при предпросмотре своих цветов. В разделе «Настройки → Общие» есть образцы тем, переключатель анимаций и выбор языка.
 - **Свои цвета.** В разделе «Настройки → Общие» включите «Настроить цвета вручную». Выберите элемент окна или тип ветки Git Flow. Подберите цвет ползунками или вставьте HEX-код. При необходимости программа подправит контраст для читаемости. Нажмите «Сохранить». Если снять галочку, свои цвета останутся в памяти. «Сбросить цвета» очистит только правки выбранной темы.
 

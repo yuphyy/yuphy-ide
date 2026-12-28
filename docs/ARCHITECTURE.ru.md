@@ -49,6 +49,8 @@ Main.kt собирает всё вместе, и больше никто не з
 | Расход токенов за ответ и по участникам | `engine/agent/Usage.java`, `application/bb/BbTokenUsage.kt`, `application/chat/AnswerBuilder.kt`, `domain/team/TaskTokens.kt`, `ui/chat/TokenCard.kt`, `ui/chat/TokenChart.kt` |
 | Результаты команд и решения проверяющих по кругам задачи | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | Открытый проект и его части | `application/project/Workspace.kt` |
+| Черновики и позиции редактора в проекте | `application/project/WorkspaceSession.kt`, `application/chat/MessageDraft.kt`, `application/editor/EditorTabs.kt` |
+| Создание и переименование в дереве проекта | `application/editor/ProjectEntry.kt`, `ui/side/FilesTree.kt`, `ui/frame/NewProject.kt` |
 | Предпросмотр документов в редакторе | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
 | Локальные движки документов, панель Excel в Windows и просмотр изображений | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
 | Разметка слайда, группы фигур и текст | `engine/document/office/SlidePreview.java`, `engine/document/office/SlideGeometry.java`, `engine/document/office/SlideText.java` |

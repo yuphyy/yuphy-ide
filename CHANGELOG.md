@@ -2,6 +2,26 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.6
+
+### Start a project and pick up where you left off
+
+- Create a project, add a folder or file and rename it from the project tree. A new text file opens for editing. Existing names and unsaved edits are protected.
+- Return to unsent chat drafts, open files and editor positions. Restarting never sends a message or restores one-time permissions. Known secrets are masked in saved drafts.
+- The branch stays visible in narrow windows. Cancelling a theme preview restores the previous colors. Model menus distinguish connections and remove duplicate Codex names.
+- On Windows choose UTF-8 or OEM 866 for one terminal command. Folder dialogs use the IDE language and the attachment picker follows renamed files.
+- Inspect Java console output by file and line before committing. Git now handles special characters in selected paths literally. Long PDF rows continue on the next page, and chat save failures are reported before closing.
+- Guides and launchers are organized under `docs/` and `launchers/`. CI reuses successful PR checks when the merged Git tree matches.
+
+### Начало проекта и возвращение к работе
+
+- Создайте проект, добавьте папку или файл и переименуйте их в дереве проекта. Новый текстовый файл сразу открывается для правки. Занятые имена и несохранённые изменения защищены.
+- После перезапуска возвращаются черновики чатов, вкладки и позиции редактора. Сообщения сами не отправляются, разовые разрешения не восстанавливаются. Известные секреты в черновиках маскируются.
+- В узком окне видна ветка. Отмена предпросмотра темы возвращает прежние цвета. В списках моделей различимы подключения и убраны дубли имён Codex.
+- В Windows для вывода одной команды можно выбрать UTF-8 или OEM 866. Диалог папок учитывает язык IDE, а при выборе вложений обновляется имя переименованного файла.
+- Перед коммитом можно проверить вывод Java по файлам и строкам. Git учитывает специальные символы в выбранных путях буквально. Длинные строки таблиц в PDF продолжаются на следующей странице. При ошибке сохранения чата появляется предупреждение до выхода.
+- Инструкции и скрипты запуска собраны в `docs/` и `launchers/`. При совпадении дерева Git после слияния CI использует успешные проверки PR.
+
 ## 1.7.5
 
 ### Moving through code
