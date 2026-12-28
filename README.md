@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.3) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.4) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.3/yuphy-ide-1.7.3.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.4/yuphy-ide-1.7.4.tgz
 yuphy .
 ```
 
@@ -361,7 +361,7 @@ In this example, the connection dropped after three clarifications about an astr
 - **Changes side by side.** Every edited file can be compared, accepted or reverted.
 - **Find in file.** Press `Ctrl+F` (`⌘F` on macOS) or click the magnifying glass above a file or comparison. Search matches literal text regardless of case. The counter shows your position. Press `Enter` for the next match or `Shift+Enter` for the previous one. The view scrolls to the match and wraps at either end. `Esc` closes the search and returns focus without stopping the agent. Switching tabs clears the search.
 - **Find in files.** Press `Ctrl+Shift+F` (`⌘⇧F` on macOS) or choose **Find in files** in quick search. Type literal text in any letter case. Use ↑ and ↓ to choose a line, then press `Enter` or click the preview to open the highlighted match. **Stop** cancels the search and keeps the query. `Esc` closes the window. Search runs locally without bb or a model. It shows up to 200 matching lines in text files up to 4 MB, skipping binary files, secrets, build folders and ignored paths. The IDE reads `.gitignore` locally. When Git is enabled it handles the rules.
-- **Edit a file.** Open a project file, click **Edit** and press `Ctrl+S` (`⌘S` on macOS) to save. A dot marks an unsaved tab. Closing the tab, project or window lets you save, discard or cancel. **Undo save** restores the previous version even after reopening the file. If another editor or the agent changed the file, use **Compare** to check the disk version against your draft. Copy any edits you want to keep before reloading from disk.
+- **Edit a file.** Open a project file, click **Edit** and press `Ctrl+S` (`⌘S` on macOS) to save. Line numbers stay visible as you type. Wrapped lines keep one number. Code uses the same syntax colors as the preview. A dot marks an unsaved tab. Closing the tab, project or window lets you save, discard or cancel. **Undo save** restores the previous version even after reopening the file. If another editor or the agent changed the file, use **Compare** to check the disk version against your draft. Copy any edits you want to keep before reloading from disk.
 - **[Editor tabs](#editor-tabs).** Switch between code, document previews and comparisons, or close a group of tabs.
 - **File formats.** Editing works with writable UTF-8 text files up to 4 MB. The editor keeps the BOM, LF or CRLF line endings and the presence or absence of the final newline. Other encodings, mixed line endings, secret files, symbolic links, Git history and comparisons stay read-only.
 - **Navigate changes.** Use the up and down arrows above a comparison to move between changes. Adjacent lines form one block, marked by a bar in the margin. The counter shows your position. **Before** and **After** show the original and new line numbers. A dash means that side has no lines. Moving between changes leaves the file and your selection intact.
@@ -652,7 +652,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.3](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.3) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.4](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.4) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -675,7 +675,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.3/yuphy-ide-1.7.3.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.4/yuphy-ide-1.7.4.tgz
 yuphy .
 ```
 
@@ -1005,7 +1005,7 @@ IDE передаёт переписку и список доступных ин�
 - **Изменения рядом.** Каждый изменённый файл можно сравнить, принять или откатить.
 - **Поиск в файле.** Нажмите `Ctrl+F` (`⌘F` на macOS) или лупу над файлом или сравнением версий. Регистр букв не важен. Счётчик показывает номер совпадения и общее количество. `Enter` переводит к следующему совпадению, `Shift+Enter` — к предыдущему. Редактор прокручивает текст до совпадения. Переходы работают по кругу. `Esc` закрывает поиск и возвращает фокус, агент продолжает работу. При смене вкладки поиск сбрасывается.
 - **Поиск по проекту.** Нажмите `Ctrl+Shift+F` (`⌘⇧F` на macOS) или выберите **Текст в файлах** в окне быстрого поиска. Введите текст, регистр букв не важен. Выберите строку стрелками ↑ и ↓ и нажмите `Enter` или щёлкните по фрагменту. Редактор откроет файл и подсветит совпадение. Кнопка **Остановить** прерывает поиск и оставляет запрос в поле. `Esc` закрывает окно. Поиск идёт на компьютере без обращения к bb и модели. В выдаче до 200 строк из текстовых файлов до 4 МБ. Поиск пропускает двоичные файлы, секреты, папки сборки и исключённые пути. IDE читает `.gitignore` локально. После включения Git проверку выполняет он.
-- **Правка файла.** Откройте файл проекта, нажмите **Изменить** и сохраните правки сочетанием `Ctrl+S` (`⌘S` на macOS). Точка на вкладке означает, что есть несохранённые изменения. При закрытии вкладки, проекта или окна можно сохранить правки, отказаться от них или отменить закрытие. Кнопка **Откатить** возвращает предыдущую версию даже после повторного открытия файла. Если файл изменил агент или другой редактор, нажмите **Сравнить**, чтобы увидеть разницу между версией на диске и черновиком. Скопируйте нужные правки, прежде чем перечитать файл с диска.
+- **Правка файла.** Откройте файл проекта, нажмите **Изменить** и сохраните правки сочетанием `Ctrl+S` (`⌘S` на macOS). При вводе остаются номера строк и подсветка синтаксиса из просмотра. Если строка переносится по ширине окна, её номер показывается один раз. Точка на вкладке означает, что есть несохранённые изменения. При закрытии вкладки, проекта или окна можно сохранить правки, отказаться от них или отменить закрытие. Кнопка **Откатить** возвращает предыдущую версию даже после повторного открытия файла. Если файл изменил агент или другой редактор, нажмите **Сравнить**, чтобы увидеть разницу между версией на диске и черновиком. Скопируйте нужные правки, прежде чем перечитать файл с диска.
 - **[Вкладки редактора](#вкладки-редактора).** Переключайтесь между кодом, предпросмотром документов и сравнением версий или закрывайте несколько вкладок сразу.
 - **Форматы файлов.** Можно править доступные для записи текстовые файлы UTF-8 до 4 МБ. Редактор сохраняет BOM, переносы LF или CRLF и наличие или отсутствие перевода строки в конце файла. Файлы в других кодировках, файлы со смешанными переносами, секреты, символические ссылки, история Git и сравнения доступны только для чтения.
 - **Переходы между правками.** Стрелки вверх и вниз над сравнением переводят к предыдущему и следующему блоку. Соседние изменённые строки образуют один блок. Полоска на полях отмечает текущий блок, а счётчик показывает его номер. В полях **«До»** и **«После»** видны номера строк в обеих версиях. Прочерк означает, что с этой стороны строк нет. При переходе файл и выделение остаются без изменений.

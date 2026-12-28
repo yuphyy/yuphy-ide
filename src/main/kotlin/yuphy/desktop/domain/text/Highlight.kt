@@ -183,11 +183,17 @@ object Highlight {
 
     /** Pieces of every line; a line that is all plain has none. */
     fun lines(lines: List<String>, ext: String): List<List<Piece>> {
-        val reader = LineReader(language(ext) ?: return List(lines.size) { emptyList() })
-        return lines.map { if (it.length > MAX_LINE) emptyList() else reader.read(it) }
+        val read = scanner(ext) ?: return List(lines.size) { emptyList() }
+        return lines.map(read)
     }
 
-    private const val MAX_LINE = 5000
+    /** One reader per document, in source order, including lines above the visible area. */
+    internal fun scanner(ext: String): ((String) -> List<Piece>)? {
+        val reader = LineReader(language(ext) ?: return null)
+        return { if (it.length > MAX_LINE) emptyList() else reader.read(it) }
+    }
+
+    internal const val MAX_LINE = 5000
 
     /**
      * Goes through the lines one after another: a comment or a string may go on to the next one.

@@ -107,37 +107,48 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
             val top = current.getCursorRect(column).top.toInt()
             scroll.scrollTo((top - scroll.viewportSize / 3).coerceAtLeast(0))
         }
-        BasicTextField(
-            value,
-            ::update,
-            Modifier.fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .verticalScroll(scroll)
-                .focusRequester(keyboard)
-                .onPreviewKeyEvent { event ->
-                    if (
-                        event.key != Key.Tab ||
-                            event.type != KeyEventType.KeyDown ||
-                            event.isShiftPressed ||
-                            event.isCtrlPressed ||
-                            event.isMetaPressed ||
-                            draft.saving
-                    )
-                        return@onPreviewKeyEvent false
-                    val range = value.selection
-                    update(
-                        TextFieldValue(
-                            text.replaceRange(range.min, range.max, "\t"),
-                            TextRange(range.min + 1),
+        val lines = remember(text) { DraftLines(text) }
+        val visible by
+            remember(lines, scroll) {
+                derivedStateOf { lines.visible(layout, scroll.value, scroll.viewportSize) }
+            }
+        Row(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+            LineNumbers(lines, layout, scroll, visible)
+            BasicTextField(
+                value,
+                ::update,
+                Modifier.weight(1f)
+                    .fillMaxHeight()
+                    .padding(end = 12.dp)
+                    .verticalScroll(scroll)
+                    .focusRequester(keyboard)
+                    .onPreviewKeyEvent { event ->
+                        if (
+                            event.key != Key.Tab ||
+                                event.type != KeyEventType.KeyDown ||
+                                event.isShiftPressed ||
+                                event.isCtrlPressed ||
+                                event.isMetaPressed ||
+                                draft.saving
                         )
-                    )
-                    true
-                },
-            readOnly = draft.saving,
-            textStyle = mono(c.ink),
-            cursorBrush = SolidColor(c.accent),
-            onTextLayout = { layout = it },
-        )
+                            return@onPreviewKeyEvent false
+                        val range = value.selection
+                        update(
+                            TextFieldValue(
+                                text.replaceRange(range.min, range.max, "\t"),
+                                TextRange(range.min + 1),
+                            )
+                        )
+                        true
+                    },
+                readOnly = draft.saving,
+                visualTransformation =
+                    draftColors(w.scope, lines, tab.title.substringAfterLast('.'), visible),
+                textStyle = mono(c.ink),
+                cursorBrush = SolidColor(c.accent),
+                onTextLayout = { layout = it },
+            )
+        }
         Scroller(scroll)
     }
     Divider()
