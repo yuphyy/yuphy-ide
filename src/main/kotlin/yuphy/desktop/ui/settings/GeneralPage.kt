@@ -22,7 +22,7 @@ import yuphy.desktop.ui.theme.colors
 
 @Composable
 internal fun GeneralPage(app: App, draft: SettingsDraft) {
-    val current = Appearance.of(app.settings.theme)
+    val current = Appearance.of(draft.settings.theme)
     Item(
         tr("Language", "Язык"),
         tr(
@@ -47,7 +47,7 @@ internal fun GeneralPage(app: App, draft: SettingsDraft) {
                             shape,
                         )
                         .press(shape, if (selected) c.soft else c.panel, c.raise) {
-                            app.update { it.copy(theme = theme.id) }
+                            draft.settings = draft.settings.copy(theme = theme.id)
                         }
                         .padding(9.dp),
                     verticalArrangement = Arrangement.spacedBy(7.dp),

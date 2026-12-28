@@ -49,8 +49,8 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
     val preview = draft?.settings ?: s
     CompositionLocalProvider(
         LocalPalette provides
-            remember(s.theme, preview.customThemes, preview.themeColors) {
-                Appearance.of(s.theme).colors(preview)
+            remember(preview.theme, preview.customThemes, preview.themeColors) {
+                Appearance.of(preview.theme).colors(preview)
             },
         LocalAnimations provides s.animations,
     ) {
