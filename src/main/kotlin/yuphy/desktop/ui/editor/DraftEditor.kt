@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.ui.editor
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -52,6 +55,7 @@ internal fun EditButtons(app: App, w: Workspace, tab: Tab.OpenFile) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, draft: FileDraft) {
     app.live()
@@ -64,8 +68,10 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
                 TextFieldValue(draft.text, TextRange(draft.caret.coerceIn(0, draft.text.length)))
             )
         }
+    var jumped by remember(draft, source) { mutableStateOf(false) }
     fun update(next: TextFieldValue) {
         if (draft.saving) return
+        jumped = false
         if (value.text != next.text) {
             // A delayed search must not select another match while the user is typing.
             w.editor.closeFind()
@@ -114,35 +120,47 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
             remember(lines, scroll) {
                 derivedStateOf { lines.visible(layout, scroll.value, scroll.viewportSize) }
             }
-        Row(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-            LineNumbers(lines, layout, scroll, visible)
-            BasicTextField(
-                value,
-                ::update,
-                Modifier.weight(1f)
-                    .fillMaxHeight()
-                    .padding(end = 12.dp)
-                    .verticalScroll(scroll)
-                    .focusRequester(keyboard)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown || draft.saving)
-                            return@onPreviewKeyEvent false
-                        event.editDraft(value, ::update) { end ->
-                            navigation.launch { scroll.scrollTo(if (end) scroll.maxValue else 0) }
-                        }
-                    },
-                readOnly = draft.saving,
-                visualTransformation =
-                    draftColors(w.scope, lines, tab.title.substringAfterLast('.'), visible),
-                textStyle = mono(c.ink),
-                cursorBrush = SolidColor(c.accent),
-                onTextLayout = { layout = it },
-            )
+        val reveal = if (jumped) KeepDraftPosition else LocalBringIntoViewSpec.current
+        CompositionLocalProvider(LocalBringIntoViewSpec provides reveal) {
+            Row(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+                LineNumbers(lines, layout, scroll, visible)
+                BasicTextField(
+                    value,
+                    ::update,
+                    Modifier.weight(1f)
+                        .fillMaxHeight()
+                        .padding(end = 12.dp)
+                        .verticalScroll(scroll)
+                        .focusRequester(keyboard)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown || draft.saving)
+                                return@onPreviewKeyEvent false
+                            event.editDraft(value, ::update) { end ->
+                                jumped = true
+                                navigation.launch {
+                                    scroll.scrollTo(if (end) scroll.maxValue else 0)
+                                }
+                            }
+                        },
+                    readOnly = draft.saving,
+                    visualTransformation =
+                        draftColors(w.scope, lines, tab.title.substringAfterLast('.'), visible),
+                    textStyle = mono(c.ink),
+                    cursorBrush = SolidColor(c.accent),
+                    onTextLayout = { layout = it },
+                )
+            }
         }
         Scroller(scroll)
     }
     Divider()
     DraftStatus(app, w, tab, draft)
+}
+
+// Recoloring a page can make Compose reveal the selection anchor, undoing the jump.
+// Leave scrolling to the shortcut and the user until the next edit or caret move.
+private object KeepDraftPosition : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
 }
 
 private fun KeyEvent.editDraft(

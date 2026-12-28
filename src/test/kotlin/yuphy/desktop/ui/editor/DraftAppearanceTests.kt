@@ -13,6 +13,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -39,9 +41,7 @@ internal fun draftAppearanceTests() {
             val scroll =
                 chatNodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config }
             yes(scroll.config[SemanticsActions.ScrollBy].action!!.invoke(0f, -900f))
-            // Finish the animated accessibility scroll on the scene clock.
-            chatNodes()
-            render(System.nanoTime() + 1_000_000_000L).close()
+            finishScroll()
             yes(numbers().last() < 2003)
             same(TextRange(source.length), field()[SemanticsProperties.TextSelectionRange])
             jump(Key.MoveEnd)
@@ -69,6 +69,26 @@ internal fun draftAppearanceTests() {
             jump(Key.MoveHome, shift = true)
             same(TextRange(anchor, 0), field()[SemanticsProperties.TextSelectionRange])
             same(0f, range.value())
+        }
+    }
+    test("editor: delayed highlighting cannot pull a selection back to its anchor") {
+        val source = "int x; // Строка\n".repeat(2002)
+        withEditorScene(source, DARK) {
+            fun select(edge: Key, offset: Int, expected: TextRange) {
+                window { jump(edge, shift = true) }
+                waitFor("colors at offset $offset") {
+                    window { layout().layoutInput.text.spanStyles.any { it.start == offset } }
+                }
+                window {
+                    finishScroll()
+                    same(expected, field()[SemanticsProperties.TextSelectionRange])
+                    if (edge == Key.MoveHome) same(1, numbers().first())
+                    else same(2003, numbers().last())
+                }
+            }
+            select(Key.MoveEnd, source.lastIndexOf("int"), TextRange(0, source.length))
+            window { jump(Key.MoveEnd) }
+            select(Key.MoveHome, 0, TextRange(source.length, 0))
         }
     }
     test("editor: keypad jumps use the unsaved draft and Tab inserts at the new caret") {
@@ -178,6 +198,13 @@ private fun ImageComposeScene.jump(key: Key, shift: Boolean = false, command: Bo
     repeat(3) { chatNodes() }
 }
 
+private fun ImageComposeScene.finishScroll() {
+    // Advance the scene clock past the automatic scroll without sleeping on the UI thread.
+    chatNodes()
+    val start = System.nanoTime()
+    repeat(12) { render(start + it * 80_000_000L).close() }
+}
+
 private fun ImageComposeScene.field() =
     chatNodes().single { SemanticsActions.SetText in it.config }.config
 
@@ -201,6 +228,10 @@ private fun ImageComposeScene.numbers(): List<Int> {
 }
 
 private fun editorScene(text: String, palette: Palette, inspect: ImageComposeScene.() -> Unit) {
+    withEditorScene(text, palette) { window { inspect() } }
+}
+
+private fun withEditorScene(text: String, palette: Palette, inspect: ImageComposeScene.() -> Unit) {
     val bench = Bench(FakeProvider(0))
     val app = App(bench.services, bench.engine)
     val file = Files.writeString(bench.dir.resolve("Example.java"), text)
@@ -212,23 +243,31 @@ private fun editorScene(text: String, palette: Palette, inspect: ImageComposeSce
     try {
         val tab = window { editor.current as Tab.OpenFile }
         waitFor("Java file") { window { editor.content(tab) != null } }
-        window {
+        val scene = window {
             editor.edit(tab)
-            val scene =
-                ImageComposeScene(420, 340) {
-                    CompositionLocalProvider(LocalPalette provides palette) {
-                        Box(Modifier.focusRequester(app.workFocus).focusGroup()) {
-                            EditorPanel(app, workspace, Modifier)
-                        }
+            ImageComposeScene(420, 340) {
+                val window =
+                    object : WindowInfo by LocalWindowInfo.current {
+                        override val isWindowFocused = true
+                    }
+                CompositionLocalProvider(
+                    LocalPalette provides palette,
+                    LocalWindowInfo provides window,
+                ) {
+                    Box(Modifier.focusRequester(app.workFocus).focusGroup()) {
+                        EditorPanel(app, workspace, Modifier)
                     }
                 }
-            try {
-                scene.chatNodes()
-                scene.chatNodes()
-                scene.inspect()
-            } finally {
-                scene.close()
             }
+        }
+        try {
+            window {
+                scene.chatNodes()
+                scene.chatNodes()
+            }
+            scene.inspect()
+        } finally {
+            window { scene.close() }
         }
         same(text, Files.readString(file))
     } finally {
