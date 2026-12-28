@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import javax.swing.SwingUtilities
 import yuphy.desktop.domain.settings.AgentTeam
 import yuphy.desktop.domain.settings.appearance
 import yuphy.desktop.testing.*
@@ -21,7 +22,8 @@ internal fun teamPageTests() {
     test("teams: create, copy and remove only after confirmation in settings") {
         val b = Bench(FakeProvider(0))
         try {
-            onUi {
+            // Render and dispose on the same event queue as Compose layout callbacks.
+            SwingUtilities.invokeAndWait {
                 val app = App(b.services, b.engine)
                 val main = b.settings.value.copy(team = true, members = AgentTeam.starter())
                 val settings = mutableStateOf(main)
@@ -69,6 +71,8 @@ internal fun teamPageTests() {
                     same(2, settings.value.extraTeams.size)
                     click("Remove team")
                     click("Remove team")
+                    Snapshot.sendApplyNotifications()
+                    scene.render().close()
                     same(listOf(newTeam), settings.value.extraTeams)
                     same(main.members, settings.value.members)
                 } finally {
