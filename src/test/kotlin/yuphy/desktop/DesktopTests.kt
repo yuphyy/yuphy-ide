@@ -158,6 +158,7 @@ fun main() {
     messageQueueTests()
     chatLibraryTests()
     workspaceSessionTests()
+    yuphy.desktop.application.git.commitOutputTests()
     chatSavingTests()
     commitSelectionTests()
     chatExportTests()
