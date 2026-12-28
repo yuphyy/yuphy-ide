@@ -2,6 +2,18 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.5
+
+### Moving through code
+
+- In the editor, `Ctrl+End` and `Ctrl+Home` now scroll to the caret at the end or start of the file. Press the shortcut again after scrolling away to bring the caret back into view.
+- Hold `Shift` to extend the selection from its original starting point. This also works with the numeric keypad and in unsaved drafts.
+
+### Перемещение по коду
+
+- В редакторе `Ctrl+End` и `Ctrl+Home` теперь прокручивают текст до курсора в конце или начале файла. Если прокрутить текст вручную, повторное нажатие снова покажет курсор.
+- Удерживайте `Shift`, чтобы выделить текст от исходной позиции. Это работает и с клавишами цифрового блока, в том числе в несохранённых черновиках.
+
 ## 1.7.4
 
 ### Editing code
