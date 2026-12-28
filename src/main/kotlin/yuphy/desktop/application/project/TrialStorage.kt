@@ -98,7 +98,7 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
 
     private fun marker(result: TrialResult): Path {
         val dir = location(result.id)
-        val common = git.repository(origin)
+        val (common, primary) = git.layout(origin)
         check(
             common.toString() == result.plan.common &&
                 dir.toString() == result.folder &&
@@ -110,13 +110,12 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
             mismatch
         }
         val link = dir.resolve(".git")
-        check(Files.isRegularFile(link, NOFOLLOW_LINKS) && git.repository(dir) == common) {
-            mismatch
-        }
-        val admin = git.admin(dir)
+        check(Files.isRegularFile(link, NOFOLLOW_LINKS)) { mismatch }
+        val (linked, admin) = git.layout(dir)
         check(
-            admin.parent == common.resolve("worktrees") &&
-                admin != git.admin(origin) &&
+            linked == common &&
+                admin.parent == common.resolve("worktrees") &&
+                admin != primary &&
                 admin.resolve(Files.readString(admin.resolve("gitdir")).trimEnd()).toRealPath() ==
                     link
         ) {
@@ -125,8 +124,8 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
         val pinned = checkNotNull(result.steps.lastOrNull()) { mismatch }
         check(
             git.result(dir, "symbolic-ref", "-q", "HEAD").code() == 1 &&
-                git.head(dir) == pinned.commit &&
-                git.run(dir, "rev-parse", "HEAD^{tree}") == pinned.tree
+                git.run(dir, "rev-parse", "--revs-only", "HEAD", "HEAD^{tree}").lines() ==
+                    listOf(pinned.commit, pinned.tree)
         ) {
             mismatch
         }
@@ -141,7 +140,7 @@ internal class TrialStorage(private val app: AppServices, private val origin: Pa
             mismatch
         }
         val dir = location(result.id)
-        git.idle(dir)
+        git.checkIdle(marker.parent)
         git.clean(dir, ignored = !allowIgnored)
     }
 

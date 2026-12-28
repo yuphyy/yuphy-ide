@@ -8,12 +8,14 @@ public final class TestRun {
         void run() throws Exception;
     }
 
+    private static final long START = System.nanoTime();
     private static int passed;
     private static int failed;
 
     private TestRun() {}
 
     public static void test(String name, Body body) {
+        long start = System.nanoTime();
         try {
             body.run();
             passed++;
@@ -26,12 +28,16 @@ public final class TestRun {
                 System.out.println("::error::" + name + " (" + e.getClass().getSimpleName() + ")");
             }
             e.printStackTrace(System.out);
+        } finally {
+            long millis = (System.nanoTime() - start) / 1_000_000;
+            if (millis >= 5000) System.out.println("slow  " + millis + " ms  " + name);
         }
     }
 
     /** Prints the outcome and ends the program. */
     public static void finish() {
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 ? 0 : 1);
+        System.out.println("Suite time: " + (System.nanoTime() - START) / 1_000_000 + " ms");
+        System.exit(failed == 0 && passed > 0 ? 0 : 1);
     }
 }

@@ -92,7 +92,11 @@ internal class TrialIntegration(
 
     fun targets(): List<TrialTarget> {
         git.repository(origin)
-        return git.run(
+        return localTargets()
+    }
+
+    private fun localTargets(): List<TrialTarget> =
+        git.run(
                 origin,
                 "for-each-ref",
                 "--format=%(refname:strip=2)%00%(objectname)",
@@ -102,7 +106,6 @@ internal class TrialIntegration(
             .filter { it.isNotEmpty() }
             .map { TrialTarget(it.substringBefore('\u0000'), it.substringAfter('\u0000')) }
             .toList()
-    }
 
     private fun version(): String {
         val version = git.run(origin, "--version")
@@ -121,14 +124,10 @@ internal class TrialIntegration(
     }
 
     internal fun verify(plan: TrialPlan) {
-        check(
-            plan.repository == origin.toString() &&
-                plan.common == git.repository(origin).toString() &&
-                plan.target in targets()
-        ) {
-            stale
-        }
-        git.idle(origin)
+        check(plan.repository == origin.toString()) { stale }
+        val (common, admin) = git.layout(origin)
+        check(plan.common == common.toString() && plan.target in localTargets()) { stale }
+        git.checkIdle(admin)
         val sources = plan.sources
         require(
             sources.size >= 2 &&
@@ -177,14 +176,8 @@ internal class TrialIntegration(
 
     private fun objects(plan: TrialPlan) {
         val target = plan.target.head
-        for (sha in (plan.sources.map { it.head } + target).distinct()) {
-            check(
-                sha.matches(Regex("[0-9a-f]{40}([0-9a-f]{24})?")) &&
-                    git.run(origin, "cat-file", "-t", sha) == "commit"
-            ) {
-                stale
-            }
-        }
+        val heads = (plan.sources.map { it.head } + target).distinct()
+        check(git.areCommits(origin, heads)) { stale }
         for (base in plan.sources.map { it.base }.distinct()) check(
             git.run(origin, "merge-base", target, base) == base
         ) {

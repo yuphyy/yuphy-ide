@@ -2,6 +2,10 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.gradle.workers.WorkAction
+import org.gradle.workers.WorkParameters
+import org.gradle.workers.WorkerExecutor
+import javax.inject.Inject
 
 plugins {
     kotlin("jvm") version "2.4.20"
@@ -91,18 +95,71 @@ tasks.withType<AbstractJPackageTask>().configureEach {
 }
 
 // Tests of the engine, of the program without a window and of the rules of docs/ARCHITECTURE.md: ./gradlew selfTest
+object Checks {
+    const val desktop = "yuphy.desktop.DesktopTestsKt"
+
+    fun configure(spec: JavaExecSpec, entry: String, runtime: FileCollection, gitConfig: File) {
+        spec.classpath = runtime
+        spec.mainClass.set(entry)
+        spec.jvmArgs("-ea", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8")
+        spec.environment("GIT_CONFIG_GLOBAL", gitConfig.absolutePath)
+        spec.environment("GIT_CONFIG_NOSYSTEM", "1")
+    }
+}
+
+// Workers only schedule the processes. Each desktop suite owns its JVM, Swing queue and test state.
+abstract class DesktopSuite @Inject constructor(private val exec: ExecOperations) :
+    WorkAction<DesktopSuite.Parameters> {
+    interface Parameters : WorkParameters {
+        val runtime: ConfigurableFileCollection
+        val config: RegularFileProperty
+        val suite: Property<String>
+    }
+
+    override fun execute() {
+        exec.javaexec {
+            Checks.configure(this, Checks.desktop, parameters.runtime, parameters.config.get().asFile)
+            args(parameters.suite.get())
+        }.assertNormalExitValue()
+    }
+}
+
+abstract class DesktopSuites @Inject constructor(private val workers: WorkerExecutor) : DefaultTask() {
+    @get:Classpath abstract val runtime: ConfigurableFileCollection
+    @get:InputFile abstract val config: RegularFileProperty
+
+    @TaskAction
+    fun runSuites() {
+        val queue = workers.noIsolation()
+        for (name in listOf("integration", "workspace")) {
+            queue.submit(DesktopSuite::class.java) {
+                runtime.from(this@DesktopSuites.runtime)
+                config.set(this@DesktopSuites.config)
+                suite.set(name)
+            }
+        }
+        queue.await()
+    }
+}
+
+val testRuntime = sourceSets.test.get().runtimeClasspath
+val gitConfig = layout.projectDirectory.file("src/test/resources/git.config")
+
 fun selfTest(name: String, entry: String) = tasks.register<JavaExec>(name) {
     group = "verification"
-    classpath = sourceSets.test.get().runtimeClasspath
-    mainClass = entry
-    jvmArgs("-ea", "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8")
-    // the tests see the same git on every computer
-    environment("GIT_CONFIG_GLOBAL", file("src/test/resources/git.config").absolutePath)
-    environment("GIT_CONFIG_NOSYSTEM", "1")
+    Checks.configure(this, entry, testRuntime, gitConfig.asFile)
 }
 
 val engineTest = selfTest("engineTest", "yuphy.engine.EngineTests")
-val desktopTest = selfTest("desktopTest", "yuphy.desktop.DesktopTestsKt")
+val desktopTest =
+    if (providers.gradleProperty("parallelDesktop").orNull.toBoolean()) {
+        tasks.register<DesktopSuites>("desktopTest") {
+            group = "verification"
+            runtime.from(testRuntime)
+            config.set(gitConfig)
+        }
+    } else selfTest("desktopTest", Checks.desktop)
+
 tasks.register("selfTest") {
     group = "verification"
     description = "Runs all the tests against a fake provider"

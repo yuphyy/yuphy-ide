@@ -19,7 +19,7 @@ const reuse = { reuse: true, id: 42 };
 function platform(name, ...steps) {
   return {
     ...success, name, head_sha: head, run_id: 42,
-    steps: [label, 'Tests', 'Program', 'Archive', ...steps].map(name => ({ name, ...success })),
+    steps: [label, 'Compile test classes', 'Tests', 'Program', 'Archive', ...steps].map(name => ({ name, ...success })),
   };
 }
 
@@ -109,6 +109,22 @@ test('API failures and incomplete history fall back to a full run', () => {
   assert.deepEqual(plan(context, () => { throw Error('timeout'); }), full);
   assert.deepEqual(plan(context, () => []), full);
   assert.deepEqual(plan({ ...context, get revision() { throw Error('no git'); } }, api), full);
+});
+
+test('a missing compile step cannot qualify for reuse and Windows runs the entire suite', () => {
+  const { context, api, jobs } = fixture();
+  jobs[2].steps = jobs[2].steps.filter(step => step.name !== 'Compile test classes');
+  assert.deepEqual(plan(context, api), full);
+  const workflow = readFileSync('.github/workflows/build.yml', 'utf8');
+  for (const [name, command] of [
+    ['Compile test classes', './gradlew testClasses'],
+    ['Tests', "./gradlew selfTest -PparallelDesktop=${{ runner.os == 'Windows' }}"],
+  ]) {
+    const step = workflow.split('- name: ' + name + '\n')[1].split('- name:')[0];
+    assert.ok(step.includes("if: needs.plan.outputs.reuse != 'true'"));
+    assert.ok(step.includes('run: ' + command + '\n'));
+    assert.ok(!step.includes('continue-on-error'));
+  }
 });
 
 test('tags rebuild packages, and only successful tag pushes publish', () => {

@@ -128,6 +128,8 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 `./gradlew selfTest` runs everything against a fake provider: no key and no network. The tests need no test library. They stand in the same packages as the code; `engine/testing` and `desktop/testing` have the fake provider, a fake MCP server and `Bench`, the program without its window.
 
+`DesktopTests.kt` is the entry point for both modes. By default, one JVM runs the groups in order. With `-PparallelDesktop=true`, Gradle schedules two workers and launches a separate JVM per group. The integration group owns trial candidates, test gates, reviews, specifications and acceptance. All checks sharing a desktop bench stay in the workspace group. Both use the same test Git configuration. Either group failing or running no checks fails the task. The engine suite remains separate.
+
 The bb task, team and project sync tests run on Windows, Linux and macOS. `FakeBb` starts `BbCli` in a separate JVM for each command. It uses a temporary folder with spaces and Cyrillic letters in its name. Only the bb executable is replaced. The IDE still runs its own Git and terminal commands against local repositories. On Windows these commands use the shell from Git for Windows.
 
 `BbGateTests` uses a loopback HTTP server, an in-memory credential store and the same JVM fixture. A missing local task path forces the terminal and Git bundle transfer even on loopback. `BbConnectionsTests` checks the opposite case, a known machine editing a project directly.
@@ -159,6 +161,8 @@ The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads th
 `ContextPreference` stores a revocable opt-in ID in the original project's `shared-context` file. `ContextPreview` binds one in-memory snapshot to the task, draft, recipient, team and access mode. `TaskProvider` rechecks project consent and expiry. Only the lead's first `Conversation.ask` can add the separate untrusted data message. It stays outside history, compaction and the queue. `LlmClient.chatOnce` skips automatic retries for that call. Model replies may quote the data. `SharedContextTests` and `ContextPanelTests` exercise isolation, opt-in, revocation, permissions and delivery.
 
 ## Trial integration
+
+`TaskTrees` reads the root and Git directories together for each checkout. Embedded line breaks trigger separate path queries. The layout only lives for one validation. A batch object check must return the requested IDs in order and identify each as a commit. Git can return a successful exit code even for missing objects.
 
 `TrialPanel` submits an explicit local target and ordered task IDs from `TaskBoard`. `TrialIntegration` checks Git 2.38+, local objects, task receipts, dependency decisions, reply stamps and clean sources. It pins the checkout and common Git directory, target and source commits and merge method. `TaskReview.mergeObjects` uses `merge-tree --write-tree` and `commit-tree` in the object database. Exit 1 with NUL-delimited paths records a conflict at the incoming step. A different Git error stops the operation. Only a complete candidate gets a detached checkout. No branch is advanced.
 

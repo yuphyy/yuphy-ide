@@ -117,11 +117,21 @@ import yuphy.engine.testing.TestRun
  * Everything but the window, topic by topic. Those that get the bench share its project, so their
  * order matters.
  */
-fun main() {
+fun main(args: Array<String>) {
     Lang.set("en")
+    val group = if (args.isEmpty()) "all" else args.single()
+    require(group in listOf("all", "integration", "workspace"))
+    if (group != "integration") projectChecks()
+    if (group != "workspace") integrationChecks()
+    if (group != "integration") workspaceChecks()
+    TestRun.finish()
+}
+
+private fun projectChecks() {
     architectureTests()
     repositoryTests()
     worktreeTests()
+    yuphy.desktop.application.git.gitQueriesTests()
     taskReviewTests()
     taskOverlapTests()
     yuphy.desktop.domain.git.pullTests()
@@ -140,6 +150,9 @@ fun main() {
     platformLinkTests()
     platformTests()
     platformWindowTests()
+}
+
+private fun integrationChecks() {
     trialTests()
     gateTests()
     agentReviewTests()
@@ -149,6 +162,9 @@ fun main() {
     developmentTests()
     trialActionTests()
     acceptanceTests()
+}
+
+private fun workspaceChecks() {
     feedbackTests()
     feedbackWindowTests()
     teamPageTests()
@@ -238,5 +254,4 @@ fun main() {
     oneTimeAccessTests(bench)
     languageTests(bench)
     bench.close()
-    TestRun.finish()
 }
