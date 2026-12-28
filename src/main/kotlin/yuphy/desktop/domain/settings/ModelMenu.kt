@@ -46,6 +46,14 @@ internal fun Connection.menuModels(selected: String): List<Models.Option> {
     return options.filter { it.id() in shown }
 }
 
+/** An arbitrarily long connection name must not push the model off a narrow button. */
+internal fun Connection.modelCaption(destination: String, model: String) =
+    when {
+        destination == model -> model
+        destination == host.substringAfterLast('@') -> "$destination · $model"
+        else -> "$model · $destination"
+    }
+
 internal data class MenuModel(val connection: Connection, val actual: String, val label: String) {
     val id
         get() = if (actual == connection.model.trim()) "" else actual
@@ -69,9 +77,7 @@ internal fun Settings.modelMenu(place: String, selected: String): List<MenuModel
                     when {
                         c.codex && option.label() == c.host -> names.getValue(c.id)
                         c.codex && all.size > 1 ->
-                            listOf(names.getValue(c.id), option.label())
-                                .distinct()
-                                .joinToString(" · ")
+                            c.modelCaption(names.getValue(c.id), option.label())
                         alias.isEmpty() || all.size == 1 -> option.label()
                         option.id() == main -> alias
                         else -> listOf(alias, option.label()).distinct().joinToString(" · ")
@@ -82,6 +88,7 @@ internal fun Settings.modelMenu(place: String, selected: String): List<MenuModel
     val counts = menu.groupingBy { it.label }.eachCount()
     return menu.map {
         if (counts[it.label] == 1) it
-        else it.copy(label = names.getValue(it.connection.id) + " · " + it.actual)
+        else
+            it.copy(label = it.connection.modelCaption(names.getValue(it.connection.id), it.actual))
     }
 }

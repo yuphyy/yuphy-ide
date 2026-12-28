@@ -10,6 +10,7 @@ import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.domain.settings.TeamMember
 import yuphy.desktop.domain.settings.menuIds
+import yuphy.desktop.domain.settings.modelCaption
 import yuphy.desktop.domain.settings.providerNames
 import yuphy.engine.api.Role
 import yuphy.engine.common.Cancel
@@ -31,12 +32,12 @@ internal data class Reviewer(
         get() = listOf(team.orEmpty(), role.id(), connection.id, model).joinToString("/")
 
     val workerLabel
-        get() = Secrecy.mask(listOf(destination, model).distinct().joinToString(" · "))
+        get() = Secrecy.mask(connection.modelCaption(destination, model))
 
     val label
         get() =
             Secrecy.mask(
-                listOf(teamName, role.name(), workerLabel)
+                listOf(role.name(), workerLabel, teamName)
                     .filter { it.isNotBlank() }
                     .joinToString(" · ")
             )

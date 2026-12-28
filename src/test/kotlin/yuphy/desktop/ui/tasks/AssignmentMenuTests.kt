@@ -121,6 +121,26 @@ internal fun assignmentMenuTests() {
                 .modelMenu("a", "")
         same(4, options.map { it.label }.distinct().size)
     }
+    test("a long connection or team name cannot push the assigned model off the button") {
+        val alias = "Long connection ".repeat(6).trim()
+        val paired =
+            settings.withConnections(
+                listOf(cli.copy(name = alias), cli.copy(id = "secondary", name = "Second"))
+            )
+        val review =
+            paired
+                .reviewersForTrial()
+                .first { it.model == id }
+                .copy(teamName = "Long team ".repeat(8))
+        for (title in
+            listOf(
+                review.workerLabel,
+                review.label,
+                paired.modelMenu("main", id).first { it.actual == id }.label,
+            )) {
+            yes("Codex CLI" in title && alias in title && id in title.take(48).lowercase(), title)
+        }
+    }
     test("team and chat menus recognize an explicit ID that became the primary model") {
         val host = DesktopServices(Files.createTempDirectory("primary model"))
         val saved =
