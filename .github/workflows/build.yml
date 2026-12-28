@@ -83,7 +83,7 @@ jobs:
         shell: bash
       - name: Tests
         if: needs.plan.outputs.reuse != 'true'
-        run: ./gradlew selfTest -PparallelDesktop=${{ runner.os == 'Windows' }}
+        run: ./gradlew selfTest -PparallelDesktop=true
         shell: bash
       - name: Program
         run: ./gradlew createDistributable

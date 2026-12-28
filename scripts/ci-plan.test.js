@@ -111,18 +111,18 @@ test('API failures and incomplete history fall back to a full run', () => {
   assert.deepEqual(plan({ ...context, get revision() { throw Error('no git'); } }, api), full);
 });
 
-test('a missing compile step cannot qualify for reuse and Windows runs the entire suite', () => {
+test('a missing compile step cannot qualify for reuse and every OS runs the full parallel suite', () => {
   const { context, api, jobs } = fixture();
   jobs[2].steps = jobs[2].steps.filter(step => step.name !== 'Compile test classes');
   assert.deepEqual(plan(context, api), full);
   const workflow = readFileSync('.github/workflows/build.yml', 'utf8');
   for (const [name, command] of [
     ['Compile test classes', './gradlew testClasses'],
-    ['Tests', "./gradlew selfTest -PparallelDesktop=${{ runner.os == 'Windows' }}"],
+    ['Tests', './gradlew selfTest -PparallelDesktop=true'],
   ]) {
     const step = workflow.split('- name: ' + name + '\n')[1].split('- name:')[0];
-    assert.ok(step.includes("if: needs.plan.outputs.reuse != 'true'"));
-    assert.ok(step.includes('run: ' + command + '\n'));
+    assert.equal(step.match(/^ +if: (.*)$/m)?.[1], "needs.plan.outputs.reuse != 'true'");
+    assert.equal(step.match(/^ +run: (.*)$/m)?.[1], command);
     assert.ok(!step.includes('continue-on-error'));
   }
 });
