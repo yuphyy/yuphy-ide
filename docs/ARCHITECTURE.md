@@ -50,6 +50,10 @@ Main.kt puts all of them together, and nobody else knows them all.
 | Command results and review decisions by round | `engine/agent/TeamTask.java`, `engine/agent/TeamMember.java`, `domain/team/AgentRound.kt`, `ui/agents/RoundPanel.kt` |
 | An open project and its parts | `application/project/Workspace.kt` |
 | Per-project draft text and editor positions | `application/project/WorkspaceSession.kt`, `application/chat/MessageDraft.kt`, `application/editor/EditorTabs.kt` |
+| Local start, chat visibility and returning from Pull Requests | `ui/frame/FileStart.kt`, `ui/frame/WorkArea.kt`, `ui/pulls/LocalRepository.kt` |
+| Picker reconciliation by file identity | `application/editor/FileRecovery.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/WindowsFileId.kt` |
+| Reinterpreting the last output without running a command | `engine/process/TerminalText.java`, `application/project/Console.kt`, `ui/editor/ConsolePanel.kt` |
+| Rechecking a selection and branch before committing | `application/git/CommitPanel.kt`, `ui/git/CommitPanelView.kt` |
 | Create or rename one project entry | `application/editor/ProjectEntry.kt`, `ui/side/FilesTree.kt`, `ui/frame/NewProject.kt` |
 | Document preview in the editor | `ui/editor/DocumentView.kt`, `ui/editor/SheetView.kt`, `application/port/EditorStorage.kt`, `infrastructure/system/LocalEditorStorage.kt`, `engine/document/office/OfficePreview.java`, `engine/document/pdf/PdfDocuments.java` |
 | Local document renderers, Windows worksheet pane and image previews | `application/port/OriginalPreview.kt`, `infrastructure/system/OfficeLayout.kt`, `infrastructure/system/PreviewCache.kt`, `office/preview.ps1`, `engine/document/office/OfficePackage.java`, `infrastructure/system/WindowsOffice.kt`, `ui/editor/OfficePanel.kt`, `infrastructure/system/PicturePreview.kt` |
