@@ -655,11 +655,12 @@ Update the English and Russian sections of this README after every task. Describ
 ```
 ./gradlew selfTest     # all the tests against a fake provider, no key needed
 ./gradlew desktopTest  # only the program, engineTest is only the engine
+./gradlew selfTest -PparallelDesktop=true  # full run with two desktop JVMs
 npm install && npm run format  # lays out the sources, format:check only looks
 ./gradlew run
 ```
 
-The [build workflow](.github/workflows/build.yml) tests pull requests on Windows, macOS and Linux and opens the packaged app. After a merge, GitHub can reuse the results for the exact tree it tested. Release packages are always built and checked again from the tag.
+The [build workflow](.github/workflows/build.yml) tests pull requests on Windows, macOS and Linux and opens the packaged app. **Compile test classes** and **Tests** report separate times. On Windows, two JVMs run independent groups of desktop checks. Tests that share a project stay together. Look for `slow` in the log to find checks taking at least five seconds. After a merge, GitHub can reuse the results for the exact tree it tested. Release packages are always built and checked again from the tag.
 
 **A release.** The owner updates the version in `package.json` and the texts, describes the release in [CHANGELOG.md](CHANGELOG.md), commits the changes and pushes the tag `v<version>`. GitHub builds the program for all the systems, checks that its window opens and publishes the release with that description.
 
@@ -1313,7 +1314,9 @@ bb – это IDE для агентов, которая стоит на серв
 
 После каждой задачи обновляйте английскую и русскую части README. Описывайте текущие возможности и порядок работы. Историю выпусков оставляйте в [журнале изменений](CHANGELOG.md).
 
-[Сборка на GitHub](.github/workflows/build.yml) проверяет каждый запрос на слияние на Windows, macOS и Linux и открывает собранную программу. После слияния GitHub может использовать результаты повторно, если дерево файлов в точности совпадает с проверенным. Пакеты для выпуска всегда собираются и проверяются заново по тегу.
+Для полной проверки выполните `./gradlew selfTest`. Чтобы запустить две независимые группы проверок приложения в отдельных JVM, используйте `./gradlew selfTest -PparallelDesktop=true`. В PowerShell замените `./gradlew` на `.\gradlew.bat`. Проверки, работающие с одним проектом, сохраняют порядок.
+
+[Сборка на GitHub](.github/workflows/build.yml) проверяет каждый запрос на слияние на Windows, macOS и Linux и открывает собранную программу. Время компиляции видно в шаге **Compile test classes**, время выполнения — в **Tests**. На Windows включён параллельный режим. В журнале метка `slow` отмечает проверки от пяти секунд. После слияния GitHub может использовать результаты повторно, если дерево файлов в точности совпадает с проверенным. Пакеты для выпуска всегда собираются и проверяются заново по тегу.
 
 ### Лицензия
 
