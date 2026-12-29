@@ -13,12 +13,10 @@ import yuphy.engine.file.TextFile
 internal class EditSource(val bytes: ByteArray, val format: TextFile, val previous: ByteArray?) {
     fun encode(input: String): ByteArray {
         val normalized = input.replace("\r\n", "\n").replace('\r', '\n')
+        // Keep an existing line terminator, but never strip new lines entered by the user.
         val text =
-            when {
-                format.text().endsWith('\n') && !normalized.endsWith('\n') -> normalized + "\n"
-                !format.text().endsWith('\n') -> normalized.trimEnd('\n')
-                else -> normalized
-            }
+            if (format.text().endsWith('\n') && !normalized.endsWith('\n')) normalized + "\n"
+            else normalized
         if (text.any(::unsupported) || !Charsets.UTF_8.newEncoder().canEncode(text))
             throw IOException(
                 tr("The edit contains invalid text.", "В правке есть недопустимые символы.")
