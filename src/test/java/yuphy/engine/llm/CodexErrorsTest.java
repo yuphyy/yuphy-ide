@@ -13,6 +13,112 @@ public final class CodexErrorsTest {
 
     public static void run() {
         test(
+                "Codex CLI: permission hints distinguish known operations without exposing paths",
+                () -> {
+                    String language = Lang.russian() ? "ru" : "en";
+                    try {
+                        Lang.set("en");
+                        expect(
+                                "Временная папка: Отказано в доступе.",
+                                LlmException.Kind.CONFIG,
+                                "temporary");
+                        expect(
+                                "Access is denied. (os error 5)",
+                                LlmException.Kind.CONFIG,
+                                "OS error 5");
+                        expect(
+                                "permission denied (os error 13)",
+                                LlmException.Kind.CONFIG,
+                                "unknown");
+                        expect(
+                                "read-only file system (os error 30)",
+                                LlmException.Kind.CONFIG,
+                                "read-only");
+                        expect(
+                                "open C:\\private\\.codex\\auth.json: Access is denied. (os error"
+                                        + " 5)",
+                                LlmException.Kind.CONFIG,
+                                "profile");
+                        expect(
+                                "cannot read reply.json: permission denied",
+                                LlmException.Kind.CONFIG,
+                                "response schema");
+                        expect(
+                                "failed to create temporary directory: permission denied",
+                                LlmException.Kind.CONFIG,
+                                "temporary");
+                        expect(
+                                "Windows sandbox setup failed: Access is denied.",
+                                LlmException.Kind.CONFIG,
+                                "sandbox");
+                        expect(
+                                "unexpected status 401: permission denied",
+                                LlmException.Kind.AUTH,
+                                "codex login");
+                        expect(
+                                "unexpected status 403: permission denied",
+                                LlmException.Kind.AUTH,
+                                "403");
+                        Lang.set("ru");
+                        expect(
+                                "Отказано в доступе. (os error 5)",
+                                LlmException.Kind.CONFIG,
+                                "ОС 5");
+                        expect("Отказано в доступе.", LlmException.Kind.CONFIG, "неизвест");
+                        expect(
+                                "не удалось открыть reply.json: отказано в доступе",
+                                LlmException.Kind.CONFIG,
+                                "схем");
+                    } finally {
+                        Lang.set(language);
+                    }
+                });
+        test(
+                "Codex CLI: a blank failure preserves the last diagnostic and ignores reconnects",
+                () -> {
+                    String failed = "{\"type\":\"turn.failed\",\"error\":{}}";
+                    String reconnect =
+                            "{\"type\":\"error\",\"message\":\"Reconnecting... 1/5 (unexpected"
+                                    + " status 503)\"}\n";
+                    for (int exit : new int[] {0, 1}) {
+                        String nested =
+                                "{\"type\":\"error\",\"error\":{\"code\":\"reconnect\",\"message\":\"Reconnecting..."
+                                    + " 1/5 (unexpected status 503)\"}}\n";
+                        expectFailure(
+                                exit,
+                                nested + failed,
+                                "reply.json: permission denied",
+                                "response schema");
+                        expectFailure(
+                                exit,
+                                failed,
+                                "WARN private unexpected status 403\nreply.json: permission denied",
+                                "response schema");
+                        expectFailure(
+                                exit,
+                                failed,
+                                "WARNING: private auth.json\r\nAccess is denied. (os error 5)",
+                                "unknown");
+                        expectFailure(
+                                exit,
+                                failed,
+                                "auth.json and reply.json: permission denied",
+                                "unknown");
+                        expectFailure(
+                                exit,
+                                reconnect + failed,
+                                "private permission denied (os error 5)",
+                                "OS error 5");
+                        expectFailure(
+                                exit,
+                                "{\"type\":\"error\",\"message\":\"private permission denied (os"
+                                        + " error 13)\"}\n"
+                                        + failed,
+                                "private login",
+                                "OS error 13");
+                    }
+                });
+        test(
                 "Codex CLI: classify the final error without disclosing private details",
                 () -> {
                     String language = Lang.russian() ? "ru" : "en";
@@ -57,6 +163,19 @@ public final class CodexErrorsTest {
                         Lang.set(language);
                     }
                 });
+    }
+
+    private static void expectFailure(int exit, String output, String errors, String marker)
+            throws Exception {
+        try {
+            CodexProtocol.reply(exit, output, errors, null, AnswerListener.SILENT);
+            throw new AssertionError("accepted a failed turn");
+        } catch (LlmException failure) {
+            same(failure.kind(), LlmException.Kind.CONFIG);
+            has(failure.getMessage(), marker);
+            hasNot(failure.getMessage(), "private");
+            if (exit != 0) has(failure.getMessage(), "Exit code 1");
+        }
     }
 
     private static void expect(String message, LlmException.Kind kind, String part)

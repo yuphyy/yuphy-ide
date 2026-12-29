@@ -72,7 +72,7 @@ final class CodexProtocol {
             String type = Json.text(event, "type");
             if (type == null) throw malformed();
             switch (type) {
-                case "turn.failed" -> throw failure(diagnostic(event));
+                case "turn.failed" -> throw processFailure(output, errors);
                 case "item.completed" -> {
                     if (!(event.get("item") instanceof JsonObject item)) throw malformed();
                     if ("agent_message".equals(Json.text(item, "type")))
@@ -159,16 +159,27 @@ final class CodexProtocol {
             JsonObject event = Json.parse(line);
             if (event == null) continue;
             String type = Json.text(event, "type");
-            if ("turn.failed".equals(type)) return failure(diagnostic(event));
-            if ("error".equals(type)) last = diagnostic(event);
+            if ("turn.failed".equals(type)) {
+                String terminal = diagnostic(event);
+                if (!terminal.isBlank()) return failure(terminal);
+                break;
+            }
+            if ("error".equals(type)) {
+                String detail = diagnostic(event);
+                if (!detail.isBlank()) last = detail;
+            }
         }
-        return failure(last.isBlank() ? (errors.isBlank() ? output : errors) : last);
+        if (!last.isBlank()) return failure(last);
+        // Only fall back to plain output. JSON progress events may contain unrelated statuses.
+        if (!errors.isBlank()) return failure(errors);
+        return failure(output.stripLeading().startsWith("{") ? "" : output);
     }
 
     private static String diagnostic(JsonObject event) {
         JsonObject error = event.get("error") instanceof JsonObject nested ? nested : event;
         String message = Json.text(error, "message");
         if (message == null) message = Json.text(event, "error");
+        if (message != null && message.stripLeading().startsWith("Reconnecting...")) return "";
         String code = Json.text(error, "code");
         return (code == null ? "" : code + " ") + (message == null ? "" : message);
     }
@@ -176,15 +187,14 @@ final class CodexProtocol {
     private static final Pattern HTTP_STATUS =
             Pattern.compile("(?:^|\\b(?:http|status|status code)[: ]+)([45][0-9]{2})\\b");
 
+    private static final Pattern OS_ERROR = Pattern.compile("\\bos error (5|13|30)\\b");
+
     // Return fixed messages only: the CLI can include private paths, headers and response bodies.
     static LlmException failure(String raw) {
         String error =
                 raw.strip()
                         .toLowerCase(Locale.ROOT)
-                        .replaceAll(
-                                "(?m)^warning: proceeding, even though we could not create path"
-                                        + " aliases:.*$",
-                                "")
+                        .replaceAll("(?m)^\\h*warn(?:ing)?[: ].*$", "")
                         .strip();
         var match = HTTP_STATUS.matcher(error);
         int status = match.find() ? Integer.parseInt(match.group(1)) : 0;
@@ -235,28 +245,18 @@ final class CodexProtocol {
                                     + " trust store and proxy.",
                             "Не удалось проверить сертификат TLS Codex. Проверьте часы, доверенные"
                                     + " сертификаты и прокси."));
-        if (error.contains("permission denied")
-                || error.contains("access is denied")
-                || error.matches("(?s).*\\bos error (5|13|30)\\b.*"))
-            return new LlmException(
-                    LlmException.Kind.CONFIG,
-                    Lang.t(
-                            "Codex CLI reported a permission error. Check access to its profile and"
-                                    + " temporary directory.",
-                            "Codex CLI сообщил об отказе в доступе. Проверьте права на профиль CLI"
-                                    + " и временную папку."));
-        if (status == 401
-                || error.contains("unauthorized")
-                || error.contains("login")
+        if (status == 401 || error.contains("unauthorized")) return loginRequired();
+        var system = OS_ERROR.matcher(error);
+        if (system.find()) return denied(error, system.group(1));
+        if (error.contains("permission_denied")
+                || Lang.contains(Lang.both("permission denied", "отказано в доступе"), error)
+                || Lang.contains(Lang.both("access is denied", "доступ запрещен"), error)
+                || Lang.contains(Lang.both("access denied", "доступ запрещён"), error))
+            return denied(error, "");
+        if (error.contains("login")
                 || error.contains("sign in")
                 || error.contains("api key")
-                || error.contains("authentication"))
-            return new LlmException(
-                    LlmException.Kind.AUTH,
-                    Lang.t(
-                            "Sign in with codex login in a terminal, then check the connection"
-                                    + " again.",
-                            "Выполните codex login в терминале и снова проверьте подключение."));
+                || error.contains("authentication")) return loginRequired();
         if (error.contains("error sending request")
                 || error.contains("stream disconnected")
                 || error.contains("connection reset")
@@ -293,5 +293,60 @@ final class CodexProtocol {
                                 + " connection.",
                         "Ошибка Codex CLI. Проверьте codex login status, имя модели и подключение к"
                                 + " сети."));
+    }
+
+    private static LlmException loginRequired() {
+        return new LlmException(
+                LlmException.Kind.AUTH,
+                Lang.t(
+                        "Sign in with codex login in a terminal, then check the connection"
+                                + " again.",
+                        "Выполните codex login в терминале и снова проверьте подключение."));
+    }
+
+    private static LlmException denied(String detail, String code) {
+        String message =
+                Lang.t(
+                        "Codex CLI reported a permission error.",
+                        "Codex CLI сообщил об отказе в доступе.");
+        if (!code.isEmpty()) message += Lang.t(" OS error ", " Ошибка ОС ") + code + ".";
+        return new LlmException(LlmException.Kind.CONFIG, message + " " + accessHint(detail, code));
+    }
+
+    private static String accessHint(String detail, String code) {
+        if (code.equals("30"))
+            return Lang.t(
+                    "The file system is read-only.",
+                    "Файловая система доступна только для чтения.");
+        // Name an area only when the diagnostic identifies one. Never echo the path or command.
+        boolean profile =
+                detail.contains("codex_home")
+                        || detail.contains("auth.json")
+                        || detail.contains(".codex/")
+                        || detail.contains(".codex\\");
+        boolean schema = detail.contains("reply.json") || detail.contains("output schema");
+        boolean temporary =
+                Lang.contains(Lang.both("temporary directory", "временный каталог"), detail)
+                        || Lang.contains(Lang.both("temporary folder", "временная папка"), detail)
+                        || Lang.contains(Lang.both("temp dir", "временную папку"), detail);
+        boolean sandbox = detail.contains("windows sandbox") || detail.contains("sandbox setup");
+        if ((profile ? 1 : 0) + (schema ? 1 : 0) + (temporary ? 1 : 0) + (sandbox ? 1 : 0) != 1)
+            return Lang.t(
+                    "The affected resource is unknown. Check CLI permissions in the same user"
+                            + " session.",
+                    "Ресурс неизвестен. Проверьте доступ CLI в том же сеансе пользователя.");
+        if (profile)
+            return Lang.t(
+                    "Check access to the Codex profile.", "Проверьте доступ к профилю Codex.");
+        if (schema)
+            return Lang.t(
+                    "Check read access to the temporary response schema.",
+                    "Проверьте доступ на чтение временного файла схемы ответа.");
+        if (sandbox)
+            return Lang.t(
+                    "Check the Windows sandbox setup without disabling protection.",
+                    "Проверьте настройку песочницы Windows, сохранив защиту.");
+        return Lang.t(
+                "Check access to the temporary directory.", "Проверьте доступ к временной папке.");
     }
 }
