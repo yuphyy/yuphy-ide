@@ -5,6 +5,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
+import yuphy.desktop.application.port.EditRestriction
 import yuphy.desktop.application.port.PreviewVersion
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
@@ -26,6 +27,9 @@ class TabContent(
     val blocks: List<DiffBlock> = emptyList(),
 ) {
     internal var editSource: EditSource? = null
+        private set
+
+    internal var restriction: EditRestriction? = null
         private set
 
     internal var blocksAvailable = false
@@ -91,9 +95,21 @@ class TabContent(
                 val bytes = Files.readAllBytes(file)
                 val format = TextFile.decode(bytes) ?: return notText()
                 return present(name, before, format.text()).also {
-                    if (before == null)
-                        it.editSource = EditSource.read(project, file, bytes, format)
-                    else if (journal != null) {
+                    if (before == null) {
+                        it.restriction = EditSource.restriction(project, file, bytes, format)
+                        if (it.restriction == null)
+                            it.editSource =
+                                EditSource(
+                                    bytes,
+                                    format,
+                                    FileJournal.previousEdit(
+                                        project.dataDir,
+                                        file,
+                                        bytes,
+                                        MAX_TEXT.toInt(),
+                                    ),
+                                )
+                    } else if (journal != null) {
                         it.outdated = !journal.matches(bytes)
                         it.blocksAvailable =
                             !it.outdated &&

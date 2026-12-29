@@ -31,6 +31,35 @@ import yuphy.desktop.ui.theme.*
 import yuphy.engine.testing.FakeProvider
 
 internal fun draftAppearanceTests() {
+    test("editor: protected text explains why editing is unavailable") {
+        withEditorScene("example", LIGHT, editing = false, name = ".env") {
+            window {
+                val labels =
+                    chatNodes()
+                        .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                        .map { it.text }
+                yes("Protected file" in labels, labels.toString())
+                yes("Edit" !in labels)
+            }
+        }
+    }
+    test("viewer: Ctrl+End and Ctrl+Home navigate after a click without starting an edit") {
+        withEditorScene("test\n".repeat(600), DARK, editing = false, name = "Guide.md") {
+            window {
+                chatNodes()
+                val point = androidx.compose.ui.geometry.Offset(165f, 143f)
+                sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, point)
+                sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, point)
+                chatNodes()
+                jump(Key.MoveEnd)
+                same(601, numbers().last())
+                jump(Key.MoveHome)
+                same(1, numbers().first())
+                yes(chatNodes().none { SemanticsActions.SetText in it.config })
+            }
+        }
+    }
+
     test("editor: Ctrl+End and Ctrl+Home reveal the caret even after scrolling away") {
         val source = "int x; // Строка\n".repeat(2002)
         editorScene(source, DARK) {
@@ -231,10 +260,16 @@ private fun editorScene(text: String, palette: Palette, inspect: ImageComposeSce
     withEditorScene(text, palette) { window { inspect() } }
 }
 
-private fun withEditorScene(text: String, palette: Palette, inspect: ImageComposeScene.() -> Unit) {
+private fun withEditorScene(
+    text: String,
+    palette: Palette,
+    editing: Boolean = true,
+    name: String = "Example.java",
+    inspect: ImageComposeScene.() -> Unit,
+) {
     val bench = Bench(FakeProvider(0))
     val app = App(bench.services, bench.engine)
-    val file = Files.writeString(bench.dir.resolve("Example.java"), text)
+    val file = Files.writeString(bench.dir.resolve(name), text)
     val workspace = window {
         app.openProject(bench.dir)
         app.workspace!!.also { it.editor.open(file) }
@@ -244,7 +279,7 @@ private fun withEditorScene(text: String, palette: Palette, inspect: ImageCompos
         val tab = window { editor.current as Tab.OpenFile }
         waitFor("Java file") { window { editor.content(tab) != null } }
         val scene = window {
-            editor.edit(tab)
+            if (editing) editor.edit(tab)
             ImageComposeScene(420, 340) {
                 val window =
                     object : WindowInfo by LocalWindowInfo.current {

@@ -42,6 +42,11 @@ internal class DraftLines(val text: String) {
 
     fun start(index: Int) = starts[index]
 
+    fun position(offset: Int): String {
+        val row = starts.binarySearch(offset).let { if (it < 0) -it - 2 else it }
+        return (row + 1).toString() + ":" + (offset - start(row) + 1)
+    }
+
     fun visible(layout: TextLayoutResult?, top: Int, height: Int): IntRange {
         if (layout == null || layout.layoutInput.text.text != text || height == 0)
             return IntRange.EMPTY

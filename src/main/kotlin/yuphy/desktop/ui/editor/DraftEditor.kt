@@ -89,10 +89,11 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
         value = next
     }
     val text = value.text
+    val lines = remember(text) { DraftLines(text) }
     val selection =
         if (w.editor.findRequest > 0)
             key(start) {
-                FindInText(app, w, text) { input, place ->
+                FindInText(app, w, text, { _, offset -> lines.position(offset) }) { input, place ->
                     val matches = FileMatches(listOf(Diff.Row(' ', 1, 1, text)), input)
                     val from = place?.let { lineStart(text, it.line) } ?: 0
                     FindSelection(matches, matches.indices(0, from).firstOrNull() ?: 0)
@@ -150,7 +151,6 @@ internal fun ColumnScope.DraftEditor(app: App, w: Workspace, tab: Tab.OpenFile, 
             val top = current.getCursorRect(column).top.toInt()
             scroll.scrollTo((top - scroll.viewportSize / 3).coerceAtLeast(0))
         }
-        val lines = remember(text) { DraftLines(text) }
         val visible by
             remember(lines, scroll) {
                 derivedStateOf { lines.visible(layout, scroll.value, scroll.viewportSize) }

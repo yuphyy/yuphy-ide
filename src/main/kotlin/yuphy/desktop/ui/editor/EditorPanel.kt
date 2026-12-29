@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.recover
 import yuphy.desktop.application.git.GitFlow
+import yuphy.desktop.application.port.EditRestriction
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.MAC
 import yuphy.desktop.common.tr
@@ -48,6 +49,12 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier, folded: Boolean = fa
     Column(modifier.background(c.panel, round(11)).clip(round(11))) {
         app.live()
         val tab = w.editor.current
+        val reason =
+            if (tab is Tab.OpenFile && !tab.missing && tab.draft == null)
+                w.editor.content(tab)?.restriction
+            else null
+        var expanded by remember(tab, reason) { mutableStateOf(true) }
+
         val history = remember(w.editor.tabs.firstOrNull { it is Tab.GitFlow }) { HistoryState() }
         if (folded && tab == null) ShowChat(app, w)
         if (tab == null) {
@@ -130,11 +137,20 @@ fun EditorPanel(app: App, w: Workspace, modifier: Modifier, folded: Boolean = fa
                 Tip(tab.name, Modifier.weight(1f)) {
                     Label(compactPath(tab.name), color = c.mute, lines = 1)
                 }
+                if (reason != null) Icons.lock.Draw(c.warn, 14.dp)
                 Label(
                     if (tab.draft == null) tr("Viewing", "Просмотр") else tr("Editing", "Правка"),
+                    if (reason == null) Modifier
+                    else
+                        Modifier.press(round(6), c.soft, c.panel) { expanded = !expanded }
+                            .padding(4.dp),
                     color = c.accent,
                     lines = 1,
                 )
+            }
+        if (expanded && reason != null && tab is Tab.OpenFile)
+            ViewingReason(reason, { w.editor.checkEditing(tab) }) {
+                FileDialogs(app.window).saveCopy(tab.title)?.let { w.editor.copyViewed(tab, it) }
             }
         if (tab is Tab.OpenFile && tab.missing) {
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
@@ -305,3 +321,58 @@ private fun TabButton(app: App, w: Workspace, t: Tab, active: Boolean, menu: Tab
 internal fun compactPath(name: String, limit: Int = 64) =
     if (name.length <= limit) name
     else name.take(limit / 3) + "…" + name.takeLast(limit - limit / 3 - 1)
+
+@Composable
+private fun ViewingReason(reason: EditRestriction, retry: () -> Unit, copy: () -> Unit) {
+    val explanation =
+        when (reason) {
+            EditRestriction.CHAT ->
+                tr("Open a project to edit files.", "Для редактирования откройте проект.")
+            EditRestriction.OUTSIDE ->
+                tr(
+                    "Open the original file inside this project.",
+                    "Откройте исходный файл внутри проекта.",
+                )
+            EditRestriction.PROTECTED -> tr("Protected file", "Защищённый файл")
+            EditRestriction.READ_ONLY ->
+                tr("The file is marked read-only.", "У файла установлен атрибут «Только чтение».")
+            EditRestriction.ACCESS ->
+                tr(
+                    "Write access unavailable. Check permissions and whether another app has locked the file.",
+                    "Запись недоступна. Проверьте права и блокировку файла другой программой.",
+                )
+            EditRestriction.FORMAT ->
+                tr(
+                    "Editing requires UTF-8 text without control characters.",
+                    "Для правки нужен текст UTF-8 без управляющих символов.",
+                )
+            EditRestriction.LINE_ENDINGS ->
+                tr(
+                    "Mixed line endings. Saving could change other lines.",
+                    "Смешанные окончания строк. Сохранение может изменить другие строки.",
+                )
+        }
+    Row(
+        Modifier.fillMaxWidth().background(c.raise).padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Label(explanation, color = c.warn)
+            if (reason == EditRestriction.ACCESS || reason == EditRestriction.READ_ONLY)
+                WrapRow {
+                    Action(
+                        tr("Check again", "Проверить снова"),
+                        Look.SOFT,
+                        small = true,
+                        onClick = retry,
+                    )
+                    Action(
+                        tr("Save a copy in project…", "Сохранить копию в проекте…"),
+                        small = true,
+                        onClick = copy,
+                    )
+                }
+        }
+    }
+}

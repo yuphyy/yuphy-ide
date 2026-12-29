@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.ui.editor
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,22 +16,33 @@ import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import java.nio.file.Path
+import kotlinx.coroutines.launch
 import yuphy.desktop.application.editor.ReviewLines
 import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.application.editor.TabContent
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.common.MAC
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.text.Piece
 import yuphy.desktop.ui.kit.Action
@@ -190,6 +203,40 @@ private fun MarkedLines(range: IntRange, cancel: () -> Unit, attach: () -> Unit)
         IconButton(Icons.close, tr("Cancel", "Отменить"), size = 24, glyph = 10, onClick = cancel)
     }
 
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Modifier.viewerKeys(list: LazyListState, sideways: ScrollState, last: Int): Modifier {
+    val keyboard = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    return this.focusRequester(keyboard)
+        .onPointerEvent(PointerEventType.Press, pass = PointerEventPass.Initial) {
+            keyboard.requestFocus()
+        }
+        .onPreviewKeyEvent { event ->
+            if (
+                event.type != KeyEventType.KeyDown ||
+                    event.isAltPressed ||
+                    event.isShiftPressed ||
+                    !(event.isCtrlPressed || MAC && event.isMetaPressed)
+            )
+                return@onPreviewKeyEvent false
+            val index =
+                when (event.key) {
+                    Key.MoveHome,
+                    Key.NumPadMoveHome -> 0
+                    Key.MoveEnd,
+                    Key.NumPadMoveEnd -> last
+                    else -> return@onPreviewKeyEvent false
+                }
+            scope.launch {
+                list.scrollToItem(index)
+                sideways.scrollTo(0)
+            }
+            true
+        }
+        .focusable()
+}
+
 /** All the rows have one width, so that they scroll sideways together. */
 @Composable
 private fun CodeRows(
@@ -216,13 +263,17 @@ private fun CodeRows(
             content.rows.maxOf { maxOf(it.before(), it.after()) }.toString().length.coerceAtLeast(3)
         }
     val keys = LocalWindowInfo.current.keyboardModifiers
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().viewerKeys(list, sideways, content.rows.lastIndex)) {
         val gutter = (digits * 8 + 20).dp
         val margin = gutter + 26.dp
         val width = maxOf(maxWidth, margin + letter * longest + 24.dp)
         val viewport = maxWidth
         LaunchedEffect(selection, viewport) {
-            val row = selection?.row ?: return@LaunchedEffect
+            val row = selection?.row
+            if (row == null) {
+                sideways.scrollTo(0)
+                return@LaunchedEffect
+            }
             list.revealMatch(row)
             val line = content.rows[row].text()
             val part = selection.window(line, row)
@@ -231,11 +282,10 @@ private fun CodeRows(
             val end = minOf(part.count(), column + selection.matches.length)
             val left = layout.getBoundingBox(column).left
             val right = layout.getBoundingBox(end - 1).right
-            val start = with(density) { margin.toPx() }
-            val available = with(density) { (viewport - 12.dp).toPx() }
-            if (start + left < sideways.value || start + right > sideways.value + available) {
+            val available = with(density) { (viewport - margin - 12.dp).toPx().coerceAtLeast(1f) }
+            if (left < sideways.value || right > sideways.value + available) {
                 val context = (available - (right - left)).coerceIn(0f, available / 3)
-                val target = if (start + right <= available) 0 else (start + left - context).toInt()
+                val target = if (right <= available) 0 else (left - context).toInt()
                 sideways.scrollTo(target.coerceAtLeast(0))
             }
         }
@@ -253,6 +303,7 @@ private fun CodeRows(
                             r,
                             content.pieces.getOrNull(i) ?: emptyList(),
                             gutter,
+                            sideways,
                             selection,
                             i,
                             number,
@@ -273,6 +324,7 @@ private fun CodeRow(
     r: Diff.Row,
     pieces: List<Piece>,
     gutter: Dp,
+    sideways: ScrollState,
     selection: FindSelection?,
     row: Int,
     number: Int,
@@ -293,23 +345,38 @@ private fun CodeRow(
             )
     ) {
         DisableSelection {
-            BasicText(
-                if (number == 0) "" else number.toString(),
-                Modifier.width(gutter)
-                    .background(if (marked) p.accent else Color.Transparent)
-                    .drawBehind {
-                        if (active) drawRect(p.accent, size = Size(3.dp.toPx(), size.height))
-                    }
-                    .clickable(null, null, enabled = number > 0) { press() }
-                    .padding(end = 5.dp),
-                mono(if (marked) p.on else if (r.kind() == '-') p.bad else p.comment)
-                    .copy(textAlign = TextAlign.End),
-            )
-            BasicText(
-                if (r.kind() == '+') "+" else if (r.kind() == '-') "−" else " ",
-                Modifier.width(26.dp),
-                mono(if (r.kind() == '+') p.ok else p.bad).copy(textAlign = TextAlign.Center),
-            )
+            // Counter the scroll in placement only. Keep numbers and diff signs clickable.
+            Row(
+                Modifier.zIndex(1f)
+                    .offset { IntOffset(sideways.value, 0) }
+                    .background(p.panel)
+                    .background(
+                        when {
+                            marked -> p.soft
+                            r.kind() == '+' -> p.add
+                            r.kind() == '-' -> p.del
+                            else -> Color.Transparent
+                        }
+                    )
+            ) {
+                BasicText(
+                    if (number == 0) "" else number.toString(),
+                    Modifier.width(gutter)
+                        .background(if (marked) p.accent else Color.Transparent)
+                        .drawBehind {
+                            if (active) drawRect(p.accent, size = Size(3.dp.toPx(), size.height))
+                        }
+                        .clickable(null, null, enabled = number > 0) { press() }
+                        .padding(end = 5.dp),
+                    mono(if (marked) p.on else if (r.kind() == '-') p.bad else p.comment)
+                        .copy(textAlign = TextAlign.End),
+                )
+                BasicText(
+                    if (r.kind() == '+') "+" else if (r.kind() == '-') "−" else " ",
+                    Modifier.width(26.dp),
+                    mono(if (r.kind() == '+') p.ok else p.bad).copy(textAlign = TextAlign.Center),
+                )
+            }
         }
         // an empty line must stay as high as the others
         BasicText(

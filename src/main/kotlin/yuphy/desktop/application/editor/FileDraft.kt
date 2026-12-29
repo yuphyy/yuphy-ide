@@ -5,8 +5,8 @@ import java.io.IOException
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.port.DiskChange
+import yuphy.desktop.application.port.EditRestriction
 import yuphy.desktop.common.tr
-import yuphy.engine.change.FileJournal
 import yuphy.engine.file.TextFile
 
 /** The original bytes include details that the editor does not display, such as a BOM. */
@@ -37,20 +37,20 @@ internal class EditSource(val bytes: ByteArray, val format: TextFile, val previo
     companion object {
         private fun unsupported(char: Char) = char.isISOControl() && char != '\n' && char != '\t'
 
-        fun read(scope: ProjectScope, file: Path, bytes: ByteArray, format: TextFile): EditSource? {
-            if (
-                scope.talk || format.charset() != Charsets.UTF_8 || format.text().any(::unsupported)
-            )
-                return null
+        fun restriction(
+            scope: ProjectScope,
+            file: Path,
+            bytes: ByteArray,
+            format: TextFile,
+        ): EditRestriction? {
+            if (scope.talk) return EditRestriction.CHAT
+            if (format.charset() != Charsets.UTF_8 || format.text().any(::unsupported))
+                return EditRestriction.FORMAT
             // Mixed line endings would be silently rewritten by normalization.
             val windows = bytes.count { it == '\r'.code.toByte() }
-            if (windows != 0 && windows != format.text().count { it == '\n' }) return null
-            if (!scope.services.editorStorage.writable(scope.base, file)) return null
-            return EditSource(
-                bytes,
-                format,
-                FileJournal.previousEdit(scope.dataDir, file, bytes, TabContent.MAX_TEXT.toInt()),
-            )
+            if (windows != 0 && windows != format.text().count { it == '\n' })
+                return EditRestriction.LINE_ENDINGS
+            return scope.services.editorStorage.editRestriction(scope.base, file)
         }
     }
 }

@@ -25,6 +25,7 @@ import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.Palette
 import yuphy.desktop.ui.theme.c
+import yuphy.engine.file.Diff
 
 internal const val MAX_COLUMNS = 5000
 private const val FIND_DELAY_MS = 75L
@@ -83,7 +84,9 @@ internal fun LazyListState.revealMatch(row: Int) {
 
 @Composable
 internal fun FileFind(app: App, w: Workspace, content: TabContent): FindSelection? =
-    FindInText(app, w, content.text) { input, start ->
+    FindInText(app, w, content.text, { r, col -> matchPosition(content.rows[r], col) }) {
+        input,
+        start ->
         val result = FileMatches(content.rows, input)
         val index =
             if (start != null && start.line in 1..content.rows.size)
@@ -92,11 +95,17 @@ internal fun FileFind(app: App, w: Workspace, content: TabContent): FindSelectio
         FindSelection(result, index)
     }
 
+internal fun matchPosition(row: Diff.Row, offset: Int): String {
+    val line = if (row.kind() == '-') "-" + row.before() else row.after().toString()
+    return line + ":" + (offset + 1)
+}
+
 @Composable
 internal fun FindInText(
     app: App,
     w: Workspace,
     text: String?,
+    position: (Int, Int) -> String,
     search: (String, EditorTabs.FindStart?) -> FindSelection,
 ): FindSelection? {
     app.live()
@@ -123,6 +132,7 @@ internal fun FindInText(
         query,
         { query = it },
         selection,
+        position,
         { selection = selection?.move(it) },
         { app.closeFind(w.editor) },
     )
@@ -135,6 +145,7 @@ private fun FindBar(
     query: String,
     change: (String) -> Unit,
     selection: FindSelection?,
+    position: (Int, Int) -> String,
     move: (Int) -> Unit,
     close: () -> Unit,
 ) {
@@ -169,6 +180,13 @@ private fun FindBar(
                 },
                 Modifier.padding(horizontal = 8.dp),
                 color = if (selection != null && !found) c.bad else c.accent,
+            )
+        }
+        val row = selection?.row
+        if (row != null && selection.matches.column(selection.index) >= 0) {
+            Note(
+                position(row, selection.matches.column(selection.index)),
+                Modifier.padding(end = 5.dp),
             )
         }
         IconButton(
