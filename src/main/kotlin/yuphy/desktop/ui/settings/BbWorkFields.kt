@@ -32,8 +32,7 @@ internal fun BbWorkFields(server: BbServer, check: BbServerCheck, change: (BbSer
         else ""
     AgentField(server, options, hint, change)
     if (server.agent.isNotEmpty()) ModelField(server, check, change)
-    if ((options?.machines?.size ?: 0) > 1 || server.machine.isNotEmpty())
-        MachineField(server, options, change)
+    MachineField(server, options, change)
     Item(
         tr("What it works with", "С чем работает"),
         if (server.mirror && options.worksHere(server))
@@ -150,14 +149,19 @@ private fun ModelField(server: BbServer, check: BbServerCheck, change: (BbServer
 }
 
 @Composable
-private fun MachineField(server: BbServer, options: ServerOptions?, change: (BbServer) -> Unit) {
+internal fun MachineField(server: BbServer, options: ServerOptions?, change: (BbServer) -> Unit) {
+    if (options?.machines.isNullOrEmpty() && server.machine.isEmpty()) return
     Item(
         tr("Computer", "Компьютер"),
         tr("Where the agent of bb works.", "На нём работает агент bb."),
     ) {
         val auto = tr("The one the server stands on", "Тот, на котором стоит сервер")
         Dropdown(
-            if (server.machine.isEmpty()) auto else server.machineName.ifEmpty { server.machine },
+            if (server.machine.isEmpty()) auto
+            else
+                listOf(server.machineName, server.machine)
+                    .filter(String::isNotBlank)
+                    .joinToString(" · "),
             {
                 listOf(
                     Choice(auto, "", server.machine.isEmpty()) {
@@ -168,6 +172,7 @@ private fun MachineField(server: BbServer, options: ServerOptions?, change: (BbS
                         Choice(
                             x.name,
                             listOfNotNull(
+                                    x.id,
                                     tr("this one, no copy is needed", "этот, копия не нужна")
                                         .takeIf { x.here },
                                     tr("not connected", "не на связи").takeIf { !x.connected },

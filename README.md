@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.7) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.7.8](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.8) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.7/yuphy-ide-1.7.7.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.8/yuphy-ide-1.7.8.tgz
 yuphy .
 ```
 
@@ -108,7 +108,9 @@ Choose a model and team, check permissions and send the draft in the task chat. 
 
 **Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged. Close a finished task before removing its folder under **Details**. Even ignored files block removal. The branch remains.
 
-Tasks use local Git worktrees and the IDE’s own tools. bb, remote workspaces and MCP are unavailable here. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
+Tasks use local Git worktrees and the IDE’s own tools. Running agents via bb, remote workspaces and MCP remains unavailable here. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
+
+**Check a bb folder.** In bb settings select a registered machine and **With what is open here**. In **Tasks → Details**, choose the connection. On Windows, enter the exact WSL2 distribution if the machine runs there. Choose **Check folder**. The check needs an existing ready bb environment for that exact worktree. It does not create one, upload files or start an agent. An unavailable or changed link needs a fresh check. bb 0.51 and 0.52 cannot enforce read-only access in that folder.
 
 ![Three Daybreak tasks with separate branches and links to each chat, review and command results](docs/screenshots/tasks.png)
 
@@ -678,7 +680,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.7](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.7) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.7.8](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.8) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -701,7 +703,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.7/yuphy-ide-1.7.7.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.8/yuphy-ide-1.7.8.tgz
 yuphy .
 ```
 
@@ -778,7 +780,9 @@ yuphy .
 
 Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния. Для удаления папки закройте задачу и откройте **«Подробности»**. Даже игнорируемые файлы блокируют удаление. Ветка сохранится.
 
-Задачи используют локальные рабочие деревья Git и инструменты IDE. В этом режиме недоступны bb, удалённые рабочие пространства и MCP. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
+Задачи используют локальные рабочие деревья Git и инструменты IDE. Запуск агентов через bb, удалённые рабочие пространства и MCP здесь пока недоступен. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
+
+**Проверка папки bb.** В настройках bb выберите зарегистрированный компьютер и режим «С тем, что открыто здесь». В **Задачи → Подробности** выберите подключение. Если машина работает в WSL2, укажите в Windows точное имя дистрибутива. Нажмите **Проверить папку**. Для этого рабочего дерева уже должно существовать готовое окружение bb. Проверка не создаёт его, не отправляет файлы и не запускает агента. Если привязка изменилась или недоступна, проверьте её заново. bb 0.51 и 0.52 не гарантируют режим «Только чтение» в этой папке.
 
 ![Три задачи проекта Daybreak в отдельных ветках с переходом к чату, сравнению и результатам команд](docs/screenshots/tasks.ru.png)
 

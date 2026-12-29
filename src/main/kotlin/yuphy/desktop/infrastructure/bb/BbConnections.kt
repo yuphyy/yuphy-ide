@@ -7,6 +7,7 @@ import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.port.BbClient
 import yuphy.desktop.application.port.BbConnector
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.engine.common.Cancel
 
 /** Reaches servers of bb over ssh or with the bb of this computer. */
 class BbConnections(
@@ -14,6 +15,31 @@ class BbConnections(
     private val credentials: BbCredentials,
     private val home: Path = Path.of(System.getProperty("user.home")),
 ) : BbConnector {
+    override fun localWorkspace(
+        host: String,
+        folder: String,
+        common: String,
+        branch: String,
+        head: String,
+        distro: String,
+        cancel: Cancel,
+    ): String? {
+        cancel.check()
+        if (distro.isNotEmpty())
+            return WslWorkspace.resolve(
+                app,
+                home,
+                host,
+                folder,
+                common,
+                branch,
+                head,
+                distro,
+                cancel,
+            )
+        return folder.takeIf { BbHostIds.registered(home, host) }
+    }
+
     override fun connect(server: BbServer): BbClient {
         val ids = BbHostIds.read(home)
         return if (server.ssh) SshBbClient(app, server, ids)

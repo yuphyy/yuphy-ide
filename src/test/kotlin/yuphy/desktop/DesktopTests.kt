@@ -45,6 +45,7 @@ import yuphy.desktop.application.git.taskOverlapTests
 import yuphy.desktop.application.git.taskReviewTests
 import yuphy.desktop.application.git.worktreeTests
 import yuphy.desktop.application.project.agentReviewTests
+import yuphy.desktop.application.project.bbWorkspaceTests
 import yuphy.desktop.application.project.documentTests
 import yuphy.desktop.application.project.gateTests
 import yuphy.desktop.application.project.platformTests
@@ -94,12 +95,14 @@ import yuphy.desktop.ui.git.commitPanelTests
 import yuphy.desktop.ui.git.historyNavigationTests
 import yuphy.desktop.ui.git.legendTests
 import yuphy.desktop.ui.pulls.platformWindowTests
+import yuphy.desktop.ui.settings.bbMachineFieldTests
 import yuphy.desktop.ui.settings.codexModelTests
 import yuphy.desktop.ui.settings.feedbackWindowTests
 import yuphy.desktop.ui.settings.teamPageTests
 import yuphy.desktop.ui.side.projectFileDragTests
 import yuphy.desktop.ui.tasks.acceptanceTests
 import yuphy.desktop.ui.tasks.assignmentMenuTests
+import yuphy.desktop.ui.tasks.bbFolderPanelTests
 import yuphy.desktop.ui.tasks.contextPanelTests
 import yuphy.desktop.ui.tasks.dependencyBoardTests
 import yuphy.desktop.ui.tasks.developmentTests
@@ -138,6 +141,7 @@ private fun projectChecks() {
     yuphy.desktop.application.project.pullActionTests()
     yuphy.desktop.infrastructure.github.githubPullTests()
     dependencyBoardTests()
+    bbFolderPanelTests()
     trialPanelTests()
     gatePanelTests()
     reviewerPanelTests()
@@ -145,6 +149,7 @@ private fun projectChecks() {
     overlapWatchTests()
     parallelTaskTests()
     taskCatalogTests()
+    bbWorkspaceTests()
     taskDependencyTests()
     sharedContextTests()
     platformLinkTests()
@@ -187,6 +192,7 @@ private fun workspaceChecks() {
     bbRecoveryTests()
     codexTests()
     codexModelTests()
+    bbMachineFieldTests()
     settingsTests()
     installedSkillsTests()
     systemTests()
