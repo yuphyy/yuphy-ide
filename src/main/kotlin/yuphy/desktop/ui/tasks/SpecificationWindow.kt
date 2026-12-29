@@ -257,7 +257,8 @@ private fun Overview(editor: SpecEditor) {
     if (issue != null) Note(issue, color = c.warn)
     if (editor.outline != active?.outline) {
         val allowed =
-            !editor.busy &&
+            editor.runSettings.teamIssue(editor.outline) == null &&
+                !editor.busy &&
                 !board.busy &&
                 issue == null &&
                 (task != null || board.base.isNotBlank())

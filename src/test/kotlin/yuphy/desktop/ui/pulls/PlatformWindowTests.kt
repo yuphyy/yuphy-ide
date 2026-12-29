@@ -6,12 +6,16 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.semantics.*
 import java.nio.file.Files
+import javax.swing.SwingUtilities
+import yuphy.desktop.application.AppServices
+import yuphy.desktop.application.port.*
 import yuphy.desktop.application.project.*
 import yuphy.desktop.domain.git.*
 import yuphy.desktop.testing.*
 import yuphy.desktop.ui.frame.CloneWindow
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.*
+import yuphy.engine.common.Cancel
 import yuphy.engine.common.Lang
 
 private fun TrialFixture.pullWorkspace(): Workspace {
@@ -48,6 +52,92 @@ private fun stopInNarrowPanel(desk: PlatformDesk) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun platformWindowTests() {
+    test("Opening GitHub PRs updates the list, error and details without changing tabs") {
+        TrialFixture().use { f ->
+            sh(f.repo, "git", "remote", "add", "origin", "git@github.com:owner/demo.git")
+            f.app.settings.update {
+                it.copy(gitProjects = setOf(f.app.projects.describe(f.repo).key()))
+            }
+            val source = PlatformRepository(f.app, f.repo)
+            val before = source.snapshot()
+            val state =
+                source.configure(
+                    before,
+                    before.profile.copy(mode = PlatformMode.GITHUB, target = "main"),
+                    before.server!!,
+                )
+            val sample = pullSample()
+            var failure = false
+            val api =
+                object : PullRequests by f.app.pulls {
+                    override fun page(repo: String, after: String?, cancel: Cancel): PullPage {
+                        if (failure) throw PullProblem("offline")
+                        return PullPage(listOf(sample), null)
+                    }
+
+                    override fun details(repo: String, number: Int, cancel: Cancel) =
+                        PullDetails(sample, "", emptyList(), emptyList())
+                }
+            val service =
+                object : AppServices by f.app {
+                    override val pulls: PullRequests = api
+                }
+            val app = App(service, f.bench.engine)
+            lateinit var view: PullView
+            lateinit var scene: ImageComposeScene
+            fun ui(block: () -> Unit) = SwingUtilities.invokeAndWait(block)
+            fun SemanticsNode.words(): List<String> =
+                config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                    children.flatMap { it.words() }
+            fun displayed(text: String): Boolean {
+                var visible = false
+                ui {
+                    scene.render().close()
+                    visible =
+                        scene.semanticsOwners
+                            .flatMap { it.rootSemanticsNode.words() }
+                            .any { text in it }
+                }
+                return visible
+            }
+            ui {
+                app.openProject(f.repo)
+                val w = app.workspace!!
+                view = PullView(app, w)
+                view.desk.reset(state)
+                scene =
+                    ImageComposeScene(1110, 780) {
+                        CompositionLocalProvider(
+                            LocalPullView provides view,
+                            LocalPalette provides LIGHT,
+                        ) {
+                            PullTab(app, w)
+                        }
+                    }
+                scene.render().close()
+            }
+            try {
+                waitFor("PR header") { displayed("owner/demo") }
+                waitFor("PR content after first load", 5) { displayed(sample.title) }
+                ui {
+                    failure = true
+                    view.center.reload()
+                }
+                waitFor("PR failure after refresh", 5) { displayed("offline") }
+                ui {
+                    failure = false
+                    view.center.reload()
+                }
+                waitFor("PR recovery", 5) { displayed(sample.title) && !displayed("offline") }
+            } finally {
+                ui {
+                    scene.close()
+                    view.workspace.dispose()
+                }
+            }
+        }
+    }
+
     test("Refreshing Pull Requests updates the header after a branch switch outside the IDE") {
         TrialFixture().use { f ->
             val workspace = f.pullWorkspace()

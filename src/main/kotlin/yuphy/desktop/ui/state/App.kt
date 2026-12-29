@@ -269,6 +269,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     internal val menus = WindowMenus()
     internal var cancelSettings: (() -> Unit)? = null
     internal var teamView by mutableStateOf(TeamView.STUDIO)
+    internal var teamIssue: yuphy.desktop.application.chat.TeamIssue? = null
     var settingsPage by mutableStateOf<Page?>(null)
     internal var newProjectShown by mutableStateOf(false)
     internal var cloneShown by mutableStateOf(false)

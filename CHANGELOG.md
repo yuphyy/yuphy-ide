@@ -2,6 +2,20 @@
 
 The section of a version becomes the description of its release.
 
+## 1.8.1
+
+### Starting development and opening Pull Requests
+
+- Before you approve or run a specification, the IDE identifies a team member whose connection blocks development. **Fix connection** opens their settings. A blocked assignment leaves the run history unchanged.
+- A team reviewer who does not participate in the approved run no longer blocks the worker. A separate review can proceed without the worker when automatic rework is off. The task panel distinguishes a blocked start, a question from the agent and a decision about the result.
+- GitHub Pull Requests displays the list, details, empty state or connection error as soon as loading finishes. You can stay on the same tab.
+
+### Запуск разработки и открытие Pull Requests
+
+- До утверждения ТЗ и запуска разработки IDE показывает, чьё подключение мешает начать работу. Кнопка «Исправить подключение» открывает настройки этого участника. Попытка с неподходящим назначением не попадает в историю запусков.
+- Ревьюер команды, который не участвует в запуске по ТЗ, больше не блокирует исполнителя. Если автоматический возврат выключен, можно отдельно запустить ревью без исполнителя. Панель различает ошибку запуска, вопрос агента и запрос решения по результату.
+- Во вкладке Pull Requests для GitHub список и подробности появляются сразу после загрузки. Если запросов нет или произошла ошибка, это видно без переключения вкладок.
+
 ## 1.8.0
 
 ### Run an approved task in a local Git worktree with bb

@@ -123,31 +123,35 @@ internal class ApprovedRequest(
 
 internal class TaskFailure(text: String) : IOException(text)
 
-internal fun ProjectScope.canRun(chat: Chat): Boolean {
-    if (taskId == null) return true
-    if (chat.messages.any { it.bbTask?.open == true }) {
-        flash(
-            tr(
-                "Check the previous bb task in Details first.",
-                "Сначала проверьте прежнюю задачу bb в подробностях.",
-            )
+internal fun ProjectScope.canRun(chat: Chat, approved: Boolean = false): Boolean {
+    val problem = taskProblem(chat, approved) ?: return true
+    flash(problem)
+    return false
+}
+
+internal fun ProjectScope.chatProblem(chat: Chat): String? {
+    if (taskId == null) return null
+    if (chat.id != taskId)
+        return tr("Reopen the chat for this task.", "Откройте заново чат этой задачи.")
+    if (chat.messages.any { it.bbTask?.open == true })
+        return tr(
+            "Check the previous bb task in Details first.",
+            "Сначала проверьте прежнюю задачу bb в подробностях.",
         )
-        return false
+    return null
+}
+
+internal fun ProjectScope.taskProblem(chat: Chat, approved: Boolean): String? {
+    if (taskId == null) return null
+    chatProblem(chat)?.let {
+        return it
     }
     val now = services.settings.value
-    val team = if (chat.alone) TeamSetup.NONE else now.team(chat.teamId)
-    val local = now.connections().filter { it.ready }.map { it.id }
-    if (
-        chat.id == taskId &&
-            chat.connection in local &&
-            team.roles().all { it.connection().isEmpty() || it.connection() in local }
-    )
-        return true
-    flash(
-        tr(
+    if (now.connections().none { it.id == chat.connection && it.ready })
+        return tr(
             "Choose a local agent for chat. Start bb from Tasks → Details.",
             "Для чата выберите местного агента. Запуск bb доступен в разделе «Задачи → Подробности».",
         )
-    )
-    return false
+    if (chat.alone || !now.team) return null
+    return now.teamIssue(chat.teamId, approved)?.message
 }

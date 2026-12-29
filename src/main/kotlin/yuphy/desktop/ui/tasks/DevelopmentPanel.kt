@@ -47,18 +47,20 @@ internal fun DevelopmentSummary(board: TaskBoard, row: TaskRow) {
     val task = row.task
     val run = board.development.latest[task] ?: row.session ?: return
     val phase = run.phase(board.development.busy(task))
+    val waiting = board.live(task)?.let { it.answers.needsUser(it.chat) } == true
+    val status = if (waiting) waitingForAnswer() else phase.label()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         AgentBadge(
-            phase.label(),
+            status,
             if (phase.inspecting) Suit.INSPECTOR.classic else Suit.PILOT.classic,
             phase.pose(),
             true,
         )
         Column(Modifier.weight(1f)) {
-            Label(tr("Specification run", "Запуск по ТЗ") + " · " + phase.label(), color = c.accent)
+            Label(tr("Specification run", "Запуск по ТЗ") + " · " + status, color = c.accent)
             Note(run.summary() + " · " + run.last.head.take(9))
         }
         Action(
@@ -71,6 +73,8 @@ internal fun DevelopmentSummary(board: TaskBoard, row: TaskRow) {
         }
     }
 }
+
+internal fun waitingForAnswer() = tr("Waiting for an answer", "Ожидает ответа")
 
 private fun Development.phase(live: Boolean) =
     if (!live && last.stage.running) Stage.INTERRUPTED else last.stage
@@ -111,12 +115,15 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
     val settings = editor.runSettings
     val live = desk.busy(job)
     val run = desk.latest[job] ?: settings.history.lastOrNull()
+    val blocked = !live && settings.teamIssue(version.outline) != null
+    if (blocked) AutomationOptions(editor, version.outline)
     if (run != null) {
         val waiting = editor.board.live(job)?.let { it.answers.needsUser(it.chat) } == true
         val stage = if (waiting) Stage.DECISION else run.phase(live)
         Card(if (live) c.accent else c.line) {
+            if (blocked) Note(tr("Previous run", "Прошлый запуск"))
             Label(
-                stage.label(),
+                if (waiting) waitingForAnswer() else stage.label(),
                 weight = FontWeight.SemiBold,
                 color = if (stage == Stage.ERROR) c.bad else c.accent,
             )
@@ -211,6 +218,7 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
                                 turn.stage.label(),
                                 turn.head.take(9),
                                 turn.model,
+                                if (turn.stage == Stage.RETURN) "" else turn.note,
                                 turn.tokens?.toString().orEmpty(),
                             )
                             .filter { it.isNotEmpty() }
@@ -220,14 +228,17 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
         }
     }
     if (!live) {
-        AutomationOptions(editor, version.outline)
+        if (!blocked) AutomationOptions(editor, version.outline)
         val launch = settings.assignment(version.outline)
-        val allowed = !editor.board.busy && !editor.busy && launch != null
+        val available = !editor.board.busy && !editor.busy
+        val review =
+            if (settings.options.review) settings.assignment(version.outline, reviewOnly = true)
+            else null
         WrapRow {
             Action(
                 tr("Start development", "Запустить разработку") + " · v" + version.number,
                 Look.MAIN,
-                enabled = allowed,
+                enabled = available && launch != null,
             ) {
                 settings.start(checkNotNull(launch))
             }
@@ -235,9 +246,9 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
                 Action(
                     tr("Continue with review", "Продолжить с ревью"),
                     Look.SOFT,
-                    enabled = allowed,
+                    enabled = available && review != null,
                 ) {
-                    settings.start(checkNotNull(launch), true)
+                    settings.start(checkNotNull(review), true)
                 }
         }
     }

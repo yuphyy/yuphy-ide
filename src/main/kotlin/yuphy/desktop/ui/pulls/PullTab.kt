@@ -112,9 +112,11 @@ internal fun PullTab(app: App, w: Workspace) {
 
 @Composable
 private fun GithubPanel(view: PullView, hub: PullRemote) {
+    // PullCenter is updated outside Compose. Both this scope and the subcomposition read it.
+    view.app.live()
     val center = view.center
     DisposableEffect(view) { onDispose { center.stop() } }
-    LaunchedEffect(view) {
+    LaunchedEffect(view, hub) {
         center.reload(
             preferred = hub,
             number =
@@ -148,10 +150,12 @@ private fun GithubPanel(view: PullView, hub: PullRemote) {
             }
             Divider()
             BoxWithConstraints(Modifier.fillMaxSize()) {
+                view.app.live()
                 val compact = maxWidth < 820.dp
                 val selected = center.selected
                 when {
                     view.composing -> NewPull(view)
+                    center.remote == null && center.problem != null -> Unit
                     center.remote == null ->
                         Label(
                             when {
@@ -261,6 +265,7 @@ private fun PullList(view: PullView, modifier: Modifier) {
     view.app.live()
     val center = view.center
     val f = view.filter
+    val showEmpty = !center.busy && center.problem == null
     val found = f.select(center.rows) { center.snapshot?.search(it).orEmpty() }
     Column(
         modifier.fillMaxHeight().background(c.bg).padding(12.dp),
@@ -338,7 +343,7 @@ private fun PullList(view: PullView, modifier: Modifier) {
             items(found, key = { it.revision.id }) { p -> PullTile(view, p) }
             if (found.isEmpty())
                 item {
-                    if (!center.busy && center.problem == null) {
+                    if (showEmpty) {
                         if (f == PullFilter())
                             Note(tr("No open pull requests yet.", "Открытых запросов пока нет."))
                         else {

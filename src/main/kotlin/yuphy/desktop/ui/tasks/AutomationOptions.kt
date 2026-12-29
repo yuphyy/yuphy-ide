@@ -40,6 +40,31 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
             ?.members
             ?.find { it.id == reviewer?.role?.id() }
             ?.appearance
+    state.teamIssue(outline)?.let { problem ->
+        Card(c.warn) {
+            Label(
+                tr("Start blocked", "Ошибка запуска"),
+                weight = FontWeight.SemiBold,
+                color = c.warn,
+            )
+            Note(problem.message, color = c.warn)
+            WrapRow {
+                Action(tr("Fix connection", "Исправить подключение"), Look.SOFT, small = true) {
+                    editor.app.teamIssue = problem
+                    editor.app.settingsPage = Page.TEAM
+                }
+                Action(
+                    if (outline.team.isBlank()) tr("Choose Solo", "Выбрать «Без команды»")
+                    else tr("Change team", "Сменить команду"),
+                    Look.QUIET,
+                    small = true,
+                ) {
+                    if (outline.team.isBlank()) state.team = "alone"
+                    else editor.tab = SpecTab.SKILLS
+                }
+            }
+        }
+    }
     Card(c.line) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -195,8 +220,6 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
                         "To start here, choose a worker model. You can approve without starting.",
                         "Для запуска здесь выберите модель исполнителя. Утвердить ТЗ можно без запуска.",
                     )
-                group !in teams ->
-                    tr("The assigned team is unavailable.", "Назначенная команда недоступна.")
                 config.review && reviewer == null ->
                     tr(
                         "Choose a reviewer or turn off automatic review.",

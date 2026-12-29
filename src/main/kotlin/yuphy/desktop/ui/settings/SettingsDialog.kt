@@ -47,7 +47,10 @@ private fun pageTitle(p: Page) =
 internal fun SettingsDialog(app: App, page: Page, draft: SettingsDraft) {
     DisposableEffect(draft) {
         app.cancelSettings = draft::cancel
-        onDispose { app.cancelSettings = null }
+        onDispose {
+            app.cancelSettings = null
+            app.teamIssue = null
+        }
     }
     LaunchedEffect(draft.connection.id) { draft.loadKey(draft.connection) }
     val focus = LocalFocusManager.current
