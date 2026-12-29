@@ -48,6 +48,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
     val draft = if (page != null) remember { SettingsDraft(app) } else null
     val preview = draft?.settings ?: s
     CompositionLocalProvider(
+        yuphy.desktop.ui.state.LocalMenus provides app.menus,
         LocalPalette provides
             remember(preview.theme, preview.customThemes, preview.themeColors) {
                 Appearance.of(preview.theme).colors(preview)
@@ -96,6 +97,14 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
 /** Keys that work everywhere in the window. */
 fun globalKey(app: App, e: KeyEvent): Boolean {
     if (e.type != KeyEventType.KeyDown) return false
+    if (e.key == Key.Escape) {
+        if (app.menus.dismiss()) return true
+        if (app.settingsPage != null && !app.feedbackShown && app.cancelSettings != null) {
+            app.cancelSettings?.invoke()
+            if (app.settingsPage == null) app.focusComposer()
+            return true
+        }
+    }
     val command = if (MAC) e.isMetaPressed else e.isCtrlPressed
     if (app.newProjectShown) return command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)
     if (app.sharing.owner != null) {

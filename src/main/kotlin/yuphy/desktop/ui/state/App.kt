@@ -266,6 +266,9 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         return true
     }
 
+    internal val menus = WindowMenus()
+    internal var cancelSettings: (() -> Unit)? = null
+    internal var teamView by mutableStateOf(TeamView.STUDIO)
     /** The server of bb whose limits are on the screen. */
     var usageShown by mutableStateOf<BbServer?>(null)
         private set

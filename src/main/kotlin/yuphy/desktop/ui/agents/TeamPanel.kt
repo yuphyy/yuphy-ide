@@ -38,19 +38,13 @@ import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.state.Bottom
 import yuphy.desktop.ui.state.Page
+import yuphy.desktop.ui.state.TeamView
 import yuphy.desktop.ui.system.SystemClipboard
 import yuphy.desktop.ui.text.MarkdownText
 import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 
 private const val SHOWN = 40
-
-private enum class TeamView {
-    STUDIO,
-    GRAPH,
-    TIME,
-    TOKENS,
-}
 
 /**
  * The work of all the agents of a chat as a picture: who has given a task to whom, who is busy, how
@@ -68,7 +62,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
         val answer = history.answer.takeIf { !history.changed || previous }
         val crew = history.activity(previous)
         val tokens = answer?.let(TaskTokens::of)
-        var selected by remember { mutableStateOf(TeamView.STUDIO) }
+        val selected = app.teamView
         val view =
             when {
                 selected == TeamView.TIME && crew.spans.isEmpty() -> TeamView.GRAPH
@@ -146,7 +140,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                         small = true,
                     ) {
                         previous = !previous
-                        selected = TeamView.STUDIO
+                        app.teamView = TeamView.STUDIO
                     }
                     Spacer(Modifier.width(8.dp))
                 }
@@ -167,7 +161,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                 },
                 view,
             ) {
-                selected = it
+                app.teamView = it
             }
             IconButton(Icons.close, tr("Close", "Закрыть"), size = 28, glyph = 11) {
                 app.bottom = null

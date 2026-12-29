@@ -45,6 +45,10 @@ private fun pageTitle(p: Page) =
 
 @Composable
 internal fun SettingsDialog(app: App, page: Page, draft: SettingsDraft) {
+    DisposableEffect(draft) {
+        app.cancelSettings = draft::cancel
+        onDispose { app.cancelSettings = null }
+    }
     LaunchedEffect(draft.connection.id) { draft.loadKey(draft.connection) }
     val focus = LocalFocusManager.current
     LaunchedEffect(Unit) {
@@ -90,13 +94,20 @@ internal fun SettingsDialog(app: App, page: Page, draft: SettingsDraft) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Label(
-                    draft.problem ?: "",
+                    if (draft.discarding)
+                        tr("Discard unsaved changes?", "Отменить несохранённые изменения?")
+                    else draft.problem ?: "",
                     Modifier.weight(1f).padding(start = 10.dp),
                     color = c.bad,
                     lines = 2,
                 )
-                Action(tr("Cancel", "Отмена")) { app.settingsPage = null }
-                Action(tr("Save", "Сохранить"), Look.MAIN) { draft.save() }
+                if (draft.discarding) {
+                    Action(tr("Discard", "Отменить правки")) { app.settingsPage = null }
+                    Action(tr("Keep editing", "Продолжить ввод"), Look.MAIN) { draft.cancel() }
+                } else {
+                    Action(tr("Cancel", "Отмена")) { draft.cancel() }
+                    Action(tr("Save", "Сохранить"), Look.MAIN) { draft.save() }
+                }
             }
         }
     }

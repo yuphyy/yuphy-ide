@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,11 +17,53 @@ import javax.swing.SwingUtilities
 import yuphy.desktop.domain.settings.AgentTeam
 import yuphy.desktop.domain.settings.appearance
 import yuphy.desktop.testing.*
+import yuphy.desktop.ui.frame.globalKey
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.Page
+import yuphy.desktop.ui.state.TeamView
 import yuphy.engine.testing.FakeProvider
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, androidx.compose.ui.InternalComposeUiApi::class)
 internal fun teamPageTests() {
+    test("Escape closes the top menu before settings or tasks and protects edited settings") {
+        val b = Bench(FakeProvider(0))
+        try {
+            SwingUtilities.invokeAndWait {
+                val app = App(b.services, b.engine)
+                app.settingsPage = Page.TEAM
+                app.teamView = TeamView.GRAPH
+                val draft = SettingsDraft(app)
+                val escape = KeyEvent(Key.Escape, KeyEventType.KeyDown)
+                app.cancelSettings = draft::cancel
+                draft.settings = draft.settings.copy(team = !app.settings.team)
+                var count = 0
+                val close: () -> Unit = { count++ }
+                app.menus.register(close)
+                yes(globalKey(app, escape))
+                same(1, count)
+                yes(!draft.discarding)
+                same(Page.TEAM, app.settingsPage)
+                app.menus.unregister(close)
+                yes(globalKey(app, escape))
+                yes(draft.discarding)
+                yes(globalKey(app, escape))
+                yes(!draft.discarding && draft.settings.team != app.settings.team)
+                val original = app.settings.language
+                app.update { it.copy(language = if (it.language == "ru") "en" else "ru") }
+                same(TeamView.GRAPH, app.teamView)
+                app.update { it.copy(language = original) }
+                app.settingsPage = null
+                app.cancelSettings = null
+                app.menus.register(close)
+                yes(globalKey(app, escape))
+                same(2, count)
+                app.menus.unregister(close)
+            }
+        } finally {
+            b.close()
+        }
+    }
+
     test("teams: create, copy and remove only after confirmation in settings") {
         val b = Bench(FakeProvider(0))
         try {

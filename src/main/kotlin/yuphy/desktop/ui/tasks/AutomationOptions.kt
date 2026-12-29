@@ -190,7 +190,11 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
                         "Check the limits. A dollar budget needs a positive rate.",
                         "Проверьте лимиты. Для бюджета в долларах укажите тариф больше нуля.",
                     )
-                selected !in workers -> tr("Choose a worker model.", "Выберите модель исполнителя.")
+                selected !in workers ->
+                    tr(
+                        "To start here, choose a worker model. You can approve without starting.",
+                        "Для запуска здесь выберите модель исполнителя. Утвердить ТЗ можно без запуска.",
+                    )
                 group !in teams ->
                     tr("The assigned team is unavailable.", "Назначенная команда недоступна.")
                 config.review && reviewer == null ->

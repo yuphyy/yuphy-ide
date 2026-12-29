@@ -211,6 +211,9 @@ internal class SpecEditor(
         )
     var modified = false
     var saving by mutableStateOf(false)
+    var draftSaved by mutableStateOf(false)
+        private set
+
     private val sequence = AtomicLong()
     var approving by mutableStateOf(false)
     var matrix by mutableStateOf<Matrix?>(null)
@@ -239,6 +242,7 @@ internal class SpecEditor(
         offer = null
         board.error = null
         val number = sequence.incrementAndGet()
+        draftSaved = false
         saving = true
         app.background {
             val saved = runCatching {
@@ -249,6 +253,7 @@ internal class SpecEditor(
             app.ui {
                 if (sequence.get() == number && desk.editor === this) {
                     saving = false
+                    draftSaved = saved.isSuccess
                     saved.exceptionOrNull()?.let {
                         board.error = Secrecy.mask(it.message ?: changedSpec)
                     }
