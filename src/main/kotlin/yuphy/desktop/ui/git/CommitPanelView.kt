@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.git.GitReadiness
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.text
 import yuphy.desktop.common.tr
@@ -54,10 +55,11 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
     if (g == null || !g.repository) {
         Note(
             if (g == null) tr("Looking…", "Смотрю…")
-            else tr("This folder is not a git repository.", "Эта папка не git-репозиторий."),
+            else if (g.unavailable) GitReadiness.UNAVAILABLE.description()
+            else GitReadiness.MISSING.description(),
             Modifier.padding(horizontal = 14.dp),
         )
-        if (g != null) GitStart(app, w)
+        if (g != null && !g.unavailable) GitStart(app, w)
         return
     }
     if (g.going != null || g.changes.any { it.isConflict })
@@ -116,7 +118,15 @@ internal fun ColumnScope.CommitPanelView(app: App, w: Workspace) {
 private fun ChooseAll(w: Workspace, g: WorkingTree, chosen: Int) {
     if (g.changes.isEmpty())
         Note(
-            tr("Everything is committed.", "Всё закоммичено."),
+            when {
+                g.unavailable -> GitReadiness.UNAVAILABLE.description()
+                g.unborn ->
+                    tr(
+                        "No commits yet. Add a file and create the first commit.",
+                        "Коммитов пока нет. Добавьте файл и создайте первый коммит.",
+                    )
+                else -> tr("Everything is committed.", "Всё закоммичено.")
+            },
             Modifier.padding(horizontal = 14.dp),
         )
     else
@@ -373,6 +383,11 @@ private fun GitStart(app: App, w: Workspace) {
                 "Проверьте изменения. В разделе «Коммит» отметьте только нужные файлы.",
             )
         )
-        Action(tr("Open terminal", "Открыть терминал")) { app.bottom = Bottom.TERMINAL }
+        Action(
+            if (app.bottom == Bottom.TERMINAL) tr("Focus terminal", "Перейти в терминал")
+            else tr("Open terminal", "Открыть терминал")
+        ) {
+            app.focusTerminal(w)
+        }
     }
 }

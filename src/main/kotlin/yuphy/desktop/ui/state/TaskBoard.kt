@@ -4,6 +4,7 @@ package yuphy.desktop.ui.state
 import androidx.compose.runtime.*
 import java.nio.file.Path
 import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.git.GitReadiness
 import yuphy.desktop.application.git.TaskDiff
 import yuphy.desktop.application.git.TaskReview
 import yuphy.desktop.application.git.TaskTrees
@@ -35,6 +36,12 @@ internal class TaskBoard(private val app: App) {
     private var operation by mutableStateOf<Cancel?>(null)
     val busy
         get() = operation != null
+
+    var git by mutableStateOf(GitReadiness.UNAVAILABLE)
+        private set
+
+    val canStart
+        get() = !busy && git == GitReadiness.READY
 
     var creating by mutableStateOf(false)
     var removing by mutableStateOf<WorkTask?>(null)
@@ -147,8 +154,13 @@ internal class TaskBoard(private val app: App) {
             val owner = if (id == null) w.base else trees.read(id).origin
             val rows = catalog.rows(trees, owner)
             val info = rows.associate { it.task.id to specs.load(trees, it.task) }
-            Triple(owner, rows, DependencyStore(app.services, owner).read()) to info
-        }) { (snapshot, info) ->
+            Triple(
+                Triple(owner, rows, DependencyStore(app.services, owner).read()),
+                info,
+                if (w.scope.gitEnabled) trees.readiness(owner) else GitReadiness.UNAVAILABLE,
+            )
+        }) { (snapshot, info, status) ->
+            git = status
             val (owner, rows, data) = snapshot
             specs.summaries = info.mapValues { it.value.first }
             specs.blockers = info.mapValues { it.value.second }

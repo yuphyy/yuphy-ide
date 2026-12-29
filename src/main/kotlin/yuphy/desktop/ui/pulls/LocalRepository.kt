@@ -34,6 +34,8 @@ internal fun LocalRepository(d: PlatformDesk, s: PlatformSnapshot?) {
     val title =
         when {
             loading -> tr("Checking Git settings…", "Проверяем настройки Git…")
+            failed && d.missingRepository ->
+                yuphy.desktop.application.git.GitReadiness.MISSING.description()
             failed -> tr("Could not read Git settings", "Не удалось прочитать настройки Git")
             invalid -> tr("Check the repository address", "Проверьте адрес репозитория")
             else -> tr("No remote repository", "Нет удалённого репозитория")
@@ -41,6 +43,11 @@ internal fun LocalRepository(d: PlatformDesk, s: PlatformSnapshot?) {
     val detail =
         when {
             loading -> tr("Reading local settings.", "Читаем локальные настройки.")
+            failed && d.missingRepository ->
+                tr(
+                    "Open Commit to set up Git. Add a remote only if you want pull requests.",
+                    "Откройте «Коммит», чтобы настроить Git. Для Pull Requests понадобится удалённый репозиторий.",
+                )
             failed ->
                 tr(
                     "Check that Git is installed and the repository is accessible.",
@@ -94,6 +101,10 @@ internal fun LocalRepository(d: PlatformDesk, s: PlatformSnapshot?) {
             Guide(Suit.SCOUT, title, detail, if (loading) Pose.WORK else Pose.REST)
             if (!loading)
                 WrapRow {
+                    if (failed && d.missingRepository)
+                        Action(tr("Commit", "Коммит"), Look.MAIN) {
+                            d.view.app.side = yuphy.desktop.ui.state.Side.COMMIT
+                        }
                     if (!failed)
                         Action(
                             if (help) tr("Hide help", "Скрыть справку")
@@ -132,8 +143,13 @@ internal fun LocalRepository(d: PlatformDesk, s: PlatformSnapshot?) {
                             "В терминале выполните git remote add origin <адрес>, подставив свой адрес, затем проверьте снова.",
                         )
                 )
-                Action(tr("Open terminal", "Открыть терминал"), Look.SOFT) {
-                    d.view.app.bottom = Bottom.TERMINAL
+                Action(
+                    if (d.view.app.bottom == Bottom.TERMINAL)
+                        tr("Focus terminal", "Перейти в терминал")
+                    else tr("Open terminal", "Открыть терминал"),
+                    Look.SOFT,
+                ) {
+                    d.view.app.focusTerminal(workspace)
                 }
             }
         }

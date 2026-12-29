@@ -20,7 +20,14 @@ class WorkingTreeReader(services: AppServices, private val base: Path) {
 
     fun read(): WorkingTree {
         val places = git.run(base, "rev-parse", "--show-toplevel", "--absolute-git-dir")
-        if (!places.ok()) return WorkingTree(false, "", base, emptyList())
+        if (!places.ok())
+            return WorkingTree(
+                false,
+                "",
+                base,
+                emptyList(),
+                unavailable = !missingRepository(places.text()),
+            )
         val (root, dir) = places.text().trim().lines().let { it.first() to it.last() }
         val out =
             git.run(
@@ -42,6 +49,11 @@ class WorkingTreeReader(services: AppServices, private val base: Path) {
             head?.groupValues?.get(2)?.toIntOrNull() ?: 0,
             head?.groupValues?.get(3)?.toIntOrNull() ?: 0,
             UnfinishedGit.of(Path.of(dir)),
+            unborn =
+                out.ok() &&
+                    (out.text().startsWith("## No commits yet on ") ||
+                        out.text().startsWith("## Initial commit on ")),
+            unavailable = !out.ok(),
         )
     }
 

@@ -196,7 +196,10 @@ internal class PlatformRepository(val app: AppServices, base: Path, val cancel: 
 
     fun snapshot(): PlatformSnapshot {
         val book = read()
-        val names = git.run(root, "remote")
+        val remote = git.result(root, "remote")
+        if (!remote.ok() && missingRepository(remote.err())) throw MissingRepository()
+        requirePlatform(remote.ok(), GitReadiness.UNAVAILABLE.description())
+        val names = remote.text().trim()
         val servers = readServers(root, names)
         val github =
             servers.any { PullRemote.github(it.fetch.address) != null } &&

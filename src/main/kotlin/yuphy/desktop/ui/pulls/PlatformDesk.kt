@@ -11,6 +11,9 @@ import yuphy.desktop.domain.git.*
 import yuphy.engine.common.Cancel
 
 internal class PlatformDesk(val view: PullView) {
+    var missingRepository by mutableStateOf(false)
+        private set
+
     private val scope = view.workspace.scope
     private val drafts = view.center.drafts
     var state by mutableStateOf<PlatformSnapshot?>(null)
@@ -46,6 +49,7 @@ internal class PlatformDesk(val view: PullView) {
         val plan = proposal
         operation = token
         issue = ""
+        missingRepository = false
         info = ""
         scope.execute {
             val repo = runCatching { PlatformRepository(scope.services, scope.base, token) }
@@ -64,8 +68,12 @@ internal class PlatformDesk(val view: PullView) {
                         result.fold(done) {
                             forgetChecks()
                             if (outdated) detach()
+                            missingRepository =
+                                it is yuphy.desktop.application.git.MissingRepository
                             issue =
                                 when (it) {
+                                    is yuphy.desktop.application.git.MissingRepository ->
+                                        it.message ?: platformChanged
                                     is PullProblem -> it.message ?: platformChanged
                                     is IllegalArgumentException -> unsafeLink
                                     else ->

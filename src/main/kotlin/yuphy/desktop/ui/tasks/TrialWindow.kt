@@ -45,6 +45,15 @@ internal fun TrialWindow(board: TaskBoard) {
     )
     if (previous != null) TrialDetails(board, previous, report)
     if (previous?.folder != null) return
+    if (!board.busy && panel.targets.isEmpty()) {
+        Note(
+            tr(
+                "No available local branches. Open Commit to check the repository and its first commit.",
+                "Нет доступных локальных веток. Проверьте репозиторий и первый коммит в разделе «Коммит».",
+            )
+        )
+        return
+    }
     val branch = panel.target
     Card(c.line) {
         Label(tr("Local target branch", "Локальная целевая ветка"), weight = FontWeight.SemiBold)
