@@ -11,7 +11,8 @@ The section of a version becomes the description of its release.
 - The IDE checks the Git worktree again before reading the thread. It keeps the result unverified if bb cannot confirm an empty queue and no active background agents. A new diagnostic distinguishes Git failing to open the worktree in WSL2 from an unconfirmed folder mapping.
 - See why a text file is read-only, retry access or save a separate project copy. On Windows the editor checks actual write access when the initial estimate fails. Search keeps line numbers in view, and Ctrl+Home and Ctrl+End now scroll the viewer.
 - Escape closes the open menu first. Settings protect unsaved changes. The agent panel keeps its view across language changes. The task board distinguishes an empty folder, a missing first commit and a missing second task.
-- Check Codex CLI sign-in, the catalog and the test reply separately. Stop a check without retrying it. You can also preview small text attachments locally and focus the open terminal.
+- Copy blank lines from the viewer without adding spaces. Saving a new file keeps line breaks typed or pasted at the end.
+- Check Codex CLI sign-in, the catalog and the test reply separately. Permission errors show the OS code and affected resource when known. Stop a check without retrying it. You can also preview small text attachments locally and focus the open terminal.
 
 ### Запуск утверждённой задачи через bb в локальном рабочем дереве Git
 
@@ -20,7 +21,8 @@ The section of a version becomes the description of its release.
 - IDE повторно проверяет рабочее дерево перед чтением журнала. Если bb не подтвердил пустую очередь и завершение фоновых агентов, результат остаётся непроверенным. Для ошибки открытия рабочего дерева в Git внутри WSL2 появилось отдельное сообщение.
 - Редактор объясняет, почему текст доступен только для чтения, и позволяет проверить права повторно или сохранить отдельную копию в проекте. На Windows при отрицательной оценке проверяется фактическая доступность файла для записи. Номера строк остаются на виду при поиске, Ctrl+Home и Ctrl+End прокручивают просмотр.
 - Esc сначала закрывает меню. Настройки предупреждают об отмене правок. Панель агентов сохраняет вид при смене языка. Доска различает папку без Git, отсутствие первого коммита и нехватку второй задачи.
-- Вход Codex CLI, каталог и пробный ответ показаны отдельно. Проверку можно остановить без повтора. Добавлен локальный просмотр небольших текстовых вложений и переход к вводу в открытом терминале.
+- Пустые строки копируются из просмотра без лишних пробелов. Введённые и вставленные переносы в конце нового файла сохраняются.
+- Вход Codex CLI, каталог и пробный ответ показаны отдельно. При отказе в доступе видны код ошибки ОС и ресурс, если они известны. Проверку можно остановить без повтора. Добавлен локальный просмотр небольших текстовых вложений и переход к вводу в открытом терминале.
 
 ## 1.7.8
 
