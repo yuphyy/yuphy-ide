@@ -83,7 +83,13 @@ internal class TaskBoard(private val app: App) {
         return dependencies.evaluate(current, overlaps.verified)
     }
 
+    private fun unresolved(task: WorkTask) =
+        (live(task)?.chat ?: jobs.firstOrNull { it.task == task }?.saved)?.messages?.any {
+            it.bbTask?.open == true
+        } == true
+
     fun archive(task: WorkTask, archived: Boolean) {
+        if (archived && unresolved(task)) return
         val owner = repository ?: return
         if (jobs.none { it.task == task } || live(task) != null) return
         work({ DependencyStore(app.services, owner).archive(it, task, archived) }) {
@@ -264,7 +270,7 @@ internal class TaskBoard(private val app: App) {
         confirming = false
         val task = view.task
         val owner = app.projects.firstOrNull { it.base == task.origin }
-        if (owner?.inUse == true || live(task)?.inUse == true) {
+        if (owner?.inUse == true || live(task)?.inUse == true || unresolved(task)) {
             error =
                 tr(
                     "Finish active work and save edits in both folders.",
@@ -304,7 +310,7 @@ internal class TaskBoard(private val app: App) {
     }
 
     fun remove(task: WorkTask) {
-        if (removing != task) return
+        if (removing != task || unresolved(task)) return
         removing = null
         work({ it.remove(task, true) }) {
             review = null

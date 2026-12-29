@@ -125,6 +125,15 @@ internal class TaskFailure(text: String) : IOException(text)
 
 internal fun ProjectScope.canRun(chat: Chat): Boolean {
     if (taskId == null) return true
+    if (chat.messages.any { it.bbTask?.open == true }) {
+        flash(
+            tr(
+                "Check the previous bb task in Details first.",
+                "Сначала проверьте прежнюю задачу bb в подробностях.",
+            )
+        )
+        return false
+    }
     val now = services.settings.value
     val team = if (chat.alone) TeamSetup.NONE else now.team(chat.teamId)
     val local = now.connections().filter { it.ready }.map { it.id }
@@ -136,8 +145,8 @@ internal fun ProjectScope.canRun(chat: Chat): Boolean {
         return true
     flash(
         tr(
-            "Choose a model and team without bb. Remote worktrees are unavailable.",
-            "Выберите модель и команду без bb. Удалённые рабочие деревья недоступны.",
+            "Choose a local agent for chat. Start bb from Tasks → Details.",
+            "Для чата выберите местного агента. Запуск bb доступен в разделе «Задачи → Подробности».",
         )
     )
     return false

@@ -105,7 +105,7 @@ fun BbQuestionForm(app: App, w: Workspace, p: AnswerPart, work: BbTask?) {
         }
         WrapRow {
             Action(tr("Allow", "Разрешить"), Look.MAIN) { w.answers.approve(p, "yes") }
-            if (p.kind == "bb-grant")
+            if (p.kind == "bb-grant" && w.scope.taskId == null)
                 Action(tr("For the whole task", "На всю задачу")) { w.answers.approve(p, "always") }
             Action(tr("Decline", "Отклонить")) { w.answers.approve(p, "no") }
         }

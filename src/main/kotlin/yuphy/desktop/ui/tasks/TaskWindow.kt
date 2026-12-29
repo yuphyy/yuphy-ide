@@ -189,8 +189,8 @@ private fun CreateTask(board: TaskBoard) {
     )
     Label(
         tr(
-            "Choose a model, team and permissions in the new chat before sending. bb and MCP are unavailable. Shell commands are not sandboxed.",
-            "Перед отправкой выберите в новом чате модель, команду и права. bb и MCP недоступны. Команды оболочки работают без песочницы.",
+            "Choose chat permissions before sending. For bb, approve the specification and open Details. MCP is unavailable. Shell commands are not sandboxed.",
+            "Перед отправкой выберите права в чате. Для bb утвердите ТЗ и откройте подробности. MCP недоступен. Команды оболочки работают без песочницы.",
         ),
         color = c.mute,
     )
@@ -280,6 +280,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
         }
         Label(Secrecy.mask(job.goal), lines = if (details) 30 else 2)
         val answer = chat?.messages?.lastOrNull { it.byAgent }
+        val bound = answer?.bbTask?.takeIf { it.worktree == job.id }
         val model =
             answer?.model?.ifBlank { answer.by }?.takeIf { it.isNotBlank() }
                 ?: chat?.model?.takeIf { it.isNotBlank() }
@@ -287,7 +288,8 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
         val crew = answer?.roster.orEmpty().map { it.name }
         Label(
             (listOf(
-                    tr("Local", "Локально"),
+                    if (bound == null) tr("Local", "Локально")
+                    else tr("bb · local folder", "bb · местная папка"),
                     job.branch,
                     model.ifBlank { tr("Choose model", "Выберите модель") },
                 ) + crew)
@@ -383,8 +385,10 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                 Label(tr("Planned", "В плане") + "  ·  " + it.joinToString("  ·  "), color = c.mute)
             }
             Label(job.path + "\n" + job.base + "\nID  " + job.id, color = c.mute)
-            if (row.problem == null) BbFolderPanel(app, job)
-            if (live == null && board.removing != job)
+            if (bound != null) BbRunStatus(app, job, bound)
+            if (bound?.open != true && row.problem == null && live?.answers?.busy != true)
+                BbFolderPanel(app, job)
+            if (bound?.open != true && live == null && board.removing != job)
                 Action(tr("Archive task", "В архив"), small = true, enabled = !board.busy) {
                     board.archive(job, true)
                 }
@@ -397,6 +401,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                     board.close()
                     app.closeProject(live)
                 }
+            else if (bound?.open == true) return@Card
             else if (board.removing != job)
                 Action(tr("Remove folder…", "Удалить папку…"), enabled = enabled, small = true) {
                     board.removing = job

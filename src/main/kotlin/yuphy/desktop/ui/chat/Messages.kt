@@ -155,7 +155,12 @@ internal fun AgentMessage(
         }
         PlanCard(m.todo, m.done)
         val status = m.status
-        val again = last && m.done
+        val again =
+            last &&
+                m.done &&
+                (w.scope.taskId == null ||
+                    m.bbTask == null ||
+                    (m.bbTask?.open == true && !m.bbTask?.thread.isNullOrEmpty()))
         val continues = again && w.answers.willContinue(m)
         if (status != null) AnswerStatus(status, m.since)
         for (n in m.notes) Note(n)

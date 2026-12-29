@@ -139,6 +139,30 @@ internal class BbWorkspace(
         }
     }
 
+    /** Revalidation cannot replace a changed binding, even when both registrations are valid. */
+    fun requireCurrent(task: WorkTask, server: BbServer, expected: BbBinding, cancel: Cancel) {
+        fun same(value: BbBinding?) = value?.copy(checked = expected.checked) == expected
+        check(
+            server.ready &&
+                server.mirror &&
+                server.id == expected.connection &&
+                server.machine == expected.host &&
+                same(previous(task))
+        ) {
+            changedFolder
+        }
+        val actual = inspect(task, server, expected.distro, cancel)
+        check(same(actual) && same(previous(task))) { changedFolder }
+        cancel.check()
+    }
+
+    private val changedFolder
+        get() =
+            tr(
+                "The bb workspace changed. Check the original folder.",
+                "Привязка bb изменилась. Проверьте исходную папку.",
+            )
+
     private fun inspect(
         task: WorkTask,
         server: BbServer,
