@@ -65,6 +65,14 @@ internal fun bbWorkspaceTests() {
             }
             Files.delete(registration)
             blocked { check() }
+            fun registrationProblem(distro: String): String {
+                val failure =
+                    runCatching { service().verify(a, server, distro, Cancel()) }.exceptionOrNull()
+                yes(failure is IllegalStateException)
+                return requireNotNull(failure?.message)
+            }
+            yes("WSL2" !in registrationProblem(""))
+            yes("WSL2" in registrationProblem("invalid/distro"))
             Files.writeString(registration, server.machine)
             cli.extra = true
             blocked { check() }

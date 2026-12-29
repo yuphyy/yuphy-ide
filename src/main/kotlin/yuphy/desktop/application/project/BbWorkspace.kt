@@ -160,10 +160,16 @@ internal class BbWorkspace(
             )
         val path =
             checkNotNull(locate()) {
-                tr(
-                    "Cannot verify local registration or the WSL2 path. Check the machine and distribution.",
-                    "Не подтверждена местная регистрация или путь WSL2. Проверьте компьютер и дистрибутив.",
-                )
+                if (distro.isEmpty())
+                    tr(
+                        "Cannot verify local registration. Check the selected machine in bb settings.",
+                        "Не удалось подтвердить регистрацию. Проверьте выбор компьютера в настройках bb.",
+                    )
+                else
+                    tr(
+                        "Cannot verify registration or the WSL2 path. Check the machine and distribution.",
+                        "Не удалось проверить регистрацию или путь WSL2. Проверьте компьютер и дистрибутив.",
+                    )
             }
         cancel.check()
         connector.connect(server).use { client ->
