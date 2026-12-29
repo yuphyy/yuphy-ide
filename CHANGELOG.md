@@ -2,6 +2,20 @@
 
 The section of a version becomes the description of its release.
 
+## 1.8.0
+
+### Run an approved task in a local Git worktree with bb
+
+- Choose **Tasks → Details**, check an existing bb environment, preview the approved specification and confirm the model and access mode. The IDE sends the displayed text once, without a project copy, chat history or attachments. The worker has direct access to the folder. Even `accept-edits` can run commands without a separate prompt.
+- Run tasks in separate worktrees and stop them independently. After a disconnect, **Continue monitoring** checks the original thread by ID. If the ID is missing, verify the outcome in bb before unlocking the task.
+- The IDE checks the Git worktree again before reading the thread. It keeps the result unverified if bb cannot confirm an empty queue and no active background agents. A new diagnostic distinguishes Git failing to open the worktree in WSL2 from an unconfirmed folder mapping.
+
+### Запуск утверждённой задачи через bb в локальном рабочем дереве Git
+
+- Откройте **Задачи → Подробности**, проверьте существующее окружение bb, просмотрите ТЗ и подтвердите модель и режим доступа. IDE отправит показанный текст один раз, без копии проекта, истории чата и вложений. У исполнителя прямой доступ к папке. Даже режим `accept-edits` допускает команды без отдельного запроса.
+- Запускайте задачи в разных рабочих деревьях и останавливайте их независимо. После обрыва связи **Продолжить наблюдение** проверяет исходную задачу по ID. Если ID неизвестен, перед разблокировкой проверьте результат в bb.
+- IDE повторно проверяет рабочее дерево перед чтением журнала. Если bb не подтвердил пустую очередь и завершение фоновых агентов, результат остаётся непроверенным. Для ошибки открытия рабочего дерева в Git внутри WSL2 появилось отдельное сообщение.
+
 ## 1.7.8
 
 ### Check a bb workspace before running an agent
