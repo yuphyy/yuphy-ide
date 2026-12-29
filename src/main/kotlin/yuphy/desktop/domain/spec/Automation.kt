@@ -14,6 +14,8 @@ internal data class Automation(
     val rate: Double = 0.0,
     val notifyUser: Boolean = false,
 ) {
+    fun needsWorker(reviewOnly: Boolean) = !reviewOnly || returnWork
+
     val valid
         get() =
             (!returnWork || review) &&
@@ -61,7 +63,7 @@ internal enum class Stage {
             RETURN -> tr("Changes requested", "Нужна доработка")
             REWORK -> tr("Reworking", "На доработке")
             RECHECK -> tr("Reviewing changes", "Повторное ревью")
-            DECISION -> tr("Needs a decision", "Нужно решение")
+            DECISION -> tr("Decision required", "Требуется решение")
             LIMIT -> tr("Limit reached", "Достигнут лимит")
             READY -> tr("Ready for acceptance", "Готово к приёмке")
             ERROR -> tr("Could not complete", "Ошибка выполнения")

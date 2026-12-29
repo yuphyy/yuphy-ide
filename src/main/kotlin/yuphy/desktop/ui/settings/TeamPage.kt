@@ -42,7 +42,9 @@ internal fun kindName(kind: String) =
 @Composable
 internal fun TeamPage(app: App, s: Settings, change: (Settings) -> Unit) {
     val now by rememberUpdatedState(s)
-    var selected by remember { mutableStateOf(app.workspace?.selection?.teamId.orEmpty()) }
+    var selected by remember {
+        mutableStateOf(app.teamIssue?.teamId ?: app.workspace?.selection?.teamId.orEmpty())
+    }
     val teams = s.teams()
     val group = teams.firstOrNull { it.id == selected } ?: teams.first()
     Tick(s.team, tr("Work as a team in “Code”", "Работать командой в режиме «Код»")) { on ->
@@ -138,7 +140,12 @@ private fun TeamName(group: AgentTeam, change: (AgentTeam) -> Unit, remove: () -
 @Composable
 private fun TeamMembers(app: App, s: Settings, group: AgentTeam, change: (AgentTeam) -> Unit) {
     val now by rememberUpdatedState(group)
-    var shown by remember { mutableStateOf(group.members.firstOrNull()?.id ?: "") }
+    var shown by remember {
+        mutableStateOf(
+            app.teamIssue?.takeIf { it.teamId == group.id }?.memberId
+                ?: group.members.firstOrNull()?.id.orEmpty()
+        )
+    }
     val m = group.members.firstOrNull { it.id == shown } ?: group.members.firstOrNull()
     fun add(x: TeamMember) {
         val fresh = x.forNewSlot(now.members)
@@ -268,4 +275,7 @@ private fun freeName(group: AgentTeam, name: String): String {
 }
 
 internal fun memberModel(app: App, s: Settings, m: TeamMember): String =
-    nameOfModel(app, s, m.connection, m.model) ?: tr("the model of the chat", "модель чата")
+    if (m.connection.isEmpty()) tr("the model of the chat", "модель чата")
+    else
+        nameOfModel(app, s, m.connection, m.model)
+            ?: tr("Connection unavailable", "Подключение недоступно")

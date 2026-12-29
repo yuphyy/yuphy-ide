@@ -224,6 +224,8 @@ The list loads 20 requests at a time. Details bound checks to 50, commits to 100
 
 ## Direct development
 
+The builder and dispatch both use `TaskTeam.kt` to check the participating roles against their configured connections. The engine receives the same filtered roster. In a specification run the separate reviewer replaces built-in team reviewers. A review without automatic rework needs no worker call. A blocked assignment is reported before creating a run record.
+
 `DevelopmentDesk` owns one cancellable run per local worktree. It opens the dedicated workspace without switching the visible chat. `ModelAnswers` sends a separate request with the approved version and head, without draft files, temporary access or intermediate team reviewers. Manual chats retain the full team. A completed worker turn triggers `DevelopmentChecks` only if the task is still current. It checks dependencies, Git identity and the specification, then reuses the tool-free `SpecAssistant` for each local criterion. Rework uses the original worker, requires confirmation for shell commands and pauses if the result has no new commit.
 
 The project stores options and turn history separately in `specifications/runs-*.json`. A running entry read after restart is interrupted. Project defaults and task overrides never come from Markdown. Token budgets pause automation if the count is incomplete. Cost uses one user-supplied rate. Per-turn estimates do not cap individual requests. Tests use local Git and scripted provider responses.

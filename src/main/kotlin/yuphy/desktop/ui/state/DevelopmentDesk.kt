@@ -4,6 +4,9 @@ package yuphy.desktop.ui.state
 import androidx.compose.runtime.*
 import java.time.Instant
 import yuphy.desktop.application.chat.ApprovedRequest
+import yuphy.desktop.application.chat.chatProblem
+import yuphy.desktop.application.chat.taskProblem
+import yuphy.desktop.application.chat.teamIssue
 import yuphy.desktop.application.git.*
 import yuphy.desktop.application.project.*
 import yuphy.desktop.application.spec.*
@@ -45,6 +48,12 @@ internal class DevelopmentDesk(val app: App) {
         val board = app.tasks
         if (busy(task) || board.busy || task.origin != board.repository) return
         val settings = app.settings
+        if (options.needsWorker(reviewOnly) && assignment.team != "alone") {
+            settings.teamIssue(assignment.team.removePrefix("team-"), approved = true)?.let {
+                board.error = it.message
+                return
+            }
+        }
         val choices = settings.reviewersForTrial()
         val worker =
             choices.firstOrNull {
@@ -78,18 +87,38 @@ internal class DevelopmentDesk(val app: App) {
                     val w = app.workspaceOf(project, task, history)
                     val chat = checkNotNull(w.chat)
                     val choice = w.selection
+                    check(chat.id == task.id && !chat.archived) {
+                        tr("Reopen the active task chat.", "Откройте действующий чат задачи.")
+                    }
+                    check(!w.inUse) {
+                        tr(
+                            "Finish work in this task and save open files.",
+                            "Завершите работу в этой задаче и сохраните открытые файлы.",
+                        )
+                    }
                     check(
-                        chat.id == task.id &&
-                            !chat.archived &&
-                            !w.inUse &&
-                            choice.teams.let { teams ->
-                                assignment.team == "alone" ||
-                                    teams.any { "team-" + it.id == assignment.team }
-                            } &&
-                            assignment.access ==
-                                (Access.of(chat.access) ?: app.settings.config().access())
+                        assignment.access ==
+                            (Access.of(chat.access) ?: app.settings.config().access())
                     ) {
-                        finishFirst
+                        tr(
+                            "Access changed. Check this task’s chat.",
+                            "Доступ изменился. Проверьте чат задачи.",
+                        )
+                    }
+                    check(w.answers.queue.isEmpty() && w.answers.editing == null) {
+                        tr(
+                            "Finish editing or clear the chat queue first.",
+                            "Завершите редактирование сообщения или разберите очередь чата.",
+                        )
+                    }
+                    check(
+                        assignment.team == "alone" ||
+                            choice.teams.any { "team-" + it.id == assignment.team }
+                    ) {
+                        tr(
+                            "Select an available team in Skills.",
+                            "Выберите доступную команду в навыках.",
+                        )
                     }
                     val model = choice.assignedModel(assignment.worker)
                     check(
@@ -98,15 +127,17 @@ internal class DevelopmentDesk(val app: App) {
                             app.settings.connections() == settings.connections() &&
                             app.settings.teams() == settings.teams()
                     ) {
-                        finishFirst
+                        tr(
+                            "Model or team changed. Check the assignment.",
+                            "Модель или команда изменилась. Проверьте назначение.",
+                        )
                     }
-                    choice.use(model)
-                    if (assignment.team == "alone") choice.workAlone(true)
-                    else choice.useTeam(assignment.team.removePrefix("team-"))
-                    check(
-                        !w.answers.busy && w.answers.queue.isEmpty() && w.answers.editing == null
-                    ) {
-                        finishFirst
+                    w.scope.chatProblem(chat)?.let { error(it) }
+                    if (options.needsWorker(reviewOnly)) {
+                        choice.use(model)
+                        if (assignment.team == "alone") choice.workAlone(true)
+                        else choice.useTeam(assignment.team.removePrefix("team-"))
+                        w.scope.taskProblem(chat, approved = true)?.let { error(it) }
                     }
                     val run = DevelopmentRun(this, w, version, options, assignment, reviewer)
                     active[task] = run
@@ -180,6 +211,16 @@ private class DevelopmentRun(
             app.settings.teams() == settings.teams() &&
             (Access.of(chat.access) ?: app.settings.config().access()) == assignment.access
 
+    private fun changedRun() {
+        finish(
+            Stage.DECISION,
+            tr(
+                "The chat, assignment or access changed. Check this task before continuing.",
+                "Чат, назначение или доступ изменились. Проверьте эту задачу перед продолжением.",
+            ),
+        )
+    }
+
     private fun event(
         stage: Stage,
         note: String = "",
@@ -247,7 +288,7 @@ private class DevelopmentRun(
 
     private fun inspect(done: (Matrix) -> Unit) {
         if (disabled) return finish(Stage.STOPPED)
-        if (!fresh()) return finish(Stage.DECISION, finishFirst)
+        if (!fresh()) return changedRun()
         val live =
             app.projects
                 .mapNotNull { p ->
@@ -266,7 +307,7 @@ private class DevelopmentRun(
         }) { matrix ->
             when {
                 disabled -> finish(Stage.STOPPED)
-                !fresh() -> finish(Stage.DECISION, finishFirst)
+                !fresh() -> changedRun()
                 matrix.dirty -> {
                     head = matrix.head
                     finish(
@@ -292,7 +333,7 @@ private class DevelopmentRun(
         event(stage)
         persist {
             if (disabled) return@persist finish(Stage.STOPPED)
-            if (!fresh()) return@persist finish(Stage.DECISION, finishFirst)
+            if (!fresh()) return@persist changedRun()
             val access =
                 if (round > 0 && assignment.access == Access.FULL) Access.ASK else assignment.access
             val request =
@@ -300,7 +341,14 @@ private class DevelopmentRun(
             workerActive = true
             if (!w.answers.submitApproved(request, ::completed)) {
                 workerActive = false
-                finish(Stage.DECISION, finishFirst)
+                finish(
+                    Stage.ERROR,
+                    w.scope.taskProblem(chat, approved = true)
+                        ?: tr(
+                            "Could not start the worker. Check the chat queue and active requests.",
+                            "Не удалось запустить исполнителя. Проверьте очередь чата и активные запросы.",
+                        ),
+                )
             }
         }
     }
@@ -341,7 +389,7 @@ private class DevelopmentRun(
         event(stage)
         persist {
             if (disabled) return@persist finish(Stage.STOPPED)
-            if (!fresh()) return@persist finish(Stage.DECISION, finishFirst)
+            if (!fresh()) return@persist changedRun()
             var tokens: Long? = null
             background({
                 val trees = TaskTrees(app.services, cancel)
@@ -354,7 +402,7 @@ private class DevelopmentRun(
                 event(stage, model = model.model, tokens = tokens, result = tree)
                 val now = result.getOrThrow()
                 if (disabled) return@background finish(Stage.STOPPED)
-                if (!fresh()) return@background finish(Stage.DECISION, finishFirst)
+                if (!fresh()) return@background changedRun()
                 val decision = journal.afterReview(now.rows, previous?.result == tree)
                 if (decision == Stage.REWORK) {
                     inspect { latest ->

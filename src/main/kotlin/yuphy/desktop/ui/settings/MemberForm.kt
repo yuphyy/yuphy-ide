@@ -68,7 +68,6 @@ internal fun MemberForm(app: App, s: Settings, m: TeamMember, change: (TeamMembe
 @Composable
 private fun MemberModel(app: App, s: Settings, m: TeamMember, change: (TeamMember) -> Unit) {
     val now by rememberUpdatedState(m)
-    val of = s.connections().firstOrNull { it.id == m.connection }
     val far = s.bb.firstOrNull { it.id == m.connection }
     Item(
         tr("Model", "Модель"),
@@ -91,7 +90,7 @@ private fun MemberModel(app: App, s: Settings, m: TeamMember, change: (TeamMembe
                     Choice(
                         tr("the model of the chat", "модель чата"),
                         tr("The one chosen under the text", "Та, что выбрана под полем ввода"),
-                        of == null && far == null,
+                        m.connection.isEmpty(),
                     ) {
                         change(now.copy(connection = "", model = "", effort = ""))
                     }

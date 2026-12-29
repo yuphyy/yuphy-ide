@@ -352,6 +352,7 @@ internal class SpecEditor(
 
     fun approve(start: Assignment? = null) {
         if (board.busy || busy || !approving || draft.raw != null || trial != null) return
+        if (runSettings.teamIssue(outline) != null) return
         val newTask = task == null
         val branch = board.branch
         val base = board.base

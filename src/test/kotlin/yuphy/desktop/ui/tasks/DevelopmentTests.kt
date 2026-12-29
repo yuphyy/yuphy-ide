@@ -7,10 +7,13 @@ import javax.swing.SwingUtilities
 import yuphy.desktop.application.git.*
 import yuphy.desktop.application.project.*
 import yuphy.desktop.application.spec.*
+import yuphy.desktop.domain.bb.BbServer
+import yuphy.desktop.domain.settings.*
 import yuphy.desktop.domain.spec.*
 import yuphy.desktop.testing.*
 import yuphy.desktop.ui.state.*
 import yuphy.engine.api.Access
+import yuphy.engine.api.Role
 import yuphy.engine.testing.FakeProvider
 
 private fun <T> onBoard(action: () -> T): T {
@@ -89,7 +92,99 @@ private fun verdict(status: String) =
         """[{"id":"AC-01","status":"$status","detail":"Example.kt:1 review the contract"}]"""
     )
 
+private fun Scenario.withTeam(role: String): Pair<Revision, Assignment> {
+    val group =
+        AgentTeam(
+            "second",
+            "Backend 2",
+            listOf(TeamMember("remote", "Lena", role, connection = "far")),
+        )
+    onBoard {
+        view.update {
+            it.copy(
+                team = true,
+                extraTeams = listOf(group),
+                bb = listOf(BbServer(id = "far", ssh = false)),
+            )
+        }
+    }
+    val job = assignment.copy(team = "team-second")
+    val version =
+        store.approve(
+            task,
+            Outline(spec, worker = job.worker, team = job.team, reviewer = model.key),
+            null,
+            true,
+        )
+    return version to job
+}
+
 internal fun developmentTests() {
+    test("A separate read-only review without rework does not require an inactive worker") {
+        scenario {
+            val (version, job) = withTeam(Role.WORK)
+            onBoard { board.specs.open(task) }
+            settled()
+            val options = Automation(review = true)
+            onBoard {
+                val settings = board.specs.editor!!.runSettings
+                settings.options = reviewOptions
+                same(null, settings.assignment(version.outline, reviewOnly = true))
+                settings.options = options
+                same(job, settings.assignment(version.outline, reviewOnly = true))
+                same(null, settings.assignment(version.outline))
+                provider.then(verdict("PASS"))
+                settings.start(job, reviewOnly = true)
+            }
+            settled()
+            same(Stage.READY, end().last.stage)
+            same(1, provider.requests.size)
+            yes(!provider.last().has("tools"))
+        }
+    }
+
+    test("An unused bb reviewer cannot block a local approved run or be sent the specification") {
+        scenario {
+            val (version, job) = withTeam(Role.REVIEW)
+            provider.then(FakeProvider.text("finished"))
+            onBoard { desk.launch(version, Automation(), job) }
+            settled()
+            val session = end()
+            same(Stage.CHECK, session.last.stage)
+            same(1, provider.requests.size)
+            yes("Lena" !in provider.last().toString())
+            same(1, store.runs(task).sessions.size)
+        }
+    }
+    test(
+        "A bb worker blocks the specification before dispatch without phantom runs or changes to the chat"
+    ) {
+        scenario {
+            val (version, job) = withTeam(Role.WORK)
+            onBoard { board.specs.open(task) }
+            settled()
+            onBoard {
+                val editor = board.specs.editor!!
+                same(null, editor.runSettings.assignment(version.outline))
+                editor.set(version.outline.copy(spec = spec.copy(title = "New version")))
+                editor.approving = true
+                editor.approve()
+                yes(!board.busy)
+            }
+            same(version, store.current(task))
+            repeat(2) {
+                onBoard { desk.launch(version, Automation(), job) }
+                waitFor("blocked start") { onBoard { !board.busy && !desk.busy(task) } }
+                val problem = onBoard { board.error.orEmpty() }
+                yes("Backend 2" in problem && "Lena" in problem && "bb" in problem, problem)
+                yes(store.runs(task).sessions.isEmpty() && onBoard { task !in desk.latest })
+                yes(provider.requests.isEmpty())
+                same(version, store.current(task))
+                yes(onBoard { board.live(task)?.chat?.messages.isNullOrEmpty() })
+            }
+        }
+    }
+
     test(
         "The builder starts the newly approved version directly. Project defaults are explicit and role-only sources never enter rework"
     ) {

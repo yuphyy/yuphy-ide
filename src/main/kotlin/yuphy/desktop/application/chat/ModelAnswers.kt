@@ -45,7 +45,7 @@ internal class ModelAnswers(
             scope.taskId != request.version.task.id ||
                 chat.id != scope.taskId ||
                 chat in running ||
-                !scope.canRun(chat) ||
+                !scope.canRun(chat, approved = true) ||
                 selection.fullOnce ||
                 completion != null
         )
@@ -83,9 +83,7 @@ internal class ModelAnswers(
         val effort = chat.effort
         val team = !chat.alone && !scope.talk
         val setup = if (team) app.settings.value.team(chat.teamId) else TeamSetup.NONE
-        // Specification runs have one optional review of the complete result.
-        val roster =
-            if (approved == null) setup else TeamSetup(setup.roles().filterNot { it.reviews() }, 0)
+        val roster = setup.forRequest(approved != null)
         app.rememberTeam(chat.messages.last(), chat.teamId, roster)
         val title = chat.title
         val teamKey = if (team) "team-" + chat.teamId else "alone"

@@ -13,6 +13,7 @@ import java.nio.file.Files
 import yuphy.desktop.application.chat.*
 import yuphy.desktop.application.project.*
 import yuphy.desktop.application.spec.*
+import yuphy.desktop.domain.bb.BbServer
 import yuphy.desktop.domain.settings.*
 import yuphy.desktop.domain.spec.*
 import yuphy.desktop.infrastructure.DesktopServices
@@ -25,6 +26,7 @@ import yuphy.desktop.ui.state.*
 import yuphy.desktop.ui.theme.*
 import yuphy.engine.AgentEngine
 import yuphy.engine.api.CodexModel
+import yuphy.engine.api.Role
 import yuphy.engine.common.Lang
 import yuphy.engine.llm.Provider
 
@@ -85,6 +87,103 @@ internal fun assignmentMenuTests() {
             codexModels = listOf(CodexModel(id, custom, listOf("high"), "high")),
         )
     val settings = Settings().withConnections(listOf(cli))
+    test("A missing team destination cannot silently inherit the chat model in a worktree") {
+        val worker = TeamMember.preset(Role.WORK).copy(name = "Ada", connection = "deleted")
+        val team = settings.copy(team = true, members = listOf(worker))
+        yes(team.teamIssue("", true)?.message?.contains("Ada") == true)
+        val removed =
+            team.copy(members = listOf(worker.copy(connection = "main", model = "absent")))
+        yes(removed.teamIssue("", true) != null)
+        same(null, team.copy(members = listOf(worker.copy(on = false))).teamIssue("", true))
+        same(null, team.copy(members = listOf(worker.copy(connection = ""))).teamIssue("", true))
+        val reviewer = team.copy(members = listOf(worker.copy(kind = Role.REVIEW)))
+        same(null, reviewer.teamIssue("", true))
+        yes(reviewer.teamIssue("", false) != null)
+    }
+    test("The launch warning opens the exact team member and clears on repair without dispatch") {
+        val home = Files.createTempDirectory("team warning")
+        val host = DesktopServices(home)
+        val worker = TeamMember("target", "Iris", Role.WORK, connection = "remote")
+        val team = AgentTeam("second", "Backend 2", listOf(TeamMember("first", "Pat"), worker))
+        host.settings.update {
+            settings.copy(
+                team = true,
+                extraTeams = listOf(team),
+                bb = listOf(BbServer(id = "remote", ssh = false)),
+            )
+        }
+        val app = App(host, AgentEngine(host))
+        val data =
+            Outline(Specification("Demo", "Verify"), team = "team-second", worker = "main/$id")
+        val editor =
+            SpecEditor(
+                app.tasks.specs,
+                null,
+                home,
+                Notebook(),
+                SpecDraft(data),
+                Presets(),
+                emptyList(),
+                null,
+            )
+        fun SemanticsNode.tree(): List<SemanticsNode> =
+            listOf(this) + children.flatMap { it.tree() }
+        try {
+            onUi {
+                for (ru in listOf(true, false)) {
+                    Lang.set(if (ru) "ru" else "en")
+                    val missing = worker.copy(connection = "removed")
+                    same(
+                        if (ru) "Подключение недоступно" else "Connection unavailable",
+                        memberModel(app, settings, missing),
+                    )
+                    same(
+                        if (ru) "модель чата" else "the model of the chat",
+                        memberModel(app, settings, worker.copy(connection = "")),
+                    )
+                    val scene =
+                        ImageComposeScene(720, 940) {
+                            CompositionLocalProvider(
+                                LocalPalette provides if (ru) DARK else LIGHT
+                            ) {
+                                Column { AutomationOptions(editor, data) }
+                            }
+                        }
+                    try {
+                        scene.render().close()
+                        val nodes = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
+                        fun SemanticsNode.words() =
+                            config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString {
+                                it.text
+                            }
+                        val text = nodes.joinToString { it.words() }
+                        yes("Backend 2" in text && "Iris" in text && "bb" in text)
+                        yes((if (ru) "Ошибка запуска" else "Start blocked") in text)
+                        yes(waitingForAnswer() != Stage.DECISION.label())
+                        same(null, editor.runSettings.assignment(data))
+                        val fix = if (ru) "Исправить подключение" else "Fix connection"
+                        val action =
+                            nodes.first { node ->
+                                SemanticsActions.OnClick in node.config &&
+                                    node.tree().any { it.words() == fix }
+                            }
+                        yes(action.config[SemanticsActions.OnClick].action!!.invoke())
+                        same(Page.TEAM, app.settingsPage)
+                        same("second", app.teamIssue!!.teamId)
+                        same("target", app.teamIssue!!.memberId)
+                        app.settingsPage = null
+                    } finally {
+                        scene.close()
+                    }
+                }
+                app.update { it.withTeam(team.withMember(worker.copy(connection = ""))) }
+                yes(editor.runSettings.assignment(data) != null)
+                yes(app.projects.isEmpty())
+            }
+        } finally {
+            Lang.set("en")
+        }
+    }
     test(
         "a CLI catalog alias has one unambiguous destination, without changing an existing assignment"
     ) {
