@@ -345,13 +345,19 @@ internal fun draftEditorTests() {
             same("new text", Files.readString(file))
             type("new text\n")
             shortcut(Key.S)
-            waitFor("normalized text after save") {
-                window {
-                    // Compose removes SetText while the field is read-only during the save.
-                    val field = fields().singleOrNull() ?: return@window false
-                    field[SemanticsProperties.EditableText].text == "new text" && !tab.draft!!.dirty
+            fun saved(text: String) =
+                waitFor("saved text in editor") {
+                    window {
+                        // Compose removes SetText while the field is read-only during the save.
+                        val field = fields().singleOrNull() ?: return@window false
+                        field[SemanticsProperties.EditableText].text == text && !tab.draft!!.dirty
+                    }
                 }
-            }
+            saved("new text\n")
+            same("new text\n", Files.readString(file))
+            window { editor.save(tab, undo = true) }
+            saved("new text")
+            same("new text", Files.readString(file))
             type("second edit")
             shortcut(Key.W)
             expect("Save changes before closing?")

@@ -164,6 +164,29 @@ class TaskTrees(
         return result
     }
 
+    /** Checking the local base must not change branches, files or the index. */
+    internal fun readiness(dir: Path): GitReadiness =
+        try {
+            val head = result(dir, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
+            when {
+                head.ok() -> GitReadiness.READY
+                missingRepository(head.err()) -> GitReadiness.MISSING
+                head.code() == 1 -> {
+                    val ref = result(dir, "symbolic-ref", "-q", "HEAD").text().trim()
+                    if (
+                        ref.startsWith("refs/heads/") &&
+                            result(dir, "show-ref", "--verify", "--quiet", ref).code() == 1
+                    )
+                        GitReadiness.UNBORN
+                    else GitReadiness.UNAVAILABLE
+                }
+                else -> GitReadiness.UNAVAILABLE
+            }
+        } catch (_: java.io.IOException) {
+            cancel.check()
+            GitReadiness.UNAVAILABLE
+        }
+
     internal fun areCommits(dir: Path, heads: List<String>): Boolean {
         val objectId = Regex("[0-9a-f]{40}([0-9a-f]{24})?")
         if (heads.isEmpty() || !heads.all(objectId::matches)) return false

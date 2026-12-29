@@ -19,4 +19,6 @@ data class WorkingTree(
     val ahead: Int = 0,
     val behind: Int = 0,
     val going: String? = null,
+    val unborn: Boolean = false,
+    val unavailable: Boolean = false,
 )

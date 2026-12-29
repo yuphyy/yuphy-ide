@@ -113,6 +113,14 @@ internal class BbIdentity(private val client: BbClient, private val cancel: Canc
                 it.isJsonPrimitive && it.asJsonPrimitive.isBoolean && it.asBoolean == expected
             } == true
 
+        fun readyWorktree(entry: JsonObject) =
+            entry.field("status") == "ready" &&
+                entry.field("hostLifecycle") == "active" &&
+                (entry.get("lifecycle") as? JsonObject)?.field("phase") == "active" &&
+                entry.flag("isGitRepo", true) &&
+                entry.flag("isWorktree", true) &&
+                (entry.get("additionalPaths") as? JsonArray)?.size() == 0
+
         fun select(
             rows: JsonArray,
             host: String,
@@ -128,17 +136,10 @@ internal class BbIdentity(private val client: BbClient, private val cancel: Canc
                             it.field("path") == path &&
                             (project.isEmpty() || it.field("projectId") == project)
                     }
-            check(
-                entry != null &&
-                    entry.field("status") == "ready" &&
-                    entry.field("branchName") == branch &&
-                    entry.flag("isGitRepo", true) &&
-                    entry.flag("isWorktree", true) &&
-                    entry.getAsJsonArray("additionalPaths")?.size() == 0
-            ) {
+            check(entry != null && entry.field("branchName") == branch && readyWorktree(entry)) {
                 tr(
-                    "Check that bb has one ready environment for this exact folder and branch, without extra folders.",
-                    "Проверьте, что в bb есть одно готовое окружение для этой папки и ветки без других папок.",
+                    "Check that the bb machine is active and has one active, ready environment for this folder and branch without extra folders.",
+                    "Проверьте, что компьютер bb активен и для этой папки и ветки есть одно активное готовое окружение без других папок.",
                 )
             }
             return Folder(id(entry.field("projectId")), id(entry.field("id")))

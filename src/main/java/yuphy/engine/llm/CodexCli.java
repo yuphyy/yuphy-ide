@@ -215,14 +215,20 @@ final class CodexCli {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new Cancel.Cancelled();
-        } catch (ExecutionException | TimeoutException e) {
+        } catch (TimeoutException e) {
             cancel.check();
             throw new LlmException(
                     LlmException.Kind.NETWORK,
                     Lang.t(
-                            "Codex CLI did not finish in time or the connection closed. Try again.",
-                            "Codex CLI не успел ответить или соединение оборвалось. Повторите"
-                                    + " запрос."));
+                            "Codex CLI timed out. Check the connection before trying again.",
+                            "Истекло время ожидания Codex CLI. Проверьте связь перед повтором."));
+        } catch (ExecutionException e) {
+            cancel.check();
+            throw new LlmException(
+                    LlmException.Kind.NETWORK,
+                    Lang.t(
+                            "Communication with Codex CLI was interrupted.",
+                            "Обмен данными с Codex CLI прерван."));
         } finally {
             cancel.remove(stop);
             if (process.isAlive()) stop.run();

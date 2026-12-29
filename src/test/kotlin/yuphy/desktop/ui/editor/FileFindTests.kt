@@ -31,6 +31,14 @@ import yuphy.engine.testing.FakeProvider
 
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 internal fun fileFindTests() {
+    test("find uses physical source lines in drafts and both sides of a comparison") {
+        val text = (1..700).joinToString("\n") { "// Строка $it" }
+        same("305:4", DraftLines(text).position(text.indexOf("Строка 305")))
+        same("-3:1", matchPosition(Diff.Row('-', 3, 0, "OLD3"), 0))
+        same("2:1", matchPosition(Diff.Row('+', 0, 2, "NEW2"), 0))
+        same("3:1", matchPosition(Diff.Row(' ', 5, 3, "last"), 0))
+    }
+
     test("find in file: current highlight, wrap in both directions and very long lines") {
         val line = "bar bar " + "x".repeat(6000) + "BAR"
         val rows = listOf(Diff.Row(' ', 1, 1, line))
@@ -120,6 +128,20 @@ internal fun fileFindTests() {
             window { yes(scene.sendKeyEvent(KeyEvent(Key.Enter, KeyEventType.KeyDown))) }
             expect("2 / 2", "last ")
             waitFor("long line") { window { scrolledRight() } }
+            window {
+                val number =
+                    render().first {
+                        it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == "82"
+                    }
+                yes(number.boundsInRoot.width > 0f && number.boundsInRoot.left >= 0f)
+                yes(
+                    render().any {
+                        it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text ==
+                            "82:96"
+                    }
+                )
+            }
+
             window {
                 yes(
                     scene.sendKeyEvent(

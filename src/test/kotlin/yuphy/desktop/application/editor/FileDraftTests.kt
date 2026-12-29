@@ -9,6 +9,36 @@ import yuphy.desktop.testing.*
 import yuphy.engine.common.Secrecy
 
 internal fun fileDraftTests(bench: Bench) {
+    test("manual edit: pasted and typed line endings survive saving a file without a final LF") {
+        val root = Files.createTempDirectory("Проект Java ").toRealPath()
+        val workspace = onUi { bench.workspace(root) }
+        val editor = workspace.editor
+        try {
+            for ((index, initial) in listOf("", "first", "\uFEFFfirst\r\nlast").withIndex()) {
+                val file = Files.writeString(root.resolve("Example$index.java"), initial)
+                val bom = if (initial.startsWith('\uFEFF')) "\uFEFF" else ""
+                val end = if ("\r\n" in initial) "\r\n" else "\n"
+                for (count in listOf(1, 2)) {
+                    val tab = begin(workspace, file)
+                    val text =
+                        if (initial.isEmpty() && count == 1) "\n"
+                        else "first\n\n  \nпоследняя" + "\n".repeat(count)
+                    onUi { tab.draft!!.change(text) }
+                    yes(inBackground<Boolean> { editor.save(tab, done = it) })
+                    same(bom + text.replace("\n", end), Files.readString(file))
+                    onUi { editor.close(tab) }
+                    val reopened = begin(workspace, file)
+                    onUi { same(text, reopened.draft!!.text) }
+                    yes(inBackground<Boolean> { editor.save(reopened, undo = true, done = it) })
+                    same(initial, Files.readString(file))
+                    onUi { editor.close(reopened) }
+                }
+            }
+        } finally {
+            onUi { workspace.dispose() }
+        }
+    }
+
     test("manual edit: UTF-8, BOM, tabs, CRLF, LF and final newline survive save and undo") {
         val root = Files.createTempDirectory("правки проекта ").toRealPath()
         val workspace = onUi { bench.workspace(root) }

@@ -10,6 +10,16 @@ class DiskChange(val text: String?)
 /** An opaque identity for an on-disk document, including changes to its preview permissions. */
 interface PreviewVersion
 
+enum class EditRestriction {
+    CHAT,
+    OUTSIDE,
+    PROTECTED,
+    READ_ONLY,
+    ACCESS,
+    FORMAT,
+    LINE_ENDINGS,
+}
+
 interface EditorStorage {
     /** Copy a file of this chat to a new location chosen by the user. */
     fun saveCopy(folder: Path, source: Path, destination: Path)
@@ -26,7 +36,9 @@ interface EditorStorage {
 
     fun preview(file: Path, number: Int): PreviewPage
 
-    fun writable(base: Path, file: Path): Boolean
+    fun editRestriction(base: Path, file: Path): EditRestriction?
+
+    fun writable(base: Path, file: Path): Boolean = editRestriction(base, file) == null
 
     /** Only replace the version that was opened. Null means the save succeeded. */
     fun replace(

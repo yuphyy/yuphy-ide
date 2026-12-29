@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -18,14 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
-import yuphy.desktop.domain.chat.Attachment
-import yuphy.desktop.ui.kit.IconButton
 import yuphy.desktop.ui.kit.Label
-import yuphy.desktop.ui.kit.PathLabel
 import yuphy.desktop.ui.kit.WrapRow
 import yuphy.desktop.ui.kit.round
 import yuphy.desktop.ui.state.App
-import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
 import yuphy.desktop.ui.theme.sans
 
@@ -60,8 +55,7 @@ fun Composer(app: App, w: Workspace, over: Boolean) {
                     .padding(start = 12.dp, end = 9.dp, top = 11.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (files.isNotEmpty())
-                    WrapRow { for (a in files) AttachmentChip(a) { w.draft.detach(a) } }
+                if (files.isNotEmpty()) WrapRow { for (a in files) AttachmentChip(w.draft, a) }
                 MessageField(
                     state,
                     keyboard,
@@ -103,14 +97,4 @@ private fun MessageField(state: ComposerState, keyboard: FocusRequester, hint: S
             textStyle = sans(c.ink, 14.sp),
             cursorBrush = SolidColor(c.accent),
         )
-    }
-
-@Composable
-internal fun AttachmentChip(a: Attachment, remove: () -> Unit) =
-    Row(
-        Modifier.background(c.panel, round(7)).border(1.dp, c.line, round(7)).padding(start = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PathLabel(a.shown, Modifier.widthIn(max = 340.dp))
-        IconButton(Icons.close, tr("Remove", "Убрать"), size = 24, glyph = 10, onClick = remove)
     }

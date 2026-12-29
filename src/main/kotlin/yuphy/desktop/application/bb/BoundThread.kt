@@ -64,6 +64,8 @@ internal class BoundThread(
             thread.field("projectId") == task.project &&
             thread.field("environmentId") == task.environment &&
             thread.field("providerId") == server.agent &&
+            thread.get("archivedAt")?.isJsonNull != false &&
+            thread.get("deletedAt")?.isJsonNull != false &&
             (!thread.has("hostId") || thread.field("hostId") == task.machine) &&
             (!thread.has("workEnvironmentIds") ||
                 thread.getAsJsonArray("workEnvironmentIds").all {
@@ -88,14 +90,28 @@ internal class BoundThread(
                 folder.field("hostId") == task.machine &&
                 folder.field("path") == task.path &&
                 folder.field("branchName") == task.branch &&
-                folder.field("status") == "ready" &&
-                folder.getAsJsonArray("additionalPaths")?.size() == 0 &&
+                BbIdentity.readyWorktree(folder) &&
                 options != null &&
                 options.field("model") == server.model &&
                 options.field("permissionMode") == mode &&
                 (server.effort.isEmpty() || options.field("reasoningLevel") == server.effort)
         ) {
             mismatch
+        }
+    }
+
+    // An idle turn can still have background agents or queued messages. Keep stop available.
+    fun confirmEnd(thread: JsonObject, expected: String) {
+        check(thread.field("status") == expected) { mismatch }
+        fun empty(key: String): Boolean {
+            val count = thread.get(key) ?: return false
+            return count.isJsonPrimitive && count.asJsonPrimitive.isNumber && count.asString == "0"
+        }
+        check(empty("activeBackgroundAgentCount") && empty("queuedMessageCount")) {
+            tr(
+                "bb has not confirmed that all background agents and queued messages have finished.",
+                "bb не подтвердил завершение фоновых задач и обработку всей очереди.",
+            )
         }
     }
 

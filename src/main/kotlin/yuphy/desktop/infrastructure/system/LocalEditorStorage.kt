@@ -8,12 +8,15 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.DosFileAttributes
 import java.nio.file.attribute.FileTime
 import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.UserDefinedFileAttributeView
 import yuphy.desktop.application.editor.TabContent
 import yuphy.desktop.application.port.DiskChange
+import yuphy.desktop.application.port.EditRestriction
 import yuphy.desktop.application.port.EditorStorage
 import yuphy.desktop.application.port.OriginalPreview
 import yuphy.desktop.application.port.PreviewVersion
@@ -159,21 +162,43 @@ internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayou
         else OfficePreview.read(file, extension, number)
     }
 
-    override fun writable(base: Path, file: Path): Boolean {
+    internal fun existingAccess(
+        file: Path,
+        windows: Boolean,
+        reportedWritable: Boolean,
+    ): EditRestriction? {
         if (
-            !file.startsWith(base) ||
-                file != file.normalize() ||
-                !Files.isRegularFile(file, NOFOLLOW_LINKS)
+            windows &&
+                Files.readAttributes(file, DosFileAttributes::class.java, NOFOLLOW_LINKS).isReadOnly
         )
-            return false
+            return EditRestriction.READ_ONLY
+        if (reportedWritable) return null
+        if (!windows) return EditRestriction.ACCESS
+        // A Windows ACL estimate can disagree with the current process token.
+        // Request an existing handle only. Never create, truncate or follow a final link.
+        Files.newByteChannel(file, WRITE, NOFOLLOW_LINKS).use {}
+        return null
+    }
+
+    override fun editRestriction(base: Path, file: Path): EditRestriction? {
+        if (!file.startsWith(base) || file != file.normalize() || Files.isSymbolicLink(file))
+            return EditRestriction.OUTSIDE
         val relative = base.relativize(file)
         if (
             relative.any { it.toString().equals(".git", true) } ||
                 Secrecy.isSecretFile(file.fileName.toString())
         )
-            return false
-        // A directory on the way to the file may itself be a link out of the project.
-        return file.toRealPath() == base.toRealPath().resolve(relative) && Files.isWritable(file)
+            return EditRestriction.PROTECTED
+        return try {
+            if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) return EditRestriction.ACCESS
+            if (file.toRealPath() != base.toRealPath().resolve(relative))
+                return EditRestriction.OUTSIDE
+            existingAccess(file, WINDOWS, Files.isWritable(file))
+        } catch (_: IOException) {
+            EditRestriction.ACCESS
+        } catch (_: SecurityException) {
+            EditRestriction.ACCESS
+        }
     }
 
     @Synchronized

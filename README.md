@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.7.8](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.8) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.8.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.8/yuphy-ide-1.7.8.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.0/yuphy-ide-1.8.0.tgz
 yuphy .
 ```
 
@@ -112,9 +112,11 @@ Task chats use local Git worktrees and the IDE’s own tools. A separate action 
 
 **Check a bb folder.** In bb settings select a registered machine and **With what is open here**. In **Tasks → Details**, choose the connection. On Windows, enter the exact WSL2 distribution if the machine runs there. Choose **Check folder**. The check needs an existing ready bb environment for that exact worktree. It does not create one, upload files or start an agent. An unavailable or changed link needs a fresh check. bb 0.51 and 0.52 cannot enforce read-only access in that folder.
 
+**Before using WSL2**, check the task folder in your chosen distribution. The WSL2 check uses `PATH=/usr/bin:/bin`. Run `PATH=/usr/bin:/bin git --version` in WSL2 to check the same Git executable. Run `git rev-parse --show-toplevel`, `git rev-parse --path-format=absolute --git-common-dir`, `git branch --show-current` and `git rev-parse HEAD` in that folder on both sides. The paths must identify the same Git directories. Branch and commit must match. A Windows drive path in a worktree’s `.git` file may be unreadable to Linux Git. Relative worktree links require compatible Git versions on both sides. If either check fails, stop. The IDE leaves Git configuration and the original files untouched.
+
 **Run a task in bb.** Choose an agent and model in bb settings. Approve the specification for one worker, resolve dependencies and start with a clean task folder. After checking the folder, choose **Preview task for bb**. Check the branch, model, text and permissions. The IDE sends the displayed text once, without chat history, attachments or a project copy. The agent can access the folder directly. Read-only and edit-only modes are blocked. Even with “Ask”, bb’s `accept-edits` can run commands in the workspace without asking each time. Only allow that mode or full access if you trust the task. This action does not start automatic review.
 
-**After a disconnect**, use **Continue monitoring** in Details for the original thread. This only reads its status and history. If the ID is missing, check in bb before unlocking the task manually. A lost connection or manual unlock does not stop the agent. Review the local diff, tests and acceptance criteria before accepting changes.
+**After a disconnect**, use **Continue monitoring** in Details for the original thread. This only reads its status and history. The IDE checks that the machine and environment are active, the folder is still a Git worktree and the thread is available. Even an idle thread needs confirmation that its queue is empty and background agents have finished. If the ID is missing, check in bb before unlocking the task manually. A lost connection or manual unlock does not stop the agent. Review the local diff, tests and acceptance criteria before accepting changes.
 
 ![Three Daybreak tasks with separate branches and links to each chat, review and command results](docs/screenshots/tasks.png)
 
@@ -345,6 +347,10 @@ A running command finishes before the agent receives your clarification. Attachm
 
 The IDE passes the conversation and available tools to the local CLI. Codex uses your sign-in and contacts its model service. The IDE never asks for your Codex credentials. Each step uses an ephemeral `codex exec` process with a read-only sandbox and without your CLI configuration. The IDE manages chat history, permissions, edits and undo. Results appear after each step. If your CLI does not support `--ignore-user-config`, update it before use.
 
+**Load models** checks sign-in and reads the catalog. **Check the connection** sends one small request that uses your quota. You can stop waiting. The check passes only for a single `check` call with `word = ok`. The time and requested model refer to this session. With `default`, the exact model is up to the CLI. An idle agent can still have a failed check.
+
+If Codex CLI reports a permission error, look for the OS error code and the affected resource. The IDE can identify the Codex profile, temporary folder, response schema or Windows sandbox when the CLI provides enough detail. If the resource is unknown, check access in the same user session. Keep system protection enabled.
+
 If Codex cannot use the selected model, try `default`. For a 403 response, check your account permissions and network or proxy restrictions. For a sign-in error, run `codex login status` and sign in again if needed.
 
 #### Resuming a bb chat
@@ -364,6 +370,9 @@ In this example, the connection dropped after three clarifications about an astr
 
 #### Project files and permissions
 
+- **Start a Git task.** If the folder has no repository, open **Commit** for setup instructions. Create the first commit before starting a worktree. A remote is optional for local tasks.
+- **Read and edit.** Click the file before using Ctrl+Home or Ctrl+End (Command on macOS). Search shows the line and column. A minus sign marks a removed line. Expand **Viewing** to see a restriction. After restoring write access, use **Check again**. A read-only text file can be copied to a new name in the project.
+- **Before sending.** Preview up to 2,000 characters of a small UTF-8 attachment (64 KiB or less) locally. Removing it leaves the file intact. For bb tasks bound to a worktree, remove all attachments.
 - **Work without a model.** In Code, start a file or folder from the project card. Hide the chat to make room for the editor. A pending request is marked next to **Show chat**. The file header shows the path and editing mode. If a file moves and its identity is uncertain, locate it or save a new copy.
 - **Start from scratch.** Choose **Create project**, name the new folder and choose its parent. In **Project**, choose **New file** or **New folder**. Use **Create** for the root or the **…** menu on a folder for a child. Right-click an entry or press F2 on a focused row to rename it. Save any edits first. An existing name is never replaced.
 
@@ -380,7 +389,7 @@ In this example, the connection dropped after three clarifications about an astr
 - **Find in files.** Press `Ctrl+Shift+F` (`⌘⇧F` on macOS) or choose **Find in files** in quick search. Type literal text in any letter case. Use ↑ and ↓ to choose a line, then press `Enter` or click the preview to open the highlighted match. **Stop** cancels the search and keeps the query. `Esc` closes the window. Search runs locally without bb or a model. It shows up to 200 matching lines in text files up to 4 MB, skipping binary files, secrets, build folders and ignored paths. The IDE reads `.gitignore` locally. When Git is enabled it handles the rules.
 - **Edit a file.** Open a project file, click **Edit** and press `Ctrl+S` (`⌘S` on macOS) to save. Line numbers stay visible as you type. Wrapped lines keep one number. Code uses the same syntax colors as the preview. Use `Ctrl+End` or `Ctrl+Home` to move the caret and scroll to the end or start of the file. Hold `Shift` to extend the selection. A dot marks an unsaved tab. Closing the tab, project or window lets you save, discard or cancel. **Undo save** restores the previous version even after reopening the file. If another editor or the agent changed the file, use **Compare** to check the disk version against your draft. Copy any edits you want to keep before reloading from disk.
 - **[Editor tabs](#editor-tabs).** Switch between code, document previews and comparisons, or close a group of tabs.
-- **File formats.** Editing works with writable UTF-8 text files up to 4 MB. The editor keeps the BOM, LF or CRLF line endings and the presence or absence of the final newline. Other encodings, mixed line endings, secret files, symbolic links, Git history and comparisons stay read-only.
+- **File formats.** Editing works with writable UTF-8 text files up to 4 MB. Copying from the viewer preserves blank lines and intentional spaces. The editor keeps the BOM, LF or CRLF line endings and any existing final newline. You can add one or more line breaks at the end, even in a new file. Other encodings, mixed line endings, secret files, symbolic links, Git history and comparisons stay read-only.
 - **Navigate changes.** Use the up and down arrows above a comparison to move between changes. Adjacent lines form one block, marked by a bar in the margin. The counter shows your position. **Before** and **After** show the original and new line numbers. A dash means that side has no lines. Moving between changes leaves the file and your selection intact.
 - **Review one block at a time.** Open a text file under **Changed in the project**. Use the arrows or click a changed line number. **Accept block** keeps that change without rewriting the file. **Revert block** restores just those lines. The comparison moves to the next pending block and remembers your decisions when you reopen the project. **Accept all** and **Revert all** above the comparison apply to the remaining changes in that file. If the file has changed elsewhere, the IDE refreshes the comparison and disables block actions.
 - **Request changes.** Open a pending agent edit and click a line number, including a deleted line. Shift+click another number to select a range. Choose **Request changes**, write your comment and click **Add to draft**. The original chat opens with the file path, line numbers before or after the edit and your note. Review the draft before sending. The edit stays pending. Each chat keeps its own unsent text and attachments while the project is open.
@@ -684,7 +693,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.7.8](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.7.8) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.8.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -707,7 +716,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.7.8/yuphy-ide-1.7.8.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.0/yuphy-ide-1.8.0.tgz
 yuphy .
 ```
 
@@ -788,9 +797,11 @@ yuphy .
 
 **Проверка папки bb.** В настройках bb выберите зарегистрированный компьютер и режим «С тем, что открыто здесь». В **Задачи → Подробности** выберите подключение. Если машина работает в WSL2, укажите в Windows точное имя дистрибутива. Нажмите **Проверить папку**. Для этого рабочего дерева уже должно существовать готовое окружение bb. Проверка не создаёт его, не отправляет файлы и не запускает агента. Если привязка изменилась или недоступна, проверьте её заново. bb 0.51 и 0.52 не гарантируют режим «Только чтение» в этой папке.
 
+**Перед запуском в WSL2** проверьте папку задачи в выбранном дистрибутиве. Для проверки в WSL2 IDE использует `PATH=/usr/bin:/bin`. Команда `PATH=/usr/bin:/bin git --version` покажет версию этого Git. В папке задачи на обеих системах выполните `git rev-parse --show-toplevel`, `git rev-parse --path-format=absolute --git-common-dir`, `git branch --show-current` и `git rev-parse HEAD`. Пути должны указывать на те же каталоги Git, ветка и коммит должны совпадать. Linux Git может не распознать букву диска Windows в файле `.git` рабочего дерева. Для относительных ссылок нужны совместимые версии Git на обеих системах. При ошибке остановитесь. IDE не меняет настройки Git и исходные файлы.
+
 **Запуск через bb.** Выберите агента и модель в настройках bb. Утвердите ТЗ для одного исполнителя, закройте зависимости и убедитесь, что в папке задачи нет незакоммиченных правок. После проверки папки нажмите **Предпросмотр для bb**. Сверьте ветку, модель, текст и права. IDE отправит показанный текст один раз, без истории чата, вложений и копии проекта. Агент получит прямой доступ к папке. Режимы «Только чтение» и «Только правки» заблокированы. Даже при выборе «С разрешения» режим bb `accept-edits` позволяет запускать команды в рабочей папке без отдельного запроса. Подтверждайте этот режим или полный доступ только для доверенных задач. Автоматическое ревью при таком запуске отключено.
 
-**После обрыва связи** нажмите **Продолжить наблюдение** в подробностях задачи. IDE прочитает статус и историю исходной задачи по ID. Если ID неизвестен, проверьте результат в bb перед ручной разблокировкой. Обрыв связи и разблокировка не останавливают агента. Перед приёмкой проверьте местные изменения, тесты и критерии ТЗ.
+**После обрыва связи** нажмите **Продолжить наблюдение** в подробностях задачи. IDE прочитает статус и историю исходной задачи по ID. Она проверит, что компьютер и окружение активны, задача доступна, а папка остаётся рабочим деревом Git. Даже при статусе `idle` для завершения нужны подтверждение пустой очереди и окончание работы фоновых агентов. Если ID неизвестен, проверьте результат в bb перед ручной разблокировкой. Обрыв связи и разблокировка не останавливают агента. Перед приёмкой проверьте местные изменения, тесты и критерии ТЗ.
 
 ![Три задачи проекта Daybreak в отдельных ветках с переходом к чату, сравнению и результатам команд](docs/screenshots/tasks.ru.png)
 
@@ -1021,6 +1032,10 @@ IDE хранит последний отчёт локально вместе с 
 
 IDE передаёт переписку и список доступных инструментов локальной команде Codex. Команда использует ваш вход и обращается к сервису модели. Вводить ключи Codex в IDE не нужно. Для каждого шага IDE запускает отдельный временный сеанс `codex exec` в режиме чтения без пользовательской конфигурации CLI. Историей чата, разрешениями, правками и откатом управляет IDE. Результат появляется после каждого шага. Если команда не поддерживает `--ignore-user-config`, обновите Codex CLI.
 
+**Загрузить модели** проверяет вход и читает каталог. **Проверить подключение** отправляет один короткий запрос с расходом лимита. Ожидание можно остановить. Для успеха нужен один вызов `check` со значением `word = ok`. Время и выбранная модель относятся к текущему сеансу. При `default` точную модель выбирает CLI. Статус «свободен» говорит только о занятости агента.
+
+При отказе в доступе проверьте код ошибки ОС и подсказку Codex CLI. По сообщению CLI программа может определить, где искать причину — в профиле Codex, временной папке, файле схемы ответа или песочнице Windows. Если ресурс неизвестен, проверьте доступ в том же сеансе пользователя. Оставьте защиту системы включённой.
+
 Если выбранная модель Codex недоступна, попробуйте `default`. При отказе 403 проверьте права аккаунта и ограничения сети или прокси. При ошибке входа выполните `codex login status` и при необходимости войдите снова.
 
 #### Продолжение чата с bb
@@ -1041,6 +1056,9 @@ IDE передаёт переписку и список доступных ин�
 #### Работа с файлами и доступ
 
 - **Работа без модели.** В режиме «Код» создайте файл или папку из карточки проекта. Сверните чат, чтобы расширить редактор. Рядом с кнопкой «Показать чат» появится подсказка, если нужен ответ. В шапке файла видны путь и режим. Если файл переместили и его не удалось опознать, найдите его или сохраните новую копию.
+- **Начать задачу Git.** Если в папке нет репозитория, откройте «Коммит» и следуйте подсказке. Для рабочего дерева нужен первый коммит. Удалённый репозиторий для локальных задач не требуется.
+- **Просмотр и правка.** Перед Ctrl+Home или Ctrl+End щёлкните в файле (на macOS используйте Command). В поиске видны строка и столбец, минус отмечает удалённую строку. Если правка недоступна, раскройте «Просмотр». После восстановления доступа нажмите «Проверить снова». Текстовый файл только для чтения можно скопировать под новым именем внутри проекта.
+- **Перед отправкой.** Для вложенного файла UTF-8 до 64 КиБ доступен локальный просмотр первых 2 000 символов. «Убрать» оставит файл на диске. Перед запуском задачи bb в привязанном рабочем дереве снимите все вложения.
 - **Начать с нуля.** Нажмите **Создать проект**, назовите новую папку и выберите, где её создать. В панели **Проект** нажмите **Новый файл** или **Новая папка**. Для корня используйте **Создать**, для вложенных файлов откройте **…** у папки. Чтобы переименовать файл или папку, откройте меню правой кнопкой или нажмите F2 на строке в фокусе. Сначала сохраните правки. Занятое имя заменить нельзя.
 
 - **Вложение из проекта.** В режиме «Код» откройте панель **Проект** и перетащите файл из дерева в чат. Отпустите его в подсвеченной области, чтобы добавить в черновик. Для отмены нажмите Esc или отпустите файл за пределами чата. Набранный текст сохранится. Если перетащить тот же файл ещё раз, второй копии не появится. Сообщение отправляете вы.
@@ -1056,7 +1074,7 @@ IDE передаёт переписку и список доступных ин�
 - **Поиск по проекту.** Нажмите `Ctrl+Shift+F` (`⌘⇧F` на macOS) или выберите **Текст в файлах** в окне быстрого поиска. Введите текст, регистр букв не важен. Выберите строку стрелками ↑ и ↓ и нажмите `Enter` или щёлкните по фрагменту. Редактор откроет файл и подсветит совпадение. Кнопка **Остановить** прерывает поиск и оставляет запрос в поле. `Esc` закрывает окно. Поиск идёт на компьютере без обращения к bb и модели. В выдаче до 200 строк из текстовых файлов до 4 МБ. Поиск пропускает двоичные файлы, секреты, папки сборки и исключённые пути. IDE читает `.gitignore` локально. После включения Git проверку выполняет он.
 - **Правка файла.** Откройте файл проекта, нажмите **Изменить** и сохраните правки сочетанием `Ctrl+S` (`⌘S` на macOS). При вводе остаются номера строк и подсветка синтаксиса из просмотра. Если строка переносится по ширине окна, её номер показывается один раз. Сочетания `Ctrl+End` и `Ctrl+Home` перемещают курсор в конец или начало файла и прокручивают текст до него. Удерживайте `Shift`, чтобы выделить текст до этой позиции. Точка на вкладке означает, что есть несохранённые изменения. При закрытии вкладки, проекта или окна можно сохранить правки, отказаться от них или отменить закрытие. Кнопка **Откатить** возвращает предыдущую версию даже после повторного открытия файла. Если файл изменил агент или другой редактор, нажмите **Сравнить**, чтобы увидеть разницу между версией на диске и черновиком. Скопируйте нужные правки, прежде чем перечитать файл с диска.
 - **[Вкладки редактора](#вкладки-редактора).** Переключайтесь между кодом, предпросмотром документов и сравнением версий или закрывайте несколько вкладок сразу.
-- **Форматы файлов.** Можно править доступные для записи текстовые файлы UTF-8 до 4 МБ. Редактор сохраняет BOM, переносы LF или CRLF и наличие или отсутствие перевода строки в конце файла. Файлы в других кодировках, файлы со смешанными переносами, секреты, символические ссылки, история Git и сравнения доступны только для чтения.
+- **Форматы файлов.** Можно править доступные для записи текстовые файлы UTF-8 до 4 МБ. При копировании из просмотра сохраняются пустые строки и пробелы исходного текста. Редактор сохраняет BOM, переносы LF или CRLF и уже имеющийся перевод строки в конце файла. Можно добавить один или несколько переносов в конце даже в новом файле. Файлы в других кодировках, файлы со смешанными переносами, секреты, символические ссылки, история Git и сравнения доступны только для чтения.
 - **Переходы между правками.** Стрелки вверх и вниз над сравнением переводят к предыдущему и следующему блоку. Соседние изменённые строки образуют один блок. Полоска на полях отмечает текущий блок, а счётчик показывает его номер. В полях **«До»** и **«После»** видны номера строк в обеих версиях. Прочерк означает, что с этой стороны строк нет. При переходе файл и выделение остаются без изменений.
 - **Проверка по блокам.** В разделе **«Изменено в проекте»** откройте текстовый файл. Выберите блок стрелками или нажмите на номер изменённой строки. **«Принять блок»** оставляет правку без перезаписи файла. **«Откатить блок»** возвращает прежнее содержимое только этих строк. IDE покажет следующий блок и запомнит ваши решения, даже если закрыть проект. Кнопки **«Принять всё»** и **«Откатить всё»** над сравнением действуют на оставшиеся правки в этом файле. Если файл изменился извне, IDE обновит сравнение и отключит действия с блоками.
 - **На доработку.** Откройте правку агента, которая ждёт проверки, и нажмите на номер строки, в том числе удалённой. Чтобы выделить диапазон, нажмите на второй номер с Shift. Выберите **«На доработку»**, напишите замечание и нажмите **«В черновик»**. В исходном чате к тексту сообщения добавятся путь к файлу, номера строк до или после правки и ваш комментарий. Отправляете сообщение вы. Правка остаётся на проверке. Пока проект открыт, каждый чат хранит свой черновик и вложения.

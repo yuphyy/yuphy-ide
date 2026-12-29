@@ -19,8 +19,28 @@ class WorkingTreeReader(services: AppServices, private val base: Path) {
     private val git = Git(services)
 
     fun read(): WorkingTree {
-        val places = git.run(base, "rev-parse", "--show-toplevel", "--absolute-git-dir")
-        if (!places.ok()) return WorkingTree(false, "", base, emptyList())
+        // Keep localized Git diagnostics on their own stream with the same locale as the board.
+        val places =
+            try {
+                git.raw(
+                    base,
+                    emptyMap(),
+                    null,
+                    "rev-parse",
+                    "--show-toplevel",
+                    "--absolute-git-dir",
+                )
+            } catch (_: java.io.IOException) {
+                return WorkingTree(false, "", base, emptyList(), unavailable = true)
+            }
+        if (!places.ok())
+            return WorkingTree(
+                false,
+                "",
+                base,
+                emptyList(),
+                unavailable = !missingRepository(places.err()),
+            )
         val (root, dir) = places.text().trim().lines().let { it.first() to it.last() }
         val out =
             git.run(
@@ -42,6 +62,11 @@ class WorkingTreeReader(services: AppServices, private val base: Path) {
             head?.groupValues?.get(2)?.toIntOrNull() ?: 0,
             head?.groupValues?.get(3)?.toIntOrNull() ?: 0,
             UnfinishedGit.of(Path.of(dir)),
+            unborn =
+                out.ok() &&
+                    (out.text().startsWith("## No commits yet on ") ||
+                        out.text().startsWith("## Initial commit on ")),
+            unavailable = !out.ok(),
         )
     }
 

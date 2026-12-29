@@ -38,6 +38,14 @@ public final class Lang {
                         || pair.substring(i + 1).equalsIgnoreCase(word);
     }
 
+    /** A diagnostic from the OS or a CLI may use either language regardless of the UI. */
+    public static boolean contains(String pair, String text) {
+        int i = pair.indexOf(BOTH);
+        return i < 0
+                ? text.contains(pair)
+                : text.contains(pair.substring(0, i)) || text.contains(pair.substring(i + 1));
+    }
+
     public static String pick(String s) {
         int i = s.indexOf(BOTH);
         return i < 0 ? s : russian ? s.substring(i + 1) : s.substring(0, i);

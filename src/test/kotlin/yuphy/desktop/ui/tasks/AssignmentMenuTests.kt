@@ -192,6 +192,7 @@ internal fun assignmentMenuTests() {
         host.settings.update { settings }
         val app = App(host, AgentEngine(host))
         val doc = Specification("UI", "Check")
+        val inherited = Outline(doc)
         val assigned = Outline(doc, worker = "main/$id", reviewer = "//main/$id", team = "alone")
         val removed =
             Outline(
@@ -203,7 +204,7 @@ internal fun assignmentMenuTests() {
         try {
             onUi {
                 for (ru in listOf(false, true)) for (dark in listOf(false, true)) for (data in
-                    listOf(assigned, removed)) {
+                    listOf(assigned, removed, inherited)) {
                     Lang.set(if (ru) "ru" else "en")
                     val editor =
                         SpecEditor(
@@ -235,7 +236,11 @@ internal fun assignmentMenuTests() {
                                 "deepseek" in it || "removed/" in it || "team-missing" in it
                             }
                         )
-                        if (data == assigned)
+                        if (data == inherited) {
+                            yes((if (ru) "Наследовать из чата" else "Inherit from chat") in words)
+                            yes(words.any { "default" in it && "bb" in it })
+                            yes(words.any { (if (ru) "не даёт прав" else "no access") in it })
+                        } else if (data == assigned)
                             yes(
                                 words.count { "Codex CLI" in it && id in it } == 2,
                                 words.toString(),

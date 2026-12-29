@@ -16,6 +16,20 @@ private fun <T> trialUi(fn: () -> T): T {
 }
 
 internal fun trialPanelTests() {
+    test("Empty board, single task and candidate offer different next steps in both languages") {
+        val language = if (yuphy.engine.common.Lang.russian()) "ru" else "en"
+        try {
+            for (lang in listOf("ru", "en")) {
+                yuphy.engine.common.Lang.set(lang)
+                yes((if (lang == "ru") "первую" else "first") in taskStep(0))
+                yes((if (lang == "ru") "вторую" else "second") in taskStep(1))
+                yes((if (lang == "ru") "ветку" else "branch") in taskStep(2))
+            }
+        } finally {
+            yuphy.engine.common.Lang.set(language)
+        }
+    }
+
     test(
         "Trial panel requires an explicit local target and order, restores without replay and asks before cleanup"
     ) {

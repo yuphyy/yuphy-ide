@@ -55,6 +55,7 @@ object Icons {
     val server = Icon(18f, 1.5f, "M2 3h14v5H2zM2 10h14v5H2z", "M5 5.5h.1M5 12.5h.1")
     val archive = Icon(16f, 1.4f, "M1.5 2.5h13v3h-13zM3 5.5v8h10v-8M6.5 8.5h3")
     val pin = Icon(16f, 1.4f, "M6 2h7M7 2v5l-3 3h10l-2-3V2M9 10v4")
+    val lock = Icon(16f, 1.5f, "M3 7h10v7H3zM5 7V3h1V2h4v1h1v4M8 10v1")
     val folder = Icon(18f, 1.5f, "M2.500 4.500h4.500l1.500 2h7v8h-13z")
     val commit = Icon(18f, 1.5f, "M9 2v3.500", "M9 12.500V16", circle(9f, 9f, 3.5f))
     val terminal =

@@ -84,6 +84,13 @@ fun Menu(
     modifier: Modifier = Modifier,
 ) {
     if (!open) return
+    val menus = yuphy.desktop.ui.state.LocalMenus.current
+    val latest by rememberUpdatedState(close)
+    DisposableEffect(menus) {
+        val dismiss = { latest() }
+        menus?.register(dismiss)
+        onDispose { menus?.unregister(dismiss) }
+    }
     val gap = with(LocalDensity.current) { 5.dp.roundToPx() }
     Popup(
         remember(above, toRight, gap) { Beside(gap, above, toRight) },
@@ -175,11 +182,20 @@ fun Dropdown(
     header: String? = null,
     color: Color? = null,
 ) {
+    val trigger = remember { FocusRequester() }
+    var restore by remember { mutableStateOf(false) }
+    LaunchedEffect(restore) {
+        if (restore) {
+            trigger.requestFocus()
+            restore = false
+        }
+    }
     var open by remember { mutableStateOf(false) }
     val p = c
     Box(modifier) {
         Row(
-            Modifier.then(
+            Modifier.focusRequester(trigger)
+                .then(
                     if (framed) Modifier.fillMaxWidth().border(1.dp, p.line, round(8)) else Modifier
                 )
                 .press(
@@ -204,6 +220,15 @@ fun Dropdown(
             Spacer(Modifier.width(5.dp))
             Icons.down.Draw(p.mute, 10.dp)
         }
-        Menu(open, { open = false }, if (open) items() else emptyList(), above, header = header)
+        Menu(
+            open,
+            {
+                open = false
+                restore = true
+            },
+            if (open) items() else emptyList(),
+            above,
+            header = header,
+        )
     }
 }

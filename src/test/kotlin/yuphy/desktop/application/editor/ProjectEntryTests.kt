@@ -4,10 +4,62 @@ package yuphy.desktop.application.editor
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.DosFileAttributeView
+import yuphy.desktop.application.port.EditRestriction
+import yuphy.desktop.infrastructure.system.LocalEditorStorage
 import yuphy.desktop.testing.*
 import yuphy.engine.testing.FakeProvider
 
 internal fun projectEntryTests() {
+    test("viewer copy stays in this project and never overwrites an existing path") {
+        val b = Bench(FakeProvider(0))
+        try {
+            val scope = b.ws.scope
+            val file = Files.writeString(scope.base.resolve("Исходник.java"), "class A {}")
+            val target = scope.base.resolve("Копия.java")
+            scope.copyInProject(file, target)
+            same("class A {}", Files.readString(target))
+            Files.writeString(file, "new")
+            for (bad in
+                listOf(
+                    target,
+                    scope.base.resolve(".env"),
+                    scope.base.parent.resolve("outside.java"),
+                )) {
+                yes(runCatching { scope.copyInProject(file, bad) }.isFailure)
+            }
+            same("class A {}", Files.readString(target))
+        } finally {
+            b.close()
+        }
+    }
+
+    test("Windows edit check opens existing files without truncation and respects DOS read-only") {
+        val b = Bench(FakeProvider(0))
+        try {
+            val storage = LocalEditorStorage()
+            val path = b.dir.resolve("Пример с пробелом.java")
+            Files.writeString(path, "class Example {}")
+            same(EditRestriction.ACCESS, storage.existingAccess(path, false, false))
+            val dos = Files.getFileAttributeView(path, DosFileAttributeView::class.java)
+            if (dos != null) {
+                same(null, storage.existingAccess(path, true, false))
+                same("class Example {}", Files.readString(path))
+                try {
+                    dos.setReadOnly(true)
+                    same(EditRestriction.READ_ONLY, storage.existingAccess(path, true, true))
+                } finally {
+                    dos.setReadOnly(false)
+                }
+                Files.delete(path)
+                yes(runCatching { storage.existingAccess(path, true, false) }.isFailure)
+                yes(Files.notExists(path))
+            }
+        } finally {
+            b.close()
+        }
+    }
+
     test("a cancelled picker follows two moves by identity and preserves an orphaned draft") {
         val b = Bench(FakeProvider(0))
         try {

@@ -3,7 +3,6 @@ package yuphy.desktop.ui.tasks
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -15,37 +14,7 @@ import yuphy.desktop.domain.spec.*
 import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.state.*
 import yuphy.desktop.ui.system.FileDialogs
-import yuphy.desktop.ui.theme.Icons
 import yuphy.desktop.ui.theme.c
-
-@Composable
-internal fun <T> SelectSpec(
-    title: String,
-    options: List<T>,
-    label: (T) -> String,
-    selected: T? = null,
-    pick: (T) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            Modifier.press(round(7), c.soft, c.soft.copy(alpha = 0.75f), options.isNotEmpty()) {
-                    open = true
-                }
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Label(title, Modifier.weight(1f, fill = false), color = c.accent, lines = 1)
-            Spacer(Modifier.width(6.dp))
-            Icons.down.Draw(c.accent, 10.dp)
-        }
-        Menu(
-            open,
-            { open = false },
-            options.map { item -> Choice(label(item), chosen = item == selected) { pick(item) } },
-        )
-    }
-}
 
 @Composable
 internal fun Property(title: String, value: String, lines: Int = 1, change: (String) -> Unit) {
@@ -77,6 +46,7 @@ internal fun SpecificationWindow(editor: SpecEditor) =
                         tr("Candidate", "Кандидат") +
                             " · " +
                             editor.trial.candidate?.commit?.take(9)
+                    active == null && editor.draftSaved -> tr("Draft saved", "Черновик сохранён")
                     active == null -> tr("Local draft", "Локальный черновик")
                     editor.outline != active.outline || editor.draft.raw != null ->
                         "v" + active.number + " + " + tr("draft", "черновик")

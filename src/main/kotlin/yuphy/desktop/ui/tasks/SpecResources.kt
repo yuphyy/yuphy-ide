@@ -55,7 +55,7 @@ internal fun Assignments(editor: SpecEditor) {
     val teams =
         mapOf("" to tr("Chat team", "Команда чата"), "alone" to tr("Solo", "Без команды")) +
             settings.teams().filter { settings.team }.associate { "team-" + it.id to it.title }
-    val targets = mapOf("" to tr("Chat model", "Модель чата")) + models
+    val targets = mapOf("" to tr("Inherit from chat", "Наследовать из чата")) + models
     val choices =
         mapOf("" to tr("Select at review", "Выбрать при ревью")) +
             reviewers.forMenu(data.reviewer).associate { it.key to it.label }
@@ -94,6 +94,25 @@ internal fun Assignments(editor: SpecEditor) {
             editor.set(data.copy(reviewer = it))
         }
     }
+    if (data.worker !in targets) return
+    Note(
+        if (data.worker.isEmpty())
+            tr(
+                "Opening a chat keeps its model. To start development here, choose the executor explicitly. Approval grants no access.",
+                "При открытии чата останется его модель. Для запуска разработки здесь выберите исполнителя явно. Утверждение ТЗ не даёт прав.",
+            )
+        else
+            tr(
+                "The chosen model is fixed in the specification. Check permissions before starting.",
+                "Выбор модели закреплён в ТЗ. Проверьте права перед запуском.",
+            )
+    )
+    Note(
+        tr(
+            "With default the provider chooses the model. For bb, confirm the agent and model separately.",
+            "При default модель выбирает провайдер. Для bb отдельно подтвердите агента и модель.",
+        )
+    )
 }
 
 @Composable

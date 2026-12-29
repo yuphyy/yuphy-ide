@@ -38,6 +38,7 @@ internal class BoundCli(val job: WorkTask, val name: String) {
 
     private fun environment() =
         """{"id":"env-$name","hostId":"host-$name","projectId":"p","path":$path,
+        "lifecycle":{"phase":"active"},"hostLifecycle":"active",
         "branchName":"${job.branch}","status":"ready","additionalPaths":[],"isGitRepo":true,"isWorktree":true}"""
 
     private fun thread() =
@@ -53,7 +54,13 @@ internal class BoundCli(val job: WorkTask, val name: String) {
             "status --json" -> """{"serverId":"server-$name"}"""
             "settings version" -> """{"currentVersion":"0.52.1"}"""
             "machine list" -> """[{"id":"host-$name","type":"persistent","status":"connected"}]"""
-            "environment list" -> "[${environment()}]"
+            "environment list" -> {
+                val entry = JsonParser.parseString(environment()).asJsonObject
+                if (issue == "before-removal") entry.addProperty("hostLifecycle", "removing")
+                if (issue == "before-teardown")
+                    entry.getAsJsonObject("lifecycle").addProperty("phase", "teardown")
+                "[$entry]"
+            }
             "project folder" -> "[]"
             "environment repos" ->
                 """{"repos":[{"source":"main","path":$path,"rootPath":$path}],"truncated":false}"""
@@ -80,6 +87,16 @@ internal class BoundCli(val job: WorkTask, val name: String) {
                     "environment":${environment()},"executionOptions":{"permissionMode":"$mode","model":"${server.model}"}}"""
                         )
                         .asJsonObject
+                val details = response.getAsJsonObject("thread")
+                for (key in listOf("queuedMessageCount", "activeBackgroundAgentCount")) {
+                    when (issue) {
+                        key -> details.addProperty(key, 1)
+                        "text-$key" -> details.addProperty(key, "0")
+                        "absent-$key" -> details.remove(key)
+                        else -> details.addProperty(key, 0)
+                    }
+                }
+                if (issue in listOf("archivedAt", "deletedAt")) details.addProperty(issue, 123L)
                 val folder = response.getAsJsonObject("environment")
                 when (issue) {
                     "hostId",
@@ -87,6 +104,15 @@ internal class BoundCli(val job: WorkTask, val name: String) {
                     "path",
                     "id" -> folder.addProperty(issue, "other")
                     "missing" -> folder.remove("hostId")
+                    "host-removal" -> folder.addProperty("hostLifecycle", "removing")
+                    "teardown" ->
+                        folder.getAsJsonObject("lifecycle").addProperty("phase", "teardown")
+                    "isGitRepo",
+                    "isWorktree" -> folder.addProperty(issue, false)
+                    "absent-isGitRepo",
+                    "absent-isWorktree" -> folder.remove(issue.substringAfter('-'))
+                    "text-isGitRepo",
+                    "text-isWorktree" -> folder.addProperty(issue.substringAfter('-'), "true")
                     "permissions" ->
                         response
                             .getAsJsonObject("executionOptions")

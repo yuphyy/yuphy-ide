@@ -26,6 +26,65 @@ internal fun blocked(action: () -> Unit) {
 }
 
 fun worktreeTests() {
+    test("The Commit panel reads a diagnostic in a fixed Git locale, even on a Russian desktop") {
+        val launcher = yuphy.desktop.infrastructure.system.UserProcesses()
+        var fixedLocale = false
+        val translated =
+            object : yuphy.engine.process.ProcessLauncher by launcher {
+                override fun start(command: List<String>, workDir: Path): Process =
+                    launcher.startWithEnvironment(
+                        command,
+                        launcher.environment() + ("LANGUAGE" to "ru"),
+                        workDir,
+                    )
+
+                override fun startSeparate(
+                    command: List<String>,
+                    env: Map<String, String>,
+                    workDir: Path,
+                ): Process {
+                    if ("--show-toplevel" in command) fixedLocale = env["LANGUAGE"] == "en"
+                    return launcher.startSeparate(command, mapOf("LANGUAGE" to "ru") + env, workDir)
+                }
+            }
+        val b = Bench(FakeProvider(0), translated)
+        try {
+            val folder = Files.createDirectory(b.dir.resolve("Нет репозитория"))
+            val state = WorkingTreeReader(b.services, folder).read()
+            yes(!state.repository && !state.unavailable && fixedLocale)
+        } finally {
+            b.close()
+            b.provider.close()
+        }
+    }
+
+    test("Git setup distinguishes a folder, empty repository, missing remote and usable base") {
+        val b = Bench(FakeProvider(0))
+        try {
+            val dir = Files.createDirectory(b.dir.resolve("Проект без базы"))
+            val trees = TaskTrees(b.services)
+            val pr = yuphy.desktop.application.project.PlatformRepository(b.services, dir)
+            val reader = WorkingTreeReader(b.services, dir)
+            same(GitReadiness.MISSING, trees.readiness(dir))
+            yes(!reader.read().repository && !reader.read().unavailable)
+            yes(runCatching { pr.snapshot() }.exceptionOrNull() is MissingRepository)
+            yes(!missingRepository("fatal: detected dubious ownership in repository"))
+            yes(!missingRepository("fatal: not a git repository: broken/.git"))
+            same(GitReadiness.UNAVAILABLE, trees.readiness(dir.resolve("not here")))
+            sh(dir, "git", "init", "-q", "-b", "main")
+            same(GitReadiness.UNBORN, trees.readiness(dir))
+            yes(reader.read().unborn)
+            yes(pr.snapshot().servers.isEmpty())
+            sh(dir, "git", "commit", "--allow-empty", "-qm", "base")
+            same(GitReadiness.READY, trees.readiness(dir))
+            yes(!reader.read().unborn && !reader.read().unavailable)
+            yes(pr.snapshot().servers.isEmpty())
+        } finally {
+            b.close()
+            b.provider.close()
+        }
+    }
+
     interruptedTaskTest()
     val b = Bench(FakeProvider(0))
     try {

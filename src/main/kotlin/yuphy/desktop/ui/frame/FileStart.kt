@@ -72,8 +72,12 @@ internal fun FileStart(app: App, w: Workspace) {
                     }
                     Action(tr("New folder", "Новая папка"), Look.SOFT) { start(true) }
                 }
-            Action(tr("Open terminal", "Открыть терминал") + "  " + keyName("J"), Look.QUIET) {
-                app.bottom = Bottom.TERMINAL
+            Action(
+                if (app.bottom == Bottom.TERMINAL) tr("Focus terminal", "Перейти в терминал")
+                else tr("Open terminal", "Открыть терминал") + "  " + keyName("J"),
+                Look.QUIET,
+            ) {
+                app.focusTerminal(w)
             }
             if (!w.selection.configured) {
                 yuphy.desktop.ui.kit.Divider()

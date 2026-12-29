@@ -55,6 +55,12 @@ internal fun Welcome(app: App) {
                 color = p.mute,
                 size = 14.sp,
             )
+            Note(
+                tr(
+                    "Use Create project to name a new folder. In the system picker use F2 to rename a default folder.",
+                    "В «Создать проект» можно сразу задать имя папки. В системном окне стандартное имя меняется через F2.",
+                )
+            )
             WrapRow {
                 Action(
                     tr("Open a folder", "Открыть папку"),

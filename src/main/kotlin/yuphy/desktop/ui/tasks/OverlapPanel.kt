@@ -14,8 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import yuphy.desktop.application.git.*
+import yuphy.desktop.application.git.GitReadiness
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.*
+import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.Side
 import yuphy.desktop.ui.state.TaskBoard
 import yuphy.desktop.ui.theme.*
 import yuphy.engine.common.Secrecy
@@ -82,16 +85,43 @@ internal fun OverlapHint(board: TaskBoard, task: WorkTask) {
     }
 }
 
-@Composable
-internal fun OverlapPanel(board: TaskBoard) {
-    val report = board.overlaps.report
-    if (board.jobs.size < 2) {
-        Label(
+internal fun taskStep(size: Int) =
+    when (size) {
+        0 ->
+            tr(
+                "Create the first task, then add another to compare paths.",
+                "Создайте первую задачу, затем добавьте ещё одну для сравнения путей.",
+            )
+        1 ->
             tr(
                 "Create a second task to compare paths.",
                 "Создайте вторую задачу для сравнения путей.",
             )
-        )
+        else ->
+            tr(
+                "Choose tasks and a target branch to check compatibility.",
+                "Выберите задачи и целевую ветку для проверки совместимости.",
+            )
+    }
+
+@Composable
+internal fun BaseStatus(app: App, board: TaskBoard) {
+    if (board.git != GitReadiness.READY)
+        WrapRow {
+            Note(board.git.description())
+            Action(tr("Commit", "Коммит"), Look.SOFT, small = true, enabled = !board.busy) {
+                board.close()
+                app.side = Side.COMMIT
+            }
+        }
+    else if (!board.showOverlaps || board.jobs.size >= 2) Note(taskStep(board.jobs.size))
+}
+
+@Composable
+internal fun OverlapPanel(board: TaskBoard) {
+    val report = board.overlaps.report
+    if (board.jobs.size < 2) {
+        if (board.git == GitReadiness.READY) Label(taskStep(board.jobs.size))
         return
     }
     if (report == null) {

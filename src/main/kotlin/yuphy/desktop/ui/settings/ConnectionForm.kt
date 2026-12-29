@@ -18,6 +18,7 @@ import yuphy.desktop.ui.kit.Field
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.kit.Menu
+import yuphy.desktop.ui.kit.Note
 import yuphy.desktop.ui.kit.Tick
 import yuphy.desktop.ui.state.App
 import yuphy.engine.llm.Provider
@@ -36,7 +37,9 @@ internal fun ConnectionForm(
     val now by rememberUpdatedState(ConnectionCheckInput(all.config(one), key?.trim() ?: "", one))
     val apply by rememberUpdatedState(change)
     val check =
-        remember(one.id, one.baseUrl, one.model) { ProviderCheck(app, { now }) { apply(it) } }
+        remember(one.id, one.baseUrl, one.model, one.effort) {
+            ProviderCheck(app, { now }) { apply(it) }
+        }
     DisposableEffect(check) { onDispose { check.cancelCodex() } }
     if (all.more.isNotEmpty())
         Item(tr("Name in the list", "Название в списке")) {
@@ -50,13 +53,26 @@ internal fun ConnectionForm(
     ProviderFields(one, change, reloadKey)
     if (!one.codex) KeyField(one, key, setKey)
     ModelField(one, check, change)
-    Action(
-        tr("Check the connection", "Проверить подключение"),
-        Look.SOFT,
-        enabled = !check.busy && one.model.isNotBlank(),
-    ) {
-        check.run()
+    if (one.codex) {
+        Note(app.codexChecks.discovery())
+        Note(app.codexChecks.response(one))
+        Note(
+            tr(
+                "The check uses your quota. The CLI does not confirm the exact model behind the selection.",
+                "Проверка расходует лимит. CLI не подтверждает точное имя модели, которая ответила.",
+            )
+        )
     }
+    if (check.checkingCodex)
+        Action(tr("Stop check", "Остановить проверку"), Look.SOFT) { check.cancelCodex() }
+    else
+        Action(
+            tr("Check the connection", "Проверить подключение"),
+            Look.SOFT,
+            enabled = !check.busy && one.model.isNotBlank(),
+        ) {
+            check.run()
+        }
     Said(check.verdict)
     if (!one.codex || one.model != Provider.CODEX_DEFAULT) ThinkingField(one, change)
     Item(

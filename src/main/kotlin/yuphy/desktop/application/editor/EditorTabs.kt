@@ -4,6 +4,7 @@ package yuphy.desktop.application.editor
 import java.nio.file.Path
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.git.GitFlow
+import yuphy.desktop.application.port.EditRestriction
 import yuphy.desktop.common.tr
 
 internal enum class DocumentViewMode {
@@ -298,6 +299,32 @@ class EditorTabs(
                 }
             }
         }
+    }
+
+    internal fun copyViewed(tab: Tab.OpenFile, destination: Path) {
+        if (tab !== current || tab.draft != null || tab.missing) return
+        val reason = content(tab)?.restriction
+        if (reason != EditRestriction.ACCESS && reason != EditRestriction.READ_ONLY) return
+        val source = tab.file
+        scope.background {
+            val saved = runCatching { scope.copyInProject(source, destination) }.isSuccess
+            scope.ui {
+                if (saved) open(destination)
+                else
+                    scope.flash(
+                        tr(
+                            "Choose a new file in a writable project folder. The original is unchanged.",
+                            "Выберите новое имя в доступной для записи папке проекта. Исходный файл сохранён без изменений.",
+                        )
+                    )
+            }
+        }
+    }
+
+    internal fun checkEditing(tab: Tab.OpenFile) {
+        if (tab !== current || tab.draft != null || content(tab)?.restriction == null) return
+        read(tab)
+        scope.changed()
     }
 
     internal fun edit(tab: Tab.OpenFile) {

@@ -18,6 +18,19 @@ internal class SettingsDraft(private val app: App) {
     private val editor = app.services.run { SettingsEditor(keys, providerKeys, bb) }
 
     var settings by mutableStateOf(app.settings)
+    private val original = app.settings
+    private var initialMcp: String? = null
+    private var keyEdited = false
+    var discarding by mutableStateOf(false)
+        private set
+
+    fun cancel() {
+        when {
+            discarding -> discarding = false
+            keyEdited || settings != original || initialMcp != mcp -> discarding = true
+            else -> app.settingsPage = null
+        }
+    }
 
     /** Null until it was read. */
     var mcp by mutableStateOf<String?>(null)
@@ -54,6 +67,7 @@ internal class SettingsDraft(private val app: App) {
     fun keyOf(connection: Connection): String? = keys[connection.id]
 
     fun setKey(connection: Connection, key: String) {
+        if (keys[connection.id] != key) keyEdited = true
         keys[connection.id] = key
     }
 
@@ -86,7 +100,12 @@ internal class SettingsDraft(private val app: App) {
     fun loadMcp() =
         app.background {
             val saved = app.services.keys.get(SettingsEditor.MCP)
-            app.ui { if (mcp == null) mcp = saved }
+            app.ui {
+                if (mcp == null) {
+                    initialMcp = saved
+                    mcp = saved
+                }
+            }
         }
 
     // ---------------------------------------------------------------- saving --

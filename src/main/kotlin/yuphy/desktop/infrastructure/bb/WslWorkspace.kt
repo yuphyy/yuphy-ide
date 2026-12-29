@@ -3,13 +3,14 @@ package yuphy.desktop.infrastructure.bb
 
 import java.nio.file.Path
 import yuphy.desktop.common.WINDOWS
+import yuphy.desktop.common.tr
 import yuphy.engine.common.Cancel
 import yuphy.engine.process.ProcessLauncher
 
 /** The script is fixed. User paths and names are argv, never shell source or bb commands. */
 internal object WslWorkspace {
     private const val MAX_REPLY = 16384
-    private val probe =
+    internal val probe =
         $$"""
         set -eu
         PATH=/usr/bin:/bin
@@ -28,7 +29,11 @@ internal object WslWorkspace {
         root=$(wslpath -a -u "$2")
         test "$(realpath -e -- "$root")" = "$root"
         cd "$root"
-        test "$(git rev-parse --show-toplevel)" = "$root"
+        if ! top=$(git rev-parse --show-toplevel); then
+            echo git-root-unavailable
+            exit 1
+        fi
+        test "$top" = "$root"
         common=$(git rev-parse --path-format=absolute --git-common-dir)
         test "$(realpath -e -- "$common")" = "$common"
         test "$(wslpath -a -u "$3")" = "$common"
@@ -72,7 +77,9 @@ internal object WslWorkspace {
                 readLines(process.errorStream) {}
                 process.outputStream.use { stream -> stream.write((probe + "\n").toByteArray()) }
                 val bytes = process.inputStream.use { stream -> stream.readNBytes(MAX_REPLY) }
-                if (bytes.size == MAX_REPLY || process.waitFor() != 0 || it.isOver) return null
+                if (bytes.size == MAX_REPLY) return null
+                val exitCode = process.waitFor()
+                if (it.isOver) return null
                 cancel.check()
                 return mapped(
                     String(bytes, Charsets.UTF_8).lines().dropLastWhile(String::isEmpty),
@@ -81,6 +88,7 @@ internal object WslWorkspace {
                     common,
                     branch,
                     head,
+                    exitCode,
                 )
             }
         } finally {
@@ -96,7 +104,16 @@ internal object WslWorkspace {
         common: String,
         branch: String,
         head: String,
+        exitCode: Int = 0,
     ): String? {
+        if (exitCode == 1 && lines == listOf("git-root-unavailable"))
+            error(
+                tr(
+                    "Git in WSL2 could not open this worktree. Check Git versions and whether the .git link works in this distribution.",
+                    "Git в WSL2 не смог открыть рабочее дерево. Сверьте версии Git и проверьте, доступен ли путь из файла .git в этом дистрибутиве.",
+                )
+            )
+        if (exitCode != 0) return null
         if (
             lines.size != 6 ||
                 lines[0] != distro ||

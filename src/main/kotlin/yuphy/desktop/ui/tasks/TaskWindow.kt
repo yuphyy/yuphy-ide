@@ -93,14 +93,14 @@ internal fun TaskWindow(app: App, w: Workspace) {
                             Action(
                                 tr("Check compatibility", "Проверить совместимость"),
                                 Look.SOFT,
-                                enabled = !board.busy,
+                                enabled = board.canStart,
                             ) {
                                 board.trials.open()
                             }
                             Action(
                                 tr("New task", "Новая задача"),
                                 Look.MAIN,
-                                enabled = !board.busy,
+                                enabled = board.canStart,
                             ) {
                                 board.creating = true
                                 board.error = null
@@ -118,6 +118,7 @@ internal fun TaskWindow(app: App, w: Workspace) {
                             tr("On this computer", "На этом компьютере") + "  ·  " + owner,
                             color = c.mute,
                         )
+                        BaseStatus(app, board)
                         if (board.showOverlaps) OverlapPanel(board)
                         else if (board.jobs.isEmpty()) EmptyWorkspace()
                         else {
