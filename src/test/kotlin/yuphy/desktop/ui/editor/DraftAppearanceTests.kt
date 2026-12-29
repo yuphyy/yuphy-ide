@@ -10,15 +10,22 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.Transferable
 import java.nio.file.Files
 import java.util.concurrent.FutureTask
 import javax.swing.SwingUtilities
@@ -26,11 +33,44 @@ import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.common.MAC
 import yuphy.desktop.testing.*
 import yuphy.desktop.ui.chat.chatNodes
+import yuphy.desktop.ui.chat.cursor
+import yuphy.desktop.ui.chat.mouse
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.*
 import yuphy.engine.testing.FakeProvider
 
 internal fun draftAppearanceTests() {
+    test("viewer: copying across empty rows preserves blank lines and intentional spaces") {
+        val text = "first\n\n\n \n  \nстрока\n\nlast\n"
+        val clipboard =
+            object : Clipboard {
+                var entry: ClipEntry? = null
+
+                override suspend fun getClipEntry() = entry
+
+                override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+                    entry = clipEntry
+                }
+            }
+        withEditorScene(text, LIGHT, editing = false, clipboard = clipboard) {
+            window {
+                val start = cursor("first", 0)
+                val end = cursor("last", 4) + Offset(20f, 50f)
+                mouse(PointerEventType.Press, start)
+                mouse(PointerEventType.Move, (start + end) / 2f)
+                mouse(PointerEventType.Move, end)
+                mouse(PointerEventType.Release, end)
+                sendKeyEvent(
+                    KeyEvent(Key.C, KeyEventType.KeyDown, isCtrlPressed = !MAC, isMetaPressed = MAC)
+                )
+                chatNodes()
+            }
+            waitFor("copy from viewer") { window { clipboard.entry != null } }
+            val copied = clipboard.entry!!.nativeClipEntry as Transferable
+            same(text, copied.getTransferData(DataFlavor.stringFlavor))
+        }
+    }
+
     test("editor: protected text explains why editing is unavailable") {
         withEditorScene("example", LIGHT, editing = false, name = ".env") {
             window {
@@ -265,6 +305,7 @@ private fun withEditorScene(
     palette: Palette,
     editing: Boolean = true,
     name: String = "Example.java",
+    clipboard: Clipboard? = null,
     inspect: ImageComposeScene.() -> Unit,
 ) {
     val bench = Bench(FakeProvider(0))
@@ -287,6 +328,7 @@ private fun withEditorScene(
                     }
                 CompositionLocalProvider(
                     LocalPalette provides palette,
+                    LocalClipboard provides (clipboard ?: LocalClipboard.current),
                     LocalWindowInfo provides window,
                 ) {
                     Box(Modifier.focusRequester(app.workFocus).focusGroup()) {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.selection.rememberSelectionState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -28,14 +29,19 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import java.awt.datatransfer.StringSelection
 import java.nio.file.Path
 import kotlinx.coroutines.launch
 import yuphy.desktop.application.editor.ReviewLines
@@ -289,7 +295,7 @@ private fun CodeRows(
                 sideways.scrollTo(target.coerceAtLeast(0))
             }
         }
-        SelectionContainer {
+        CodeSelection {
             Box(Modifier.fillMaxSize().horizontalScroll(sideways)) {
                 LazyColumn(
                     Modifier.width(width).fillMaxHeight(),
@@ -378,11 +384,35 @@ private fun CodeRow(
                 )
             }
         }
-        // an empty line must stay as high as the others
-        BasicText(
-            if (text.isEmpty()) androidx.compose.ui.text.AnnotatedString(" ") else text,
-            style = mono(p.ink),
-            softWrap = false,
-        )
+        BasicText(if (text.isEmpty()) emptyRow else text, style = mono(p.ink), softWrap = false)
+    }
+}
+
+// Compose omits trailing zero-length selections. Mark the layout spacer so that copying
+// preserves a selected final newline and never strips a real space from the source.
+private val emptyRow = buildAnnotatedString {
+    append(" ")
+    addStringAnnotation("empty-row", "", 0, 1)
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun CodeSelection(content: @Composable () -> Unit) {
+    val selection = rememberSelectionState()
+    val system = LocalClipboard.current
+    val clipboard =
+        remember(system, selection) {
+            object : Clipboard by system {
+                override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+                    val rows = selection.selectedTexts
+                    if (clipEntry == null || emptyRow !in rows)
+                        return system.setClipEntry(clipEntry)
+                    val text = rows.joinToString("\n") { if (it == emptyRow) "" else it.text }
+                    system.setClipEntry(ClipEntry(StringSelection(text)))
+                }
+            }
+        }
+    CompositionLocalProvider(LocalClipboard provides clipboard) {
+        SelectionContainer(selection, content = content)
     }
 }
