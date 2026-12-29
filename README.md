@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.8.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.8.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.1) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.0/yuphy-ide-1.8.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.1/yuphy-ide-1.8.1.tgz
 yuphy .
 ```
 
@@ -92,6 +92,8 @@ In **Skills**, check the worker and reviewer destinations before approval. When 
 Link every mandatory requirement to a required check. Choose who receives each project file, note or skill. Both roles see the specification. Review the previews under **Overview** and confirm the version. You can still open a simple task without a specification.
 
 Choose **Approve and start** or open **Execution** on an existing task. Select the worker and check its access before starting. The chat keeps the history and any questions. Approval alone sends nothing.
+
+If **Start development** is blocked, check the agent and team named in **Execution**. **Fix connection** opens that team member. Choose **the model of the chat** or an available local connection and save. You can also choose **Solo** in **Skills** and approve the updated specification. Fixing a connection does not start a run.
 
 **Automatic review** is off by default. For a direct run, choose whether to send the approved review materials, filtered commit diff and check results to a read-only reviewer. Enable rework and repeat review separately. Only failures on required criteria can trigger a return. A task with uncommitted changes pauses. Inspect and commit the files, then choose **Continue with review**. Each explicit start has its own limits. Usage is checked between turns, so a single turn can exceed the budget. The dollar estimate uses your rate per million tokens.
 
@@ -693,7 +695,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.8.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.8.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.1) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -716,7 +718,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.0/yuphy-ide-1.8.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.1/yuphy-ide-1.8.1.tgz
 yuphy .
 ```
 
@@ -777,6 +779,8 @@ yuphy .
 Свяжите каждое обязательное требование с обязательным критерием. Выберите, кому доступны файлы проекта, заметки и навыки. Само ТЗ видят обе роли. Проверьте материалы на вкладке «Обзор» и утвердите версию. По-прежнему можно создать простую задачу без ТЗ.
 
 Выберите **«Утвердить и запустить»** или откройте **«Исполнение»** у существующей задачи. Выберите исполнителя и проверьте доступ. История и вопросы останутся в чате. Само утверждение ТЗ ничего не отправляет.
+
+Если кнопка **«Запустить разработку»** недоступна, откройте **«Исполнение»**. При ошибке подключения участника там видны его имя и команда. Нажмите **«Исправить подключение»**, выберите **«модель чата»** или доступное локальное подключение и сохраните настройки. Можно также выбрать **«Без команды»** в **«Навыках»** и утвердить обновлённое ТЗ. После исправления запустите разработку сами.
 
 **Автоматическое ревью** по умолчанию выключено. При прямом запуске можно передать ревьюеру утверждённые для него материалы, отфильтрованный diff коммита и результаты проверок. Ревьюер работает только на чтение. Возврат на доработку и повторное ревью включаются отдельно. Возврат возможен при замечании по обязательному критерию. Если остались правки без коммита, проверьте файлы, сделайте коммит и нажмите **«Продолжить с ревью»**. Лимит действует на один запуск и проверяется между шагами. Один шаг может превысить бюджет. Оценка в долларах использует ваш тариф за миллион токенов.
 
