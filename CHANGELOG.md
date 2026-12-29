@@ -2,6 +2,20 @@
 
 The section of a version becomes the description of its release.
 
+## 1.7.8
+
+### Check a bb workspace before running an agent
+
+- In Tasks → Details, check whether a registered machine and an existing bb environment point to this exact local Git worktree. The IDE shows the folder, commit, connection and time of the check.
+- A different machine, folder or commit requires a new check. Missing evidence leaves the link unverified. The check does not copy files, create environments or run an agent. Running tasks through bb remains unavailable.
+- On Windows, the optional WSL2 check uses the distribution you specify. The real Windows and bb combination still needs live validation.
+
+### Проверка рабочей папки bb
+
+- В разделе «Задачи → Подробности» можно проверить, что зарегистрированный компьютер и существующее окружение bb видят именно рабочее дерево задачи. IDE показывает папку, коммит, подключение и время проверки.
+- После смены компьютера, каталога или коммита нужна новая проверка. При нехватке данных привязка остаётся неподтверждённой. Проверка не копирует файлы, не создаёт окружение и не запускает агента. Выполнение задач через bb пока недоступно.
+- В Windows можно указать дистрибутив WSL2. Работу с реальным компьютером Windows и сервером bb ещё предстоит проверить.
+
 ## 1.7.7
 
 ### Local files, terminal output and commit review

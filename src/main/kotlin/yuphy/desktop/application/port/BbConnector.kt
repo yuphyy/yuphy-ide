@@ -2,9 +2,23 @@
 package yuphy.desktop.application.port
 
 import yuphy.desktop.domain.bb.BbServer
+import yuphy.engine.common.Cancel
 
 /** Reaches servers of bb. */
 interface BbConnector {
+    /**
+     * Resolve only a registered local machine. A missing mapping never implies the default host.
+     */
+    fun localWorkspace(
+        host: String,
+        folder: String,
+        common: String,
+        branch: String,
+        head: String,
+        distro: String,
+        cancel: Cancel,
+    ): String? = null
+
     /** The connection is made with the first command. */
     fun connect(server: BbServer): BbClient
 

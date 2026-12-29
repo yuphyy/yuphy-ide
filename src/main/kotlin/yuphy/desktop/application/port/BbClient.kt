@@ -269,8 +269,8 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
             )
         }
 
-    fun version(): String =
-        run(bb + "--version", null, emptyMap(), null, 60).let {
+    fun version(seconds: Int = 60): String =
+        run(bb + "--version", null, emptyMap(), null, seconds).let {
             if (it.ok) it.text.trim().lines().last()
             else throw BbException(explain(it.err.trim().ifEmpty { it.text.trim() }, it.code))
         }

@@ -383,6 +383,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                 Label(tr("Planned", "В плане") + "  ·  " + it.joinToString("  ·  "), color = c.mute)
             }
             Label(job.path + "\n" + job.base + "\nID  " + job.id, color = c.mute)
+            if (row.problem == null) BbFolderPanel(app, job)
             if (live == null && board.removing != job)
                 Action(tr("Archive task", "В архив"), small = true, enabled = !board.busy) {
                     board.archive(job, true)
