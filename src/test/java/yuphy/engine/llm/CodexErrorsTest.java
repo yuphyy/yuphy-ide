@@ -76,46 +76,56 @@ public final class CodexErrorsTest {
         test(
                 "Codex CLI: a blank failure preserves the last diagnostic and ignores reconnects",
                 () -> {
-                    String failed = "{\"type\":\"turn.failed\",\"error\":{}}";
-                    String reconnect =
-                            "{\"type\":\"error\",\"message\":\"Reconnecting... 1/5 (unexpected"
-                                    + " status 503)\"}\n";
-                    for (int exit : new int[] {0, 1}) {
-                        String nested =
-                                "{\"type\":\"error\",\"error\":{\"code\":\"reconnect\",\"message\":\"Reconnecting..."
-                                    + " 1/5 (unexpected status 503)\"}}\n";
-                        expectFailure(
-                                exit,
-                                nested + failed,
-                                "reply.json: permission denied",
-                                "response schema");
-                        expectFailure(
-                                exit,
-                                failed,
-                                "WARN private unexpected status 403\nreply.json: permission denied",
-                                "response schema");
-                        expectFailure(
-                                exit,
-                                failed,
-                                "WARNING: private auth.json\r\nAccess is denied. (os error 5)",
-                                "unknown");
-                        expectFailure(
-                                exit,
-                                failed,
-                                "auth.json and reply.json: permission denied",
-                                "unknown");
-                        expectFailure(
-                                exit,
-                                reconnect + failed,
-                                "private permission denied (os error 5)",
-                                "OS error 5");
-                        expectFailure(
-                                exit,
-                                "{\"type\":\"error\",\"message\":\"private permission denied (os"
-                                        + " error 13)\"}\n"
-                                        + failed,
-                                "private login",
-                                "OS error 13");
+                    String language = Lang.russian() ? "ru" : "en";
+                    try {
+                        for (String locale : new String[] {"en", "ru"}) {
+                            Lang.set(locale);
+                            String failed = "{\"type\":\"turn.failed\",\"error\":{}}";
+                            String reconnect =
+                                    "{\"type\":\"error\",\"message\":\"Reconnecting... 1/5"
+                                            + " (unexpected status 503)\"}\n";
+                            for (int exit : new int[] {0, 1}) {
+                                String nested =
+                                        "{\"type\":\"error\",\"error\":{\"code\":\"reconnect\",\"message\":\"Reconnecting..."
+                                            + " 1/5 (unexpected status 503)\"}}\n";
+                                expectFailure(
+                                        exit,
+                                        nested + failed,
+                                        "reply.json: permission denied",
+                                        Lang.t("response schema", "схемы ответа"));
+                                expectFailure(
+                                        exit,
+                                        failed,
+                                        "WARN private unexpected status 403\n"
+                                                + "reply.json: permission denied",
+                                        Lang.t("response schema", "схемы ответа"));
+                                expectFailure(
+                                        exit,
+                                        failed,
+                                        "WARNING: private auth.json\r\n"
+                                                + "Access is denied. (os error 5)",
+                                        Lang.t("unknown", "неизвестен"));
+                                expectFailure(
+                                        exit,
+                                        failed,
+                                        "auth.json and reply.json: permission denied",
+                                        Lang.t("unknown", "неизвестен"));
+                                expectFailure(
+                                        exit,
+                                        reconnect + failed,
+                                        "private permission denied (os error 5)",
+                                        Lang.t("OS error 5", "Ошибка ОС 5"));
+                                expectFailure(
+                                        exit,
+                                        "{\"type\":\"error\",\"message\":\"private permission"
+                                                + " denied (os error 13)\"}\n"
+                                                + failed,
+                                        "private login",
+                                        Lang.t("OS error 13", "Ошибка ОС 13"));
+                            }
+                        }
+                    } finally {
+                        Lang.set(language);
                     }
                 });
         test(
@@ -174,7 +184,7 @@ public final class CodexErrorsTest {
             same(failure.kind(), LlmException.Kind.CONFIG);
             has(failure.getMessage(), marker);
             hasNot(failure.getMessage(), "private");
-            if (exit != 0) has(failure.getMessage(), "Exit code 1");
+            if (exit != 0) has(failure.getMessage(), Lang.t("Exit code 1", "Код выхода 1"));
         }
     }
 
