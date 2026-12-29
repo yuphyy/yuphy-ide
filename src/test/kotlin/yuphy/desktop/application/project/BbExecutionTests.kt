@@ -272,6 +272,19 @@ internal fun bbExecutionTests() {
             yes(bench.b.provider.requests.isEmpty())
         }
     }
+    test("bb worktrees: ready does not allow a spawn during host or folder removal") {
+        DirectBench().use { bench ->
+            val w = bench.open()
+            for (issue in listOf("before-removal", "before-teardown")) {
+                bench.a.issue = issue
+                val plan = bench.plan()
+                onUi { yes(w.bbExecution.start(plan, plan.mode)) }
+                val answer = w.result()
+                yes(answer.error != null && !answer.bbTask!!.open, issue)
+                same(0, bench.a.spawn)
+            }
+        }
+    }
     test(
         "bb worktrees: show must confirm Git and worktree flags before reading the first or resumed log"
     ) {
@@ -280,7 +293,8 @@ internal fun bbExecutionTests() {
             val w = bench.open()
             val plan = bench.plan()
             val issues =
-                listOf("isWorktree", "isGitRepo").flatMap { listOf(it, "absent-$it", "text-$it") }
+                listOf("isWorktree", "isGitRepo").flatMap { listOf(it, "absent-$it", "text-$it") } +
+                    listOf("host-removal", "teardown")
             for ((index, issue) in issues.withIndex()) {
                 cli.issue = issue
                 onUi {

@@ -150,6 +150,18 @@ internal fun bbWorkspaceTests() {
             )
         same("e", verify(item).id)
         blocked { verify(item, item) }
+        for (phase in listOf("retiring", "teardown", "destroyed")) {
+            blocked {
+                verify(
+                    item.deepCopy().apply {
+                        getAsJsonObject("lifecycle").addProperty("phase", phase)
+                    }
+                )
+            }
+        }
+        blocked { verify(item.deepCopy().apply { addProperty("hostLifecycle", "removing") }) }
+        blocked { verify(item.deepCopy().apply { remove("hostLifecycle") }) }
+        blocked { verify(item.deepCopy().apply { remove("lifecycle") }) }
         for ((name, value) in
             mapOf(
                 "hostId" to "host-a",
@@ -195,6 +207,8 @@ private fun environment(path: String, branch: String) =
         addProperty("path", path)
         addProperty("branchName", branch)
         addProperty("status", "ready")
+        addProperty("hostLifecycle", "active")
+        add("lifecycle", JsonObject().apply { addProperty("phase", "active") })
         addProperty("isGitRepo", true)
         addProperty("isWorktree", true)
         add("additionalPaths", JsonArray())
