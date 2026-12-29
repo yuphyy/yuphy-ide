@@ -287,9 +287,9 @@ internal class BbTaskWatcher(
         return if (again) RETRY else thread.text("status")
     }
 
-    fun requireBound(): String {
+    fun requireBound(): JsonObject {
         check(bound != null && BoundThread.validId(task.thread))
-        return checkedDetails().getAsJsonObject("thread").text("status")
+        return checkedDetails().getAsJsonObject("thread")
     }
 
     private fun details(): JsonObject {

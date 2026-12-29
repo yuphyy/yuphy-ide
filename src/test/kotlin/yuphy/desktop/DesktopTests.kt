@@ -67,6 +67,7 @@ import yuphy.desktop.domain.team.taskTokensTests
 import yuphy.desktop.domain.text.fileMatchesTests
 import yuphy.desktop.domain.text.textTests
 import yuphy.desktop.infrastructure.bb.bbConnectionsTests
+import yuphy.desktop.infrastructure.bb.wslWorkspaceTests
 import yuphy.desktop.infrastructure.settings.settingsTests
 import yuphy.desktop.infrastructure.system.homeFolderTests
 import yuphy.desktop.infrastructure.system.logFileTests
@@ -153,6 +154,7 @@ private fun projectChecks() {
     parallelTaskTests()
     taskCatalogTests()
     bbWorkspaceTests()
+    wslWorkspaceTests()
     bbExecutionTests()
     taskDependencyTests()
     sharedContextTests()

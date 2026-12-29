@@ -272,6 +272,63 @@ internal fun bbExecutionTests() {
             yes(bench.b.provider.requests.isEmpty())
         }
     }
+    test(
+        "bb worktrees: show must confirm Git and worktree flags before reading the first or resumed log"
+    ) {
+        DirectBench().use { bench ->
+            val cli = bench.a
+            val w = bench.open()
+            val plan = bench.plan()
+            val issues =
+                listOf("isWorktree", "isGitRepo").flatMap { listOf(it, "absent-$it", "text-$it") }
+            for ((index, issue) in issues.withIndex()) {
+                cli.issue = issue
+                onUi {
+                    if (index == 0) yes(w.bbExecution.start(plan, plan.mode))
+                    else yes(w.bbExecution.resume())
+                }
+                val answer = w.result()
+                yes(answer.error != null && answer.bbTask!!.open && answer.parts.isEmpty(), issue)
+                same("thread-A", answer.bbTask!!.thread)
+                yes(cli.calls.none { it.take(2) == listOf("thread", "log") }, issue)
+                same(1, cli.spawn)
+            }
+            cli.issue = ""
+            onUi { yes(w.bbExecution.resume()) }
+            same("reply-A", w.result().plain)
+            same(1, cli.spawn)
+        }
+    }
+    test(
+        "bb worktrees: idle does not confirm completion while work remains or counts are unknown"
+    ) {
+        DirectBench().use { bench ->
+            val cli = bench.a
+            val w = bench.open()
+            val plan = bench.plan()
+            val issues =
+                listOf("queuedMessageCount", "activeBackgroundAgentCount").flatMap {
+                    listOf(it, "absent-$it", "text-$it")
+                }
+            for ((index, issue) in issues.withIndex()) {
+                cli.issue = issue
+                onUi {
+                    if (index == 0) yes(w.bbExecution.start(plan, plan.mode))
+                    else yes(w.bbExecution.resume())
+                }
+                val answer = w.result()
+                yes(answer.error != null && answer.bbTask!!.open && !answer.stopped, issue)
+                same("reply-A", answer.plain)
+                same(1, cli.spawn)
+            }
+            cli.issue = ""
+            onUi { yes(w.bbExecution.resume()) }
+            val done = w.result()
+            yes(done.done && done.error == null && !done.bbTask!!.open)
+            same("reply-A", done.plain)
+            same(1, cli.spawn)
+        }
+    }
     test("bb worktrees: incomplete, foreign or more privileged threads cannot contribute events") {
         DirectBench().use { bench ->
             val cli = bench.a
@@ -288,6 +345,8 @@ internal fun bbExecutionTests() {
                     "missing",
                     "permissions",
                     "missing-mode",
+                    "archivedAt",
+                    "deletedAt",
                     "threadId",
                     "extra",
                     "other-model",

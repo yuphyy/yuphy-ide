@@ -80,6 +80,16 @@ internal class BoundCli(val job: WorkTask, val name: String) {
                     "environment":${environment()},"executionOptions":{"permissionMode":"$mode","model":"${server.model}"}}"""
                         )
                         .asJsonObject
+                val details = response.getAsJsonObject("thread")
+                for (key in listOf("queuedMessageCount", "activeBackgroundAgentCount")) {
+                    when (issue) {
+                        key -> details.addProperty(key, 1)
+                        "text-$key" -> details.addProperty(key, "0")
+                        "absent-$key" -> details.remove(key)
+                        else -> details.addProperty(key, 0)
+                    }
+                }
+                if (issue in listOf("archivedAt", "deletedAt")) details.addProperty(issue, 123L)
                 val folder = response.getAsJsonObject("environment")
                 when (issue) {
                     "hostId",
@@ -87,6 +97,12 @@ internal class BoundCli(val job: WorkTask, val name: String) {
                     "path",
                     "id" -> folder.addProperty(issue, "other")
                     "missing" -> folder.remove("hostId")
+                    "isGitRepo",
+                    "isWorktree" -> folder.addProperty(issue, false)
+                    "absent-isGitRepo",
+                    "absent-isWorktree" -> folder.remove(issue.substringAfter('-'))
+                    "text-isGitRepo",
+                    "text-isWorktree" -> folder.addProperty(issue.substringAfter('-'), "true")
                     "permissions" ->
                         response
                             .getAsJsonObject("executionOptions")

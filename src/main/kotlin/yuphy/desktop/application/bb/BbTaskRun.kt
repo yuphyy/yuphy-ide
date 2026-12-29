@@ -263,7 +263,7 @@ class BbTaskRun(
             watcher.requireBound()
             val status = watcher.watch()
             bound.verify(client, cancel)
-            check(watcher.requireBound() == status) { BoundThread.mismatch }
+            bound.confirmEnd(watcher.requireBound(), status)
             check(log.seq >= task.last) { BoundThread.mismatch }
             tellEnd(status)
         } finally {
