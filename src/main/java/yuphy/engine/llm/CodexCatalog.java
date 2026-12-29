@@ -32,6 +32,11 @@ public final class CodexCatalog {
 
     public static List<CodexModel> load(ProcessLauncher launcher, Cancel cancel)
             throws LlmException {
+        return load(launcher, cancel, () -> {});
+    }
+
+    public static List<CodexModel> load(ProcessLauncher launcher, Cancel cancel, Runnable signedIn)
+            throws LlmException {
         cancel.check();
         return CodexCli.inFolder(dir -> {
             // Even a signed-out CLI can return a bundled catalog.
@@ -52,6 +57,8 @@ public final class CodexCatalog {
                                 "Sign in with codex login in a terminal, then load the models"
                                         + " again.",
                                 "Выполните codex login в терминале и загрузите модели ещё раз."));
+            cancel.check();
+            signedIn.run();
             var result =
                     CodexCli.run(
                             launcher,

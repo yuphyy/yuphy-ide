@@ -36,6 +36,18 @@ internal class ProviderCheck(
         private set
 
     private var discovery by mutableStateOf<Cancel?>(null)
+    private var probe by mutableStateOf<Cancel?>(null)
+    private var probing: Connection? = null
+    val checkingCodex
+        get() = probe != null
+
+    private fun current(before: Connection): Boolean {
+        val c = now().connection
+        return c.id == before.id &&
+            c.baseUrl == before.baseUrl &&
+            c.model == before.model &&
+            c.effort == before.effort
+    }
 
     val loadingCodex
         get() = discovery != null
@@ -51,15 +63,26 @@ internal class ProviderCheck(
         verdict =
             Verdict(tr("Loading models from Codex CLI…", "Загружаю модели из Codex CLI…"), null)
         app.background {
-            val result = runCatching { CodexCatalog.load(app.services, request) }
+            var signedIn = false
+            val result = runCatching {
+                CodexCatalog.load(app.services, request) {
+                    signedIn = true
+                    app.ui {
+                        if (request === discovery && current(before)) app.codexChecks.signedIn(true)
+                    }
+                }
+            }
             app.ui {
                 if (request !== discovery) return@ui
                 discovery = null
                 busy = false
                 verdict = null
                 val current = now().connection
-                if (!current.codex || current.id != before.id || current.model != before.model)
-                    return@ui
+                if (!current.codex || !current(before)) return@ui
+                val authFailed =
+                    (result.exceptionOrNull() as? LlmException)?.kind() == LlmException.Kind.AUTH
+                if (signedIn) app.codexChecks.listed(result.isSuccess)
+                else if (authFailed) app.codexChecks.signedIn(false)
                 result.fold(
                     { catalog ->
                         change(current.withCodexModels(catalog))
@@ -81,14 +104,56 @@ internal class ProviderCheck(
     }
 
     fun cancelCodex() {
-        val request = discovery ?: return
+        val request = discovery ?: probe ?: return
+        if (discovery != null) app.codexChecks.listed(null)
+        probing?.let { app.codexChecks.checked(it, null) }
+        probing = null
+        probe = null
         discovery = null
         busy = false
         verdict = null
         app.background { request.cancel() }
     }
 
+    private fun checkCodex(input: ConnectionCheckInput) {
+        val request = Cancel()
+        probe = request
+        probing = input.connection
+        busy = true
+        verdict = Verdict(tr("Waiting for check/ok…", "Ожидание check/ok…"), null)
+        app.background {
+            val answer =
+                runCatching {
+                        ConnectionCheck.run(
+                            app.services.httpClient(),
+                            input.config,
+                            "",
+                            app.services,
+                            request,
+                        )
+                    }
+                    .getOrNull()
+            app.ui {
+                if (request !== probe) return@ui
+                busy = false
+                probe = null
+                probing = null
+                verdict = null
+                if (!current(input.connection)) return@ui
+                val ok = answer?.ok() == true
+                app.codexChecks.checked(input.connection, ok)
+                verdict =
+                    Verdict(
+                        answer?.text()
+                            ?: tr("Could not check Codex CLI.", "Не удалось проверить Codex CLI."),
+                        ok,
+                    )
+            }
+        }
+    }
+
     private fun ask(work: (AgentConfig, String) -> Unit) {
+        if (busy) return
         busy = true
         verdict = Verdict(tr("Asking the provider…", "Спрашиваю провайдера…"), null)
         val input = now()
@@ -128,17 +193,24 @@ internal class ProviderCheck(
      * Sends a small question. The provider may answer at a slightly different address: then it is
      * corrected.
      */
-    fun run() = ask { config, key ->
-        val outcome = ConnectionCheck.run(app.services.httpClient(), config, key, app.services)
-        app.ui {
-            val connection = now().connection
-            if (connection.baseUrl != config.baseUrl() || connection.model != config.model())
-                return@ui
-            verdict = Verdict(outcome.text(), outcome.ok())
-            if (
-                outcome.ok() && outcome.baseUrl() != null && outcome.baseUrl() != connection.baseUrl
-            )
-                change(connection.copy(baseUrl = outcome.baseUrl()))
+    fun run() {
+        if (busy) return
+        val input = now()
+        if (input.connection.codex) return checkCodex(input)
+        ask { config, key ->
+            val outcome = ConnectionCheck.run(app.services.httpClient(), config, key, app.services)
+            app.ui {
+                val connection = now().connection
+                if (connection.baseUrl != config.baseUrl() || connection.model != config.model())
+                    return@ui
+                verdict = Verdict(outcome.text(), outcome.ok())
+                if (
+                    outcome.ok() &&
+                        outcome.baseUrl() != null &&
+                        outcome.baseUrl() != connection.baseUrl
+                )
+                    change(connection.copy(baseUrl = outcome.baseUrl()))
+            }
         }
     }
 }

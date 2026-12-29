@@ -3,12 +3,17 @@ package yuphy.engine.llm;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.Strictness;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 
 import yuphy.engine.api.AgentConfig;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
 import yuphy.engine.process.ProcessLauncher;
 
+import java.io.IOException;
+import java.io.StringReader;
 import java.net.http.HttpClient;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +37,11 @@ public final class ConnectionCheck {
 
     public static Result run(
             HttpClient http, AgentConfig cfg, String key, ProcessLauncher launcher) {
+        return run(http, cfg, key, launcher, new Cancel());
+    }
+
+    public static Result run(
+            HttpClient http, AgentConfig cfg, String key, ProcessLauncher launcher, Cancel cancel) {
         Endpoint ep;
         try {
             ep = EndpointFactory.create(cfg, key, cfg.model(), cfg.effort());
@@ -39,7 +49,7 @@ public final class ConnectionCheck {
             return new Result(false, e.getMessage(), null);
         }
         try {
-            return new Result(true, ask(http, ep, launcher), null);
+            return new Result(true, ask(http, ep, launcher, cancel), null);
         } catch (LlmException e) {
             // the usual mistake is an address without the version
             if (e.kind() == LlmException.Kind.NOT_FOUND
@@ -57,7 +67,7 @@ public final class ConnectionCheck {
                 try {
                     return new Result(
                             true,
-                            ask(http, v1, launcher)
+                            ask(http, v1, launcher, cancel)
                                     + Lang.t(
                                             " The address was corrected: /v1 was added to it.",
                                             " Адрес исправлен: к нему добавлено /v1."),
@@ -70,7 +80,26 @@ public final class ConnectionCheck {
         }
     }
 
-    private static String ask(HttpClient http, Endpoint ep, ProcessLauncher launcher)
+    private static boolean checked(List<ToolCall> calls) {
+        if (calls.size() != 1 || !"check".equals(calls.getFirst().name())) return false;
+        String args = calls.getFirst().arguments();
+        if (args == null) return false;
+        try (var reader = new JsonReader(new StringReader(args))) {
+            reader.setStrictness(Strictness.STRICT);
+            reader.beginObject();
+            if (!reader.hasNext()
+                    || !"word".equals(reader.nextName())
+                    || reader.peek() != JsonToken.STRING
+                    || !"ok".equals(reader.nextString())
+                    || reader.hasNext()) return false;
+            reader.endObject();
+            return reader.peek() == JsonToken.END_DOCUMENT;
+        } catch (IOException | IllegalStateException e) {
+            return false;
+        }
+    }
+
+    private static String ask(HttpClient http, Endpoint ep, ProcessLauncher launcher, Cancel cancel)
             throws LlmException {
         boolean[] dropped = {false};
         AnswerListener sink =
@@ -94,7 +123,7 @@ public final class ConnectionCheck {
                                                 "user", "Call the tool check with the word ok.")),
                                 probeTool(),
                                 sink,
-                                new Cancel());
+                                cancel);
         double sec = (System.currentTimeMillis() - started) / 1000.0;
         String took =
                 String.format(Locale.ROOT, "%.1f", sec).replace('.', ',') + Lang.t(" s", " с");
@@ -106,6 +135,15 @@ public final class ConnectionCheck {
                                 " Уровень размышления эта модель не принимает: он не будет"
                                         + " передаваться.")
                         : "";
+        if (Provider.CODEX.equals(ep.baseUrl()) && !checked(r.calls)) {
+            throw new LlmException(
+                    LlmException.Kind.BAD_REQUEST,
+                    Lang.t(
+                            "Codex replied, but did not return a single check call with word = ok."
+                                    + " Tool use is unconfirmed.",
+                            "Codex ответил, но не вернул один вызов check со значением word = ok."
+                                    + " Работа инструментов не подтверждена."));
+        }
         if (!r.calls.isEmpty())
             return Lang.t(
                             "The connection works and the model can call tools (answered in ",

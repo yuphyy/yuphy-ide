@@ -54,7 +54,14 @@ final class CodexProtocol {
     static ModelReply reply(
             int exit, String output, String errors, JsonArray tools, AnswerListener listener)
             throws LlmException {
-        if (exit != 0) throw processFailure(output, errors);
+        if (exit != 0) {
+            var cause = processFailure(output, errors);
+            throw new LlmException(
+                    cause.kind(),
+                    cause.status(),
+                    cause.getMessage() + Lang.t(" Exit code ", " Код выхода ") + exit + ".",
+                    cause.retryAfter());
+        }
         String message = null;
         boolean complete = false;
         JsonObject stats = null;
@@ -171,7 +178,14 @@ final class CodexProtocol {
 
     // Return fixed messages only: the CLI can include private paths, headers and response bodies.
     static LlmException failure(String raw) {
-        String error = raw.strip().toLowerCase(Locale.ROOT);
+        String error =
+                raw.strip()
+                        .toLowerCase(Locale.ROOT)
+                        .replaceAll(
+                                "(?m)^warning: proceeding, even though we could not create path"
+                                        + " aliases:.*$",
+                                "")
+                        .strip();
         var match = HTTP_STATUS.matcher(error);
         int status = match.find() ? Integer.parseInt(match.group(1)) : 0;
         if (status == 403)
@@ -210,6 +224,27 @@ final class CodexProtocol {
                                     + " to your account.",
                             "Модель Codex недоступна. Выберите default или модель, доступную вашему"
                                     + " аккаунту."));
+        if (error.contains("unknownissuer")
+                || error.contains("certificate verify failed")
+                || error.contains("invalid peer certificate")
+                || error.contains("certificate_unknown"))
+            return new LlmException(
+                    LlmException.Kind.NETWORK,
+                    Lang.t(
+                            "Codex TLS certificate verification failed. Check the system clock,"
+                                    + " trust store and proxy.",
+                            "Не удалось проверить сертификат TLS Codex. Проверьте часы, доверенные"
+                                    + " сертификаты и прокси."));
+        if (error.contains("permission denied")
+                || error.contains("access is denied")
+                || error.matches("(?s).*\\bos error (5|13|30)\\b.*"))
+            return new LlmException(
+                    LlmException.Kind.CONFIG,
+                    Lang.t(
+                            "Codex CLI reported a permission error. Check access to its profile and"
+                                    + " temporary directory.",
+                            "Codex CLI сообщил об отказе в доступе. Проверьте права на профиль CLI"
+                                    + " и временную папку."));
         if (status == 401
                 || error.contains("unauthorized")
                 || error.contains("login")
@@ -226,6 +261,7 @@ final class CodexProtocol {
                 || error.contains("stream disconnected")
                 || error.contains("connection reset")
                 || error.contains("connection refused")
+                || error.contains("os error 1225")
                 || error.contains("timed out")
                 || error.contains("dns error")
                 || error.contains("network is unreachable"))

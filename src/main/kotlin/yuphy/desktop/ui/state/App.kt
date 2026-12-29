@@ -67,6 +67,8 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     // ------------------------------------------------------------- settings --
 
+    internal val codexChecks = CodexChecks()
+
     var settings by mutableStateOf(services.settings.value)
         private set
 

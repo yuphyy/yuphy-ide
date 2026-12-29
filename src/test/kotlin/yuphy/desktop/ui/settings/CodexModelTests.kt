@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.ui.settings
 
+import com.google.gson.JsonObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.file.Files
@@ -18,6 +19,7 @@ import yuphy.desktop.ui.state.App
 import yuphy.engine.AgentEngine
 import yuphy.engine.common.Cancel
 import yuphy.engine.llm.CodexCatalog
+import yuphy.engine.llm.ConnectionCheck
 import yuphy.engine.llm.EndpointFactory
 import yuphy.engine.llm.LlmClient
 import yuphy.engine.llm.LlmException
@@ -26,6 +28,74 @@ import yuphy.engine.process.ProcessLauncher
 
 internal fun codexModelTests() {
     val settings = Settings(baseUrl = Provider.CODEX, model = "manual", extraModels = "old")
+    test(
+        "Codex CLI: a successful probe requires one exact check call, without logging the answer"
+    ) {
+        val cli = CatalogCli()
+        val host = DesktopServices(Files.createTempDirectory("probe"), cli)
+        for (case in
+            listOf(
+                "ok",
+                "wrong",
+                "extra",
+                "duplicate",
+                "two",
+                "loose",
+                "text",
+                "permission",
+                "tls",
+                "warning",
+            )) {
+            cli.mode = case
+            val result = ConnectionCheck.run(host.httpClient(), settings.config(), "", host)
+            same(case == "ok", result.ok())
+            yes("private" !in result.text())
+            if (case == "permission") yes("permission" in result.text().lowercase(), result.text())
+            if (case == "tls") yes("TLS" in result.text(), result.text())
+            if (case == "warning") yes("network" in result.text().lowercase(), result.text())
+        }
+        same(10, cli.commands.size)
+        yes(cli.folders.all { !Files.exists(it) })
+    }
+
+    test("Codex CLI: stopping a connection check terminates the process and ignores late output") {
+        val cli = CatalogCli("wait")
+        val host = DesktopServices(Files.createTempDirectory("probe-stop"), cli)
+        val engine = AgentEngine(host)
+        var connection = settings.connection(null)
+        val check =
+            ProviderCheck(
+                App(host, engine),
+                { ConnectionCheckInput(settings.config(connection), "", connection) },
+                {},
+            )
+        try {
+            window {
+                check.run()
+                check.run()
+            }
+            val waiting = cli.waiting.get(10, TimeUnit.SECONDS)
+            window { check.cancelCodex() }
+            waitFor("check stopped", 4) { window { !check.busy && !waiting.isAlive } }
+            same(1, cli.commands.size)
+            cli.mode = "ok"
+            window {
+                check.run()
+                connection = connection.copy(effort = "high")
+            }
+            waitFor("check complete") { window { !check.busy } }
+            yes(window { check.verdict?.good != true })
+            window { check.run() }
+            waitFor("manual check complete") { window { !check.busy } }
+            yes(window { check.verdict?.good == true })
+            same(3, cli.commands.size)
+        } finally {
+            window { check.cancelCodex() }
+            cli.processes.toList().forEach { it.destroyForcibly() }
+            engine.close()
+        }
+    }
+
     test("Codex CLI: listing is a bounded read in an empty folder without a prompt or key") {
         val cli = CatalogCli()
         val endpoint = EndpointFactory.create(settings.config(), "private", "manual", "")
@@ -108,6 +178,15 @@ internal fun codexModelTests() {
             waitFor("failed Codex refresh") { window { !check.busy } }
             yes(check.verdict?.good == false && !check.pickingCodex)
             same(loaded, connection)
+            cli.mode = "forbidden"
+            window { check.loadCodex() }
+            waitFor("refused catalog") { window { !check.busy } }
+            val marks = window { app.codexChecks.discovery() }
+            yes(
+                marks.indexOf("confirmed") >= 0 &&
+                    marks.indexOf("failed") > marks.indexOf("confirmed"),
+                marks,
+            )
         } finally {
             window { check.cancelCodex() }
             engine.close()
@@ -132,6 +211,15 @@ private class CatalogCli(@Volatile var mode: String = "ok") : ProcessLauncher by
         env: Map<String, String>,
         workDir: Path,
     ): Process {
+        if (command.take(2) == listOf("codex", "exec")) {
+            yes(env.isEmpty() && Files.exists(workDir.resolve("reply.json")))
+            folders.add(workDir)
+            commands.add(command)
+            val process = probe()
+            processes.add(process)
+            if (mode == "wait") waiting.complete(process)
+            return process
+        }
         yes(env.isEmpty() && Files.list(workDir).use { it.findAny().isEmpty })
         folders.add(workDir)
         commands.add(command)
@@ -151,6 +239,7 @@ private class CatalogCli(@Volatile var mode: String = "ok") : ProcessLauncher by
                     "check_for_update_on_startup=false",
                 ) ->
                     when (mode) {
+                        "forbidden" -> CatalogProcess("", 1, errors = "status 403 private")
                         "unsupported" -> CatalogProcess("private", 2)
                         "malformed" -> CatalogProcess("private")
                         "oversized" -> CatalogProcess(" ".repeat(8 shl 20) + CATALOG)
@@ -164,6 +253,52 @@ private class CatalogCli(@Volatile var mode: String = "ok") : ProcessLauncher by
         return process
     }
 
+    private fun probe(): CatalogProcess {
+        if (mode == "warning")
+            return CatalogProcess(
+                "",
+                1,
+                errors =
+                    "WARNING: proceeding, even though we could not create PATH aliases: Access is denied. (os error 5)\nerror sending request private",
+            )
+
+        if (mode == "permission" || mode == "tls") {
+            val issue = if (mode == "permission") "os error 5" else "UnknownIssuer"
+            return CatalogProcess(
+                """{"type":"turn.failed","error":{"message":"$issue private"}}""",
+                1,
+            )
+        }
+        val args =
+            when (mode) {
+                "wrong" -> """{"word":"private"}"""
+                "extra" -> """{"word":"ok","more":"private"}"""
+                "duplicate" -> """{"word":"private","word":"ok"}"""
+                "loose" -> """{word:'ok'}"""
+                else -> """{"word":"ok"}"""
+            }
+        val call =
+            JsonObject().apply {
+                addProperty("name", "check")
+                addProperty("arguments", args)
+            }
+        val calls =
+            when (mode) {
+                "two" -> "$call,$call"
+                "text" -> ""
+                else -> call.toString()
+            }
+        val item =
+            JsonObject().apply {
+                addProperty("type", "agent_message")
+                addProperty("text", """{"text":"private","calls":[$calls]}""")
+            }
+        return CatalogProcess(
+            """{"type":"item.completed","item":$item}""" + "\n" + """{"type":"turn.completed"}""",
+            hang = mode == "wait",
+        )
+    }
+
     private companion object {
         const val CATALOG =
             """{"models":[{"slug":"visible","visibility":"list","display_name":"Visible","description":"private"}]}"""
@@ -175,13 +310,14 @@ private class CatalogProcess(
     private val code: Int = 0,
     hang: Boolean = false,
     private val timeout: Boolean = false,
+    private val errors: String = "private sign-in details",
 ) : Process() {
     private val stopped = CountDownLatch(if (hang) 1 else 0)
     val input = ByteArrayOutputStream()
 
     override fun getInputStream() = output.byteInputStream()
 
-    override fun getErrorStream() = "private sign-in details".byteInputStream()
+    override fun getErrorStream() = errors.byteInputStream()
 
     override fun getOutputStream() = input
 

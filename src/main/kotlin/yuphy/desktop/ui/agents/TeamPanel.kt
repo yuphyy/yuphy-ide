@@ -75,6 +75,13 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
                 selected == TeamView.TOKENS && tokens == null -> TeamView.STUDIO
                 else -> selected
             }
+        if (!previous && selection.bb == null && selection.connection.codex)
+            Note(
+                app.codexChecks.response(
+                    selection.connection.copy(model = selection.modelId, effort = selection.effort)
+                ),
+                Modifier.padding(horizontal = 14.dp, vertical = 3.dp),
+            )
         val visible = app.bottom == Bottom.AGENTS
         var demo by
             remember(crew.busy, w.chat?.id, visible, view, team, history.current, previous) {
@@ -277,7 +284,7 @@ internal fun stateName(h: AgentNode): String =
             "err" -> tr("ended with an error", "закончил с ошибкой")
             "denied" -> tr("stopped", "остановлен")
             else ->
-                if (h.id == TeamActivity.LEAD) tr("ready", "готов")
+                if (h.id == TeamActivity.LEAD) tr("idle", "свободен")
                 else tr("waits for a task", "ждёт поручения")
         }
 
