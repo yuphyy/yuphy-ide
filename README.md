@@ -347,6 +347,8 @@ A running command finishes before the agent receives your clarification. Attachm
 
 The IDE passes the conversation and available tools to the local CLI. Codex uses your sign-in and contacts its model service. The IDE never asks for your Codex credentials. Each step uses an ephemeral `codex exec` process with a read-only sandbox and without your CLI configuration. The IDE manages chat history, permissions, edits and undo. Results appear after each step. If your CLI does not support `--ignore-user-config`, update it before use.
 
+**Load models** checks sign-in and reads the catalog. **Check the connection** sends one small request that uses your quota. You can stop waiting. The check passes only for a single `check` call with `word = ok`. The time and requested model refer to this session. With `default`, the exact model is up to the CLI. An idle agent can still have a failed check.
+
 If Codex cannot use the selected model, try `default`. For a 403 response, check your account permissions and network or proxy restrictions. For a sign-in error, run `codex login status` and sign in again if needed.
 
 #### Resuming a bb chat
@@ -366,6 +368,8 @@ In this example, the connection dropped after three clarifications about an astr
 
 #### Project files and permissions
 
+- **Read and edit.** Click the file before using Ctrl+Home or Ctrl+End (Command on macOS). Search shows the line and column. A minus sign marks a removed line. Expand **Viewing** to see a restriction. After restoring write access, use **Check again**. A read-only text file can be copied to a new name in the project.
+- **Before sending.** Preview up to 2,000 characters of a small UTF-8 attachment (64 KiB or less) locally. Removing it leaves the file intact. For bb tasks bound to a worktree, remove all attachments.
 - **Work without a model.** In Code, start a file or folder from the project card. Hide the chat to make room for the editor. A pending request is marked next to **Show chat**. The file header shows the path and editing mode. If a file moves and its identity is uncertain, locate it or save a new copy.
 - **Start from scratch.** Choose **Create project**, name the new folder and choose its parent. In **Project**, choose **New file** or **New folder**. Use **Create** for the root or the **…** menu on a folder for a child. Right-click an entry or press F2 on a focused row to rename it. Save any edits first. An existing name is never replaced.
 
@@ -1025,6 +1029,8 @@ IDE хранит последний отчёт локально вместе с 
 
 IDE передаёт переписку и список доступных инструментов локальной команде Codex. Команда использует ваш вход и обращается к сервису модели. Вводить ключи Codex в IDE не нужно. Для каждого шага IDE запускает отдельный временный сеанс `codex exec` в режиме чтения без пользовательской конфигурации CLI. Историей чата, разрешениями, правками и откатом управляет IDE. Результат появляется после каждого шага. Если команда не поддерживает `--ignore-user-config`, обновите Codex CLI.
 
+**Загрузить модели** проверяет вход и читает каталог. **Проверить подключение** отправляет один короткий запрос с расходом лимита. Ожидание можно остановить. Для успеха нужен один вызов `check` со значением `word = ok`. Время и выбранная модель относятся к текущему сеансу. При `default` точную модель выбирает CLI. Статус «свободен» говорит только о занятости агента.
+
 Если выбранная модель Codex недоступна, попробуйте `default`. При отказе 403 проверьте права аккаунта и ограничения сети или прокси. При ошибке входа выполните `codex login status` и при необходимости войдите снова.
 
 #### Продолжение чата с bb
@@ -1045,6 +1051,8 @@ IDE передаёт переписку и список доступных ин�
 #### Работа с файлами и доступ
 
 - **Работа без модели.** В режиме «Код» создайте файл или папку из карточки проекта. Сверните чат, чтобы расширить редактор. Рядом с кнопкой «Показать чат» появится подсказка, если нужен ответ. В шапке файла видны путь и режим. Если файл переместили и его не удалось опознать, найдите его или сохраните новую копию.
+- **Просмотр и правка.** Перед Ctrl+Home или Ctrl+End щёлкните в файле (на macOS используйте Command). В поиске видны строка и столбец, минус отмечает удалённую строку. Если правка недоступна, раскройте «Просмотр». После восстановления доступа нажмите «Проверить снова». Текстовый файл только для чтения можно скопировать под новым именем внутри проекта.
+- **Перед отправкой.** Для вложенного файла UTF-8 до 64 КиБ доступен локальный просмотр первых 2 000 символов. «Убрать» оставит файл на диске. Перед запуском задачи bb в привязанном рабочем дереве снимите все вложения.
 - **Начать с нуля.** Нажмите **Создать проект**, назовите новую папку и выберите, где её создать. В панели **Проект** нажмите **Новый файл** или **Новая папка**. Для корня используйте **Создать**, для вложенных файлов откройте **…** у папки. Чтобы переименовать файл или папку, откройте меню правой кнопкой или нажмите F2 на строке в фокусе. Сначала сохраните правки. Занятое имя заменить нельзя.
 
 - **Вложение из проекта.** В режиме «Код» откройте панель **Проект** и перетащите файл из дерева в чат. Отпустите его в подсвеченной области, чтобы добавить в черновик. Для отмены нажмите Esc или отпустите файл за пределами чата. Набранный текст сохранится. Если перетащить тот же файл ещё раз, второй копии не появится. Сообщение отправляете вы.
