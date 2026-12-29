@@ -26,6 +26,13 @@ internal fun projectChooserTests() {
                     Lang.set(code)
                     val dialog = projectChooser(dir, "Project", true)
                     val actions = dialog.buttons().map { it.text }
+                    val title = if (code == "ru") "Новая папка" else "New folder"
+                    val one = newProjectFolder(dir, title)
+                    val marker = Files.writeString(one.resolve("keep"), "data")
+                    same(dir.resolve(title + " (2)"), newProjectFolder(dir, title))
+                    same("data", Files.readString(marker))
+                    same(dir.resolve(title), one)
+
                     same(if (code == "ru") "Папки" else "Folders", dialog.fileFilter.description)
                     yes((if (code == "ru") "Новая папка" else "New folder") in actions)
                     yes((if (code == "ru") "Отмена" else "Cancel") in actions)

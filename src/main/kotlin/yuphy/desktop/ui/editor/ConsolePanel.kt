@@ -12,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -124,6 +126,13 @@ internal fun ConsolePanel(app: App, w: Workspace, draft: ConsoleDraft, modifier:
 
 @Composable
 private fun ConsolePrompt(app: App, w: Workspace, draft: ConsoleDraft) {
+    val keyboard = remember(w) { FocusRequester() }
+    LaunchedEffect(app.terminalRequest, w) {
+        if (app.terminalRequest === w) {
+            keyboard.requestFocus()
+            app.terminalFocused()
+        }
+    }
     app.live()
     val p = c
     var value by draft.command
@@ -147,7 +156,7 @@ private fun ConsolePrompt(app: App, w: Workspace, draft: ConsoleDraft) {
             BasicTextField(
                 value,
                 { value = it },
-                Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                Modifier.fillMaxWidth().focusRequester(keyboard).onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when {
                         e.key == Key.Enter || e.key == Key.NumPadEnter -> {

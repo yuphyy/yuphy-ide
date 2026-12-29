@@ -3,10 +3,64 @@
 package yuphy.desktop.ui.system
 
 import java.io.File
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
 import java.nio.file.Path
 import javax.swing.*
 import javax.swing.plaf.basic.BasicFileChooserUI
 import yuphy.desktop.common.tr
+
+/** FileSystemView caches the OS language, even after switching languages in the app. */
+internal fun newProjectFolder(parent: Path, name: String): Path {
+    require(
+        name.isNotBlank() &&
+            name != "." &&
+            name != ".." &&
+            parent.resolve(name).parent == parent &&
+            name == parent.resolve(name).fileName.toString()
+    )
+    for (index in 1..1000) {
+        val target = parent.resolve(if (index == 1) name else "$name ($index)")
+        try {
+            return Files.createDirectory(target)
+        } catch (_: FileAlreadyExistsException) {
+            continue
+        }
+    }
+    throw FileAlreadyExistsException(name)
+}
+
+private fun folderButton(dialog: JFileChooser) =
+    JButton(tr("New folder", "Новая папка")).apply {
+        addActionListener {
+            val dir = dialog.currentDirectory ?: return@addActionListener
+            val name = tr("New folder", "Новая папка")
+            isEnabled = false
+            object : SwingWorker<Path, Unit>() {
+                    override fun doInBackground() = newProjectFolder(dir.toPath(), name)
+
+                    override fun done() {
+                        isEnabled = true
+                        if (!dialog.isShowing || dir != dialog.currentDirectory) return
+                        val created = runCatching { get() }.getOrNull()
+                        if (created == null) {
+                            JOptionPane.showMessageDialog(
+                                dialog,
+                                tr(
+                                    "Cannot create a folder here. Check permissions or choose another location.",
+                                    "Не удалось создать папку. Проверьте права или выберите другое место.",
+                                ),
+                            )
+                            return
+                        }
+                        dialog.rescanCurrentDirectory()
+                        dialog.selectedFile = created.toFile()
+                        dialog.ensureFileIsVisible(created.toFile())
+                    }
+                }
+                .execute()
+        }
+    }
 
 /** Swing reads these strings while constructing its UI. Keep overrides local to the chooser. */
 internal fun projectChooser(near: Path?, title: String, folders: Boolean): JFileChooser {
@@ -60,16 +114,7 @@ internal fun projectChooser(near: Path?, title: String, folders: Boolean): JFile
         val ui = dialog.ui as? BasicFileChooserUI
         if (folders) {
             dialog.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-            if (ui != null)
-                dialog.accessory =
-                    JPanel().apply {
-                        add(
-                            JButton(ui.newFolderAction).apply {
-                                text = tr("New folder", "Новая папка")
-                                icon = null
-                            }
-                        )
-                    }
+            dialog.accessory = JPanel().apply { add(folderButton(dialog)) }
         } else {
             dialog.isMultiSelectionEnabled = true
             // F2 in the Swing file pane publishes the renamed selection via setSelectedFiles.

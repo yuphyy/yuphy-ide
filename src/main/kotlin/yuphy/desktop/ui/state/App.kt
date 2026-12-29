@@ -235,6 +235,19 @@ class App(val services: AppServices, private val engine: AgentEngine) {
             panels.left = value
         }
 
+    internal var terminalRequest by mutableStateOf<Workspace?>(null)
+        private set
+
+    internal fun focusTerminal(w: Workspace) {
+        if (workspace !== w || w.talk) return
+        bottom = Bottom.TERMINAL
+        terminalRequest = w
+    }
+
+    internal fun terminalFocused() {
+        terminalRequest = null
+    }
+
     var bottom: Bottom?
         get() = panels.bottom
         set(value) {
@@ -253,6 +266,9 @@ class App(val services: AppServices, private val engine: AgentEngine) {
             searchMode = if (value) SearchMode.QUICK else null
         }
 
+    internal val menus = WindowMenus()
+    internal var cancelSettings: (() -> Unit)? = null
+    internal var teamView by mutableStateOf(TeamView.STUDIO)
     var settingsPage by mutableStateOf<Page?>(null)
     internal var newProjectShown by mutableStateOf(false)
     internal var cloneShown by mutableStateOf(false)
@@ -266,9 +282,6 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         return true
     }
 
-    internal val menus = WindowMenus()
-    internal var cancelSettings: (() -> Unit)? = null
-    internal var teamView by mutableStateOf(TeamView.STUDIO)
     /** The server of bb whose limits are on the screen. */
     var usageShown by mutableStateOf<BbServer?>(null)
         private set
