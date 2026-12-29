@@ -368,6 +368,7 @@ In this example, the connection dropped after three clarifications about an astr
 
 #### Project files and permissions
 
+- **Start a Git task.** If the folder has no repository, open **Commit** for setup instructions. Create the first commit before starting a worktree. A remote is optional for local tasks.
 - **Read and edit.** Click the file before using Ctrl+Home or Ctrl+End (Command on macOS). Search shows the line and column. A minus sign marks a removed line. Expand **Viewing** to see a restriction. After restoring write access, use **Check again**. A read-only text file can be copied to a new name in the project.
 - **Before sending.** Preview up to 2,000 characters of a small UTF-8 attachment (64 KiB or less) locally. Removing it leaves the file intact. For bb tasks bound to a worktree, remove all attachments.
 - **Work without a model.** In Code, start a file or folder from the project card. Hide the chat to make room for the editor. A pending request is marked next to **Show chat**. The file header shows the path and editing mode. If a file moves and its identity is uncertain, locate it or save a new copy.
@@ -1051,6 +1052,7 @@ IDE передаёт переписку и список доступных ин�
 #### Работа с файлами и доступ
 
 - **Работа без модели.** В режиме «Код» создайте файл или папку из карточки проекта. Сверните чат, чтобы расширить редактор. Рядом с кнопкой «Показать чат» появится подсказка, если нужен ответ. В шапке файла видны путь и режим. Если файл переместили и его не удалось опознать, найдите его или сохраните новую копию.
+- **Начать задачу Git.** Если в папке нет репозитория, откройте «Коммит» и следуйте подсказке. Для рабочего дерева нужен первый коммит. Удалённый репозиторий для локальных задач не требуется.
 - **Просмотр и правка.** Перед Ctrl+Home или Ctrl+End щёлкните в файле (на macOS используйте Command). В поиске видны строка и столбец, минус отмечает удалённую строку. Если правка недоступна, раскройте «Просмотр». После восстановления доступа нажмите «Проверить снова». Текстовый файл только для чтения можно скопировать под новым именем внутри проекта.
 - **Перед отправкой.** Для вложенного файла UTF-8 до 64 КиБ доступен локальный просмотр первых 2 000 символов. «Убрать» оставит файл на диске. Перед запуском задачи bb в привязанном рабочем дереве снимите все вложения.
 - **Начать с нуля.** Нажмите **Создать проект**, назовите новую папку и выберите, где её создать. В панели **Проект** нажмите **Новый файл** или **Новая папка**. Для корня используйте **Создать**, для вложенных файлов откройте **…** у папки. Чтобы переименовать файл или папку, откройте меню правой кнопкой или нажмите F2 на строке в фокусе. Сначала сохраните правки. Занятое имя заменить нельзя.
