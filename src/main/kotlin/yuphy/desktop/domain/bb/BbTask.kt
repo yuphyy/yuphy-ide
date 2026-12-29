@@ -2,6 +2,7 @@
 package yuphy.desktop.domain.bb
 
 import com.google.gson.annotations.SerializedName
+import yuphy.desktop.common.tr
 import yuphy.engine.common.Product
 
 /** A file the task has changed on the computer of bb. */
@@ -30,6 +31,13 @@ class BbTask {
     var last = 0L
     /** The answer is not finished: the agent may still be working there. */
     var open = false
+    /** Empty in ordinary chats. A worktree turn has exactly one dispatch and one thread. */
+    var worktree = ""
+    var execution = ""
+    var evidence = ""
+    var revision = 0
+    var checked = ""
+    var dispatched = false
     /** What the user should know about the start. */
     var notice = ""
 
@@ -123,3 +131,15 @@ class BbTask {
 
 /** What the user has answered: values of the chosen options, own words, or both. */
 class BbReply(val question: String, val chosen: List<String>, val words: String)
+
+internal fun BbTask.uncertainty() =
+    if (thread.isEmpty())
+        tr(
+            "Delivery unknown. bb returned no confirmed ID. Check bb before releasing this task. Nothing will be resent.",
+            "Доставка неизвестна. Нет подтверждённого ID. Проверьте задачу в bb перед разблокировкой. Повторной отправки не будет.",
+        )
+    else
+        tr(
+            "The outcome is unknown. Continue checks the original task only. bb may still be working.",
+            "Итог неизвестен. «Продолжить» проверит только исходную задачу. Работа в bb может продолжаться.",
+        )

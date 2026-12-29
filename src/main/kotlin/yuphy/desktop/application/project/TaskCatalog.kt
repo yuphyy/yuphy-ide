@@ -55,6 +55,7 @@ internal fun taskStatus(
     return when {
         waiting -> TaskStatus.WAITING
         busy -> TaskStatus.RUNNING
+        last?.bbTask?.open == true -> TaskStatus.WAITING
         problem != null -> TaskStatus.FAILED
         last == null -> TaskStatus.READY
         last.stopped || !last.done -> TaskStatus.STOPPED

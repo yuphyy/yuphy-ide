@@ -6,6 +6,7 @@ import yuphy.desktop.application.bb.BbReplyJson
 import yuphy.desktop.application.bb.BbTaskRun
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.bb.BbReply
+import yuphy.desktop.domain.bb.uncertainty
 import yuphy.desktop.domain.chat.AnswerPart
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.chat.Message
@@ -29,13 +30,12 @@ class Answers(
     branch: () -> String,
     private val filesChanged: () -> Unit,
 ) {
-    private val running = RunningAnswers()
+    internal val running = RunningAnswers()
+    internal var continueBound: (() -> Unit)? = null
     val outbox = MessageQueue(scope, chats, draft, selection, ::busy, ::send)
     private val models = ModelAnswers(scope, chats, commands, running, engine, branch, ::ended)
     private val bb =
         BbAnswers(scope, chats, selection, commands, running, engine, filesChanged, ::ended)
-
-    // ------------------------------------------------------------ what goes on --
 
     /** The open chat waits for its answer. */
     val busy: Boolean
@@ -122,8 +122,6 @@ class Answers(
     /** Some answer changes files of the project right here. */
     val changesFiles: Boolean
         get() = running.all.any { !it.inBb || it.message.bbTask?.mirror == true }
-
-    // -------------------------------------------------------------- sending --
 
     var editing: RequestEdit? = null
         private set
@@ -239,6 +237,11 @@ class Answers(
     /** Continues the last answer, or asks for it once more when it has not even begun. */
     fun retry(expected: Message? = null) {
         val chat = chats.current ?: return
+        val last = chat.messages.lastOrNull()
+        if (scope.taskId != null && last?.bbTask != null) {
+            if ((expected == null || last === expected) && !busy(chat)) continueBound?.invoke()
+            return
+        }
         if (!scope.canRun(chat)) return
         val n = chat.messages.size
         if (busy(chat) || n < 2) return
@@ -275,10 +278,8 @@ class Answers(
 
     private fun goesOnInBb(answer: Message) = answer.bbTask?.open == true
 
-    // ------------------------------------------------------------- the end --
-
     /** @param problem what went wrong, for the user */
-    private fun ended(chat: Chat, problem: String?) {
+    internal fun ended(chat: Chat, problem: String?) {
         val run = running.end(chat) ?: return
         val answer = run.message
         if (answer.error == null && !answer.stopped) {
@@ -296,7 +297,10 @@ class Answers(
         chats.save(true)
         outbox.ended(
             chat,
-            answer.error == null && !answer.stopped && !run.stopping,
+            answer.error == null &&
+                !answer.stopped &&
+                !run.stopping &&
+                answer.bbTask?.worktree.isNullOrBlank(),
             run.guidance.close(),
         )
         filesChanged()
@@ -336,8 +340,6 @@ class Answers(
         stop(chat)
         outbox.forget(chat)
     }
-
-    // ------------------------------------------------------ questions of agents --
 
     /** The user's answer to a request of the agent: "yes", "always" or "no". */
     fun approve(step: AnswerPart, answer: String) {
@@ -393,8 +395,6 @@ class Answers(
         }
     }
 
-    // --------------------------------------------- the beginning and the end --
-
     /**
      * What was going on when the program has ended is interrupted, but tasks of bb have gone on
      * without it.
@@ -404,13 +404,17 @@ class Answers(
         for (chat in chats.all) for (m in chat.messages) if (m.byAgent) {
             if (
                 scope.taskId == null &&
+                    m.bbTask?.worktree.isNullOrBlank() &&
                     !m.done &&
                     m === chat.messages.last() &&
                     m.bbTask?.let { it.open && selection.server(it.server) != null } == true
             )
                 alive.add(chat to m)
             else {
-                if (!m.done) m.stopped = true
+                if (m.bbTask?.worktree?.isNotBlank() == true && m.bbTask?.open == true) {
+                    if (m.error == null) m.error = m.bbTask?.uncertainty()
+                    m.stopped = false
+                } else if (!m.done) m.stopped = true
                 m.finish()
             }
         }

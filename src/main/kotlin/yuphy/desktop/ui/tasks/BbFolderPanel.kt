@@ -22,7 +22,7 @@ import yuphy.desktop.ui.theme.c
 import yuphy.engine.common.Cancel
 import yuphy.engine.common.Secrecy
 
-/** Only the explicit check uses bb. A previously recorded identity is never a green status. */
+/** Opening the panel is passive. A previously recorded identity is never a green status. */
 @Composable
 internal fun BbFolderPanel(app: App, job: WorkTask) {
     val servers = app.settings.bb
@@ -54,12 +54,16 @@ internal fun BbFolderPanel(app: App, job: WorkTask) {
             )
         }
         Dropdown(
-            selected?.let { it.display() } ?: tr("Select a server", "Выбрать сервер"),
+            selected?.let { it.workspaceLabel() } ?: tr("Select a server", "Выбрать сервер"),
             {
                 servers.map { server ->
                     Choice(
-                        server.display(),
-                        Secrecy.mask(server.machine),
+                        server.workspaceLabel(),
+                        Secrecy.mask(
+                            listOf(server.machine, server.id)
+                                .filter { it.isNotBlank() }
+                                .joinToString(" · ")
+                        ),
                         chosen = server == selected,
                     ) {
                         selected = server
@@ -96,8 +100,8 @@ internal fun BbFolderPanel(app: App, job: WorkTask) {
                     )
                 Label(
                     tr(
-                        "Only checks the folder. No upload or agent run. bb cannot enforce read-only access here.",
-                        "Только проверка папки. Без отправки файлов и запуска агента. bb не гарантирует режим «Только чтение».",
+                        "Checking the folder sends no files or prompts. Starting an agent needs separate confirmation.",
+                        "Проверка папки не отправляет файлы и запросы. Запуск агента нужно подтвердить отдельно.",
                     ),
                     color = c.mute,
                 )
@@ -130,13 +134,14 @@ internal fun BbFolderPanel(app: App, job: WorkTask) {
                     ) {
                         panel.start(job, server, distro.trim())
                     }
+                BbExecutionPanel(app, job, server, panel.confirmed)
             }
         }
     }
 }
 
-private fun BbServer.display() =
-    Secrecy.mask(listOf(title, machineName).filter { it.isNotBlank() }.joinToString(" · "))
+internal fun BbServer.workspaceLabel() =
+    Secrecy.mask(listOf(title, machineName, pick).filter { it.isNotBlank() }.joinToString(" · "))
 
 private class FolderCheck(private val app: App) {
     private var token by mutableStateOf<Cancel?>(null)

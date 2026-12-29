@@ -108,9 +108,13 @@ Choose a model and team, check permissions and send the draft in the task chat. 
 
 **Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged. Close a finished task before removing its folder under **Details**. Even ignored files block removal. The branch remains.
 
-Tasks use local Git worktrees and the IDE’s own tools. Running agents via bb, remote workspaces and MCP remains unavailable here. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
+Task chats use local Git worktrees and the IDE’s own tools. A separate action in **Details** can send an approved task to bb on this computer. Remote copies and MCP are unavailable for worktrees. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
 
 **Check a bb folder.** In bb settings select a registered machine and **With what is open here**. In **Tasks → Details**, choose the connection. On Windows, enter the exact WSL2 distribution if the machine runs there. Choose **Check folder**. The check needs an existing ready bb environment for that exact worktree. It does not create one, upload files or start an agent. An unavailable or changed link needs a fresh check. bb 0.51 and 0.52 cannot enforce read-only access in that folder.
+
+**Run a task in bb.** Choose an agent and model in bb settings. Approve the specification for one worker, resolve dependencies and start with a clean task folder. After checking the folder, choose **Preview task for bb**. Check the branch, model, text and permissions. The IDE sends the displayed text once, without chat history, attachments or a project copy. The agent can access the folder directly. Read-only and edit-only modes are blocked. Even with “Ask”, bb’s `accept-edits` can run commands in the workspace without asking each time. Only allow that mode or full access if you trust the task. This action does not start automatic review.
+
+**After a disconnect**, use **Continue monitoring** in Details for the original thread. This only reads its status and history. If the ID is missing, check in bb before unlocking the task manually. A lost connection or manual unlock does not stop the agent. Review the local diff, tests and acceptance criteria before accepting changes.
 
 ![Three Daybreak tasks with separate branches and links to each chat, review and command results](docs/screenshots/tasks.png)
 
@@ -780,9 +784,13 @@ yuphy .
 
 Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния. Для удаления папки закройте задачу и откройте **«Подробности»**. Даже игнорируемые файлы блокируют удаление. Ветка сохранится.
 
-Задачи используют локальные рабочие деревья Git и инструменты IDE. Запуск агентов через bb, удалённые рабочие пространства и MCP здесь пока недоступен. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
+Задачи используют локальные рабочие деревья Git и инструменты IDE. В **Подробностях** можно отдельно запустить утверждённое ТЗ через bb на этом компьютере. Удалённые копии и MCP для рабочих деревьев недоступны. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
 
 **Проверка папки bb.** В настройках bb выберите зарегистрированный компьютер и режим «С тем, что открыто здесь». В **Задачи → Подробности** выберите подключение. Если машина работает в WSL2, укажите в Windows точное имя дистрибутива. Нажмите **Проверить папку**. Для этого рабочего дерева уже должно существовать готовое окружение bb. Проверка не создаёт его, не отправляет файлы и не запускает агента. Если привязка изменилась или недоступна, проверьте её заново. bb 0.51 и 0.52 не гарантируют режим «Только чтение» в этой папке.
+
+**Запуск через bb.** Выберите агента и модель в настройках bb. Утвердите ТЗ для одного исполнителя, закройте зависимости и убедитесь, что в папке задачи нет незакоммиченных правок. После проверки папки нажмите **Предпросмотр для bb**. Сверьте ветку, модель, текст и права. IDE отправит показанный текст один раз, без истории чата, вложений и копии проекта. Агент получит прямой доступ к папке. Режимы «Только чтение» и «Только правки» заблокированы. Даже при выборе «С разрешения» режим bb `accept-edits` позволяет запускать команды в рабочей папке без отдельного запроса. Подтверждайте этот режим или полный доступ только для доверенных задач. Автоматическое ревью при таком запуске отключено.
+
+**После обрыва связи** нажмите **Продолжить наблюдение** в подробностях задачи. IDE прочитает статус и историю исходной задачи по ID. Если ID неизвестен, проверьте результат в bb перед ручной разблокировкой. Обрыв связи и разблокировка не останавливают агента. Перед приёмкой проверьте местные изменения, тесты и критерии ТЗ.
 
 ![Три задачи проекта Daybreak в отдельных ветках с переходом к чату, сравнению и результатам команд](docs/screenshots/tasks.ru.png)
 

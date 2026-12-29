@@ -41,6 +41,7 @@ internal class BbTaskWatcher(
         LISTS,
     }
 
+    @Volatile var bound: BoundThread? = null
     private var initialStatus: String? = null
     private var known = false
     private var detailsSource = Details.SHOW
@@ -57,6 +58,10 @@ internal class BbTaskWatcher(
     }
 
     private fun records(after: Long): List<JsonObject> {
+        bound?.let {
+            it.checkServer(client, cancel)
+            checkedDetails()
+        }
         val page =
             client.ask(
                 "thread",
@@ -66,6 +71,7 @@ internal class BbTaskWatcher(
                 after.toString(),
                 "--limit",
                 PAGE.toString(),
+                seconds = if (bound != null) 12 else 60,
             )
         if (page !is JsonArray) throw unreadableLog()
         val records = page.objects()
@@ -84,6 +90,7 @@ internal class BbTaskWatcher(
                         environment != task.environment
             )
                 throw unreadableLog()
+            bound?.checkRecord(record)
             previous = seq
         }
         return records
@@ -124,6 +131,7 @@ internal class BbTaskWatcher(
         while (true) {
             cancel.check()
             try {
+                if (wait > 0) bound?.verify(client, cancel)
                 val result = fetch()
                 // Old servers can omit both IDs in log entries. Check the binding before replay.
                 if (wait > 0 && logPage) {
@@ -201,6 +209,7 @@ internal class BbTaskWatcher(
     // Older versions omit some identifiers. A missing field must never erase an existing binding.
     private fun checkedDetails(checkAccess: Boolean = true): JsonObject {
         val response = details()
+        bound?.checkDetails(response)
         val thread = response.get("thread") as? JsonObject ?: response
         val environment = response.get("environment") as? JsonObject
         fun match(expected: String, actual: String) {
@@ -278,7 +287,14 @@ internal class BbTaskWatcher(
         return if (again) RETRY else thread.text("status")
     }
 
+    fun requireBound(): String {
+        check(bound != null && BoundThread.validId(task.thread))
+        return checkedDetails().getAsJsonObject("thread").text("status")
+    }
+
     private fun details(): JsonObject {
+        if (bound != null)
+            return client.ask("thread", "show", task.thread, seconds = 12).asJsonObject
         if (detailsSource == Details.SHOW) {
             try {
                 val response = client.ask("thread", "show", task.thread) as? JsonObject

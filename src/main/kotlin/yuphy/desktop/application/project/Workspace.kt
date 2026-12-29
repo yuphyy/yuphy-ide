@@ -87,6 +87,7 @@ class Workspace(
             { commits.tree?.branch ?: "" },
             ::filesChanged,
         )
+    internal val bbExecution = BbExecution(this)
     internal val answerFiles = AnswerFiles(scope, editor)
     val changes = AnswerChanges(scope, conversations, editor, engine, ::refreshFiles, answers::busy)
     val memory = ProjectMemory(scope, conversations, ::filesChanged)

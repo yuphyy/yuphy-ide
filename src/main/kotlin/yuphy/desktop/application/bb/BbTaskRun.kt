@@ -109,14 +109,29 @@ class BbTaskRun(
         client.close()
     }
 
+    private fun beforeAction(id: String? = null) {
+        if (task.worktree.isNotEmpty()) checkNotNull(watcher.bound)
+        watcher.bound?.let {
+            it.verify(client, cancel)
+            watcher.requireBound()
+            if (id != null) check(BoundThread.validId(id) && id in log.waits)
+            cancel.check()
+        }
+    }
+
     /** Asks bb to stop the agent. Its log then says that the work was interrupted. */
     fun stop() {
-        if (task.thread.isEmpty()) abort() else client.ask("thread", "stop", task.thread)
+        if (task.thread.isEmpty()) return abort()
+        beforeAction()
+        val reply = client.ask("thread", "stop", task.thread)
+        if (watcher.bound != null)
+            check(reply.asJsonObject.text("threadId") == task.thread) { BoundThread.mismatch }
     }
 
     /** Answers a question of the agent. */
     fun decide(id: String, yes: Boolean, grant: Boolean, session: Boolean) {
-        if (id == MirrorExchange.CONSENT) exchange?.agreed?.complete(yes)
+        beforeAction(id)
+        if (id == MirrorExchange.CONSENT && watcher.bound == null) exchange?.agreed?.complete(yes)
         else if (
             !yes ||
                 task.mirror &&
@@ -131,7 +146,7 @@ class BbTaskRun(
                 id,
                 task.thread,
                 "--scope",
-                if (session) "session" else "turn",
+                if (session && watcher.bound == null) "session" else "turn",
             )
         else client.ask("thread", "interactions", "approve", id, task.thread)
     }
@@ -140,6 +155,7 @@ class BbTaskRun(
      * @param plugin the question was asked by a plugin of bb and not by the program of the agent
      */
     fun reply(id: String, answers: List<BbReply>, plugin: Boolean) {
+        beforeAction(id)
         if (plugin)
             client.ask(
                 "thread",
@@ -220,6 +236,36 @@ class BbTaskRun(
             val message = bbProblem(e.message.orEmpty())
             if (message == e.message || e is ConnectionLostException) throw e
             throw BbException(message, e.code)
+        } finally {
+            client.close()
+        }
+    }
+
+    internal fun runBound(
+        bound: BoundThread,
+        words: String?,
+        pending: () -> Unit,
+        sent: (String) -> Unit,
+        events: (JsonObject) -> Unit,
+    ) {
+        watcher.bound = bound
+        listener = events
+        log.root = task.path
+        try {
+            bound.verify(client, cancel)
+            if (words != null) {
+                bound.spawn(client, words) {
+                    pending()
+                    cancel.check()
+                }
+                sent(task.thread)
+            }
+            watcher.requireBound()
+            val status = watcher.watch()
+            bound.verify(client, cancel)
+            check(watcher.requireBound() == status) { BoundThread.mismatch }
+            check(log.seq >= task.last) { BoundThread.mismatch }
+            tellEnd(status)
         } finally {
             client.close()
         }

@@ -94,6 +94,14 @@ internal constructor(private val scope: ProjectScope, private val submit: (() ->
     /** Check unsaved work before discarding editor drafts or shutting down a project. */
     fun readyToClose() = persisted == revision || saveAtOnce()
 
+    /** Snapshot on the interface thread, then wait for durable storage on the sender thread. */
+    internal fun checkpoint(): () -> Boolean {
+        saving?.cancel(false)
+        val snapshot = ++revision
+        val text = ChatJson.write(state)
+        return { write(text, snapshot) && persisted >= snapshot }
+    }
+
     fun saveAtOnce(): Boolean {
         saving?.cancel(false)
         val snapshot = ++revision

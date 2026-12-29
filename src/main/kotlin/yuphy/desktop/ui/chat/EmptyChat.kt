@@ -97,8 +97,8 @@ private fun ConnectFirst(app: App, task: Boolean) =
         Label(
             if (task)
                 tr(
-                    "Choose a model in Settings. bb is unavailable for local tasks.",
-                    "Выберите модель в настройках. Для локальных задач bb недоступен.",
+                    "Choose a chat model in Settings. Start bb from Tasks → Details.",
+                    "Выберите модель чата в настройках. Запуск bb — в разделе «Задачи → Подробности».",
                 )
             else
                 tr(
