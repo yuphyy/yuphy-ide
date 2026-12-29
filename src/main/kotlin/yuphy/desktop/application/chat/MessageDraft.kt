@@ -57,6 +57,17 @@ class MessageDraft(private val scope: ProjectScope) {
         if (file !in attached) attached.add(file)
     }
 
+    internal val inWorktree
+        get() = scope.taskId != null
+
+    internal fun describe(file: Attachment, preview: Boolean, show: (AttachmentInfo) -> Unit) {
+        if (file !in attached) return
+        scope.execute {
+            val info = attachmentInfo(file, preview)
+            scope.ui { if (attached.any { it === file }) show(info) }
+        }
+    }
+
     fun detach(file: Attachment) {
         attached.remove(file)
         scope.changed()

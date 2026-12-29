@@ -135,8 +135,7 @@ internal fun RequestForm(
                     )
                     for (name in missing) PathLabel(name)
                 }
-                if (files.isNotEmpty())
-                    WrapRow { for (file in files) AttachmentChip(file) { draft.detach(file) } }
+                if (files.isNotEmpty()) WrapRow { for (file in files) AttachmentChip(draft, file) }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
