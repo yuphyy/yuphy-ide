@@ -368,6 +368,9 @@ public final class McpPolicyTest {
         for (Access access : Access.values())
             try (Lab l = new Lab()) {
                 l.access(access.id());
+                check(
+                        l.base.equals(l.base.toRealPath()),
+                        "the test worktree needs a canonical root");
                 l.host.policy = CapabilityPolicy.TASK;
                 l.host.mcp = "{\"shop\":" + FakeMcp.settings("modern", "") + "}";
                 l.answer = "no";

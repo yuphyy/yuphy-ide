@@ -37,7 +37,8 @@ import java.util.function.Predicate;
 public final class Lab implements AutoCloseable {
     private static int models;
 
-    public final Path dir = Files.createTempDirectory(Fixtures.TMP, "lab");
+    // Task worktrees have canonical roots. The OS temp directory can be a link or a short path.
+    public final Path dir = Files.createTempDirectory(Fixtures.TMP, "lab").toRealPath();
     public final Path base = Files.createDirectories(dir.resolve("проект demo"));
     public final FakeProvider api = new FakeProvider(0);
     public final FakeHost host =
