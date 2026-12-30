@@ -99,7 +99,7 @@ internal fun TrialWindow(board: TaskBoard) {
         ) {
             Label((i + 1).toString(), color = c.accent, weight = FontWeight.Bold)
             Column(Modifier.weight(1f)) {
-                Label(Secrecy.mask(row.task.title), weight = FontWeight.SemiBold)
+                Label(Secrecy.mask(board.name(row.task)), weight = FontWeight.SemiBold)
                 Note(Secrecy.mask(item.branch) + "  ·  " + item.head.take(12))
                 if (panel.choice(row, report) != item)
                     Note(
@@ -161,7 +161,7 @@ internal fun TrialWindow(board: TaskBoard) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Label(Secrecy.mask(task.title), weight = FontWeight.SemiBold)
+                Label(Secrecy.mask(board.name(task)), weight = FontWeight.SemiBold)
                 val detail =
                     when {
                         task.branch == branch?.branch -> tr("Target branch", "Целевая ветка")

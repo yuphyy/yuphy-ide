@@ -44,7 +44,10 @@ internal class TaskBoard(private val app: App) {
         get() = !busy && git == GitReadiness.READY
 
     var creating by mutableStateOf(false)
-    var removing by mutableStateOf<WorkTask?>(null)
+    var action by mutableStateOf<TaskAction?>(null)
+    var removal by mutableStateOf<RemovalPlan?>(null)
+        private set
+
     var base by mutableStateOf("")
     var title by mutableStateOf("")
     var goal by mutableStateOf("")
@@ -90,7 +93,7 @@ internal class TaskBoard(private val app: App) {
         return dependencies.evaluate(current, overlaps.verified)
     }
 
-    private fun unresolved(task: WorkTask) =
+    fun unresolved(task: WorkTask) =
         (live(task)?.chat ?: jobs.firstOrNull { it.task == task }?.saved)?.messages?.any {
             it.bbTask?.open == true
         } == true
@@ -100,7 +103,7 @@ internal class TaskBoard(private val app: App) {
         val owner = repository ?: return
         if (jobs.none { it.task == task } || live(task) != null) return
         work({ DependencyStore(app.services, owner).archive(it, task, archived) }) {
-            removing = null
+            action = null
             dependencies = it
             overlaps.start()
         }
@@ -129,7 +132,7 @@ internal class TaskBoard(private val app: App) {
         work({ DependencyStore(app.services, owner).remove(task, link) }) { dependencies = it }
     }
 
-    fun show(w: Workspace) {
+    fun show(w: Workspace, resume: TaskAction? = null) {
         if (busy) return
         overlaps.stop()
         trials.close()
@@ -145,7 +148,8 @@ internal class TaskBoard(private val app: App) {
             branch = ""
         }
         creating = false
-        removing = null
+        action = null
+        removal = null
         dependencies = TaskDependencies()
         jobs = emptyList()
         repository = null
@@ -177,11 +181,18 @@ internal class TaskBoard(private val app: App) {
                     ?.branch
                     .orEmpty()
                     .ifBlank { "HEAD" }
+            if (resume != null) manage(resume.task, resume.kind)
         }
     }
 
     fun close() {
         if (busy) return
+        if (action != null) {
+            action = null
+            removal = null
+            error = null
+            return
+        }
         if (specs.editor != null) {
             specs.back()
             return
@@ -321,13 +332,57 @@ internal class TaskBoard(private val app: App) {
         }
     }
 
-    fun remove(task: WorkTask) {
-        if (removing != task || unresolved(task)) return
-        removing = null
-        work({ it.remove(task, true) }) {
+    fun name(task: WorkTask) =
+        dependencies.names[task.id]
+            ?: live(task)?.chat?.title
+            ?: jobs.find { it.task == task }?.saved?.title
+            ?: task.title
+
+    fun rename(task: WorkTask, name: String) {
+        val owner = repository ?: return
+        if (jobs.none { it.task == task }) return
+        work({ DependencyStore(app.services, owner).rename(it, task, name) }) {
+            dependencies = it
+            action = null
+        }
+    }
+
+    fun manage(task: WorkTask, kind: Management) {
+        if (busy || jobs.none { it.task == task }) return
+        error = null
+        removal = null
+        action = TaskAction(task, kind)
+        if (kind == Management.DELETE && live(task) == null && !unresolved(task))
+            work({ TaskRemoval(it).preview(task) }) { removal = it }
+    }
+
+    fun closeFolder(task: WorkTask) {
+        val workspace = live(task) ?: return
+        if (busy || workspace.inUse || development.busy(task) || unresolved(task)) return
+        app.closeProject(workspace) {
+            app.openProject(task.origin)
+            app.workspace?.let { show(it, action) }
+        }
+    }
+
+    fun remove(plan: RemovalPlan, branch: Boolean, chat: Boolean) {
+        val task = plan.task
+        if (
+            busy ||
+                removal != plan ||
+                action != TaskAction(task, Management.DELETE) ||
+                live(task) != null ||
+                unresolved(task) ||
+                development.busy(task)
+        )
+            return
+        removal = null
+        work({ TaskRemoval(it).remove(plan, true, branch, chat) }) { notices ->
+            action = null
             review = null
             jobs = jobs.filterNot { it.task == task }
             overlaps.start()
+            if (notices.isNotEmpty()) error = notices.joinToString("\n")
         }
     }
 
@@ -364,3 +419,11 @@ internal class TaskBoard(private val app: App) {
         }
     }
 }
+
+internal enum class Management {
+    RENAME,
+    ARCHIVE,
+    DELETE,
+}
+
+internal data class TaskAction(val task: WorkTask, val kind: Management)

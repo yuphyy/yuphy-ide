@@ -146,7 +146,7 @@ The bb task, team and project sync tests run on Windows, Linux and macOS. `FakeB
 
 ## Agent Workspace
 
-`application/git/TaskTrees` uses the existing Git launcher. It persists a local receipt in `task-links/<id>.json` before creating `worktrees/<id>` in the application data folder. A marker in the linked checkout’s Git administration directory confirms completion. Incomplete or mismatched registrations require inspection. Removal uses ordinary Git, preserves the branch and never prunes other worktrees.
+`application/git/TaskTrees` uses the existing Git launcher. It persists a local receipt in `task-links/<id>.json` before creating `worktrees/<id>` in the application data folder. A marker in the linked checkout’s Git administration directory confirms completion. Incomplete or mismatched registrations require inspection. Board names live in `DependencyStore` alongside archive flags so renaming leaves the approved task identity intact. `TaskRemoval` checks both heads, the chat fingerprint, pending bb work and cleanliness under the closed-folder reservation. Git removes only the linked checkout. Local branch deletion with `git branch -d` and deletion of the verified chat file each require a separate choice.
 
 The ID selects one normal chat in a distinct `Workspace`. `TaskCatalog` reads the saved chat for closed projects. `ui/state/TaskBoard` prefers live state and runs Git on a worker. `TaskProvider` holds connection settings for one request and team. Ordinary task chats use local tools without bb or manually configured MCP servers. `TaskFiles` checks file paths including link components. This is not a security sandbox for processes or shared Git metadata.
 

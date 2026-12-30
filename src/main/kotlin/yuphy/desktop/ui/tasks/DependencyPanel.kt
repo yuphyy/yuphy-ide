@@ -42,7 +42,10 @@ internal fun DependencyPanel(
             Column(Modifier.weight(1f)) {
                 val prefix =
                     if (accepted) tr("Depends on", "Зависит от") else tr("Waiting for", "Ждёт")
-                val name = row?.task?.title ?: link.title
+                val name =
+                    row?.task?.let(board::name)
+                        ?: board.dependencies.names[link.predecessor]
+                        ?: link.title
                 Label(
                     "$prefix  ·  " + Secrecy.mask(name),
                     weight = FontWeight.SemiBold,
@@ -94,7 +97,7 @@ internal fun DependencyPanel(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Label(Secrecy.mask(other.title), lines = 2)
+                Label(Secrecy.mask(board.name(other)), lines = 2)
                 Note(Secrecy.mask(other.branch) + "  ·  " + other.id.take(8))
             }
             Action(tr("Add dependency", "Добавить связь"), small = true, enabled = !board.busy) {

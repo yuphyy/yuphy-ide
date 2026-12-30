@@ -55,6 +55,7 @@ import yuphy.desktop.application.project.sharedContextTests
 import yuphy.desktop.application.project.specificationTests
 import yuphy.desktop.application.project.taskCatalogTests
 import yuphy.desktop.application.project.taskDependencyTests
+import yuphy.desktop.application.project.taskLifecycleTests
 import yuphy.desktop.application.project.trialActionTests
 import yuphy.desktop.application.project.trialTests
 import yuphy.desktop.application.project.workspaceSessionTests
@@ -154,6 +155,7 @@ private fun projectChecks() {
     overlapWatchTests()
     parallelTaskTests()
     taskCatalogTests()
+    taskLifecycleTests()
     bbWorkspaceTests()
     wslWorkspaceTests()
     bbExecutionTests()

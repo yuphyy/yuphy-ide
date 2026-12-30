@@ -101,6 +101,7 @@ internal data class TaskDependencies(
     val links: List<Dependency> = emptyList(),
     val decisions: Map<String, TaskDecision> = emptyMap(),
     val archived: Set<String> = emptySet(),
+    val names: Map<String, String> = emptyMap(),
 ) {
     fun forTask(id: String) = links.filter { it.task == id }
 

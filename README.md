@@ -108,7 +108,9 @@ Open **Specification → Acceptance** to see what each criterion needs. Record m
 
 Choose a model and team, check permissions and send the draft in the task chat. Repeat for another task. Use **Tasks** to switch, stop one agent, open Agent Studio or check command results. After a restart open **Tasks** in the original project. Interrupted local answers stay stopped.
 
-**Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged. Close a finished task before removing its folder under **Details**. Even ignored files block removal. The branch remains.
+**Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged.
+
+Use **⋯** on the task card to rename it on the board, stop a run, archive or delete the task. To keep the folder, archive the task. **Delete task** checks the closed folder for changes, including ignored files. Confirming removes the card and folder. The local branch and saved chat stay on disk unless selected separately. Branch deletion requires another local branch containing its commits to be checked out in the original project. Attachments and specification records remain.
 
 Task chats use local Git worktrees and the IDE’s own tools. A separate action in **Details** can send an approved task to bb on this computer. Remote copies and user-configured MCP servers are unavailable for worktrees. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
 
@@ -153,7 +155,7 @@ In **Tasks**, open **Dependencies** on the task that needs another result. Choos
 
 A finished reply still needs review. Open **Review**, check the files and command results, then **Accept result** or **Reject result**. Commit file edits before accepting. A confirmed local merge also records acceptance for a successfully reviewed result. The decision alone leaves Git untouched. Only accepted results can clear a chain of dependencies. A new reply, changed commit or uncommitted edits require another check.
 
-**Dependencies → Unlink** removes a link. **Details → Archive task** keeps the branch, folder, chat and links of a closed task. You can restore it. Archiving or removing a predecessor leaves a visible broken link. Links stay on this computer and only affect readiness. You choose when to start or stop agents.
+**Dependencies → Unlink** removes a link. **⋯ → Archive** keeps the branch, folder, chat and links of a closed task. You can restore it. Archiving or removing a predecessor leaves a visible broken link. Links stay on this computer and only affect readiness. You choose when to start or stop agents.
 
 ### Shared context
 
@@ -799,7 +801,9 @@ yuphy .
 
 Выберите модель и команду, проверьте права и отправьте черновик в чате задачи. Так же запустите вторую задачу. Через **«Задачи»** можно переключить чат, остановить одного агента, открыть студию или проверить результаты команд. После перезапуска откройте **«Задачи»** в исходном проекте. Прерванный запрос сам не возобновится.
 
-Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния. Для удаления папки закройте задачу и откройте **«Подробности»**. Даже игнорируемые файлы блокируют удаление. Ветка сохранится.
+Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния.
+
+Откройте **«⋯»** на карточке, чтобы переименовать задачу на панели, остановить запуск, отправить задачу в архив или удалить её. Чтобы сохранить папку, выберите архив. **«Удалить задачу»** проверит закрытую папку на изменения, включая игнорируемые файлы. После подтверждения исчезнут карточка и папка. Локальная ветка и переписка останутся на диске, если отдельно не отметить их удаление. Ветку можно удалить, когда в исходном проекте открыта другая локальная ветка с этими коммитами. Вложения и записи ТЗ сохранятся.
 
 Задачи используют локальные рабочие деревья Git и инструменты IDE. В **Подробностях** можно отдельно запустить утверждённое ТЗ через bb на этом компьютере. В рабочих деревьях отключены удалённые копии и настроенные пользователем MCP-серверы. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
 
@@ -844,7 +848,7 @@ yuphy .
 
 Когда агент ответит, нажмите **«Сравнить»**. Проверьте файлы и результаты команд, затем выберите **«Принять результат»** или **«Отклонить результат»**. Перед приёмкой сделайте коммит правок. Подтверждённое локальное слияние тоже фиксирует приёмку успешно проверенного результата. Само решение не меняет Git. Для готовности нужны принятые результаты по всей цепочке. Новый ответ, смена коммита или незакоммиченные правки требуют повторной проверки.
 
-Ненужную связь можно убрать через **«Зависимости → Убрать связь»**. Команда **«Подробности → В архив»** сохраняет ветку, папку, чат и связи закрытой задачи. Задачу можно восстановить. Если предшественник в архиве или удалён, в карточке видна разорванная связь. Зависимости хранятся на этом компьютере и влияют только на готовность. Агенты запускаются и останавливаются вручную.
+Ненужную связь можно убрать через **«Зависимости → Убрать связь»**. Команда **«⋯ → В архив»** сохраняет ветку, папку, чат и связи закрытой задачи. Задачу можно восстановить. Если предшественник в архиве или удалён, в карточке видна разорванная связь. Зависимости хранятся на этом компьютере и влияют только на готовность. Агенты запускаются и останавливаются вручную.
 
 ### Общий контекст
 
