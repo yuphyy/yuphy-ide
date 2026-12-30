@@ -124,7 +124,7 @@ internal class SettingsDraft(private val app: App) {
         app.background {
             val safe = editor.saveKeys(before, after, typed, servers)
             app.ui {
-                app.mcpServersChanged()
+                if (servers != null && servers != initialMcp) app.mcpServersChanged()
                 for (server in after.bb) app.bbModels.refresh(server, server !in before.bb)
                 if (!safe)
                     app.flash(

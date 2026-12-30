@@ -8,6 +8,8 @@ import yuphy.engine.common.Json;
 import yuphy.engine.common.Lang;
 import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
+import yuphy.engine.mcp.McpOffer;
+import yuphy.engine.mcp.McpOffers;
 import yuphy.engine.tool.CallView;
 import yuphy.engine.tool.ServerTool;
 import yuphy.engine.tool.Tool;
@@ -125,15 +127,56 @@ final class ToolCalls {
         if (refused != null) return refused;
         progress.send(Progress.step(step, view, "run"));
         progress.status(tool.working());
-        ToolResult r =
-                original.equals(Json.GSON.toJson(a.json()))
-                        ? tools.runConfirmed(tool, a)
-                        : ToolResult.fail(yuphy.engine.mcp.McpOffers.changed());
+        ToolResult r = execute(step, tool, view, a, original);
         context.cancel().check();
         progress.send(finished(step, view, tool.effect(), r));
         if (tool.effect() == Tool.Effect.COMMAND || tool.effect() == Tool.Effect.SERVER)
             context.host().projectChanged(context.project());
         return r;
+    }
+
+    private ToolResult execute(
+            String step, Tool tool, CallView view, ToolArguments arguments, String original) {
+        if (!original.equals(Json.GSON.toJson(arguments.json())))
+            return ToolResult.fail(McpOffers.changed());
+        if (!(tool instanceof ServerTool server)) return tools.runConfirmed(tool, arguments);
+        for (int attempt = 0; ; attempt++) {
+            context.cancel().check();
+            if (!validConsent()
+                    || !tools.available(server)
+                    || !original.equals(Json.GSON.toJson(arguments.json())))
+                return ToolResult.fail(McpOffers.changed());
+            try {
+                return server.runApproved(arguments, context.grants());
+            } catch (McpOffer.Expired refused) {
+                // Only a definitive refusal can reach here. Never replay a timeout or partial
+                // reply.
+                context.cancel().check();
+                if (attempt != 0
+                        || !validConsent()
+                        || !tools.context().manualServers()
+                        || !server.offer().configured(context.host()))
+                    return ToolResult.fail(McpOffers.changed());
+                tools.connect(
+                        context.servers()
+                                .open(
+                                        context.project(),
+                                        context.config().access() == Access.READ,
+                                        context.cancel(),
+                                        progress::status));
+                if (!(tools.find(server.name()) instanceof ServerTool fresh)
+                        || !fresh.offer().matches(server.offer())
+                        || !tools.available(fresh)) return ToolResult.fail(McpOffers.changed());
+                server = fresh;
+                ToolResult refusal = askAboutServer(step, server, view, arguments);
+                if (refusal != null) return refusal;
+                progress.send(Progress.step(step, view, "run"));
+            }
+        }
+    }
+
+    private boolean validConsent() {
+        return context.servers() != null && context.grants() != null && context.grants().current();
     }
 
     private JsonObject finished(String step, CallView view, Tool.Effect effect, ToolResult r) {
@@ -182,10 +225,11 @@ final class ToolCalls {
 
     private ToolResult askAboutServer(
             String step, ServerTool tool, CallView view, ToolArguments a) {
-        String id = tool.offer().permission(context.config().access());
+        if (!validConsent()) return ToolResult.fail(McpOffers.changed());
+        Access access = context.config().access();
         if (context.config().access() == Access.FULL
                 || tool.offer().allowed()
-                || permissions.tools().contains(id)) return null;
+                || context.grants().permits(tool.offer(), access)) return null;
         JsonObject question = Progress.step(step, view, "wait");
         question.addProperty("kind", "mcp");
         question.addProperty(
@@ -197,7 +241,15 @@ final class ToolCalls {
                                 "The agent asks to allow an MCP call: ",
                                 "Агент просит разрешить вызов MCP: ")
                         + view.target();
-        return allowed(step, view, question, attention, () -> permissions.tools().add(id))
+        return allowed(
+                        step,
+                        view,
+                        question,
+                        attention,
+                        () -> {
+                            if (tools.available(tool))
+                                context.grants().remember(tool.offer(), access);
+                        })
                 ? null
                 : ToolResult.fail(
                         "The user did not allow this call. Do not try to reach the same goal with"

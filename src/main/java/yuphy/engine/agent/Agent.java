@@ -200,7 +200,8 @@ public final class Agent {
     }
 
     private void connectServers(boolean tellProblems) {
-        if (context.servers() == null || !work.manualServers()) return;
+        if (context.grants() == null || !context.grants().current() || !work.manualServers())
+            return;
         tools.connect(
                 context.servers()
                         .open(

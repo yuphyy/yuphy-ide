@@ -60,6 +60,10 @@ public final class McpClient implements AutoCloseable {
         return sessionId;
     }
 
+    boolean sameServer(McpClient other) {
+        return session.sameServer(other.session);
+    }
+
     boolean owns(
             yuphy.engine.api.Host host,
             yuphy.engine.api.ProjectInfo project,
@@ -70,6 +74,7 @@ public final class McpClient implements AutoCloseable {
                 && c.project().equals(project)
                 && c.server().equals(server)
                 && !c.checking()
+                && !session.closed()
                 && !session.toolsChanged()
                 && tools.stream().anyMatch(t -> t == tool)
                 && !server.disabledTools().contains(tool.name());
@@ -171,21 +176,28 @@ public final class McpClient implements AutoCloseable {
 
     // ----------------------------------------------------------------- call --
 
-    McpReply call(McpTool tool, JsonObject args, Cancel cancel) throws IOException {
+    McpReply call(McpTool tool, JsonObject args, Cancel cancel, McpGrants grants)
+            throws IOException {
         String state = null;
-        boolean relisted = false;
         for (int repeats = 0; ; repeats++) {
             session.context.verify();
-            if (session.toolsChanged() || !tools.contains(tool))
+            cancel.check();
+            if (!grants.current()
+                    || !alive()
+                    || session.toolsChanged()
+                    || tools.stream().noneMatch(t -> t == tool))
                 throw new McpException(McpOffers.changed());
             JsonObject answer;
             try {
                 answer = send(tool, args, state, cancel);
+            } catch (McpOffer.Expired e) {
+                if (state != null) throw new McpException(McpOffers.changed());
+                throw e;
             } catch (HttpRefusal e) {
-                if (e.code != McpMessages.HEADER_MISMATCH || relisted) throw e;
-                relisted = true; // the server has changed the parameters of the tool
-                tool = relist(tool);
-                continue;
+                if (e.code != McpMessages.HEADER_MISMATCH) throw e;
+                session.invalidateTools();
+                if (state != null) throw new McpException(McpOffers.changed());
+                throw new McpOffer.Expired();
             }
             if (answer.has("error")) throw McpMessages.failure(answer);
             JsonObject result = McpMessages.object(answer, "result");
@@ -234,11 +246,5 @@ public final class McpClient implements AutoCloseable {
         tools = List.of();
         sessionId = java.util.UUID.randomUUID().toString();
         tools = list(System.currentTimeMillis() + LIST_MILLIS);
-    }
-
-    private McpTool relist(McpTool tool) throws IOException {
-        refresh();
-        if (!tools.contains(tool)) throw new McpException(McpOffers.changed());
-        return tool;
     }
 }

@@ -1,12 +1,14 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.engine.mcp;
 
+import yuphy.engine.api.Access;
 import yuphy.engine.api.CapabilityPolicy;
 import yuphy.engine.api.Host;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +26,41 @@ public final class McpServers {
     private final Host host;
     private final Map<String, Map<String, McpLink>> links = new LinkedHashMap<>();
 
+    private record Chat(String project, Path directory) {}
+
+    private final Map<Chat, McpGrants> chats = new LinkedHashMap<>();
+
+    public McpGrants grants(ProjectInfo project, Path directory, Access access) {
+        if (!CapabilityPolicy.current(host, project).manualServers()) {
+            revoke(project.key(), directory);
+            return null;
+        }
+        synchronized (chats) {
+            Chat chat = new Chat(project.key(), directory);
+            McpGrants prior = chats.get(chat);
+            if (prior != null && prior.access == access) return prior;
+            if (prior != null) prior.revoke();
+            McpGrants next = new McpGrants(access);
+            chats.put(chat, next);
+            return next;
+        }
+    }
+
+    /** Invalidates pending prompts too. Only touches in-memory state on the UI thread. */
+    public void revoke(String project, Path directory) {
+        synchronized (chats) {
+            chats.entrySet()
+                    .removeIf(entry -> {
+                        if (project != null && !project.equals(entry.getKey().project()))
+                            return false;
+                        if (directory != null && !directory.equals(entry.getKey().directory()))
+                            return false;
+                        entry.getValue().revoke();
+                        return true;
+                    });
+        }
+    }
+
     public McpServers(Host host) {
         this.host = host;
     }
@@ -36,6 +73,7 @@ public final class McpServers {
         try {
             servers = McpConfig.parse(host.mcpServers(), host.environment());
         } catch (IllegalArgumentException e) {
+            revoke(p.key(), null);
             return new McpOffers(
                     List.of(),
                     List.of(
@@ -166,11 +204,13 @@ public final class McpServers {
 
     /** The project is closed: its servers are not needed. */
     public synchronized void close(String projectKey) {
+        revoke(projectKey, null);
         Map<String, McpLink> gone = links.remove(projectKey);
         if (gone != null) for (McpLink l : gone.values()) l.close();
     }
 
     public synchronized void close() {
+        revoke(null, null);
         for (Map<String, McpLink> m : links.values()) for (McpLink l : m.values()) l.close();
         links.clear();
     }

@@ -81,6 +81,17 @@ final class McpSession implements McpChannel.Listener {
         if (c != null) c.close();
     }
 
+    boolean sameServer(McpSession other) {
+        return version.equals(other.version)
+                && modern == other.modern
+                && java.util.Objects.equals(implementation, other.implementation)
+                && instructions.equals(other.instructions);
+    }
+
+    void invalidateTools() {
+        toolsChanged = true;
+    }
+
     boolean toolsChanged() {
         return toolsChanged;
     }

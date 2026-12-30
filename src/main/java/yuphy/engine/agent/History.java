@@ -61,9 +61,7 @@ public final class History {
                 h.permissions.allowCommands();
             if (o.has("ratio")) h.ratio = Math.max(0.1, Math.min(1, o.get("ratio").getAsDouble()));
             if (o.has("writer")) h.writer = o.get("writer").getAsString();
-            if (o.has("allowedTools"))
-                for (JsonElement e : o.getAsJsonArray("allowedTools"))
-                    h.permissions.tools().add(e.getAsString());
+            // Legacy allowedTools belonged to an earlier connection and cannot be restored.
             if (o.has("skills"))
                 for (JsonElement e : o.getAsJsonArray("skills")) h.skills.add(e.getAsString());
             if (o.has("seen")) h.seen = o.getAsJsonObject("seen");
@@ -104,9 +102,7 @@ public final class History {
         JsonArray sk = new JsonArray();
         skills.forEach(sk::add);
         o.add("skills", sk);
-        JsonArray at = new JsonArray();
-        permissions.tools().forEach(at::add);
-        o.add("allowedTools", at);
+        o.add("allowedTools", new JsonArray());
         Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling("history.json.tmp");
         Files.write(tmp, Json.GSON.toJson(o).getBytes(StandardCharsets.UTF_8));

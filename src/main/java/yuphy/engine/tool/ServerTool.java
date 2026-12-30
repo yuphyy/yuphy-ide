@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import yuphy.engine.common.Json;
 import yuphy.engine.common.Lang;
 import yuphy.engine.common.Texts;
+import yuphy.engine.mcp.McpGrants;
 import yuphy.engine.mcp.McpOffer;
 import yuphy.engine.mcp.McpReply;
 
@@ -69,6 +70,10 @@ public final class ServerTool implements Tool {
 
     @Override
     public ToolResult run(ToolArguments a) {
+        return ToolResult.fail(yuphy.engine.mcp.McpOffers.changed());
+    }
+
+    public ToolResult runApproved(ToolArguments a, McpGrants grants) throws McpOffer.Expired {
         if (!offered()) return ToolResult.fail(yuphy.engine.mcp.McpOffers.changed());
         String server = offer.server().name(),
                 asked = a.json().isEmpty() ? "" : Json.pretty(a.json()) + "\n\n";
@@ -80,7 +85,7 @@ public final class ServerTool implements Tool {
                             + " user.");
         long started = System.currentTimeMillis();
         try {
-            McpReply r = offer.call(a.json(), context.cancel());
+            McpReply r = offer.call(a.json(), context.cancel(), grants);
             Path file = r.image() == null ? null : save(r.image(), r.mime());
             boolean seen =
                     file != null
@@ -107,6 +112,8 @@ public final class ServerTool implements Tool {
                     note,
                     asked + shown,
                     seen ? file : null);
+        } catch (McpOffer.Expired e) {
+            throw e;
         } catch (IOException e) {
             return new ToolResult(
                     "Error of the MCP server " + server + ": " + e.getMessage(),

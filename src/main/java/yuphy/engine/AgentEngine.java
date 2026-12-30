@@ -346,7 +346,16 @@ public final class AgentEngine implements AutoCloseable {
         host.projectChanged(p);
     }
 
+    public void revokeMcp(ProjectInfo p, String chat) {
+        servers.revoke(p.key(), chatDir(p, chat));
+    }
+
+    public void revokeMcp() {
+        servers.revoke(null, null);
+    }
+
     public void deleteChat(ProjectInfo p, String chat) throws IOException {
+        revokeMcp(p, chat);
         AnswerRun run = running.get(key(p, chat));
         if (run != null) run.stop();
         Folders.delete(chatDir(p, chat));

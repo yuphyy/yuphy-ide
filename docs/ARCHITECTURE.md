@@ -101,7 +101,7 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 The host supplies an immutable `CapabilityPolicy`. It can only narrow `Access`. A task workspace overrides an ordinary chat policy. `Agent` routes tool-free analysis before discovery. `TaskProvider` checks delegation. `Toolbox` filters definitions and `ToolCalls` verifies availability and arguments around approval. Unknown effects fail closed.
 
-`McpPage` passes the original project to `McpServers.check`. Both check and open reject protected contexts before creating a process or HTTP client. Manual chat connections recheck policy and configuration before I/O. `McpOffers` invalidates stale tools and instructions. A new connection or list revision invalidates remembered grants.
+`McpPage` passes the original project to `McpServers.check`. Both check and open reject protected contexts before creating a process or HTTP client. Manual chat connections recheck policy and configuration before I/O. `McpOffers` invalidates stale tools and instructions. A new connection or list revision invalidates remembered grants. `McpServers` holds `McpGrants` only in memory per project and chat. Workers share the same revocable scope. History cannot restore it. A rejected call can return to `ToolCalls` once for fresh discovery, an exact comparison and a new access decision. A timeout or an incomplete response never triggers this retry.
 
 `McpPolicy` is a contract for a future bounded local adapter. A request, independent evidence and one-use consent must match exactly. No current server supplies that evidence. See the [access matrix and limits](context/security.md#mcp-и-границы-действий).
 

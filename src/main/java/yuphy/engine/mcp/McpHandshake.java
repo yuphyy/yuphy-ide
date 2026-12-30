@@ -18,7 +18,6 @@ import java.util.concurrent.ExecutionException;
  */
 final class McpHandshake {
     private static final long PROBE_MILLIS = 4_000;
-    private static final long RENEWAL_MILLIS = 30_000;
 
     private final McpSession session;
     private final McpContext context;
@@ -103,14 +102,7 @@ final class McpHandshake {
     // ------------------------------------------------------ a remote server --
 
     private void remote() throws IOException {
-        HttpChannel channel =
-                session.use(
-                        new HttpChannel(
-                                context,
-                                session,
-                                c ->
-                                        initialized(
-                                                c.answer(initialize(), Map.of(), RENEWAL_MILLIS))));
+        HttpChannel channel = session.use(new HttpChannel(context, session));
         try {
             if (discovered(
                     session.answer(
