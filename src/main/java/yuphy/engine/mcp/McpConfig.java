@@ -72,7 +72,15 @@ public final class McpConfig {
      * @throws IllegalArgumentException with a message for the user
      */
     public static List<Server> parse(String text, Map<String, String> env) {
-        if (text == null || text.isBlank()) return List.of();
+        return parse(text, env, null);
+    }
+
+    public static List<String> names(String text) {
+        return List.copyOf(entries(text).keySet());
+    }
+
+    private static JsonObject entries(String text) {
+        if (text == null || text.isBlank()) return new JsonObject();
         JsonObject root;
         try {
             root = JsonParser.parseString(text).getAsJsonObject();
@@ -90,8 +98,13 @@ public final class McpConfig {
                     Lang.t(
                             "mcpServers must be an object: server name → settings.",
                             "mcpServers должен быть объектом: имя сервера → настройки."));
+        return in.getAsJsonObject();
+    }
+
+    static List<Server> parse(String text, Map<String, String> env, String selected) {
         List<Server> out = new ArrayList<>();
-        for (Map.Entry<String, JsonElement> e : in.getAsJsonObject().entrySet()) {
+        for (Map.Entry<String, JsonElement> e : entries(text).entrySet()) {
+            if (selected != null && !e.getKey().equals(selected)) continue;
             if (!e.getValue().isJsonObject())
                 throw new IllegalArgumentException(
                         Lang.t("Server “", "Сервер «")

@@ -190,8 +190,8 @@ private fun CreateTask(board: TaskBoard) {
     )
     Label(
         tr(
-            "Choose chat permissions before sending. For bb, approve the specification and open Details. MCP is unavailable. Shell commands are not sandboxed.",
-            "Перед отправкой выберите права в чате. Для bb утвердите ТЗ и откройте подробности. MCP недоступен. Команды оболочки работают без песочницы.",
+            "Choose chat permissions before sending. For bb, approve the specification and open Details. Local MCP reads a page from a commit. Shell commands are not sandboxed.",
+            "Перед отправкой выберите права в чате. Для bb утвердите ТЗ и откройте подробности. Локальный MCP читает страницу из коммита. Команды оболочки работают без песочницы.",
         ),
         color = c.mute,
     )

@@ -22,6 +22,7 @@ import yuphy.engine.llm.LlmClientTest;
 import yuphy.engine.mcp.McpConsentTest;
 import yuphy.engine.mcp.McpPolicyTest;
 import yuphy.engine.mcp.McpTest;
+import yuphy.engine.mcp.TaskMcpTest;
 import yuphy.engine.process.CommandEnvironmentTest;
 import yuphy.engine.skill.SkillsTest;
 import yuphy.engine.testing.Fixtures;
@@ -57,6 +58,7 @@ public final class EngineTests {
         SkillsTest.run();
         McpTest.run();
         McpConsentTest.run();
+        TaskMcpTest.run();
         McpPolicyTest.run();
         CommitTest.run();
         CommitSecretsTest.run();
