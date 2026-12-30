@@ -8,6 +8,7 @@ import static yuphy.engine.testing.TestRun.test;
 import com.google.gson.JsonObject;
 
 import yuphy.engine.api.AgentEvents;
+import yuphy.engine.common.Lang;
 import yuphy.engine.llm.EndpointFactory;
 import yuphy.engine.llm.LlmException;
 import yuphy.engine.llm.ProviderProfile;
@@ -29,6 +30,29 @@ public final class ToolBatchTest {
     private static final String CALL = call("Write", "w", 0, WRITE);
 
     public static void run() {
+        test(
+                "tool errors stay in the protocol language while the notice follows the UI",
+                () -> {
+                    String original = Lang.russian() ? "ru" : "en";
+                    try {
+                        for (String language : List.of("ru", "en"))
+                            try (Lab lab = new Lab()) {
+                                Lang.set(language);
+                                lab.api.then(chunks(delta(CALL), finish("length")), text("done"));
+                                lab.ask("try");
+                                has(lab.api.sent(1), "length limit");
+                                String notice = Lang.t("length limit", "лимитом токенов");
+                                check(
+                                        lab.any(
+                                                "notice",
+                                                e -> e.get("text").getAsString().contains(notice)),
+                                        "missing local notice");
+                                untouched(lab);
+                            }
+                    } finally {
+                        Lang.set(original);
+                    }
+                });
         test(
                 "ACE-46: two reads retain their IDs, outcome, schema and adapter",
                 () -> {

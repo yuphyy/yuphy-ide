@@ -53,11 +53,11 @@ final class ToolCalls {
 
     boolean accepted(
             JsonArray offered, ModelReply reply, List<JsonObject> arguments, History history) {
-        String reason =
+        var reason =
                 batch.check(context, tools, offered, reply, arguments, history.messages.getLast());
         if (reason == null) return true;
-        progress.notice(reason);
-        for (var call : reply.calls) history.toolResult(call.id(), reason);
+        progress.notice(reason.notice());
+        for (var call : reply.calls) history.toolResult(call.id(), reason.message());
         return false;
     }
 

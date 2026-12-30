@@ -15,7 +15,7 @@ import yuphy.engine.tool.ToolResult;
 import yuphy.engine.tool.Toolbox;
 
 import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +24,7 @@ import java.util.Set;
 /** One ledger per answer in one task. Never a catalogue or an authorization to run a tool. */
 final class ToolBatch {
     private static final Set<String> READS = Set.of("Read", "Glob", "Grep");
-    private final Set<String> seen = new HashSet<>();
+    private final Map<String, String> seen = new HashMap<>();
     private final Map<String, Receipt> receipts = new LinkedHashMap<>();
 
     record Receipt(String id, String adapter, String schema, Tool.Effect effect, Outcome outcome) {}
@@ -40,7 +40,14 @@ final class ToolBatch {
         return List.copyOf(receipts.values());
     }
 
-    String check(
+    /** Agent protocol messages stay in English independently of the UI locale. */
+    record Rejection(String message, String russian) {
+        String notice() {
+            return Lang.t(message, russian);
+        }
+    }
+
+    Rejection check(
             AnswerContext context,
             Toolbox box,
             JsonArray offered,
@@ -52,22 +59,33 @@ final class ToolBatch {
                 || "content_filter".equals(reply.finish)
                 || arguments.contains(null))
             return reply.cutOff()
-                    ? Lang.t("The call reached the length limit.", "Вызов обрезан лимитом токенов.")
-                    : Lang.t(
+                    ? new Rejection(
+                            "The call reached the length limit. Split the work into smaller parts.",
+                            "Вызов обрезан лимитом токенов.")
+                    : new Rejection(
                             "Incomplete tool request. No actions taken.",
                             "Неполный вызов инструмента. Действий не было.");
-        Set<String> ids = new HashSet<>();
-        for (var call : reply.calls)
-            if (call.id().isBlank() || !ids.add(call.id()) || seen.contains(call.id()))
-                return Lang.t(
+        Map<String, String> ids = new HashMap<>();
+        for (var call : reply.calls) {
+            String signature = ProviderProfile.revision(call.name() + "\n" + call.arguments());
+            if (signature.equals(seen.get(call.id())))
+                return new Rejection(
+                        "You have already made exactly this call. Reuse its result instead of"
+                            + " replaying it.",
+                        "Такой вызов уже был. Повторное действие отменено.");
+            if (call.id().isBlank()
+                    || ids.put(call.id(), signature) != null
+                    || seen.containsKey(call.id()))
+                return new Rejection(
                         "Duplicate or missing call ID.", "Повторяющийся или пустой ID вызова.");
+        }
         // Legacy chat supports provider aliases, coercion, and ordered multi-edit replies.
         if (context.budget() == null) {
-            seen.addAll(ids);
+            seen.putAll(ids);
             return null;
         }
         if (reply.generatedCallIds || !"tool_calls".equals(reply.finish))
-            return Lang.t(
+            return new Rejection(
                     "The provider did not complete the tool request.",
                     "Провайдер не завершил вызов инструмента.");
         var pending = new LinkedHashMap<String, Receipt>();
@@ -82,15 +100,15 @@ final class ToolBatch {
                     || !box.available(tool)
                     || !schema.equals(
                             tool.definition().getAsJsonObject("function").get("parameters")))
-                return Lang.t(
+                return new Rejection(
                         "This tool was not offered.", "Этот инструмент недоступен для запроса.");
             if (!new ToolArguments(arguments.get(i)).conforms(call.arguments(), schema))
-                return Lang.t(
+                return new Rejection(
                         "Tool arguments do not match the schema.",
                         "Аргументы не соответствуют схеме инструмента.");
             if (reply.calls.size() > 1
                     && (tool.effect() != Tool.Effect.NOTHING || !READS.contains(call.name())))
-                return Lang.t(
+                return new Rejection(
                         "Only independent reads can run together.",
                         "Вместе можно выполнить только независимые чтения.");
             pending.put(
@@ -103,11 +121,11 @@ final class ToolBatch {
                             Outcome.UNKNOWN));
         }
         if (!context.budget().canReport(minimumBytes(assistant, reply)))
-            return Lang.t(
+            return new Rejection(
                     "No authorized follow-up request.",
                     "Нет разрешённого запроса для передачи результата.");
         // Claim all IDs before the first effect, even if execution is interrupted.
-        seen.addAll(ids);
+        seen.putAll(ids);
         receipts.putAll(pending);
         return null;
     }
