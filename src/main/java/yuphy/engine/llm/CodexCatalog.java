@@ -127,7 +127,59 @@ public final class CodexCatalog {
         return List.copyOf(visible.values());
     }
 
-    private static boolean validId(String id) {
+    /** A typed spelling may match one slug. Never guess between distinct case-sensitive IDs. */
+    public static CodexModel find(String id, List<CodexModel> catalog) {
+        if (!CodexCli.validModel(id)) return null;
+        CodexModel candidate = null;
+        boolean ambiguous = false;
+        for (var entry : catalog) {
+            if (entry.id().equals(id)) return entry;
+            if (entry.id().equalsIgnoreCase(id)) {
+                if (candidate != null) ambiguous = true;
+                candidate = entry;
+            }
+        }
+        return ambiguous ? null : candidate;
+    }
+
+    public static boolean accepts(String id, List<CodexModel> catalog, String effort) {
+        if (effort == null || effort.isBlank()) return true;
+        if (Provider.CODEX_DEFAULT.equals(id) || !CodexCli.validEffort(effort)) return false;
+        var entry = find(id, catalog);
+        return entry == null || entry.efforts().contains(effort);
+    }
+
+    public static List<Efforts.Choice> choices(
+            String id, List<CodexModel> catalog, String inherited) {
+        if (Provider.CODEX_DEFAULT.equals(id) || id.isBlank())
+            return List.of(new Efforts.Choice("", Lang.t("Auto", "Авто")));
+        var entry = find(id, catalog);
+        if (entry != null) {
+            var options = Efforts.choices(id, "", catalog);
+            if (entry.efforts().contains(inherited))
+                options.set(0, new Efforts.Choice("", inheritedLabel(inherited)));
+            return options;
+        }
+        // An unknown manual ID has no advertised capabilities. Label raw CLI overrides as such.
+        var options = new java.util.ArrayList<Efforts.Choice>();
+        String selected =
+                inherited.isBlank() || !accepts(id, catalog, inherited)
+                        ? Lang.t("Auto", "Авто")
+                        : inheritedLabel(inherited);
+        options.add(new Efforts.Choice("", selected));
+        for (String value : Efforts.ALL)
+            if (CodexCli.validEffort(value))
+                options.add(
+                        new Efforts.Choice(
+                                value, Lang.t("Manual · ", "Вручную · ") + Efforts.label(value)));
+        return List.copyOf(options);
+    }
+
+    private static String inheritedLabel(String value) {
+        return Lang.t("Inherit · ", "По настройкам · ") + Efforts.label(value);
+    }
+
+    public static boolean validId(String id) {
         return CodexCli.validModel(id)
                 && !Provider.CODEX_DEFAULT.equals(id)
                 && !Secrecy.hasSecret(id);

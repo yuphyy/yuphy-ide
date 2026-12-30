@@ -139,8 +139,7 @@ data class Settings(
             connections()
                 .firstOrNull { it.id == id && it.ready }
                 ?.let { c ->
-                    if (model.isEmpty() || c.models().any { it.id() == model })
-                        ModelRef(id, model, effort)
+                    if (model.isEmpty() || c.retains(model)) ModelRef(id, model, effort)
                     else ModelRef(id, "", "")
                 }
 
@@ -219,7 +218,7 @@ data class Settings(
                         m.purpose,
                         m.instructions,
                         c?.id ?: "",
-                        m.model.takeIf { x -> c != null && c.models().any { it.id() == x } } ?: "",
+                        m.model.takeIf { x -> c != null && c.retains(x) } ?: "",
                         m.effort,
                     )
                 },

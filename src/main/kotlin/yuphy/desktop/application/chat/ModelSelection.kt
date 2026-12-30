@@ -121,10 +121,7 @@ class ModelSelection(
      * answers.
      */
     val modelId: String
-        get() =
-            connection.let { c ->
-                if (c.models().any { it.id() == model }) model else c.model.trim()
-            }
+        get() = connection.let { c -> if (c.retains(model)) model else c.model.trim() }
 
     /** The agent of bb that answers here, in the words of bb. */
     val bbAgent: String
@@ -214,6 +211,12 @@ class ModelSelection(
     internal fun assignedModel(key: String): ModelChoice? {
         val place = key.substringBefore('/')
         val id = key.substringAfter('/', "")
+        if (
+            settings.connections().none {
+                it.id == place && it.models().any { option -> option.id() == id }
+            }
+        )
+            return null
         return settings
             .modelMenu(place, id)
             .firstOrNull { it.connection.id == place && it.actual == id }
@@ -263,9 +266,10 @@ class ModelSelection(
         grant = null
         if (scope.taskId != null && (provider != choice.connection || model != choice.model))
             conversations.current?.let(revokeMcp)
+        val changed = provider != choice.connection || model != choice.model
         provider = choice.connection
         model = choice.model
-        choose(effort = effort)
+        choose(effort = if (changed && connection.codex && bb == null) "" else effort)
     }
 
     /** The first choice for work that is only possible on this computer. */

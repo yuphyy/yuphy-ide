@@ -13,7 +13,6 @@ import yuphy.engine.api.TeamSetup;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
 import yuphy.engine.common.Texts;
-import yuphy.engine.llm.Efforts;
 import yuphy.engine.llm.Endpoint;
 import yuphy.engine.llm.EndpointFactory;
 import yuphy.engine.llm.LlmException;
@@ -397,11 +396,8 @@ public final class Team {
                                 "Выберите этому агенту модель в настройках команды."));
             endpoint =
                     endpoint.withEffort(
-                            Efforts.pick(
-                                    endpoint.model(),
-                                    config.codexModels(),
-                                    r.effort(),
-                                    endpoint.effort()));
+                            EndpointFactory.reasoning(
+                                    config, endpoint.model(), r.effort(), endpoint.effort()));
         } else {
             ModelConnection c = context.host().connection(r.connection());
             config = c.config().allowing(config.access());
@@ -412,7 +408,7 @@ public final class Team {
                             config,
                             c.key().get(),
                             model,
-                            Efforts.pick(model, config.codexModels(), r.effort(), config.effort()));
+                            EndpointFactory.reasoning(config, model, r.effort(), config.effort()));
         }
         if (r.helps()) config = config.allowing(Access.READ);
         History history =

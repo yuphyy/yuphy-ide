@@ -22,7 +22,6 @@ import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
 import yuphy.engine.common.Texts;
 import yuphy.engine.file.Folders;
-import yuphy.engine.llm.Efforts;
 import yuphy.engine.llm.Endpoint;
 import yuphy.engine.llm.EndpointFactory;
 import yuphy.engine.llm.LlmException;
@@ -137,11 +136,8 @@ public final class AgentEngine implements AutoCloseable {
                                     settings,
                                     connection.key().get(),
                                     model,
-                                    Efforts.pick(
-                                            model,
-                                            settings.codexModels(),
-                                            q.effort(),
-                                            settings.effort()));
+                                    EndpointFactory.reasoning(
+                                            settings, model, q.effort(), settings.effort()));
                     Agent agent =
                             new Agent(
                                     new AnswerContext(

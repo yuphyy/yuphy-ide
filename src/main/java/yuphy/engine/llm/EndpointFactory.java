@@ -10,6 +10,26 @@ import yuphy.engine.common.Lang;
 public final class EndpointFactory {
     private EndpointFactory() {}
 
+    /** A stale explicit choice needs attention. Only a compatible default may be inherited. */
+    public static String reasoning(AgentConfig cfg, String model, String selected, String inherited)
+            throws LlmException {
+        if (!Provider.CODEX.equals(cfg.baseUrl()))
+            return Efforts.pick(model, cfg.codexModels(), selected, inherited);
+        if (selected == null || selected.isBlank())
+            return inherited != null && CodexCatalog.accepts(model, cfg.codexModels(), inherited)
+                    ? inherited
+                    : "";
+        if (!CodexCatalog.accepts(model, cfg.codexModels(), selected))
+            throw new LlmException(
+                    LlmException.Kind.CONFIG,
+                    Lang.t(
+                            "The selected Codex reasoning level is unavailable. Choose Auto or"
+                                    + " another level.",
+                            "Выбранный уровень размышления Codex недоступен. Выберите «Авто» или"
+                                    + " другой уровень."));
+        return selected;
+    }
+
     /** Puts the settings together; the mistakes in them become messages for the user. */
     public static Endpoint create(AgentConfig cfg, String key, String model, String effort)
             throws LlmException {
@@ -27,8 +47,9 @@ public final class EndpointFactory {
                             "The model is not set. Enter the model name in the settings.",
                             "Не указана модель. Введите Model URI в настройках."));
         if (Provider.CODEX.equals(url)) {
-            if (cfg.codexModels().stream().anyMatch(entry -> entry.id().equals(model)))
-                effort = Efforts.pick(model, cfg.codexModels(), effort);
+            effort = reasoning(cfg, model, effort, "");
+            var entry = CodexCatalog.find(model, cfg.codexModels());
+            if (entry != null) model = entry.id();
             return new Endpoint(url, "", model, effort, 0, "", new JsonObject());
         }
         return new Endpoint(

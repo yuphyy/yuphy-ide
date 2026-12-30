@@ -42,6 +42,11 @@ internal data class Reviewer(
                     .joinToString(" · ")
             )
 
+    fun accepts(level: String) =
+        if (connection.codex)
+            CodexCatalog.accepts(model, connection.codexModels, level.ifBlank { role.effort() })
+        else level.isBlank()
+
     fun instructions(): String {
         check(role.reviews())
         val language = tr("English", "Russian")
@@ -217,6 +222,7 @@ internal fun Reviewer.requestText(
     data: String,
     cancel: Cancel,
     usage: (Long?) -> Unit = {},
+    effort: String = "",
 ): String {
     val privacy = ReviewPrivacy(app)
     check(data.length <= 48000 && privacy.safe(data) && privacy.safe(rules))
@@ -228,14 +234,21 @@ internal fun Reviewer.requestText(
             settings.config(connection),
             key,
             model,
-            role.effort().ifBlank { connection.effort },
+            if (connection.codex)
+                EndpointFactory.reasoning(
+                    settings.config(connection),
+                    model,
+                    effort.ifBlank { role.effort() },
+                    connection.effort,
+                )
+            else role.effort().ifBlank { connection.effort },
         )
     // No provider-specific tool, prompt or model overrides on this restricted channel.
     val restricted =
         Endpoint(
             endpoint.baseUrl(),
             endpoint.key(),
-            model,
+            endpoint.model(),
             endpoint.effort(),
             endpoint.maxTokens(),
             endpoint.extraHeaders(),

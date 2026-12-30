@@ -100,11 +100,16 @@ internal class DevelopmentChecks(private val app: AppServices, private val trees
         return matrix
     }
 
-    fun review(target: Reviewer, matrix: Matrix, usage: (Long?) -> Unit): Matrix {
+    fun review(
+        target: Reviewer,
+        matrix: Matrix,
+        effort: String = "",
+        usage: (Long?) -> Unit,
+    ): Matrix {
         val task = matrix.revision.task
         val client = SpecAssistant(app, trees)
         val preview = client.review(target, matrix)
-        val result = client.send(preview, usage)
+        val result = client.send(preview, usage, effort)
         val current = checkNotNull(SpecificationChecks(app, trees).matrix(task)) { changedSpec }
         check(
             !current.dirty &&

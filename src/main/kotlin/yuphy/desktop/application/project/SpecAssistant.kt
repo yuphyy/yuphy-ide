@@ -191,7 +191,7 @@ internal class SpecAssistant(private val app: AppServices, private val trees: Ta
         )
     }
 
-    fun send(preview: SpecPreview, usage: (Long?) -> Unit = {}): AdviceResult {
+    fun send(preview: SpecPreview, usage: (Long?) -> Unit = {}, effort: String = ""): AdviceResult {
         check(preview.claim()) { changedSpec }
         val m = preview.matrix
         val kind = if (preview.worker) "worker" else "review"
@@ -219,7 +219,14 @@ internal class SpecAssistant(private val app: AppServices, private val trees: Ta
         }
         try {
             val raw =
-                preview.model.requestText(app, preview.rules, preview.data, trees.cancel, usage)
+                preview.model.requestText(
+                    app,
+                    preview.rules,
+                    preview.data,
+                    trees.cancel,
+                    usage,
+                    effort,
+                )
             val rows = adviceRows(raw)
             if (m == null) {
                 val suggestions =

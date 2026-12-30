@@ -126,9 +126,8 @@ public final class Efforts {
     }
 
     public static Levels of(String model, List<CodexModel> catalog) {
-        for (CodexModel entry : catalog)
-            if (entry.id().equals(model))
-                return new Levels(entry.efforts(), entry.standard(), Switch.FIXED, true);
+        CodexModel entry = CodexCatalog.find(model, catalog);
+        if (entry != null) return new Levels(entry.efforts(), entry.standard(), Switch.FIXED, true);
         return of(model);
     }
 
