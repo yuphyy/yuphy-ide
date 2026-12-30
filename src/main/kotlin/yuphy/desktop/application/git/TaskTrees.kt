@@ -360,11 +360,23 @@ class TaskTrees(
     /** An open editor, terminal or agent can still write. Only remove a closed project. */
     fun remove(task: WorkTask, confirmed: Boolean) {
         check(confirmed) { tr("Confirm removal first", "Подтвердите удаление") }
-        app.projects.whileClosed(task.dir) {
-            verify(task)
-            clean(task.dir, ignored = true)
-            run(task.origin, "worktree", "remove", "--", task.path)
+        app.projects.whileClosed(task.dir) { removeClosed(task) }
+    }
+
+    internal fun removeClosed(task: WorkTask) {
+        verify(task)
+        clean(task.dir, ignored = true)
+        run(task.origin, "worktree", "remove", "--", task.path)
+        try {
             Files.delete(receipt(task.id))
+        } catch (failure: java.io.IOException) {
+            throw IllegalStateException(
+                tr(
+                    "Folder removed. Check the remaining task record in task-links.",
+                    "Папка удалена. Проверьте оставшуюся запись в task-links.",
+                ),
+                failure,
+            )
         }
     }
 }

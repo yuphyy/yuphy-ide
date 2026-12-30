@@ -34,7 +34,7 @@ internal fun TaskWindow(app: App, w: Workspace) {
                             if (board.trials.shown) board.trials.open() else board.show(w)
                         }
                     Action(
-                        if (board.specs.editor != null) tr("Back", "Назад")
+                        if (board.specs.editor != null || board.action != null) tr("Back", "Назад")
                         else tr("Close", "Закрыть"),
                         small = true,
                     ) {
@@ -58,6 +58,7 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 Modifier.fillMaxWidth()
                     .verticalScroll(
                         key(
+                            board.action,
                             board.creating,
                             board.review?.task?.id,
                             board.showOverlaps,
@@ -76,7 +77,9 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 if (owner != null) {
                     val review = board.review
                     val editor = board.specs.editor
-                    if (editor != null) SpecificationWindow(editor)
+                    val action = board.action
+                    if (action != null) TaskManagement(board, action)
+                    else if (editor != null) SpecificationWindow(editor)
                     else if (board.trials.shown) TrialWindow(board)
                     else if (review != null) ReviewTask(app, review)
                     else if (board.creating) CreateTask(board)
@@ -224,7 +227,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                 Label(
                     tr("Archived", "В архиве") +
                         "  ·  " +
-                        Secrecy.mask(job.title) +
+                        Secrecy.mask(board.name(job)) +
                         "  ·  " +
                         job.id.take(8),
                     color = c.mute,
@@ -236,6 +239,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                 ) {
                     board.archive(job, false)
                 }
+                TaskMenu(board, job)
             }
         }
         return
@@ -253,9 +257,9 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             else -> c.accent
         }
     Card(c.line) {
-        Row {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Label(
-                chat?.title ?: job.title,
+                Secrecy.mask(board.name(job)),
                 Modifier.weight(1f),
                 weight = FontWeight.SemiBold,
                 size = 15.sp,
@@ -278,6 +282,8 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                     if (blocked) c.warn else if (outcome == TaskOutcome.REJECTED) c.bad else tone,
                 weight = FontWeight.SemiBold,
             )
+            Spacer(Modifier.width(8.dp))
+            TaskMenu(board, job)
         }
         Label(Secrecy.mask(job.goal), lines = if (details) 30 else 2)
         val answer = chat?.messages?.lastOrNull { it.byAgent }
@@ -389,39 +395,6 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             if (bound != null) BbRunStatus(app, job, bound)
             if (bound?.open != true && row.problem == null && live?.answers?.busy != true)
                 BbFolderPanel(app, job)
-            if (bound?.open != true && live == null && board.removing != job)
-                Action(tr("Archive task", "В архив"), small = true, enabled = !board.busy) {
-                    board.archive(job, true)
-                }
-            if (live != null)
-                Action(
-                    tr("Close task folder", "Закрыть папку задачи"),
-                    enabled = !board.busy && !live.inUse,
-                    small = true,
-                ) {
-                    board.close()
-                    app.closeProject(live)
-                }
-            else if (bound?.open == true) return@Card
-            else if (board.removing != job)
-                Action(tr("Remove folder…", "Удалить папку…"), enabled = enabled, small = true) {
-                    board.removing = job
-                }
-            else {
-                Label(
-                    tr(
-                        "Remove this clean folder? The branch and saved chat data will remain.",
-                        "Удалить эту чистую папку? Ветка и сохранённые данные чата останутся.",
-                    ),
-                    color = c.warn,
-                )
-                WrapRow {
-                    Action(tr("Confirm removal", "Подтвердить удаление"), enabled = enabled) {
-                        board.remove(job)
-                    }
-                    Action(tr("Cancel", "Отмена")) { board.removing = null }
-                }
-            }
         }
     }
 }

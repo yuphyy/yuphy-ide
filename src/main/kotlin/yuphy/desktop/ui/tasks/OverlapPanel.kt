@@ -76,7 +76,7 @@ internal fun OverlapHint(board: TaskBoard, task: WorkTask) {
         val summary =
             if (first == null) tr("Check Git", "Проверьте Git")
             else
-                first.other(task).title +
+                Secrecy.mask(board.name(first.other(task))) +
                     "  ·  " +
                     display(first.actual.firstOrNull() ?: first.planned.first())
         Label(summary, Modifier.weight(1f), lines = 1, size = 12.sp)
@@ -136,7 +136,7 @@ internal fun OverlapPanel(board: TaskBoard) {
             ),
             color = c.warn,
         )
-        for (task in report.unknown) Note(task.title + "  ·  " + task.branch)
+        for (task in report.unknown) Note(Secrecy.mask(board.name(task)) + "  ·  " + task.branch)
     }
     if (report.pairs.isEmpty() && report.unknown.isEmpty())
         Label(OverlapStatus.NONE.label(), weight = FontWeight.SemiBold)
@@ -169,9 +169,13 @@ internal fun OverlapPanel(board: TaskBoard) {
                 ) { path ->
                     when {
                         path in report.paths[pair.first].orEmpty() ->
-                            pair.first.title + "  ·  " + tr("changed", "есть правки")
+                            Secrecy.mask(board.name(pair.first)) +
+                                "  ·  " +
+                                tr("changed", "есть правки")
                         path in report.paths[pair.second].orEmpty() ->
-                            pair.second.title + "  ·  " + tr("changed", "есть правки")
+                            Secrecy.mask(board.name(pair.second)) +
+                                "  ·  " +
+                                tr("changed", "есть правки")
                         else -> tr("Both plans", "В обоих планах")
                     }
                 }
@@ -185,7 +189,7 @@ private fun RowScope.Participant(board: TaskBoard, task: WorkTask, tint: Color) 
         Modifier.weight(1f).background(c.raise, round(8)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Label(task.title, weight = FontWeight.SemiBold, lines = 2)
+        Label(Secrecy.mask(board.name(task)), weight = FontWeight.SemiBold, lines = 2)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),

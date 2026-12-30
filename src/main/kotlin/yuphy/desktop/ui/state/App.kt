@@ -182,7 +182,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     internal fun requestExit(finish: () -> Unit) =
         closing.request(open.values.toList(), finish = finish)
 
-    fun closeProject(workspace: Workspace) {
+    fun closeProject(workspace: Workspace, closed: () -> Unit = {}) {
         if (workspace.scope.taskId != null && workspace.inUse)
             return flash(
                 tr(
@@ -197,6 +197,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
             if (sharing.owner === workspace) sharing.close()
             open.values.remove(workspace)
             if (project === workspace) project = projects.lastOrNull()
+            closed()
         }
     }
 

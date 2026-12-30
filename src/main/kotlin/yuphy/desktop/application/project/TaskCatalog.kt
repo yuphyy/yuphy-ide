@@ -66,9 +66,20 @@ internal fun taskStatus(
 
 /** The board has no history store. Closed projects are read without registering them as open. */
 internal class TaskCatalog(private val app: AppServices) {
+    fun historyPath(task: WorkTask): Path =
+        app.dataDir().resolve(app.projects.describe(task.dir).key()).resolve("state.json")
+
+    fun requireFinished(task: WorkTask) {
+        check(history(task).chats.none { chat -> chat.messages.any { it.bbTask?.open == true } }) {
+            tr(
+                "Check the unfinished bb run in the task chat first.",
+                "Сначала проверьте незавершённый запуск bb в чате задачи.",
+            )
+        }
+    }
+
     fun history(task: WorkTask): ChatState {
-        val key = app.projects.describe(task.dir).key()
-        val file = app.dataDir().resolve(key).resolve("state.json")
+        val file = historyPath(task)
         if (Files.notExists(file)) return ChatState()
         val state = ChatJson.read(Files.readString(file))
         check(state.chats.all { it.id == task.id } && state.chats.size <= 1) {

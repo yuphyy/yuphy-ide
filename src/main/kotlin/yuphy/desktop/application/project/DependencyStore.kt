@@ -25,6 +25,7 @@ internal class DependencyStore(private val app: AppServices, owner: Path) {
             if (Files.notExists(file)) return TaskDependencies()
             try {
                 val data = Gson().fromJson(Files.readString(file), TaskDependencies::class.java)
+                check(data.names.all { (id, name) -> id.isNotBlank() && name.isNotBlank() })
                 check(data.archived.none { it.isBlank() })
                 check(
                     data.links.all {
@@ -78,11 +79,23 @@ internal class DependencyStore(private val app: AppServices, owner: Path) {
         return update { it.remove(link) }
     }
 
+    /** Display aliases must not change the immutable task signed into approved specifications. */
+    fun rename(trees: TaskTrees, task: WorkTask, title: String): TaskDependencies {
+        local(task)
+        val name = title.trim()
+        require(name.length in 1..120 && name.none { it.isISOControl() }) {
+            tr("Enter a name of up to 120 characters.", "Введите название до 120 символов.")
+        }
+        check(trees.read(task.id) == task)
+        return update { it.copy(names = it.names + (task.id to name)) }
+    }
+
     fun archive(trees: TaskTrees, task: WorkTask, archived: Boolean): TaskDependencies {
         local(task)
         check(trees.read(task.id) == task)
         var saved: TaskDependencies? = null
         app.projects.whileClosed(task.dir) {
+            if (archived) TaskCatalog(app).requireFinished(task)
             saved = update {
                 it.copy(archived = if (archived) it.archived + task.id else it.archived - task.id)
             }

@@ -27,7 +27,7 @@ internal fun ReviewTask(app: App, view: TaskDiff) {
         }
         Action(tr("Compare again", "Сравнить заново"), enabled = !board.busy) { board.inspect(t) }
     }
-    Label(chat?.title ?: t.title, weight = FontWeight.Bold)
+    Label(yuphy.engine.common.Secrecy.mask(board.name(t)), weight = FontWeight.Bold)
     Label(tr("Compared with base", "Сравнение с основой") + "  " + t.base, color = c.mute)
     val from = t.branch + "  (" + view.source.take(12) + ")"
     val to = view.targetBranch + "  (" + view.target.take(12) + ")"
@@ -54,32 +54,8 @@ internal fun ReviewTask(app: App, view: TaskDiff) {
                     ),
                     color = c.accent,
                 )
-                if (live != null)
-                    Action(tr("Close task folder", "Закрыть папку задачи"), enabled = !board.busy) {
-                        board.close()
-                        app.closeProject(live)
-                    }
-                else if (board.removing != t)
-                    Action(tr("Remove folder…", "Удалить папку…"), enabled = !board.busy) {
-                        board.removing = t
-                    }
-                else {
-                    Label(
-                        tr(
-                            "Only this folder will be removed. The branch will remain.",
-                            "Будет удалена только эта папка. Ветка сохранится.",
-                        ) + "\n" + t.path,
-                        color = c.warn,
-                    )
-                    WrapRow {
-                        Action(
-                            tr("Confirm removal", "Подтвердить удаление"),
-                            enabled = !board.busy,
-                        ) {
-                            board.remove(t)
-                        }
-                        Action(tr("Cancel", "Отмена")) { board.removing = null }
-                    }
+                Action(tr("Remove folder…", "Удалить папку…"), enabled = !board.busy) {
+                    board.manage(t, yuphy.desktop.ui.state.Management.DELETE)
                 }
             }
             view.paths.isEmpty() -> Label(tr("No changes", "Изменений нет"))
