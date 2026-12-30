@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.9.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.9.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.1) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.0/yuphy-ide-1.9.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.1/yuphy-ide-1.9.1.tgz
 yuphy .
 ```
 
@@ -336,9 +336,10 @@ A running command finishes before the agent receives your clarification. Attachm
 #### Codex CLI
 
 1. Install the official CLI with `npm install -g @openai/codex` or use an existing installation. Run `codex login` in a terminal, then check `codex login status`. Restart the IDE if it was already running during installation.
-2. In **Settings → Models**, add a model and choose **Codex CLI** as the provider. Click **Load models** and pick an entry. You can also keep `default` or enter an exact model ID. Loading the list runs `codex debug models` without sending a chat message.
-3. Save to use the list and supported thinking levels in chat. After a CLI update or account switch, click **Refresh**. The list can include built-in entries. Your account determines what actually runs. Models listed by a bb server belong to that separate connection.
+2. In **Settings → Models**, add a model and choose **Codex CLI**. This checks sign-in and reads the catalog with `codex debug models` without sending a chat message. Choose a model from the list or enter an ID. With `default`, the CLI chooses the model and reasoning.
+3. Save and open the model menu below the chat input. **Refresh Codex CLI models** updates the saved list for that connection. You can also refresh in settings. The list may include built-in entries. Your account determines what actually runs. Models on bb are separate.
 4. **Check the connection** sends a short request using your Codex allowance. Save and select the model below the chat input. Try “Explain this project” with read-only access.
+5. Choose a listed model to see its reasoning levels. For a manual ID outside the catalog, levels marked **Manual** are unverified. Under **Execution**, the worker and automatic reviewer can use different levels. Save the choices for the task or project.
 
 ![Settings → Models with Codex CLI selected, the default model and the Check the connection button](docs/screenshots/codex.png)
 
@@ -701,7 +702,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.9.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.9.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.1) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -724,7 +725,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.0/yuphy-ide-1.9.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.1/yuphy-ide-1.9.1.tgz
 yuphy .
 ```
 
@@ -1029,9 +1030,10 @@ IDE хранит последний отчёт локально вместе с 
 #### Подключение Codex CLI
 
 1. Если официальная команда Codex ещё не установлена, выполните `npm install -g @openai/codex`. В терминале выполните `codex login` и проверьте вход командой `codex login status`. Если IDE была открыта во время установки, перезапустите её.
-2. В «Настройки → Модели» добавьте модель и выберите провайдера **Codex CLI**. Нажмите **«Загрузить модели»** и выберите модель из списка. Можно оставить `default` или ввести точный ID вручную. Для загрузки IDE вызывает `codex debug models` без отправки сообщения в чат.
-3. Сохраните настройки, чтобы выбирать модели и доступные уровни размышления в чате. После смены аккаунта или версии CLI нажмите **«Обновить»**. В списке могут быть встроенные модели CLI. Доступ к ним зависит от аккаунта. У подключения через bb свой список.
+2. В разделе **«Настройки → Модели»** добавьте модель и выберите **Codex CLI**. IDE проверит вход и прочитает каталог через `codex debug models` без отправки сообщения. Выберите модель из списка или введите ID. При `default` модель и размышление выбирает CLI.
+3. Сохраните настройки. Под полем чата откройте меню модели и выберите **«Обновить модели Codex CLI»**, чтобы обновить сохранённый список подключения. Обновление доступно и в настройках. В списке могут быть встроенные модели. Доступ зависит от учётной записи. Каталог bb хранится отдельно.
 4. Кнопка **«Проверить подключение»** отправит короткий запрос за счёт лимита Codex. Сохраните настройки и выберите модель под полем ввода. Для начала можно попросить «Объясни устройство проекта» в режиме чтения.
+5. Выберите конкретную модель из списка, чтобы увидеть её уровни размышления. Если ID отсутствует в каталоге, поддержка уровней с пометкой **«Вручную»** не подтверждена. На вкладке **«Исполнение»** можно выбрать разные уровни для исполнителя и автоматического ревьюера. Сохраните настройки для задачи или проекта.
 
 ![В настройках моделей выбраны Codex CLI и модель default. Ниже находится кнопка «Проверить подключение»](docs/screenshots/codex.ru.png)
 

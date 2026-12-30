@@ -2,6 +2,20 @@
 
 The section of a version becomes the description of its release.
 
+## 1.9.1
+
+### Task actions and Codex CLI
+
+- Open **⋯** on a task card to rename it on the board, stop a run, close its folder, archive or delete. Archiving keeps the folder and chat. Deletion checks the clean folder and unfinished bb runs. Deleting saved messages or a merged local branch requires a separate choice.
+- Choosing Codex CLI as a provider reads its model list. Refresh the selected connection from the chat model menu without sending a prompt. A unique spelling variant now uses the listed model ID and its reasoning levels.
+- Choose separate reasoning levels for development and automatic review under **Execution**. With `default`, Codex chooses both the model and reasoning.
+
+### Действия с задачами и Codex CLI
+
+- В меню **«⋯»** на карточке можно переименовать задачу на панели, остановить запуск, закрыть папку, отправить задачу в архив или удалить её. Архив сохраняет папку и переписку. Перед удалением IDE проверяет чистоту папки и незавершённые запуски bb. Удаление переписки или уже объединённой локальной ветки выбирается отдельно.
+- При выборе провайдера Codex CLI загружается список моделей. Обновить его можно из меню модели в чате без отправки запроса модели. Если ID отличается только регистром и совпадение однозначно, IDE использует ID и уровни размышления из каталога.
+- На вкладке **«Исполнение»** можно выбрать отдельные уровни размышления для разработки и автоматического ревью. При `default` модель и размышление выбирает Codex.
+
 ## 1.9.0
 
 ### Local MCP in task worktrees
