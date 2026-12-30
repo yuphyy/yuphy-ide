@@ -82,7 +82,11 @@ internal fun ComposerBar(
                 }
             if (w.selection.teams.isNotEmpty() && server?.mirror != false) TeamMenu(app, w)
             val servers = w.mcpServers ?: 0
-            if (servers > 0 && server == null)
+            if (w.scope.taskId != null)
+                Action(tr("MCP off", "MCP отключён"), Look.QUIET, small = true) {
+                    app.settingsPage = Page.MCP
+                }
+            else if (servers > 0 && server == null)
                 Action("$servers MCP", Look.QUIET, small = true) { app.settingsPage = Page.MCP }
         }
         if (!w.answers.busy && ready) {

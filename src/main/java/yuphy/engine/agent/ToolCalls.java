@@ -48,7 +48,10 @@ final class ToolCalls {
 
     /** "functions.read" → "read" */
     static String plainName(String name) {
-        return name.substring(name.lastIndexOf('.') + 1).trim();
+        String clean = name.trim();
+        return clean.regionMatches(true, 0, "functions.", 0, "functions.".length())
+                ? clean.substring("functions.".length()).trim()
+                : clean;
     }
 
     /** Null for an unknown one. */
@@ -113,13 +116,19 @@ final class ToolCalls {
     }
 
     ToolResult run(String step, Tool tool, ToolArguments a) {
+        if ((tool instanceof ServerTool && tools.revoked()) || !tools.available(tool))
+            return refuseUnknown(step, tool.name(), a, tools.names());
+        String original = Json.GSON.toJson(a.json());
         CallView view = tool.view(a);
         ToolResult refused = refuseRepeated(step, tool.name(), view, a);
         if (refused == null) refused = askUser(step, tool, view, a);
         if (refused != null) return refused;
         progress.send(Progress.step(step, view, "run"));
         progress.status(tool.working());
-        ToolResult r = tools.run(tool, a);
+        ToolResult r =
+                original.equals(Json.GSON.toJson(a.json()))
+                        ? tools.runConfirmed(tool, a)
+                        : ToolResult.fail(yuphy.engine.mcp.McpOffers.changed());
         context.cancel().check();
         progress.send(finished(step, view, tool.effect(), r));
         if (tool.effect() == Tool.Effect.COMMAND || tool.effect() == Tool.Effect.SERVER)
@@ -147,8 +156,8 @@ final class ToolCalls {
     private ToolResult askUser(String step, Tool tool, CallView view, ToolArguments a) {
         if (tool instanceof ServerTool server) return askAboutServer(step, server, view, a);
         if (tool.effect() != Tool.Effect.COMMAND
-                || context.config().access() != Access.ASK
-                || permissions.commands()) return null;
+                || !tools.context().confirmCommand()
+                || (tools.context().rememberCommands() && permissions.commands())) return null;
         JsonObject question = Progress.step(step, view, "wait");
         String description = a.text("description");
         if (description != null)
@@ -156,7 +165,14 @@ final class ToolCalls {
         String attention =
                 Lang.t("The agent asks to allow a command: ", "Агент просит разрешить команду: ")
                         + Texts.cutEnd(view.target(), 120);
-        return allowed(step, view, question, attention, permissions::allowCommands)
+        return allowed(
+                        step,
+                        view,
+                        question,
+                        attention,
+                        () -> {
+                            if (tools.context().rememberCommands()) permissions.allowCommands();
+                        })
                 ? null
                 : ToolResult.fail(
                         "The user did not allow this command. Do not try to reach the same goal"
@@ -166,7 +182,7 @@ final class ToolCalls {
 
     private ToolResult askAboutServer(
             String step, ServerTool tool, CallView view, ToolArguments a) {
-        String id = tool.offer().id();
+        String id = tool.offer().permission(context.config().access());
         if (context.config().access() == Access.FULL
                 || tool.offer().allowed()
                 || permissions.tools().contains(id)) return null;

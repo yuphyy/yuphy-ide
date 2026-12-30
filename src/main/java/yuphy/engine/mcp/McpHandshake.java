@@ -67,6 +67,7 @@ final class McpHandshake {
                         session.request("server/discover", new JsonObject(), true), Map.of(), 0);
         JsonObject found = McpChannel.await(probe, Math.min(PROBE_MILLIS, left()), null);
         if (found != null && discovered(found)) return;
+        context.verify();
         CompletableFuture<JsonObject> init = channel.ask(initialize(), Map.of(), 0);
         while (true) {
             if (found != null || init.isDone() && !probe.isDone()) {
@@ -157,7 +158,11 @@ final class McpHandshake {
             requireOld(versions);
             return false;
         }
-        session.agreed(McpSession.MODERN, true, McpMessages.text(r, "instructions"));
+        session.agreed(
+                McpSession.MODERN,
+                true,
+                McpMessages.text(r, "instructions"),
+                McpMessages.object(r, "serverInfo").toString());
         return true;
     }
 
@@ -193,7 +198,9 @@ final class McpHandshake {
         session.agreed(
                 version.isEmpty() ? McpSession.LEGACY : version,
                 false,
-                McpMessages.text(r, "instructions"));
+                McpMessages.text(r, "instructions"),
+                McpMessages.object(r, "serverInfo").toString());
+        context.verify();
         session.channel().tell(McpMessages.message("notifications/initialized", null));
     }
 }

@@ -18,6 +18,7 @@ import yuphy.engine.llm.CodexCatalogTest;
 import yuphy.engine.llm.CodexErrorsTest;
 import yuphy.engine.llm.EffortsTest;
 import yuphy.engine.llm.LlmClientTest;
+import yuphy.engine.mcp.McpPolicyTest;
 import yuphy.engine.mcp.McpTest;
 import yuphy.engine.process.CommandEnvironmentTest;
 import yuphy.engine.skill.SkillsTest;
@@ -52,6 +53,7 @@ public final class EngineTests {
         MemoryTest.run();
         SkillsTest.run();
         McpTest.run();
+        McpPolicyTest.run();
         CommitTest.run();
         CommitSecretsTest.run();
         FailureTest.run();

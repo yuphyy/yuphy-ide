@@ -81,6 +81,11 @@ public interface Host extends ProcessLauncher {
         return false;
     }
 
+    /** Limits for this operation. A narrower host may return a new revision to revoke a grant. */
+    default CapabilityPolicy toolPolicy(ProjectInfo project) {
+        return taskWorkspace(project) ? CapabilityPolicy.TASK : CapabilityPolicy.CHAT;
+    }
+
     /** Whether the user has asked to work with Git in this project. */
     default boolean gitEnabled(ProjectInfo project) {
         return !project.talk();

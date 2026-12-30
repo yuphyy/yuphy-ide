@@ -226,7 +226,8 @@ public final class AgentEngine implements AutoCloseable {
                                     new MemoryProposals(p.base(), run),
                                     lead);
                     ToolResult r =
-                            team.empty()
+                            !work.allows(yuphy.engine.api.CapabilityPolicy.Effect.DELEGATE)
+                                            || team.empty()
                                     ? ToolResult.fail(
                                             "There is no team here: do the task yourself.")
                                     : team.delegate(

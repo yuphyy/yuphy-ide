@@ -56,7 +56,15 @@ public final class McpConfig {
             Set<String> allowed,
             Set<String> disabledTools,
             int timeout,
-            String source) {}
+            String source) {
+        public Server {
+            command = List.copyOf(command);
+            env = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(env));
+            headers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(headers));
+            allowed = Set.copyOf(allowed);
+            disabledTools = Set.copyOf(disabledTools);
+        }
+    }
 
     private McpConfig() {}
 

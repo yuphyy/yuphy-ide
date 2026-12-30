@@ -56,6 +56,8 @@ final class HttpChannel extends McpChannel {
     @Override
     CompletableFuture<JsonObject> ask(
             JsonObject request, Map<String, String> headers, long millis) {
+        if (!context.current())
+            return CompletableFuture.failedFuture(new McpException(McpOffers.changed()));
         CompletableFuture<JsonObject> f = new CompletableFuture<>();
         HttpRequest.Builder b = message(request, millis);
         headers.forEach(b::setHeader);
@@ -118,7 +120,9 @@ final class HttpChannel extends McpChannel {
                     && !modern
                     && session != null) { // the session is over: the call goes to a new one
                 session = null;
+                String original = version;
                 renewal.run(this);
+                if (!version.equals(original)) throw new McpException(McpOffers.changed());
                 return answer(request, Map.of(), context.server().timeout() * 1000L);
             }
             throw http.refused(status, body);

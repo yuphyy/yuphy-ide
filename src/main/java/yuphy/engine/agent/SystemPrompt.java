@@ -232,7 +232,7 @@ final class SystemPrompt {
                 "Never run destructive or irreversible commands (deleting data, git push, git reset"
                     + " --hard, publishing, changing the system) unless the user asked for exactly"
                     + " that.");
-        if (config.access() == Access.ASK)
+        if (rights.confirmCommand())
             rule(
                     "The user confirms every command, so explain a command in its description and"
                             + " do not run needless ones.");

@@ -36,6 +36,11 @@ final class WebPageTool implements Tool {
     }
 
     @Override
+    public Effect effect() {
+        return Effect.NETWORK;
+    }
+
+    @Override
     public String name() {
         return "WebFetch";
     }

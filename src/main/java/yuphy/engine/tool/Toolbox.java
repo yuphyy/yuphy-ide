@@ -3,6 +3,7 @@ package yuphy.engine.tool;
 
 import com.google.gson.JsonArray;
 
+import yuphy.engine.api.CapabilityPolicy.Effect;
 import yuphy.engine.mcp.McpOffers;
 import yuphy.engine.skill.Skill;
 
@@ -49,8 +50,20 @@ public final class Toolbox {
 
     /** Adds the tools of MCP servers. */
     public void connect(McpOffers found) {
+        if (!context.manualServers()) found = McpOffers.blocked(context.policy().reason());
+        else if (!found.current(context.host(), context.project()))
+            found = McpOffers.blocked(McpOffers.changed());
         offers = found;
         servers = found.offers().stream().map(o -> new ServerTool(context, o)).toList();
+    }
+
+    /** Drop both schemas and instructions. Never open a replacement channel mid-answer. */
+    public boolean revoked() {
+        if (offers.offers().isEmpty() && offers.instructions().isEmpty()) return false;
+        if (context.manualServers() && offers.current(context.host(), context.project()))
+            return false;
+        connect(McpOffers.blocked(McpOffers.changed()));
+        return true;
     }
 
     public McpOffers offers() {
@@ -67,10 +80,25 @@ public final class Toolbox {
     }
 
     private Stream<Tool> offered() {
-        return Stream.concat(own.stream().filter(Tool::offered), servers.stream());
+        return Stream.concat(own.stream(), servers.stream()).filter(this::available);
+    }
+
+    public boolean available(Tool tool) {
+        if (!context.current()
+                || !(own.contains(tool) || servers.contains(tool))
+                || !tool.offered()) return false;
+        return switch (tool.effect()) {
+            case NOTHING -> context.allows(Effect.READ_PROJECT);
+            case FILES -> context.canEdit();
+            case COMMAND -> context.canRun();
+            case NETWORK -> context.allows(Effect.NETWORK_READ);
+            case SERVER -> tool instanceof ServerTool && context.manualServers();
+            case UNKNOWN -> false;
+        };
     }
 
     public JsonArray definitions() {
+        revoked();
         JsonArray a = new JsonArray();
         offered().map(Tool::definition).forEach(a::add);
         return a;
@@ -85,6 +113,17 @@ public final class Toolbox {
 
     /** Mistakes come back as results: the model reads them and tries again. */
     public ToolResult run(Tool tool, ToolArguments arguments) {
+        if (tool instanceof ServerTool
+                || (tool.effect() == Tool.Effect.COMMAND && context.confirmCommand()))
+            return ToolResult.fail(McpOffers.changed());
+        return runConfirmed(tool, arguments);
+    }
+
+    /**
+     * The dispatcher has resolved any interactive decision. Recheck revocation after the prompt.
+     */
+    public ToolResult runConfirmed(Tool tool, ToolArguments arguments) {
+        if (!available(tool)) return ToolResult.fail(McpOffers.changed());
         try {
             return tool.run(arguments);
         } catch (ToolError e) {
@@ -97,6 +136,7 @@ public final class Toolbox {
 
     /** Tools the model is told about. */
     public List<String> names() {
+        revoked();
         return offered().map(Tool::name).toList();
     }
 }

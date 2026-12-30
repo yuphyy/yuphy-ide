@@ -30,6 +30,11 @@ final class ReadTool implements Tool {
     }
 
     @Override
+    public Effect effect() {
+        return Effect.NOTHING;
+    }
+
+    @Override
     public String name() {
         return "Read";
     }

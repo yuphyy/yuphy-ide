@@ -22,6 +22,25 @@ public final class ToolsTest {
 
     public static void run() {
         test(
+                "PL-17: direct commands in ASK and unwarranted writes are rejected",
+                () -> {
+                    try (Lab lab = new Lab()) {
+                        lab.access("ask");
+                        var tools = lab.tools();
+                        check(
+                                tools.run("PowerShell", json("command", "echo denied")).error(),
+                                "direct command");
+                        check(!tools.box().context().ranCommands(), "started");
+                        lab.host.policy = yuphy.engine.api.CapabilityPolicy.TASK;
+                        check(
+                                tools.run("Write", json("file_path", "bad", "content", "x"))
+                                        .error(),
+                                "changed policy");
+                        check(!Files.exists(lab.base.resolve("bad")), "stale write");
+                    }
+                });
+
+        test(
                 "paths outside the project",
                 () -> {
                     try (Lab l = new Lab()) {

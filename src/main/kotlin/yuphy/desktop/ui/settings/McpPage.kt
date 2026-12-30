@@ -15,6 +15,8 @@ import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
 import yuphy.desktop.ui.state.App
 import yuphy.desktop.ui.theme.c
+import yuphy.engine.api.CapabilityPolicy
+import yuphy.engine.api.ProjectInfo
 import yuphy.engine.common.Cancel
 import yuphy.engine.mcp.McpServers
 
@@ -33,7 +35,13 @@ private const val MCP_SAMPLE =
 
 @Composable
 internal fun McpPage(app: App, text: String?, change: (String) -> Unit) {
-    var verdict by remember { mutableStateOf<Verdict?>(null) }
+    app.live()
+    val workspace = app.workspace
+    val policy =
+        workspace?.let { CapabilityPolicy.current(app.services, it.project) }
+            ?: CapabilityPolicy.CHAT
+    val allowed = policy.manualServers()
+    var verdict by remember(workspace, text) { mutableStateOf<Verdict?>(null) }
     var busy by remember { mutableStateOf(false) }
     Label(
         tr(
@@ -42,27 +50,38 @@ internal fun McpPage(app: App, text: String?, change: (String) -> Unit) {
         ),
         color = c.mute,
     )
+    Label(
+        if (!allowed) policy.reason()
+        else
+            tr(
+                "Checking starts local programs or contacts remote servers. Only check servers you trust.",
+                "При проверке IDE запускает программы или обращается к удалённым серверам. Проверяйте только те серверы, которым доверяете.",
+            ),
+        color = if (allowed) c.mute else c.warn,
+    )
     Field(
         text ?: "",
         change,
         Modifier.fillMaxWidth(),
         if (text == null) tr("reading…", "читаю…") else MCP_SAMPLE,
-        lines = 15,
+        lines = 11,
         code = true,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Action(
             tr("Check the servers", "Проверить серверы"),
             Look.SOFT,
-            enabled = !busy && !text.isNullOrBlank(),
+            enabled = allowed && !busy && !text.isNullOrBlank(),
         ) {
             busy = true
             verdict = Verdict(tr("Connecting…", "Подключаюсь…"), null)
-            val base = app.workspace?.base ?: Path.of(System.getProperty("user.home"))
+            val project =
+                workspace?.project
+                    ?: ProjectInfo("settings", "MCP", Path.of(System.getProperty("user.home")))
             app.background {
                 val v =
                     try {
-                        val all = McpServers.check(app.services, text, base, Cancel())
+                        val all = McpServers.check(app.services, text, project, Cancel())
                         Verdict(
                             all.joinToString("\n") { x ->
                                 x.name() +

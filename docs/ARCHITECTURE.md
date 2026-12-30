@@ -97,6 +97,14 @@ Main.kt puts all of them together, and nobody else knows them all.
 
 An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usage`, `done` and others. They come from a background thread; `ProjectScope.ui` brings them to the thread of the window.
 
+## MCP admission
+
+The host supplies an immutable `CapabilityPolicy`. It can only narrow `Access`. A task workspace overrides an ordinary chat policy. `Agent` routes tool-free analysis before discovery. `TaskProvider` checks delegation. `Toolbox` filters definitions and `ToolCalls` verifies availability and arguments around approval. Unknown effects fail closed.
+
+`McpPage` passes the original project to `McpServers.check`. Both check and open reject protected contexts before creating a process or HTTP client. Manual chat connections recheck policy and configuration before I/O. `McpOffers` invalidates stale tools and instructions. A new connection or list revision invalidates remembered grants.
+
+`McpPolicy` is a contract for a future bounded local adapter. A request, independent evidence and one-use consent must match exactly. No current server supplies that evidence. See the [access matrix and limits](context/security.md#mcp-и-границы-действий).
+
 ## How to add something
 
 **A tool.** Write a class that implements `Tool` in `engine/tool` and add it to the list in `Toolbox`. `effect()` says whether the user has to allow the call.

@@ -4,11 +4,9 @@ package yuphy.engine.mcp;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import yuphy.engine.api.Host;
 import yuphy.engine.common.Cancel;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -40,10 +38,10 @@ public final class McpClient implements AutoCloseable {
      * Connects and learns the tools. {@code early} gets the object at once, so that it can be
      * closed from outside.
      */
-    static McpClient connect(
-            McpConfig.Server server, Host host, Path base, long millis, Consumer<McpClient> early)
+    static McpClient connect(McpContext context, long millis, Consumer<McpClient> early)
             throws IOException {
-        McpClient c = new McpClient(new McpContext(server, host, base));
+        context.verify();
+        McpClient c = new McpClient(context);
         early.accept(c);
         try {
             long until = System.currentTimeMillis() + millis;
@@ -54,6 +52,27 @@ public final class McpClient implements AutoCloseable {
             c.close();
             throw e;
         }
+    }
+
+    private volatile String sessionId = java.util.UUID.randomUUID().toString();
+
+    String sessionId() {
+        return sessionId;
+    }
+
+    boolean owns(
+            yuphy.engine.api.Host host,
+            yuphy.engine.api.ProjectInfo project,
+            McpConfig.Server server,
+            McpTool tool) {
+        McpContext c = session.context;
+        return c.host() == host
+                && c.project().equals(project)
+                && c.server().equals(server)
+                && !c.checking()
+                && !session.toolsChanged()
+                && tools.stream().anyMatch(t -> t == tool)
+                && !server.disabledTools().contains(tool.name());
     }
 
     public boolean alive() {
@@ -72,7 +91,7 @@ public final class McpClient implements AutoCloseable {
     List<McpTool> tools() {
         if (alive() && session.takeToolsChanged()) {
             try {
-                tools = list(System.currentTimeMillis() + LIST_MILLIS);
+                refresh();
             } catch (IOException e) {
                 session.context.log(e.getMessage());
             }
@@ -156,6 +175,9 @@ public final class McpClient implements AutoCloseable {
         String state = null;
         boolean relisted = false;
         for (int repeats = 0; ; repeats++) {
+            session.context.verify();
+            if (session.toolsChanged() || !tools.contains(tool))
+                throw new McpException(McpOffers.changed());
             JsonObject answer;
             try {
                 answer = send(tool, args, state, cancel);
@@ -208,8 +230,15 @@ public final class McpClient implements AutoCloseable {
         }
     }
 
-    private McpTool relist(McpTool tool) throws IOException {
+    private void refresh() throws IOException {
+        tools = List.of();
+        sessionId = java.util.UUID.randomUUID().toString();
         tools = list(System.currentTimeMillis() + LIST_MILLIS);
-        return tools.stream().filter(t -> t.name().equals(tool.name())).findFirst().orElse(tool);
+    }
+
+    private McpTool relist(McpTool tool) throws IOException {
+        refresh();
+        if (!tools.contains(tool)) throw new McpException(McpOffers.changed());
+        return tool;
     }
 }

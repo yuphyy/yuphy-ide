@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.engine.mcp;
 
+import yuphy.engine.api.CapabilityPolicy;
 import yuphy.engine.api.Host;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +30,8 @@ public final class McpServers {
 
     /** Connects what is not connected yet and waits for it a little. */
     public McpOffers open(ProjectInfo p, boolean readOnly, Cancel cancel, Consumer<String> status) {
+        var policy = CapabilityPolicy.current(host, p);
+        if (!policy.manualServers()) return McpOffers.blocked(policy.reason());
         List<McpConfig.Server> servers;
         try {
             servers = McpConfig.parse(host.mcpServers(), host.environment());
@@ -44,11 +46,14 @@ public final class McpServers {
                     Map.of(),
                     List.of());
         }
-        Map<String, McpLink> now = sync(p, servers);
+        Map<String, McpLink> now = sync(p, servers, false);
         if (now.isEmpty() && servers.isEmpty()) return McpOffers.EMPTY;
         await(now, WAIT_MILLIS, cancel, status);
 
-        return new OfferCollector(readOnly).collect(servers, now);
+        if (!policy.equals(CapabilityPolicy.current(host, p)))
+            return McpOffers.blocked(McpOffers.changed());
+        McpOffers result = new OfferCollector(readOnly).collect(servers, now);
+        return result.current(host, p) ? result : McpOffers.blocked(McpOffers.changed());
     }
 
     private synchronized void arrived() {
@@ -59,14 +64,19 @@ public final class McpServers {
      * Links of the project as the settings want them; the ones that are not needed any more are
      * closed.
      */
-    private synchronized Map<String, McpLink> sync(ProjectInfo p, List<McpConfig.Server> servers) {
+    private synchronized Map<String, McpLink> sync(
+            ProjectInfo p, List<McpConfig.Server> servers, boolean checking) {
         Map<String, McpLink> old = links.getOrDefault(p.key(), Map.of()),
                 now = new LinkedHashMap<>();
         for (McpConfig.Server s : servers) {
             if (!s.enabled()) continue;
             McpLink l = old.get(s.name());
-            if (l == null || !l.server().source().equals(s.source()) || l.expired())
-                l = new McpLink(new McpContext(s, host, p.base()), CONNECT_MILLIS, this::arrived);
+            if (l == null || !l.matches(p, s) || l.expired())
+                l =
+                        new McpLink(
+                                new McpContext(s, host, p, checking),
+                                CONNECT_MILLIS,
+                                this::arrived);
             now.put(s.name(), l);
         }
         for (McpLink l : old.values()) if (!now.containsValue(l)) l.close();
@@ -103,12 +113,23 @@ public final class McpServers {
     }
 
     /** Connects to every server of these settings once, for the "check" button. */
-    public static List<McpStatus> check(Host host, String settings, Path base, Cancel cancel) {
+    public static List<McpStatus> check(Host host, String settings, ProjectInfo p, Cancel cancel) {
         McpServers m = new McpServers(host);
-        ProjectInfo p = new ProjectInfo("check", "check", base);
         try {
             List<McpConfig.Server> servers = McpConfig.parse(settings, host.environment());
-            Map<String, McpLink> now = m.sync(p, servers);
+            var policy = CapabilityPolicy.current(host, p);
+            if (!policy.manualServers())
+                return servers.stream()
+                        .map(s ->
+                                new McpStatus(
+                                        s.name(),
+                                        s.enabled(),
+                                        false,
+                                        s.enabled() ? policy.reason() : null,
+                                        "",
+                                        List.of()))
+                        .toList();
+            Map<String, McpLink> now = m.sync(p, servers, true);
             m.await(now, CONNECT_MILLIS, cancel, s -> {});
             List<McpStatus> out = new ArrayList<>();
             for (McpConfig.Server s : servers) {

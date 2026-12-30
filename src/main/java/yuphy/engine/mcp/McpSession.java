@@ -23,6 +23,7 @@ final class McpSession implements McpChannel.Listener {
     private volatile boolean toolsChanged;
     private boolean modern;
     private String version = MODERN;
+    private String implementation;
     private String instructions = "";
 
     McpSession(McpContext context) {
@@ -39,7 +40,14 @@ final class McpSession implements McpChannel.Listener {
         return channel;
     }
 
-    void agreed(String version, boolean modern, String instructions) {
+    void agreed(String version, boolean modern, String instructions, String implementation)
+            throws McpException {
+        if (this.implementation != null
+                && (!this.implementation.equals(implementation) || !version.equals(this.version))) {
+            toolsChanged = true;
+            throw new McpException(McpOffers.changed());
+        }
+        this.implementation = implementation;
         this.version = version;
         this.modern = modern;
         this.instructions = instructions;
@@ -71,6 +79,10 @@ final class McpSession implements McpChannel.Listener {
         closed = true;
         McpChannel c = channel;
         if (c != null) c.close();
+    }
+
+    boolean toolsChanged() {
+        return toolsChanged;
     }
 
     /** True once after the server has said that its list of tools is another one now. */
@@ -112,6 +124,7 @@ final class McpSession implements McpChannel.Listener {
     }
 
     JsonObject answer(JsonObject request, long millis) throws IOException {
+        context.verify();
         return channel.answer(request, headers(request, Map.of()), millis);
     }
 

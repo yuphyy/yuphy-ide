@@ -17,7 +17,9 @@ public interface Tool {
         NOTHING,
         FILES,
         COMMAND,
-        SERVER
+        SERVER,
+        NETWORK,
+        UNKNOWN
     }
 
     String name();
@@ -35,7 +37,7 @@ public interface Tool {
     CallView view(ToolArguments a);
 
     default Effect effect() {
-        return Effect.NOTHING;
+        return Effect.UNKNOWN;
     }
 
     /** What the user reads while the model writes the call. */

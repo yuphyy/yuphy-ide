@@ -27,6 +27,14 @@ public final class ServerTool implements Tool {
         this.offer = offer;
     }
 
+    @Override
+    public boolean offered() {
+        return context.manualServers()
+                && offer.belongsTo(context.host(), context.project())
+                && (context.config().access() != yuphy.engine.api.Access.READ
+                        || offer.tool().readOnly());
+    }
+
     public McpOffer offer() {
         return offer;
     }
@@ -51,7 +59,7 @@ public final class ServerTool implements Tool {
 
     @Override
     public Effect effect() {
-        return offer.tool().readOnly() ? Effect.NOTHING : Effect.SERVER;
+        return Effect.SERVER;
     }
 
     @Override
@@ -61,6 +69,7 @@ public final class ServerTool implements Tool {
 
     @Override
     public ToolResult run(ToolArguments a) {
+        if (!offered()) return ToolResult.fail(yuphy.engine.mcp.McpOffers.changed());
         String server = offer.server().name(),
                 asked = a.json().isEmpty() ? "" : Json.pretty(a.json()) + "\n\n";
         if (!offer.client().alive())

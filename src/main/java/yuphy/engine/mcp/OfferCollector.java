@@ -90,7 +90,7 @@ final class OfferCollector {
                                 client,
                                 t));
         }
-        if (!client.instructions().isBlank())
+        if (!client.instructions().isBlank() && offers.stream().anyMatch(o -> o.client() == client))
             instructions.put(s.name(), client.instructions().strip());
         all.add(new McpStatus(s.name(), true, false, null, client.version(), names));
     }

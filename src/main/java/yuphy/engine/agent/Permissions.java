@@ -8,7 +8,7 @@ import java.util.Set;
 public final class Permissions {
     private boolean commands;
 
-    /** MCP tools: "server/tool". */
+    /** Scoped by connection generation and access. Legacy IDs are readable but cannot match. */
     private final Set<String> tools = new LinkedHashSet<>();
 
     boolean commands() {
