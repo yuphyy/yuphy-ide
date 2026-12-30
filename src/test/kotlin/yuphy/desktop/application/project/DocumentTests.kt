@@ -80,26 +80,36 @@ internal fun documentTests(b: Bench) {
         same(null, onUi { t.commits.tree })
         b.settings.update { it.copy(access = "ask") }
 
-        // a model without tools can still talk
-        val refuse = FakeProvider.error(400, "this model does not support tools")
-        p.then(
-            refuse,
-            refuse,
-            FakeProvider.text("Hi!"),
-        ) // the first refusal may be about another field
-        onUi {
-            t.openChat(null)
-            t.answers.submit("Hello")
-        }
-        waitFor("the answer without tools") { !t.answers.busy }
-        same("Hi!", onUi { t.chat!!.messages.last().plain })
-        yes(!p.last().has("tools"), "tools were sent again")
-        // but an agent with a project cannot work so
-        p.then(FakeProvider.error(400, "this model does not support tools"))
-        onUi { ws.openChat(null) }
-        b.ask("Hello")
-        yes(b.last.error != null)
+        checkToolsFallback(b, t)
         onUi { t.dispose() }
+    }
+
+    test("chat and project: tools rejected after stream_options was already disabled") {
+        FakeProvider(0).use { provider ->
+            val isolated = Bench(provider)
+            isolated.settings.update {
+                it.copy(model = "glm-5.4-optional-${java.util.UUID.randomUUID()}")
+            }
+            val talk = isolated.talk()
+            try {
+                onUi {
+                    isolated.ws.openChat(null)
+                    talk.load()
+                }
+                provider.then(
+                    FakeProvider.error(400, "unsupported stream_options"),
+                    FakeProvider.text("Ready"),
+                )
+                isolated.ask("Check optional fields")
+                same("Ready", isolated.last.plain)
+                yes(provider.requests.first().has("stream_options"))
+                yes(!provider.last().has("stream_options"))
+                checkToolsFallback(isolated, talk)
+            } finally {
+                onUi { talk.dispose() }
+                isolated.close()
+            }
+        }
     }
 
     test(
@@ -208,5 +218,38 @@ internal fun documentTests(b: Bench) {
         Files.writeString(dir.resolve("broken.pdf"), "this is not a PDF")
         yes(shown("broken.pdf").note!!.contains("cannot be read"))
         onUi { t.dispose() }
+    }
+}
+
+private fun checkToolsFallback(b: Bench, t: Workspace) {
+    val p = b.provider
+    val refuse = FakeProvider.error(400, "this model does not support tools")
+    val reply = FakeProvider.text("Hi!")
+    val previous = p.fallback
+    val start = p.requests.size
+    // A provider may already have refused stream_options. Count actual attempts, not scripted
+    // slots.
+    p.fallback =
+        FakeProvider.Answer { exchange, request ->
+            (if (request.has("tools")) refuse else reply).send(exchange, request)
+        }
+    try {
+        onUi {
+            t.openChat(null)
+            t.answers.submit("Hello")
+        }
+        waitFor("the answer without tools") { !t.answers.busy }
+        same("Hi!", onUi { t.chat!!.messages.last().plain })
+        val attempts = p.requests.drop(start)
+        yes(attempts.size >= 2 && attempts.dropLast(1).all { it.has("tools") })
+        yes(!p.last().has("tools"), "tools were sent again")
+        // A project must not silently fall back to text.
+        val projectStart = p.requests.size
+        onUi { b.ws.openChat(null) }
+        b.ask("Hello")
+        yes(b.last.error != null)
+        yes(p.requests.size > projectStart && p.requests.drop(projectStart).all { it.has("tools") })
+    } finally {
+        p.fallback = previous
     }
 }
