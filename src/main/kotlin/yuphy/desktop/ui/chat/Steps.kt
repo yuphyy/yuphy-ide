@@ -255,12 +255,13 @@ private fun PermissionCard(w: Workspace, p: AnswerPart) =
         }
         WrapRow {
             Action(tr("Allow", "Разрешить"), Look.MAIN) { w.answers.approve(p, "yes") }
-            Action(
-                if (mcp) tr("Always allow this tool here", "Всегда разрешать этот инструмент")
-                else tr("Always in this chat", "Всегда в этом чате")
-            ) {
-                w.answers.approve(p, "always")
-            }
+            if (w.scope.taskId == null)
+                Action(
+                    if (mcp) tr("Allow for this connection", "Разрешить до переподключения")
+                    else tr("Always in this chat", "Всегда в этом чате")
+                ) {
+                    w.answers.approve(p, "always")
+                }
             Action(tr("Decline", "Отклонить")) { w.answers.approve(p, "no") }
         }
     }

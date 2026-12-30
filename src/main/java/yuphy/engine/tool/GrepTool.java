@@ -28,6 +28,11 @@ final class GrepTool implements Tool {
     }
 
     @Override
+    public Effect effect() {
+        return Effect.NOTHING;
+    }
+
+    @Override
     public String name() {
         return "Grep";
     }

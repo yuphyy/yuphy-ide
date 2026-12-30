@@ -7,6 +7,7 @@ import yuphy.engine.api.Host;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.llm.Endpoint;
+import yuphy.engine.mcp.McpGrants;
 import yuphy.engine.mcp.McpServers;
 
 import java.nio.file.Path;
@@ -25,11 +26,41 @@ public record AnswerContext(
         Endpoint endpoint,
         McpServers servers,
         AgentEvents events,
-        Cancel cancel) {
+        Cancel cancel,
+        McpGrants grants) {
+
+    public AnswerContext(
+            Host host,
+            ProjectInfo project,
+            AgentConfig config,
+            Path chatDir,
+            Endpoint endpoint,
+            McpServers servers,
+            AgentEvents events,
+            Cancel cancel) {
+        this(
+                host,
+                project,
+                config,
+                chatDir,
+                endpoint,
+                servers,
+                events,
+                cancel,
+                servers == null ? null : servers.grants(project, chatDir, config.access()));
+    }
 
     /** The same answer for another agent. */
     AnswerContext with(AgentConfig otherConfig, Endpoint otherEndpoint, AgentEvents otherEvents) {
         return new AnswerContext(
-                host, project, otherConfig, chatDir, otherEndpoint, servers, otherEvents, cancel);
+                host,
+                project,
+                otherConfig,
+                chatDir,
+                otherEndpoint,
+                servers,
+                otherEvents,
+                cancel,
+                grants);
     }
 }

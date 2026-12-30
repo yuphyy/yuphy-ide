@@ -20,6 +20,11 @@ internal class TaskProvider(
 
     override fun taskWorkspace(project: ProjectInfo) = true
 
+    override fun toolPolicy(project: ProjectInfo) =
+        CapabilityPolicy.current(app, project).let {
+            if (it.manualServers()) CapabilityPolicy.TASK else it
+        }
+
     override fun gitEnabled(project: ProjectInfo) = app.gitEnabled(project)
 
     override fun supportsUserQuestions() = app.supportsUserQuestions()

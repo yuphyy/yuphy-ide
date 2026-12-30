@@ -5,6 +5,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import yuphy.engine.api.Access;
+import yuphy.engine.api.CapabilityPolicy;
+import yuphy.engine.api.CapabilityPolicy.Effect;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.api.Role;
 import yuphy.engine.api.TeamSetup;
@@ -74,7 +76,11 @@ public final class Agent {
         this.role = role;
         this.history = history;
         this.skills =
-                !context.host().taskBrief(role != null && role.reviews()).isEmpty()
+                CapabilityPolicy.current(context.host(), project).mode()
+                                        == CapabilityPolicy.Mode.ANALYSIS
+                                || !context.host()
+                                        .taskBrief(role != null && role.reviews())
+                                        .isEmpty()
                         ? java.util.List.of()
                         : Skills.enabled(
                                 context.host().skillsDir(), context.config().disabledSkills());
@@ -100,6 +106,7 @@ public final class Agent {
 
     /** Lets this agent give tasks to others. An ordinary conversation has no team. */
     public void lead(TeamSetup setup) {
+        if (!work.allows(Effect.DELEGATE)) return;
         Team made = new Team(context, setup, work, history.permissions(), proposals, null);
         if (!project.talk() && !made.empty()) team = made;
     }
@@ -144,6 +151,18 @@ public final class Agent {
      * @param skill name of the skill or the built-in command the user chose with "/name", or null
      */
     public void run(String prompt, String skill) throws LlmException, IOException {
+        if (!work.current()) {
+            progress.notice(McpOffers.changed());
+            return;
+        }
+        if (work.policy().mode() == CapabilityPolicy.Mode.ANALYSIS) {
+            conversation.analyze(prompt);
+            return;
+        }
+        if (!work.allows(Effect.READ_PROJECT)) {
+            progress.notice(McpOffers.changed());
+            return;
+        }
         answered = false;
         Runnable forget = history.bookmark();
         history.dropImages();
@@ -158,7 +177,8 @@ public final class Agent {
         boolean aboutServers = command != null && command.name().equals(Commands.MCP);
         connectServers(!aboutServers);
         if (aboutServers) {
-            progress.text(ServerList.of(tools.offers()));
+            progress.text(
+                    work.manualServers() ? ServerList.of(tools.offers()) : work.policy().reason());
             return;
         }
         String text = message(prompt, chosen, command);
@@ -180,7 +200,8 @@ public final class Agent {
     }
 
     private void connectServers(boolean tellProblems) {
-        if (context.servers() == null) return;
+        if (context.grants() == null || !context.grants().current() || !work.manualServers())
+            return;
         tools.connect(
                 context.servers()
                         .open(
@@ -225,12 +246,19 @@ public final class Agent {
                         || Documents.areMentioned(prompt)
                         || history.messages.stream()
                                 .anyMatch(m -> Documents.areMentioned(Json.text(m, "content"))));
-        JsonArray definitions = definitions();
-        String system = systemPrompt();
+        McpOffers shown = null;
+        JsonArray definitions = null;
+        String system = null;
         Usage usage = new Usage(window());
         int empty = 0;
         for (int step = 0; step < context.config().maxSteps(); step++) {
             if (step > 0) takeGuidance(List.of(), 0);
+            if (tools.revoked() || shown != tools.offers() || !work.current()) {
+                boolean active = work.current() && !conversation.withoutTools();
+                definitions = active ? definitions() : new JsonArray();
+                system = active ? systemPrompt() : Conversation.TEXT_ONLY;
+                shown = tools.offers();
+            }
             progress.status(Lang.t("Thinking…", "Думает…"));
             ModelReply r =
                     conversation.ask(
@@ -240,7 +268,7 @@ public final class Agent {
                             new AnswerProgress(progress, this::preparing));
             usage.add(r).show(progress, team == null ? 0 : team.tokens());
             if (r.calls.isEmpty() && r.text.isBlank()) {
-                if (r.cutOff() || ++empty > MAX_EMPTY_ANSWERS) throw noAnswer(r);
+                if (r.cutOff() || ++empty > MAX_EMPTY_ANSWERS) throw Conversation.noAnswer(r);
                 continue;
             }
             empty = 0;
@@ -268,7 +296,7 @@ public final class Agent {
     private JsonArray definitions() {
         JsonArray all = tools.definitions();
         if (context.host().supportsUserQuestions()) all.add(UserQuestion.definition());
-        if (role == null && !project.talk()) all.add(TodoList.definition());
+        if (canPlan()) all.add(TodoList.definition());
         if (team != null) all.add(team.definition());
         if (keepsMemory()) all.add(MemoryProposals.definition());
         return all;
@@ -277,7 +305,7 @@ public final class Agent {
     private List<String> names() {
         List<String> all = new ArrayList<>(tools.names());
         if (context.host().supportsUserQuestions()) all.add(UserQuestion.TOOL);
-        if (role == null && !project.talk()) all.add(TodoList.TOOL);
+        if (canPlan()) all.add(TodoList.TOOL);
         if (team != null) all.add(Team.TOOL);
         if (keepsMemory()) all.add(Memory.TOOL);
         return all;
@@ -291,8 +319,12 @@ public final class Agent {
     }
 
     /** A member only writes a line into its report; the agent of the chat has a tool. */
+    private boolean canPlan() {
+        return role == null && !project.talk() && work.allows(Effect.PROPOSE);
+    }
+
     private boolean keepsMemory() {
-        return role == null && !project.talk() && work.canEdit() && context.host().remembers();
+        return canPlan() && work.canEdit() && context.host().remembers();
     }
 
     private String preparing(String toolName) {
@@ -300,27 +332,6 @@ public final class Agent {
             return Lang.t("Making a plan…", "Составляет план…");
         Tool t = calls.find(toolName);
         return t == null ? Lang.t("Working…", "Работает…") : t.preparing();
-    }
-
-    private static LlmException noAnswer(ModelReply r) {
-        return r.cutOff()
-                ? new LlmException(
-                        LlmException.Kind.BAD_REQUEST,
-                        Lang.t(
-                                        "The model has spent the whole answer limit ",
-                                        "Модель потратила весь лимит ответа ")
-                                + Lang.t(
-                                        "on thinking. Raise “Max tokens in an answer” in the"
-                                                + " settings or lower the thinking level.",
-                                        "на размышление. Увеличьте «Максимум токенов в ответе» в"
-                                                + " настройках или уменьшите размышление."))
-                : new LlmException(
-                        LlmException.Kind.SERVER,
-                        Lang.t(
-                                "The model returned an empty answer several times. Try again or"
-                                        + " choose another model.",
-                                "Модель несколько раз вернула пустой ответ. Попробуйте ещё раз или"
-                                        + " выберите другую модель."));
     }
 
     private void explainEnd(ModelReply r) {
@@ -380,12 +391,14 @@ public final class Agent {
 
     private ToolResult carryOut(String name, ToolArguments a) {
         String plain = ToolCalls.plainName(name);
-        if (plain.equalsIgnoreCase(TodoList.TOOL)) return TodoList.show(a, progress);
+        if (conversation.withoutTools() || !work.current())
+            return ToolResult.fail(McpOffers.changed());
+        if (canPlan() && plain.equalsIgnoreCase(TodoList.TOOL)) return TodoList.show(a, progress);
         if (plain.equalsIgnoreCase(Memory.TOOL) && keepsMemory()) return proposals.run(a);
         String step = calls.nextStep();
         if (plain.equalsIgnoreCase(UserQuestion.TOOL) && context.host().supportsUserQuestions())
             return UserQuestion.ask(step, a, context, progress, calls);
-        if (plain.equalsIgnoreCase(Team.TOOL) && team != null) {
+        if (plain.equalsIgnoreCase(Team.TOOL) && team != null && work.allows(Effect.DELEGATE)) {
             ToolResult refused = calls.refuseRepeated(step, Team.TOOL, team.view(a), a);
             return refused != null ? refused : team.delegate(step, a);
         }

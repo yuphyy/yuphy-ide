@@ -3,6 +3,7 @@ package yuphy.engine.testing;
 
 import yuphy.engine.api.Access;
 import yuphy.engine.api.AgentConfig;
+import yuphy.engine.api.CapabilityPolicy;
 import yuphy.engine.api.Host;
 import yuphy.engine.api.ModelConnection;
 import yuphy.engine.api.ProjectInfo;
@@ -42,6 +43,18 @@ public class FakeHost implements Host {
 
     /** Settings of MCP servers. */
     public volatile String mcp = "";
+
+    public volatile CapabilityPolicy policy = CapabilityPolicy.CHAT;
+
+    @Override
+    public CapabilityPolicy toolPolicy(ProjectInfo project) {
+        return policy;
+    }
+
+    @Override
+    public boolean taskWorkspace(ProjectInfo project) {
+        return policy.mode() == CapabilityPolicy.Mode.TASK;
+    }
 
     public FakeHost(Path base, Path data, String baseUrl) {
         this.base = base;

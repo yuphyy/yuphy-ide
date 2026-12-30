@@ -3,6 +3,9 @@ package yuphy.engine.tool;
 
 import yuphy.engine.api.Access;
 import yuphy.engine.api.AgentConfig;
+import yuphy.engine.api.CapabilityPolicy;
+import yuphy.engine.api.CapabilityPolicy.Decision;
+import yuphy.engine.api.CapabilityPolicy.Effect;
 import yuphy.engine.api.Host;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.common.Cancel;
@@ -22,7 +25,8 @@ public final class ToolContext {
     private final AgentConfig config;
     private final Path chatDir;
     private final Access access;
-    private final boolean mayEdit;
+    private final boolean looks;
+    private final CapabilityPolicy policy;
     private final Cancel cancel;
     private final FileWalk files;
     private final ProjectPaths paths;
@@ -46,7 +50,8 @@ public final class ToolContext {
         this.chatDir = chatDir.toAbsolutePath().normalize();
         this.access = config.access();
         this.cancel = cancel;
-        this.mayEdit = !looks && access.mayEdit();
+        this.looks = looks;
+        this.policy = CapabilityPolicy.current(host, project);
         this.files = new FileWalk(cancel);
         this.paths =
                 new ProjectPaths(
@@ -54,18 +59,42 @@ public final class ToolContext {
                         this.chatDir,
                         host.skillsDir().toAbsolutePath().normalize(),
                         project.talk(),
-                        access == Access.FULL && !host.taskWorkspace(project),
+                        access == Access.FULL && policy.manualServers() && !looks,
                         files);
         this.paths.task = host.taskWorkspace(project);
         this.changes = new FileChanges(() -> host.projectChanged(project));
     }
 
+    public CapabilityPolicy policy() {
+        return policy;
+    }
+
+    public boolean current() {
+        return policy.equals(CapabilityPolicy.current(host, project));
+    }
+
+    public boolean manualServers() {
+        return !looks && policy.manualServers() && current();
+    }
+
+    public boolean allows(Effect effect) {
+        return current() && policy.decide(access, effect) != Decision.DENY;
+    }
+
     public boolean canEdit() {
-        return mayEdit;
+        return !looks && allows(Effect.WRITE);
     }
 
     public boolean canRun() {
-        return access.mayRun();
+        return allows(Effect.PROCESS);
+    }
+
+    public boolean confirmCommand() {
+        return policy.decide(access, Effect.PROCESS) == Decision.ASK;
+    }
+
+    public boolean rememberCommands() {
+        return policy.manualServers() && !looks;
     }
 
     /**

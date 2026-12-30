@@ -49,6 +49,11 @@ final class LocalChannel extends DuplexChannel {
         String program = ProgramFinder.find(command.get(0), all, dir);
         if (program == null) throw missing(command.get(0));
         command.set(0, program);
+        context.verify();
+        var target =
+                new yuphy.engine.api.ProjectInfo(context.project().key(), "MCP", dir.toRealPath());
+        if (context.host().taskWorkspace(target))
+            throw new McpException(yuphy.engine.api.CapabilityPolicy.TASK.reason());
         return context.host().startSeparate(command, own, dir);
     }
 

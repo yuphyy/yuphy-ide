@@ -29,9 +29,7 @@ final class McpLink {
     private void connect(long millis, Runnable arrived) {
         try {
             McpClient.connect(
-                    context.server(),
-                    context.host(),
-                    context.base(),
+                    context,
                     millis,
                     c -> {
                         client = c;
@@ -47,6 +45,10 @@ final class McpLink {
 
     McpConfig.Server server() {
         return context.server();
+    }
+
+    boolean matches(yuphy.engine.api.ProjectInfo project, McpConfig.Server server) {
+        return context.project().equals(project) && context.server().equals(server);
     }
 
     McpClient client() {

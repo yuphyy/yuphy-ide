@@ -15,6 +15,12 @@ In private, include the version or commit, OS, provider type, access mode, expec
 - Worktrees separate Git changes. A shell still runs with your OS account's access to files, configuration and the network. Environment filtering cannot prevent access to those resources. Use a restricted account or an isolated environment for untrusted code.
 - Review the recipient and content before sharing a specification, diff, attachment or project. Masking catches known patterns and cannot identify every private value. Never paste credentials in prompts, commands, URLs or reports.
 
+## MCP and task boundaries
+
+Opening a manually configured server in a regular chat may launch a local program or send HTTP requests to discover tools, even under Read or Edit. A server's read-only label filters the list in Read. It cannot enforce what that program does. Review the server and its configuration before enabling it. Declining a call stops its arguments from being sent, but discovery may already have occurred.
+
+Task worktrees and tool-free analysis block MCP before discovery, including checks from settings. Full access cannot lift that restriction. Reading selected material grants no permission to send it. See the [access matrix](docs/context/security.md#mcp-и-границы-действий) for the limits of these checks.
+
 ## Check a download
 
 Use the release published by this repository. Compare the SHA-256 of your file with the entry for that exact filename in `SHA256SUMS` for the same version. For example, on Windows run `Get-FileHash .\yuphy.exe -Algorithm SHA256` in PowerShell. On Linux use `sha256sum` and on macOS use `shasum -a 256` followed by the filename.
@@ -39,6 +45,12 @@ If the digest differs or the source is uncertain, stop. These checksums detect d
 - Команды агента и локальные проверки получают ограниченный набор переменных системы, путей, локали и инструментов сборки. Если нужна нестандартная переменная, запустите команду самостоятельно в доверенной среде. Для терминала, Git, серверов MCP и CLI провайдеров действуют отдельные правила запуска.
 - Рабочие деревья Git разделяют изменения в файлах. Оболочка сохраняет права вашей учётной записи на доступ к файлам, настройкам и сети. Фильтрация переменных не ограничивает эти права. Для недоверенного кода используйте изолированную среду или отдельную учётную запись с минимумом прав.
 - Перед передачей ТЗ, изменений, вложений или проекта проверьте получателя и содержимое. Фильтры распознают известные форматы секретов и могут пропустить другие данные. Не вставляйте ключи в запросы, команды, адреса и отчёты.
+
+## MCP и рабочие деревья
+
+В обычном чате IDE может запустить настроенную программу или обратиться к HTTP-серверу за списком инструментов даже в режимах чтения и редактирования. Метка «только чтение» фильтрует список в режиме чтения. Реальные действия сервера она не ограничивает. Проверьте программу и её настройки перед подключением. Отказ от вызова останавливает отправку его аргументов. Обмен при подключении к этому моменту мог уже состояться.
+
+В рабочем дереве задачи и при анализе без инструментов IDE блокирует MCP до подключения, включая проверку из настроек. Полный доступ этого не меняет. Чтение выбранного материала не даёт права его передавать. Подробности в [матрице прав](docs/context/security.md#mcp-и-границы-действий).
 
 ## Как проверить загрузку
 

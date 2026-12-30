@@ -226,7 +226,8 @@ public final class AgentEngine implements AutoCloseable {
                                     new MemoryProposals(p.base(), run),
                                     lead);
                     ToolResult r =
-                            team.empty()
+                            !work.allows(yuphy.engine.api.CapabilityPolicy.Effect.DELEGATE)
+                                            || team.empty()
                                     ? ToolResult.fail(
                                             "There is no team here: do the task yourself.")
                                     : team.delegate(
@@ -345,7 +346,16 @@ public final class AgentEngine implements AutoCloseable {
         host.projectChanged(p);
     }
 
+    public void revokeMcp(ProjectInfo p, String chat) {
+        servers.revoke(p.key(), chatDir(p, chat));
+    }
+
+    public void revokeMcp() {
+        servers.revoke(null, null);
+    }
+
     public void deleteChat(ProjectInfo p, String chat) throws IOException {
+        revokeMcp(p, chat);
         AnswerRun run = running.get(key(p, chat));
         if (run != null) run.stop();
         Folders.delete(chatDir(p, chat));

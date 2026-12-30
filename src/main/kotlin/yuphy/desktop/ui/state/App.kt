@@ -74,6 +74,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
 
     fun update(change: (Settings) -> Settings) {
         services.settings.update(change)
+        if (settings.access != services.settings.value.access) engine.revokeMcp()
         settings = services.settings.value
         Lang.set(settings.language)
         open.values.forEach { it.selection.settingsChanged() }
@@ -198,7 +199,10 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     }
 
     /** MCP servers were changed in the settings. */
-    fun mcpServersChanged() = open.values.forEach { it.countMcpServers() }
+    fun mcpServersChanged() {
+        engine.revokeMcp()
+        open.values.forEach { it.countMcpServers() }
+    }
 
     // ------------------------------------------------------------------- bb --
 

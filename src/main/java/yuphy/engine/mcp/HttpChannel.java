@@ -24,26 +24,20 @@ import java.util.concurrent.TimeoutException;
 
 /** A remote server: every message is a POST request, the answer is JSON or a stream of events. */
 final class HttpChannel extends McpChannel {
-    /** Greets the server again when it has forgotten the session. */
-    interface Renewal {
-        void run(McpChannel channel) throws IOException;
-    }
-
     private final McpContext context;
     private final McpHttp http;
     private final Listener listener;
-    private final Renewal renewal;
+    private volatile boolean expired;
     private final URI uri;
     private final Map<String, InputStream> open = new ConcurrentHashMap<>();
     private volatile boolean modern = true;
     private volatile String version = McpSession.MODERN;
     private volatile String session;
 
-    HttpChannel(McpContext context, Listener listener, Renewal renewal) {
+    HttpChannel(McpContext context, Listener listener) {
         this.context = context;
         this.http = new McpHttp(context);
         this.listener = listener;
-        this.renewal = renewal;
         this.uri = http.address();
     }
 
@@ -56,6 +50,8 @@ final class HttpChannel extends McpChannel {
     @Override
     CompletableFuture<JsonObject> ask(
             JsonObject request, Map<String, String> headers, long millis) {
+        if (expired || !context.current())
+            return CompletableFuture.failedFuture(new McpException(McpOffers.changed()));
         CompletableFuture<JsonObject> f = new CompletableFuture<>();
         HttpRequest.Builder b = message(request, millis);
         headers.forEach(b::setHeader);
@@ -114,12 +110,11 @@ final class HttpChannel extends McpChannel {
         int status = resp.statusCode();
         if (status / 100 != 2) {
             String body = new String(in.readNBytes(64 * 1024), StandardCharsets.UTF_8);
-            if (status == 404
-                    && !modern
-                    && session != null) { // the session is over: the call goes to a new one
+            if (status == 404 && !modern && session != null) {
+                // A new session must obtain its own tools and consent above the transport.
+                expired = true;
                 session = null;
-                renewal.run(this);
-                return answer(request, Map.of(), context.server().timeout() * 1000L);
+                throw new McpOffer.Expired();
             }
             throw http.refused(status, body);
         }
@@ -183,7 +178,7 @@ final class HttpChannel extends McpChannel {
 
     @Override
     boolean alive() {
-        return true;
+        return !expired;
     }
 
     @Override

@@ -8,9 +8,23 @@ import yuphy.desktop.testing.same
 import yuphy.desktop.testing.test
 import yuphy.desktop.testing.waitFor
 import yuphy.desktop.testing.yes
+import yuphy.engine.api.CapabilityPolicy
+import yuphy.engine.common.Cancel
+import yuphy.engine.mcp.McpServers
 import yuphy.engine.testing.FakeProvider
 
 internal fun accessTests(b: Bench) {
+    test("MCP checks use the current project and never enable servers in a task") {
+        val project = b.services.projects.describe(b.services.taskRoot.resolve("sample"))
+        val provider = TaskProvider(b.services)
+        yes(!CapabilityPolicy.current(provider, b.ws.project).manualServers())
+        yes(CapabilityPolicy.current(b.services, b.ws.project).manualServers())
+        val sample = """{"files":{"command":"unused"},"off":{"command":"unused","disabled":true}}"""
+        val states = McpServers.check(b.services, sample, project, Cancel())
+        same(CapabilityPolicy.TASK.reason(), states.first().error())
+        yes(!states.last().enabled() && states.last().error() == null)
+    }
+
     test("access stays with its chat after a restart and never passes to a new chat") {
         val folder = Files.createTempDirectory("chat-access")
         val first = b.workspace(folder)

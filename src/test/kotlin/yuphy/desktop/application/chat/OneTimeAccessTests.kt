@@ -116,16 +116,24 @@ internal fun oneTimeAccessTests(b: Bench) {
             waitFor("changed target") { !w.answers.busy }
             same(4, w.chat!!.messages.size)
             yes("Bash" !in b.provider.last().get("tools").toString())
-            b.provider.then(FakeProvider.error(400, "bad request"), FakeProvider.text("ok"))
-            onUi {
-                w.selection.allowOnce(true)
-                w.answers.submit("Third")
+            // An automatic retry without an optional field is still the same failed turn.
+            val prior = b.provider.fallback
+            b.provider.fallback = FakeProvider.error(400, "bad request")
+            try {
+                onUi {
+                    w.selection.allowOnce(true)
+                    w.answers.submit("Third")
+                }
+                waitFor("failed request") { !w.answers.busy }
+                yes(w.chat!!.messages.last().error != null)
+                yes(!w.selection.fullOnce && !w.answers.activeFullOnce)
+            } finally {
+                b.provider.fallback = prior
             }
-            waitFor("failed request") { !w.answers.busy }
-            yes(w.chat!!.messages.last().error != null)
-            yes(!w.selection.fullOnce && !w.answers.activeFullOnce)
+            b.provider.then(FakeProvider.text("ok"))
             onUi { w.answers.retry() }
             waitFor("ordinary retry") { !w.answers.busy }
+            same("ok", w.chat!!.messages.last().plain)
             yes("Bash" !in b.provider.last().get("tools").toString())
             same("read", w.chat!!.access)
         } finally {

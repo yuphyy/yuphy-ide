@@ -18,7 +18,11 @@ import yuphy.engine.llm.Efforts
  * Who answers the next message and how: the choices of the open chat, or of a chat that does not
  * exist yet.
  */
-class ModelSelection(private val scope: ProjectScope, private val conversations: Conversations) {
+class ModelSelection(
+    private val scope: ProjectScope,
+    private val conversations: Conversations,
+    private val revokeMcp: (Chat) -> Unit,
+) {
     private val app = scope.services
     private val settings: Settings
         get() = app.settings.value
@@ -281,6 +285,7 @@ class ModelSelection(private val scope: ProjectScope, private val conversations:
             val possible = efforts()
             this.effort = if (possible.any { it.value() == effort }) effort else ""
         }
+        if (this.access != access) conversations.current?.let(revokeMcp)
         this.access = access
         rememberChoice()
     }
