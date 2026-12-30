@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.8.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.1) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.9.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.1/yuphy-ide-1.8.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.0/yuphy-ide-1.9.0.tgz
 yuphy .
 ```
 
@@ -110,9 +110,11 @@ Choose a model and team, check permissions and send the draft in the task chat. 
 
 **Review** compares files with the starting commit. Use **Agent edits** to review individual blocks, then commit the selected files in the task folder. Check both branch names and confirm the local merge. Both folders must be clean. If branches diverged, Git 2.38+ checks for conflicts before the merge. You can leave the result unmerged. Close a finished task before removing its folder under **Details**. Even ignored files block removal. The branch remains.
 
-Task chats use local Git worktrees and the IDE’s own tools. A separate action in **Details** can send an approved task to bb on this computer. Remote copies and MCP are unavailable for worktrees. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
+Task chats use local Git worktrees and the IDE’s own tools. A separate action in **Details** can send an approved task to bb on this computer. Remote copies and user-configured MCP servers are unavailable for worktrees. Branches share Git data. Shell commands run with your system permissions and can reach outside the folder. Use **Read only** or review each command when needed.
 
-In a task, click **MCP off** next to the message field to see why server checks are disabled. In a regular chat, **Settings → MCP servers** can start programs or contact servers even during a check. Only configure servers you trust. A one-time approval covers one call. Changing access, reconnecting or refreshing the tool list clears approval for that connection. Switching back to the previous mode does not restore it. When prompted again, review the request before allowing it.
+Choose **Local MCP** under a task message. Enter a relative path such as `src/Main.kt` and a page number. **Check locally** screens the file from the latest commit. Review the branch, commit and lines, then confirm once to see the page or count its characters. The page stays in this window. Nothing goes to the model or an external server. Only UTF-8 TXT, MD, KT and JAVA files up to 256 KiB qualify. Pages cover 40 lines and at most 8,000 characters. A possible secret anywhere in the file blocks the check.
+
+In a regular chat, you can check a single configured server. **Settings → MCP servers** can start programs or contact servers even during a check. Only configure servers you trust. A one-time approval covers one call. Changing access, reconnecting or refreshing the tool list clears approval for that connection. Switching back to the previous mode does not restore it. When prompted again, review the request before allowing it.
 
 **Check a bb folder.** In bb settings select a registered machine and **With what is open here**. In **Tasks → Details**, choose the connection. On Windows, enter the exact WSL2 distribution if the machine runs there. Choose **Check folder**. The check needs an existing ready bb environment for that exact worktree. It does not create one, upload files or start an agent. An unavailable or changed link needs a fresh check. bb 0.51 and 0.52 cannot enforce read-only access in that folder.
 
@@ -697,7 +699,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.8.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.8.1) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.9.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -720,7 +722,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.8.1/yuphy-ide-1.8.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.0/yuphy-ide-1.9.0.tgz
 yuphy .
 ```
 
@@ -799,9 +801,11 @@ yuphy .
 
 Кнопка **«Сравнить»** показывает изменения с начального коммита. Проверьте отдельные блоки через **«Правки агента»**, затем сделайте коммит нужных файлов в папке задачи. Сверьте обе ветки и подтвердите локальное слияние. Обе папки должны быть чистыми. Если ветки разошлись, Git 2.38+ сначала проверит конфликты. Результат можно оставить без слияния. Для удаления папки закройте задачу и откройте **«Подробности»**. Даже игнорируемые файлы блокируют удаление. Ветка сохранится.
 
-Задачи используют локальные рабочие деревья Git и инструменты IDE. В **Подробностях** можно отдельно запустить утверждённое ТЗ через bb на этом компьютере. Удалённые копии и MCP для рабочих деревьев недоступны. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
+Задачи используют локальные рабочие деревья Git и инструменты IDE. В **Подробностях** можно отдельно запустить утверждённое ТЗ через bb на этом компьютере. В рабочих деревьях отключены удалённые копии и настроенные пользователем MCP-серверы. Данные Git у веток общие. Команды оболочки выполняются с вашими системными правами и могут выйти за пределы папки. При необходимости включите режим «Только чтение» или проверяйте каждую команду.
 
-В задаче нажмите **MCP отключён** рядом с полем сообщения, чтобы узнать, почему проверка серверов недоступна. В обычном чате в разделе **Настройки → MCP-серверы** даже проверка может запустить программу или обратиться к серверу. Добавляйте только доверенные серверы. Разовое разрешение действует на один вызов. Смена прав, переподключение и обновление списка инструментов сбрасывают разрешение для подключения. Возврат к прежнему режиму его не восстанавливает. Если IDE спросит снова, проверьте запрос перед подтверждением.
+В чате задачи откройте **Локальный MCP** под полем сообщения. Укажите относительный путь, например `src/Main.kt`, и номер страницы. Кнопка **Проверить локально** проверяет файл из последнего коммита. Сверьте ветку, коммит и строки, затем подтвердите просмотр страницы или подсчёт символов. Результат остаётся в окне. Модель и внешние серверы его не получают. Подходят файлы TXT, MD, KT и JAVA в UTF-8 до 256 КиБ. На странице до 40 строк и 8 000 символов. Проверка остановится при признаках секрета в любой части файла.
+
+В обычном чате можно проверить отдельно один сервер. В разделе **Настройки → MCP-серверы** даже проверка может запустить программу или обратиться к серверу. Добавляйте только доверенные серверы. Разовое разрешение действует на один вызов. Смена прав, переподключение и обновление списка инструментов сбрасывают разрешение для подключения. Возврат к прежнему режиму его не восстанавливает. Если IDE спросит снова, проверьте запрос перед подтверждением.
 
 **Проверка папки bb.** В настройках bb выберите зарегистрированный компьютер и режим «С тем, что открыто здесь». В **Задачи → Подробности** выберите подключение. Если машина работает в WSL2, укажите в Windows точное имя дистрибутива. Нажмите **Проверить папку**. Для этого рабочего дерева уже должно существовать готовое окружение bb. Проверка не создаёт его, не отправляет файлы и не запускает агента. Если привязка изменилась или недоступна, проверьте её заново. bb 0.51 и 0.52 не гарантируют режим «Только чтение» в этой папке.
 
