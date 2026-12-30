@@ -243,5 +243,6 @@ data class Settings(
             disabledSkills,
             autoSkills,
             if (of.codex) of.codexModels else emptyList(),
+            of.id,
         )
 }

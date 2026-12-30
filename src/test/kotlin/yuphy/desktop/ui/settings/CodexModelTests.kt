@@ -18,16 +18,48 @@ import yuphy.desktop.testing.*
 import yuphy.desktop.ui.state.App
 import yuphy.engine.AgentEngine
 import yuphy.engine.common.Cancel
+import yuphy.engine.llm.AnswerListener
+import yuphy.engine.llm.ChatMessage
 import yuphy.engine.llm.CodexCatalog
 import yuphy.engine.llm.ConnectionCheck
 import yuphy.engine.llm.EndpointFactory
 import yuphy.engine.llm.LlmClient
 import yuphy.engine.llm.LlmException
 import yuphy.engine.llm.Provider
+import yuphy.engine.llm.ProviderProfile
+import yuphy.engine.llm.RequestBudget
 import yuphy.engine.process.ProcessLauncher
 
 internal fun codexModelTests() {
     val settings = Settings(baseUrl = Provider.CODEX, model = "manual", extraModels = "old")
+    test(
+        "connection capabilities are local and CLI accounting counts launches, never inferred sends"
+    ) {
+        val one = settings.connection(null).copy(model = "default", id = "active")
+        val notes = capabilityNotes(settings, one)
+        yes(notes.size >= 5 && notes.none { it.contains("active") })
+        val cli = CatalogCli("text")
+        val service = DesktopServices(Files.createTempDirectory("capabilities"), cli)
+        val config = settings.config(one)
+        val endpoint = EndpointFactory.create(config, "", "default", "")
+        val snapshot = ProviderProfile.describe(config, endpoint)
+        yes(snapshot.identity().delegated())
+        same("active", snapshot.identity().connection())
+        val budget = RequestBudget(snapshot, 1, 100000) { true }
+        val client = LlmClient(service.httpClient(), cli)
+        val messages = listOf(ChatMessage.of("user", "test"))
+        same(0, cli.commands.size)
+        client.request(endpoint, messages, null, AnswerListener.SILENT, Cancel(), budget)
+        same(1, budget.launches())
+        same(0, budget.httpAttempts())
+        same(LlmClient.preparedBytes(endpoint, messages, null), budget.bytes())
+        yes("--model" !in cli.commands.single())
+        val exceeded = runCatching {
+            client.request(endpoint, messages, null, AnswerListener.SILENT, Cancel(), budget)
+        }
+        yes(exceeded.exceptionOrNull() is LlmException)
+        same(1, cli.commands.size)
+    }
     test(
         "Codex CLI: a successful probe requires one exact check call, without logging the answer"
     ) {

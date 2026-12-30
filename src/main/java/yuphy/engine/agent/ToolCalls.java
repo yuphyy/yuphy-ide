@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.engine.agent;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import yuphy.engine.api.Access;
@@ -8,6 +9,7 @@ import yuphy.engine.common.Json;
 import yuphy.engine.common.Lang;
 import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
+import yuphy.engine.llm.ModelReply;
 import yuphy.engine.mcp.McpOffer;
 import yuphy.engine.mcp.McpOffers;
 import yuphy.engine.tool.CallView;
@@ -41,6 +43,26 @@ final class ToolCalls {
         this.tools = tools;
         this.permissions = permissions;
         this.progress = progress;
+    }
+
+    private final ToolBatch batch = new ToolBatch();
+
+    List<ToolBatch.Receipt> receipts() {
+        return batch.receipts();
+    }
+
+    boolean accepted(
+            JsonArray offered, ModelReply reply, List<JsonObject> arguments, History history) {
+        String reason =
+                batch.check(context, tools, offered, reply, arguments, history.messages.getLast());
+        if (reason == null) return true;
+        progress.notice(reason);
+        for (var call : reply.calls) history.toolResult(call.id(), reason);
+        return false;
+    }
+
+    void completed(String id, ToolResult result) {
+        batch.finish(id, result);
     }
 
     /** Providers may repeat the ids of their calls, so steps have their own. */
@@ -77,26 +99,6 @@ final class ToolCalls {
                         + (sameCalls - 1)
                         + " times in a row. The result will be the same. "
                         + "Try another way or explain to the user what is in the way.");
-    }
-
-    /** A call whose arguments are not JSON. */
-    ToolResult refuseBroken(String name, boolean cutOff) {
-        Tool tool = find(name);
-        String label = tool == null ? name : tool.view(new ToolArguments(new JsonObject())).label();
-        progress.step(
-                nextStep(),
-                new CallView(label, "", ""),
-                "err",
-                cutOff
-                        ? Lang.t("cut by the token limit", "обрезано лимитом токенов")
-                        : Lang.t("bad call", "ошибка в вызове"));
-        return ToolResult.fail(
-                cutOff
-                        ? "The call was cut off: the answer reached its length limit. Do the work"
-                              + " in smaller parts, for example create the file with its first part"
-                              + " and add the rest with Edit."
-                        : "The arguments are not valid JSON. Repeat the call with correct"
-                                + " arguments.");
     }
 
     /**
@@ -137,6 +139,10 @@ final class ToolCalls {
 
     private ToolResult execute(
             String step, Tool tool, CallView view, ToolArguments arguments, String original) {
+        context.cancel().check();
+        if (context.budget() != null && !context.budget().canContinue())
+            return ToolResult.fail(
+                    Lang.t("Access changed before execution.", "Доступ изменился до выполнения."));
         if (!original.equals(Json.GSON.toJson(arguments.json())))
             return ToolResult.fail(McpOffers.changed());
         if (!(tool instanceof ServerTool server)) return tools.runConfirmed(tool, arguments);

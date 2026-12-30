@@ -97,6 +97,12 @@ Main.kt puts all of them together, and nobody else knows them all.
 
 An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usage`, `done` and others. They come from a background thread; `ProjectScope.ui` brings them to the thread of the window.
 
+## Connection capabilities
+
+`ProviderProfile` describes a selected endpoint, adapter revision, model and settings. Each capability needs evidence for both the adapter and the model. A catalogue entry alone leaves support unknown. The settings card reads local facts without fetching keys. `MaterialRoute` plans one approved source at a time. It stages authorized fragments locally and cannot open a path or send a document by itself.
+
+`LlmClient.request` snapshots input and schemas. `RequestBudget` checks the recipient and final fields, then charges each HTTP attempt or CLI launch before dispatch. Selected-text analysis has a single send and no tools. In a bounded agent run `ToolBatch` checks the whole reply against the offered schemas before `ToolCalls` can invoke the existing access checks. Only independent reads can share a batch. Regular chat keeps its provider extensions and ordered edits. Both paths reject a model override, an incomplete group or a repeated call ID within the operation.
+
 ## MCP admission
 
 The host supplies an immutable `CapabilityPolicy`. It can only narrow `Access`. A task workspace overrides an ordinary chat policy. `Agent` routes tool-free analysis before discovery. `TaskProvider` checks delegation. `Toolbox` filters definitions and `ToolCalls` verifies availability and arguments around approval. Unknown effects fail closed.

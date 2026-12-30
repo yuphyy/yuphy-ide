@@ -3,11 +3,13 @@ package yuphy.engine.llm;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import yuphy.engine.common.Json;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Puts an answer together from its pieces. */
 final class AnswerAssembler {
@@ -100,9 +102,12 @@ final class AnswerAssembler {
             }
         }
         JsonElement tc = d.get("tool_calls");
+        if (!reply.finish.isEmpty() && !d.isEmpty()) reply.incompleteCalls = true;
+        if (tc != null && !tc.isJsonNull() && !tc.isJsonArray()) reply.incompleteCalls = true;
         if (tc != null && tc.isJsonArray()) {
             for (JsonElement e : tc.getAsJsonArray()) {
                 if (e.isJsonObject()) call(e.getAsJsonObject());
+                else reply.incompleteCalls = true;
             }
         }
     }
@@ -154,6 +159,7 @@ final class AnswerAssembler {
      * call.
      */
     private void call(JsonObject o) {
+        if (!validChunk(o)) reply.incompleteCalls = true;
         String id = Json.text(o, "id");
         JsonElement fe = o.get("function");
         JsonObject f = fe != null && fe.isJsonObject() ? fe.getAsJsonObject() : new JsonObject();
@@ -182,6 +188,8 @@ final class AnswerAssembler {
             part.index = index;
             parts.add(part);
         }
+        if (id != null && !id.isEmpty() && !part.id.isEmpty() && !part.id.equals(id))
+            reply.incompleteCalls = true;
         if (id != null && !id.isEmpty()) part.id = id;
         if (name != null && !name.isEmpty() && !part.name.toString().equals(name)) {
             part.name.append(name);
@@ -192,6 +200,35 @@ final class AnswerAssembler {
         if (a != null && a.isJsonPrimitive()) part.args.append(a.getAsString());
         else if (a != null && a.isJsonObject()) part.args.append(Json.GSON.toJson(a));
         if (o.has("extra_content")) part.extra = o.get("extra_content"); // Gemini needs it back
+    }
+
+    private static boolean validChunk(JsonObject entry) {
+        if (!Set.of("index", "id", "type", "function", "extra_content").containsAll(entry.keySet()))
+            return false;
+        if (entry.has("type") && !new JsonPrimitive("function").equals(entry.get("type")))
+            return false;
+        if (entry.has("id")
+                && (!string(entry.get("id"))
+                        || entry.get("id").getAsString().isBlank()
+                        || entry.get("id").getAsString().chars().anyMatch(Character::isISOControl)))
+            return false;
+        if (entry.has("index")
+                && (!(entry.get("index") instanceof JsonPrimitive n)
+                        || !n.isNumber()
+                        || !n.getAsString().matches("[0-9]{1,9}"))) return false;
+        if (!(entry.get("function") instanceof JsonObject function)) return false;
+        if (!Set.of("name", "arguments").containsAll(function.keySet()) || function.isEmpty())
+            return false;
+        if (function.has("name")
+                && (!string(function.get("name")) || function.get("name").getAsString().isBlank()))
+            return false;
+        return !function.has("arguments")
+                || string(function.get("arguments"))
+                || function.get("arguments").isJsonObject();
+    }
+
+    private static boolean string(JsonElement value) {
+        return value instanceof JsonPrimitive p && p.isString();
     }
 
     ModelReply done() {
@@ -214,7 +251,12 @@ final class AnswerAssembler {
         reply.reasoning = reasoning.toString();
         int n = 0;
         for (Part p : parts) {
-            if (p.name.isEmpty()) continue;
+            if (p.name.isEmpty()) {
+                reply.incompleteCalls = true;
+                continue;
+            }
+            if (p.id.isEmpty()) reply.generatedCallIds = true;
+            if (p.args.toString().isBlank()) reply.incompleteCalls = true;
             String id =
                     p.id.isEmpty()
                             ? "call_" + Long.toString(System.nanoTime(), 36) + "_" + n

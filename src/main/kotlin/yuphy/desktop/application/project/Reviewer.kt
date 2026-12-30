@@ -253,6 +253,9 @@ internal fun Reviewer.requestText(
             endpoint.maxTokens(),
             endpoint.extraHeaders(),
             com.google.gson.JsonObject(),
+            endpoint.connectionId(),
+            endpoint.contextTokens(),
+            endpoint.vision(),
         )
     val messages = listOf(ChatMessage.of("system", rules), ChatMessage.of("user", data))
     check(messages.all { ChatMessage.masked(it, key) == it })

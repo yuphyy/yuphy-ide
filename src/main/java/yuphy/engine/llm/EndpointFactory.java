@@ -50,7 +50,17 @@ public final class EndpointFactory {
             effort = reasoning(cfg, model, effort, "");
             var entry = CodexCatalog.find(model, cfg.codexModels());
             if (entry != null) model = entry.id();
-            return new Endpoint(url, "", model, effort, 0, "", new JsonObject());
+            return new Endpoint(
+                    url,
+                    "",
+                    model,
+                    effort,
+                    0,
+                    "",
+                    new JsonObject(),
+                    cfg.connectionId(),
+                    cfg.contextTokens(),
+                    cfg.vision());
         }
         return new Endpoint(
                 url,
@@ -59,7 +69,10 @@ public final class EndpointFactory {
                 effort,
                 cfg.maxTokens(),
                 cfg.extraHeaders(),
-                params(cfg.extraParams()));
+                params(cfg.extraParams()),
+                cfg.connectionId(),
+                cfg.contextTokens(),
+                cfg.vision());
     }
 
     private static JsonObject params(String json) throws LlmException {

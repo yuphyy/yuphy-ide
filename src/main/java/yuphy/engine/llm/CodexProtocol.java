@@ -68,7 +68,7 @@ final class CodexProtocol {
         for (String line : output.lines().toList()) {
             if (line.isBlank()) continue;
             JsonObject event = Json.parse(line);
-            if (event == null || complete) throw malformed();
+            if (event == null || complete || !Json.uniqueObject(line)) throw malformed();
             String type = Json.text(event, "type");
             if (type == null) throw malformed();
             switch (type) {
@@ -89,7 +89,10 @@ final class CodexProtocol {
         }
         if (!complete || message == null) throw malformed();
         JsonObject body = Json.parse(message);
-        if (body == null || !(body.get("calls") instanceof JsonArray calls)) throw malformed();
+        if (body == null
+                || !Json.uniqueObject(message)
+                || !body.keySet().equals(Set.of("text", "calls"))
+                || !(body.get("calls") instanceof JsonArray calls)) throw malformed();
         String text = string(body, "text");
         if (text.isBlank() && calls.isEmpty()) throw malformed();
         JsonObject delta = ChatMessage.of("assistant", Secrecy.mask(text));
@@ -127,15 +130,17 @@ final class CodexProtocol {
             }
         JsonArray result = new JsonArray();
         for (JsonElement element : calls) {
-            if (!(element instanceof JsonObject call)) throw malformed();
+            if (!(element instanceof JsonObject call)
+                    || !call.keySet().equals(Set.of("name", "arguments"))) throw malformed();
             String name = string(call, "name");
             String arguments = string(call, "arguments");
-            if (!available.contains(name) || Json.parse(arguments) == null) throw malformed();
+            if (!available.contains(name) || !Json.uniqueObject(arguments)) throw malformed();
             JsonObject function = new JsonObject();
             function.addProperty("name", name);
             function.addProperty("arguments", arguments);
             JsonObject item = new JsonObject();
             item.add("function", function);
+            item.addProperty("id", "cli_" + java.util.UUID.randomUUID());
             item.addProperty("index", result.size());
             result.add(item);
         }

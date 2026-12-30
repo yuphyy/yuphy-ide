@@ -14,6 +14,16 @@ import java.util.List;
  */
 public record ToolArguments(JsonObject json) {
 
+    /** Strict requests use the exact published schema, without the old chat's coercions. */
+    public boolean conforms(String original, JsonObject schema) {
+        try {
+            return yuphy.engine.common.Json.uniqueObject(original)
+                    && ArgumentSchema.accepts(schema, json);
+        } catch (RuntimeException invalid) {
+            return false; // Malformed or unsupported schemas cannot authorize a call.
+        }
+    }
+
     /** The first of these arguments that is there, or null. */
     public String text(String... names) {
         for (String n : names) {
