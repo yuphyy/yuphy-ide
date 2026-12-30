@@ -69,7 +69,7 @@ internal class ModelAnswers(
         val fixed = scope.taskId?.let { TaskProvider(app, snapshot) }
         val connection = app.settings.value.connection(chat.connection)
         chat.connection = connection.id
-        if (connection.models().none { it.id() == chat.model }) chat.model = ""
+        if (!connection.retains(chat.model)) chat.model = ""
         val question = sent.toMessage()
         chats.add(chat, question, answerOf(connection, chat))
 

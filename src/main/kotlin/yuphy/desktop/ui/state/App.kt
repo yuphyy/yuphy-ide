@@ -68,6 +68,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     // ------------------------------------------------------------- settings --
 
     internal val codexChecks = CodexChecks()
+    internal val codexModels = CodexDiscovery(this)
 
     var settings by mutableStateOf(services.settings.value)
         private set
@@ -372,6 +373,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     }
 
     fun stop() {
+        codexModels.stop()
         sharing.close()
         tasks.development.close()
         tasks.overlaps.stop()

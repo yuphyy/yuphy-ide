@@ -10,6 +10,24 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.spec.*
 import yuphy.engine.api.Access
 
+internal data class Assignment(
+    val worker: String,
+    val team: String,
+    val reviewer: String,
+    val access: Access,
+    val workerEffort: String = "",
+    val reviewerEffort: String = "",
+) {
+    fun recipients() =
+        Recipients(
+            worker,
+            reviewer,
+            team,
+            workerEffort.takeIf { it.isNotBlank() }?.let { RunLevel(worker, it) },
+            reviewerEffort.takeIf { it.isNotBlank() }?.let { RunLevel(reviewer, it) },
+        )
+}
+
 internal class RunSettings(private val editor: SpecEditor) {
     var history by mutableStateOf(listOf<Development>())
     var options by mutableStateOf(Automation())
@@ -28,7 +46,10 @@ internal class RunSettings(private val editor: SpecEditor) {
                     .orEmpty()
             ) ?: editor.app.settings.config().access()
 
-    fun recipients() = Recipients(worker, reviewer, team)
+    var workerLevel by mutableStateOf<RunLevel?>(null)
+    var reviewerLevel by mutableStateOf<RunLevel?>(null)
+
+    fun recipients() = Recipients(worker, reviewer, team, workerLevel, reviewerLevel)
 
     fun refresh(store: SpecStore) = store.runs(editor.task).sessions
 
@@ -39,6 +60,8 @@ internal class RunSettings(private val editor: SpecEditor) {
         worker = selected.recipients.worker
         team = selected.recipients.team
         reviewer = selected.recipients.reviewer
+        workerLevel = selected.recipients.workerLevel
+        reviewerLevel = selected.recipients.reviewerLevel
         history = book.sessions
     }
 
@@ -73,17 +96,22 @@ internal class RunSettings(private val editor: SpecEditor) {
         val model = data.worker.ifBlank { worker }
         val group = data.team.ifBlank { team }
         val inspector = data.reviewer.ifBlank { reviewer }
+        val choices = editor.choices
+        val work =
+            choices.firstOrNull { it.team == null && it.connection.id + "/" + it.model == model }
+                ?: return null
+        val review = choices.firstOrNull { it.key == inspector }
+        val workLevel = workerLevel?.takeIf { it.recipient == model }?.level.orEmpty()
+        val reviewLevel = reviewerLevel?.takeIf { it.recipient == inspector }?.level.orEmpty()
         if (
             invalid ||
                 !options.valid ||
                 !access.mayEdit() ||
-                editor.choices.none {
-                    it.team == null && it.connection.id + "/" + it.model == model
-                } ||
-                options.review && editor.choices.none { it.key == inspector }
+                options.needsWorker(reviewOnly) && !work.accepts(workLevel) ||
+                options.review && review?.accepts(reviewLevel) != true
         )
             return null
-        return Assignment(model, group, inspector, access)
+        return Assignment(model, group, inspector, access, workLevel, reviewLevel)
     }
 
     fun start(choice: Assignment, reviewOnly: Boolean = false) {

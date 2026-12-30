@@ -96,6 +96,42 @@ internal fun codexModelTests() {
         }
     }
 
+    test("Codex CLI: refresh from chat updates only the selected connection and never runs exec") {
+        val cli = CatalogCli()
+        val host = DesktopServices(Files.createTempDirectory("chat-catalog"), cli)
+        val other = settings.connection(null).copy(id = "second")
+        host.settings.update { settings.copy(more = listOf(other)) }
+        val app = App(host, AgentEngine(host))
+        try {
+            val before = app.settings.connection(null)
+            window {
+                app.codexModels.refresh(before)
+                app.codexModels.refresh(before)
+            }
+            waitFor("catalog in chat") { window { !app.codexModels.busy } }
+            val loaded = app.settings.connection(null)
+            same("visible", loaded.codexModels.single().id())
+            same(before.model, loaded.model)
+            same(other, app.settings.connection("second"))
+            cli.mode = "malformed"
+            window { app.codexModels.refresh(loaded) }
+            waitFor("retained after failure") { window { !app.codexModels.busy } }
+            same(loaded, host.settings.value.connection(null))
+            cli.mode = "wait"
+            window { app.codexModels.refresh(loaded) }
+            cli.waiting.get(10, TimeUnit.SECONDS)
+            window { app.update { it.copy(model = "changed", codexModels = emptyList()) } }
+            window { app.codexModels.stop() }
+            same("changed", app.settings.model)
+            yes(app.settings.codexModels.isEmpty())
+            same(6, cli.commands.size)
+            yes(cli.commands.none { "exec" in it })
+        } finally {
+            window { app.stop() }
+            cli.processes.toList().forEach { it.destroyForcibly() }
+        }
+    }
+
     test("Codex CLI: listing is a bounded read in an empty folder without a prompt or key") {
         val cli = CatalogCli()
         val endpoint = EndpointFactory.create(settings.config(), "private", "manual", "")

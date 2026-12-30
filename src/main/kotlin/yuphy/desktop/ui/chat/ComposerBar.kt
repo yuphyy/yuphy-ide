@@ -158,6 +158,20 @@ private fun modelCommands(app: App, w: Workspace, models: List<ModelChoice>): Li
                 app.settingsPage = Page.MODEL
             }
         )
+        val cli = w.selection.connection
+        if (w.selection.bb == null && cli.codex) {
+            val lookup = app.codexModels
+            add(
+                Choice(
+                    if (lookup.busy)
+                        tr("Stop loading Codex models", "Остановить загрузку моделей Codex")
+                    else tr("Refresh Codex CLI models", "Обновить модели Codex CLI"),
+                    tr("No prompt sent", "Без запроса к модели"),
+                ) {
+                    if (lookup.busy) lookup.stop() else lookup.refresh(cli)
+                }
+            )
+        }
         val servers = app.settings.bb
         add(
             Choice(
@@ -188,10 +202,12 @@ private fun modelCommands(app: App, w: Workspace, models: List<ModelChoice>): Li
 private fun ThinkingMenu(app: App, w: Workspace) {
     app.live()
     val levels = w.selection.efforts()
-    if (levels.size < 2) return
-    val now = levels.firstOrNull { it.value() == w.selection.effort } ?: levels[0]
+    val codex = w.selection.bb == null && w.selection.connection.codex
+    if (levels.isEmpty() || levels.size < 2 && !(codex && w.selection.effort.isNotBlank())) return
+    val now =
+        levels.firstOrNull { it.value() == w.selection.effort } ?: if (codex) null else levels[0]
     Dropdown(
-        now.label(),
+        now?.label() ?: tr("Choose level", "Выберите уровень"),
         {
             levels.map { e ->
                 Choice(e.label(), "", e === now) { w.selection.choose(effort = e.value()) }

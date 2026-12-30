@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.domain.settings
 
+import yuphy.desktop.common.tr
 import yuphy.engine.common.Secrecy
 import yuphy.engine.llm.Models
 
@@ -41,7 +42,9 @@ internal fun Connection.menuIds(ids: List<String>, selected: String): Set<String
 }
 
 internal fun Connection.menuModels(selected: String): List<Models.Option> {
-    val options = models()
+    val options = models().toMutableList()
+    if (codex && selected.isNotEmpty() && retains(selected) && options.none { it.id() == selected })
+        options.add(Models.Option(selected, selected))
     val shown = menuIds(options.map { it.id() }, selected)
     return options.filter { it.id() in shown }
 }
@@ -71,11 +74,17 @@ internal fun Settings.modelMenu(place: String, selected: String): List<MenuModel
             val main = c.model.trim()
             val pinned = if (c.id == place && selected.isNotBlank()) selected else main
             val options = c.menuModels(pinned)
+            val missing =
+                c.codex &&
+                    options.any { it.id() == pinned } &&
+                    c.models().none { it.id() == pinned }
             val alias = c.name.trim().takeUnless { c.codex }.orEmpty()
             options.map { option ->
                 val label =
                     when {
                         c.codex && option.label() == c.host -> names.getValue(c.id)
+                        missing && option.id() == pinned ->
+                            option.label() + tr(" · not listed", " · вне каталога")
                         c.codex && all.size > 1 ->
                             c.modelCaption(names.getValue(c.id), option.label())
                         alias.isEmpty() || all.size == 1 -> option.label()

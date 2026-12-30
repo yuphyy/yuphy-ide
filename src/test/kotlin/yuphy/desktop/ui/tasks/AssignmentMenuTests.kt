@@ -87,6 +87,63 @@ internal fun assignmentMenuTests() {
             codexModels = listOf(CodexModel(id, custom, listOf("high"), "high")),
         )
     val settings = Settings().withConnections(listOf(cli))
+    test(
+        "Task automation stores Codex levels by recipient without rewriting the approved outline"
+    ) {
+        val home = Files.createTempDirectory("run levels")
+        val host = DesktopServices(home)
+        host.settings.update {
+            settings.copy(
+                codexModels = listOf(CodexModel(id, custom, listOf("low", "xhigh", "ultra"), "low"))
+            )
+        }
+        val app = App(host, AgentEngine(host))
+        val data =
+            Outline(
+                Specification("Demo", "Test"),
+                worker = "main/$id",
+                reviewer = "//main/$id",
+                team = "alone",
+            )
+        fun state() =
+            SpecEditor(
+                    app.tasks.specs,
+                    null,
+                    home,
+                    Notebook(),
+                    SpecDraft(data),
+                    Presets(),
+                    emptyList(),
+                    null,
+                )
+                .runSettings
+        try {
+            val store = SpecStore(host, home)
+            val original = onUi {
+                val s = state()
+                s.options = Automation(review = true)
+                s.workerLevel = RunLevel(data.worker, "xhigh")
+                s.reviewerLevel = RunLevel(data.reviewer, "ultra")
+                checkNotNull(s.assignment(data))
+            }
+            store.options(null, Automation(review = true), original.recipients())
+            val reloaded = onUi { state() }
+            reloaded.load(store)
+            onUi {
+                same(original, reloaded.assignment(data))
+                same("xhigh", original.workerEffort)
+                same("ultra", original.reviewerEffort)
+                same("", reloaded.assignment(data.copy(worker = "main/default"))!!.workerEffort)
+                reloaded.reviewerLevel = RunLevel(data.reviewer, "medium")
+                same(null, reloaded.assignment(data))
+                reloaded.options = Automation()
+                yes(reloaded.assignment(data) != null)
+            }
+        } finally {
+            onUi { app.stop() }
+        }
+    }
+
     test("A missing team destination cannot silently inherit the chat model in a worktree") {
         val worker = TeamMember.preset(Role.WORK).copy(name = "Ada", connection = "deleted")
         val team = settings.copy(team = true, members = listOf(worker))

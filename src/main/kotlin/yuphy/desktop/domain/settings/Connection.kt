@@ -6,6 +6,7 @@ import java.security.SecureRandom
 import java.util.HexFormat
 import yuphy.desktop.common.tr
 import yuphy.engine.api.CodexModel
+import yuphy.engine.llm.CodexCatalog
 import yuphy.engine.llm.Efforts
 import yuphy.engine.llm.Models
 import yuphy.engine.llm.Provider
@@ -67,7 +68,17 @@ data class Connection(
     }
 
     fun efforts(id: String = model.trim(), fromSettings: String = effort) =
-        Efforts.choices(id, fromSettings, if (codex) codexModels else emptyList())
+        if (codex) CodexCatalog.choices(id, codexModels, fromSettings)
+        else Efforts.choices(id, fromSettings)
+
+    /** A refreshed catalog is not permission to switch an existing chat or team member. */
+    fun retains(id: String) = models().any { it.id() == id } || (codex && CodexCatalog.validId(id))
+
+    fun manual(id: String) =
+        codex &&
+            id.isNotBlank() &&
+            id != Provider.CODEX_DEFAULT &&
+            CodexCatalog.find(id, codexModels) == null
 
     /** Only an explicit pick changes the connection's model. Keep a custom ID in the chat menu. */
     fun pickCodex(id: String): Connection {
@@ -85,7 +96,7 @@ data class Connection(
     }
 
     fun withCodexModels(models: List<CodexModel>): Connection {
-        val selected = models.firstOrNull { it.id() == model.trim() }
+        val selected = CodexCatalog.find(model.trim(), models)
         return copy(
             codexModels = models,
             effort = if (selected != null && effort !in selected.efforts()) "" else effort,

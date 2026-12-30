@@ -17,12 +17,14 @@ import yuphy.engine.git.Git;
 import yuphy.engine.git.GitStyle;
 import yuphy.engine.llm.AnswerListener;
 import yuphy.engine.llm.ChatMessage;
+import yuphy.engine.llm.CodexCatalog;
 import yuphy.engine.llm.Efforts;
 import yuphy.engine.llm.Endpoint;
 import yuphy.engine.llm.EndpointFactory;
 import yuphy.engine.llm.LlmClient;
 import yuphy.engine.llm.LlmException;
 import yuphy.engine.llm.ModelReply;
+import yuphy.engine.llm.Provider;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,6 +95,8 @@ public final class CommitWriter {
         Efforts.Levels levels = Efforts.of(cfg.model(), cfg.codexModels());
         // a line of text needs no long thinking
         String effort = levels.values().isEmpty() ? "" : levels.values().get(0);
+        if (Provider.CODEX.equals(cfg.baseUrl())
+                && CodexCatalog.find(cfg.model(), cfg.codexModels()) == null) effort = "";
         Endpoint ep =
                 EndpointFactory.create(
                         cfg, by.key().get(), cfg.model() == null ? "" : cfg.model().trim(), effort);

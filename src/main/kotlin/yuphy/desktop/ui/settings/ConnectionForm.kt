@@ -37,10 +37,10 @@ internal fun ConnectionForm(
     val now by rememberUpdatedState(ConnectionCheckInput(all.config(one), key?.trim() ?: "", one))
     val apply by rememberUpdatedState(change)
     val check =
-        remember(one.id, one.baseUrl, one.model, one.effort) {
+        remember(one.id, one.baseUrl, one.model, one.effort.takeUnless { one.codex }) {
             ProviderCheck(app, { now }) { apply(it) }
         }
-    DisposableEffect(check) { onDispose { check.cancelCodex() } }
+    DisposableEffect(check, one.effort) { onDispose { check.cancelCodex() } }
     if (all.more.isNotEmpty())
         Item(tr("Name in the list", "Название в списке")) {
             Field(
@@ -50,7 +50,21 @@ internal fun ConnectionForm(
                 one.copy(name = "").title,
             )
         }
-    ProviderFields(one, change, reloadKey)
+    var load by remember(one.id) { mutableStateOf(false) }
+    ProviderFields(
+        one,
+        { next ->
+            if (!one.codex && next.codex) load = true
+            change(next)
+        },
+        reloadKey,
+    )
+    LaunchedEffect(one.codex, load) {
+        if (load && one.codex) {
+            load = false
+            check.loadCodex(openPicker = false)
+        }
+    }
     if (!one.codex) KeyField(one, key, setKey)
     ModelField(one, check, change)
     if (one.codex) {
@@ -74,7 +88,17 @@ internal fun ConnectionForm(
             check.run()
         }
     Said(check.verdict)
-    if (!one.codex || one.model != Provider.CODEX_DEFAULT) ThinkingField(one, change)
+    ThinkingField(one) {
+        check.clearLevelNotice()
+        change(it)
+    }
+    if (one.codex && one.model.trim() == Provider.CODEX_DEFAULT)
+        Note(
+            tr(
+                "With default, Codex selects the model and reasoning. Choose a specific model for its levels.",
+                "При default модель и размышление выбирает Codex. Для выбора уровня укажите конкретную модель.",
+            )
+        )
     Item(
         tr("More models of this provider", "Ещё модели этого провайдера"),
         if (one.codex)
@@ -110,7 +134,9 @@ private fun ProviderFields(
                 Provider.PRESETS.map { x ->
                     Choice(
                         x.label(),
-                        if (x.baseUrl() == Provider.CODEX) "" else x.baseUrl(),
+                        if (x.baseUrl() == Provider.CODEX)
+                            tr("Read models from the CLI", "Загрузить модели из CLI")
+                        else x.baseUrl(),
                         x.id() == preset?.id(),
                     ) {
                         val next =
@@ -271,16 +297,23 @@ private fun CodexModelPicker(one: Connection, check: ProviderCheck, change: (Con
 @Composable
 private fun ThinkingField(one: Connection, change: (Connection) -> Unit) {
     val efforts = one.efforts(fromSettings = "")
-    if (efforts.size > 1)
+    if (efforts.size > 1 || one.codex && one.effort.isNotBlank())
         Item(
             tr("Thinking", "Размышление"),
-            tr(
-                "The levels this model has. A chat can have its own.",
-                "Уровни, которые есть у этой модели. В чате можно выбрать другой.",
-            ),
+            if (one.manual(one.model.trim()))
+                tr(
+                    "This ID is not in the catalog. The CLI may reject a manual level.",
+                    "Этого ID нет в каталоге. CLI может отклонить уровень, указанный вручную.",
+                )
+            else
+                tr(
+                    "The levels this model has. A chat can have its own.",
+                    "Уровни, которые есть у этой модели. В чате можно выбрать другой.",
+                ),
         ) {
             Dropdown(
-                (efforts.firstOrNull { it.value() == one.effort } ?: efforts[0]).label(),
+                efforts.firstOrNull { it.value() == one.effort }?.label()
+                    ?: tr("Choose again", "Выберите заново"),
                 {
                     efforts.map { e ->
                         Choice(e.label(), chosen = e.value() == one.effort) {

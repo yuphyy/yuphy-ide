@@ -9,6 +9,8 @@ import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import yuphy.desktop.application.project.Workspace
+import yuphy.desktop.application.project.requestText
+import yuphy.desktop.application.project.reviewersForTrial
 import yuphy.desktop.domain.settings.Settings
 import yuphy.desktop.infrastructure.DesktopServices
 import yuphy.desktop.infrastructure.settings.SettingsFile
@@ -126,6 +128,97 @@ internal fun codexTests() {
             onUi { w.dispose() }
             engine.close()
         }
+    }
+
+    test("Codex CLI: typed spelling uses one catalog ID and xhigh all the way to exec") {
+        val alias = "GPT-6.3-Astra"
+        val id = "gpt-6.3-astra"
+        val entry = CodexModel(id, alias, listOf("low", "xhigh", "ultra"), "low")
+        val connection =
+            settings
+                .connection(null)
+                .copy(model = alias, effort = "low")
+                .withCodexModels(listOf(entry))
+        same(listOf("", "low", "xhigh", "ultra"), connection.efforts().map { it.value() })
+        same(listOf(""), connection.efforts("default").map { it.value() })
+        val fake = FakeCodex("reply")
+        val host = DesktopServices(Files.createTempDirectory("alias"), fake)
+        val engine = AgentEngine(host)
+        val w = Workspace(host, engine, host.projects.talk(), ::runOnUi, {})
+        try {
+            host.settings.update { settings.withConnections(listOf(connection)) }
+            onUi {
+                w.load()
+                w.selection.choose(effort = "xhigh")
+                w.answers.submit("Проверка")
+            }
+            waitFor("Codex alias") { !w.answers.busy }
+            same(null, w.chat!!.messages.last().error)
+            val args = fake.commands.single()
+            same(id, args[args.indexOf("--model") + 1])
+            yes("model_reasoning_effort=xhigh" in args)
+        } finally {
+            onUi { w.dispose() }
+            engine.close()
+        }
+    }
+
+    test("Codex CLI: refresh cannot redirect a saved model to default when the slug disappears") {
+        val fake = FakeCodex("reply")
+        val host = DesktopServices(Files.createTempDirectory("saved"), fake)
+        val old =
+            settings.copy(
+                mainId = "main",
+                mainModel = "named",
+                mainEffort = "xhigh",
+                codexModels = listOf(CodexModel("named", "Named", listOf("xhigh"), "xhigh")),
+            )
+        host.settings.update { old }
+        val engine = AgentEngine(host)
+        val w = Workspace(host, engine, host.projects.talk(), ::runOnUi, {})
+        try {
+            onUi {
+                w.load()
+                w.selection.use(w.selection.models().single { it.model == "named" })
+                w.selection.choose(effort = "xhigh")
+                host.settings.update { old.copy(codexModels = emptyList()) }
+                w.selection.settingsChanged()
+                same("named", host.settings.value.main().model)
+                same("named", w.selection.modelId)
+                same("named", w.selection.models().single { it.chosen }.model)
+                w.answers.submit("Проверка")
+            }
+            waitFor("manual Codex selection") { !w.answers.busy }
+            val args = fake.commands.single()
+            same("named", args[args.indexOf("--model") + 1])
+            yes("model_reasoning_effort=xhigh" in args)
+        } finally {
+            onUi { w.dispose() }
+            engine.close()
+        }
+    }
+
+    test(
+        "Codex CLI: reviewer keeps its own verified slug and level without inheriting chat reasoning"
+    ) {
+        val fake = FakeCodex("review")
+        val host = DesktopServices(Files.createTempDirectory("reviewer"), fake)
+        val entry = CodexModel("model-id", "Sample", listOf("low", "xhigh", "max"), "low")
+        host.settings.update {
+            settings.copy(model = "MODEL-ID", effort = "xhigh", codexModels = listOf(entry))
+        }
+        val target =
+            host.settings.value.reviewersForTrial().single {
+                it.team == null && it.model == "MODEL-ID"
+            }
+        val problem =
+            runCatching { target.requestText(host, "Inspect", "Data", Cancel(), effort = "medium") }
+                .exceptionOrNull()
+        yes(problem is LlmException && fake.commands.isEmpty())
+        target.requestText(host, "Inspect", "Data", Cancel(), effort = "max")
+        val args = fake.commands.single()
+        same("model-id", args[args.indexOf("--model") + 1])
+        yes("model_reasoning_effort=max" in args && "model_reasoning_effort=xhigh" !in args)
     }
 
     test("Codex CLI: a corrupt catalog cannot hide any saved connections or manual models") {

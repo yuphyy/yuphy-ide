@@ -77,10 +77,12 @@ internal fun ThinkingLevel(
     val efforts =
         if (far != null) app.bbModels.efforts(far, model.ifEmpty { far.pick })
         else if (of != null) of.efforts(model.ifEmpty { of.model.trim() }) else return
-    if (efforts.size > 1)
+    if (efforts.size > 1 || of?.codex == true && effort.isNotBlank())
         Item(tr("Thinking", "Размышление")) {
             Dropdown(
-                (efforts.firstOrNull { it.value() == effort } ?: efforts[0]).label(),
+                efforts.firstOrNull { it.value() == effort }?.label()
+                    ?: if (of?.codex == true) tr("Choose level", "Выберите уровень")
+                    else efforts[0].label(),
                 {
                     efforts.map { e ->
                         Choice(e.label(), chosen = e.value() == effort) { change(e.value()) }

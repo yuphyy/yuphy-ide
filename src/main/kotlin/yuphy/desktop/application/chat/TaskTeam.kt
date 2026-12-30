@@ -51,7 +51,9 @@ internal fun Settings.teamIssue(id: String, approved: Boolean): TeamIssue? {
                         "has no usable connection. Choose another model.",
                         "нет доступного подключения. Выберите другую модель.",
                     )
-                role.model() != member.model ->
+                role.model() != member.model ||
+                    member.model.isNotBlank() &&
+                        connection.models().none { it.id() == member.model } ->
                     tr(
                         "has an unavailable model. Choose another model.",
                         "выбранная модель недоступна. Выберите другую модель.",

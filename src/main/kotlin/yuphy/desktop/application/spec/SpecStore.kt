@@ -54,10 +54,15 @@ internal data class Notebook(
         get() = versions.lastOrNull()
 }
 
+/** Execution preferences are keyed to the exact recipient, outside the approved outline. */
+internal data class RunLevel(val recipient: String, val level: String)
+
 internal data class Recipients(
     val worker: String = "",
     val reviewer: String = "",
     val team: String = "alone",
+    val workerLevel: RunLevel? = null,
+    val reviewerLevel: RunLevel? = null,
 )
 
 internal data class RunBook(

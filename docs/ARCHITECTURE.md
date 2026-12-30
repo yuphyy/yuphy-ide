@@ -89,7 +89,7 @@ Main.kt puts all of them together, and nobody else knows them all.
 | `api` | what the program gives to the engine (`Host`) and what the two talk about |
 | `agent` | an answer: the conversation, permissions, the plan, the team, memory of the project |
 | `tool` | what a model can call, one class for a tool |
-| `llm` | OpenAI-compatible providers: requests, streams, their oddities and mistakes. Codex CLI uses `CodexCli` and `CodexProtocol` for ephemeral model calls over standard input and JSONL output. The engine checks each requested tool and applies its normal permissions. |
+| `llm` | OpenAI-compatible providers: requests, streams, their oddities and mistakes. Codex CLI uses `CodexCli` and `CodexProtocol` for ephemeral model calls over standard input and JSONL output. The engine checks each requested tool and applies its normal permissions. `CodexDiscovery` reads the local CLI catalog on explicit provider selection or refresh. `CodexCatalog` resolves an exact ID or a single case variant and supplies reasoning levels to the menus and endpoint. `RunSettings` keeps worker and reviewer levels keyed by recipient outside the approved specification. |
 | `mcp`, `skill` | MCP servers and skills |
 | `document` | Word, Excel, PowerPoint and PDF: `content` reads Markdown, `office` and `pdf` read and make files. The parts that are the same in every new file lie in `src/main/resources/office` |
 | `change` | old contents of changed files, so that every change can be taken back |

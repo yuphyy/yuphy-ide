@@ -5,9 +5,9 @@ import androidx.compose.runtime.*
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.settings.Connection
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.CodexDiscovery
 import yuphy.engine.api.AgentConfig
 import yuphy.engine.common.Cancel
-import yuphy.engine.llm.CodexCatalog
 import yuphy.engine.llm.ConnectionCheck
 import yuphy.engine.llm.LlmException
 
@@ -35,7 +35,7 @@ internal class ProviderCheck(
     var models by mutableStateOf<List<String>?>(null)
         private set
 
-    private var discovery by mutableStateOf<Cancel?>(null)
+    private val discovery = CodexDiscovery(app)
     private var probe by mutableStateOf<Cancel?>(null)
     private var probing: Connection? = null
     val checkingCodex
@@ -50,69 +50,47 @@ internal class ProviderCheck(
     }
 
     val loadingCodex
-        get() = discovery != null
+        get() = discovery.busy
 
     var pickingCodex by mutableStateOf(false)
 
-    fun loadCodex() {
+    fun clearLevelNotice() {
+        if (!busy) verdict = null
+    }
+
+    fun loadCodex(openPicker: Boolean = true) {
         val before = now().connection
         if (busy || !before.codex) return
-        val request = Cancel()
-        discovery = request
         busy = true
         verdict =
             Verdict(tr("Loading models from Codex CLI…", "Загружаю модели из Codex CLI…"), null)
-        app.background {
-            var signedIn = false
-            val result = runCatching {
-                CodexCatalog.load(app.services, request) {
-                    signedIn = true
-                    app.ui {
-                        if (request === discovery && current(before)) app.codexChecks.signedIn(true)
-                    }
-                }
-            }
-            app.ui {
-                if (request !== discovery) return@ui
-                discovery = null
-                busy = false
-                verdict = null
-                val current = now().connection
-                if (!current.codex || !current(before)) return@ui
-                val authFailed =
-                    (result.exceptionOrNull() as? LlmException)?.kind() == LlmException.Kind.AUTH
-                if (signedIn) app.codexChecks.listed(result.isSuccess)
-                else if (authFailed) app.codexChecks.signedIn(false)
-                result.fold(
-                    { catalog ->
-                        change(current.withCodexModels(catalog))
-                        pickingCodex = true
-                    },
-                    { error ->
-                        // Only the fixed CLI diagnostics are safe for the window or log.
-                        val message =
-                            (error as? LlmException)?.message
-                                ?: tr(
-                                    "Could not load Codex models. Try again or enter a model ID.",
-                                    "Не удалось загрузить модели Codex. Повторите попытку или введите ID модели.",
-                                )
-                        verdict = Verdict(message, false)
-                    },
-                )
-            }
+        discovery.load({ current(before) }) { result ->
+            busy = false
+            verdict = null
+            if (!current(before)) return@load
+            result.fold(
+                { models ->
+                    val next = now().connection.withCodexModels(models)
+                    change(next)
+                    pickingCodex = openPicker
+                    if (before.effort != next.effort)
+                        verdict = Verdict(CodexDiscovery.resetLevel, null)
+                },
+                { verdict = Verdict(CodexDiscovery.problem(it), false) },
+            )
         }
     }
 
     fun cancelCodex() {
-        val request = discovery ?: probe ?: return
-        if (discovery != null) app.codexChecks.listed(null)
+        if (!discovery.busy && probe == null) return
+        discovery.stop()
+        val request = probe
         probing?.let { app.codexChecks.checked(it, null) }
         probing = null
         probe = null
-        discovery = null
         busy = false
         verdict = null
-        app.background { request.cancel() }
+        if (request != null) app.background { request.cancel() }
     }
 
     private fun checkCodex(input: ConnectionCheckInput) {

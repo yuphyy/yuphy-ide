@@ -83,6 +83,9 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
                         state.worker = it
                     }
                 else Note(workers[selected] ?: tr("Model unavailable", "Модель недоступна"))
+                val worker =
+                    models.find { it.team == null && it.connection.id + "/" + it.model == selected }
+                RunThinking(worker, selected, state.workerLevel) { state.workerLevel = it }
                 Note(accessName(state.access))
             }
             if (outline.team.isEmpty())
@@ -131,6 +134,10 @@ internal fun AutomationOptions(editor: SpecEditor, outline: Outline) {
                         state.reviewer = it.key
                     }
                 else Note(reviewer?.label ?: tr("Reviewer unavailable", "Ревьюер недоступен"))
+                if (config.review && reviewer != null)
+                    RunThinking(reviewer, reviewer.key, state.reviewerLevel) {
+                        state.reviewerLevel = it
+                    }
             }
         }
         if (config.review) {
@@ -291,4 +298,43 @@ private fun Budgets(state: RunSettings) {
             )
         )
     }
+}
+
+@Composable
+private fun RunThinking(
+    model: Reviewer?,
+    key: String,
+    saved: RunLevel?,
+    change: (RunLevel?) -> Unit,
+) {
+    if (model == null || !model.connection.codex) return
+    val selected = saved?.takeIf { it.recipient == key }?.level.orEmpty()
+    val inherited = model.role.effort().ifBlank { model.connection.effort }
+    val levels = model.connection.efforts(model.model, inherited)
+    val current = levels.firstOrNull { it.value() == selected }
+    if (levels.size > 1 || current == null) {
+        WrapRow {
+            Note(tr("Thinking", "Размышление"))
+            Dropdown(
+                current?.label() ?: tr("Choose level", "Выберите уровень"),
+                {
+                    levels.map { option ->
+                        Choice(option.label(), chosen = option == current) {
+                            change(
+                                option.value().takeIf { it.isNotBlank() }?.let { RunLevel(key, it) }
+                            )
+                        }
+                    }
+                },
+            )
+        }
+    }
+    if (!model.accepts(selected))
+        Note(
+            tr(
+                "Level unavailable. Check the selection and the team role.",
+                "Уровень недоступен. Проверьте выбор и роль в команде.",
+            ),
+            color = c.warn,
+        )
 }

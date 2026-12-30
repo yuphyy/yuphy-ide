@@ -17,13 +17,6 @@ import yuphy.engine.api.Access
 import yuphy.engine.common.Cancel
 import yuphy.engine.common.Secrecy
 
-internal data class Assignment(
-    val worker: String,
-    val team: String,
-    val reviewer: String,
-    val access: Access,
-)
-
 internal class DevelopmentDesk(val app: App) {
     private val active = mutableStateMapOf<WorkTask, DevelopmentRun>()
     val latest = mutableStateMapOf<WorkTask, Development>()
@@ -65,7 +58,8 @@ internal class DevelopmentDesk(val app: App) {
             !options.valid ||
                 !assignment.access.mayEdit() ||
                 worker == null ||
-                options.review && reviewer == null ||
+                options.needsWorker(reviewOnly) && !worker.accepts(assignment.workerEffort) ||
+                options.review && reviewer?.accepts(assignment.reviewerEffort) != true ||
                 reviewOnly && !options.review ||
                 outline.worker !in listOf("", assignment.worker) ||
                 outline.team !in listOf("", assignment.team) ||
@@ -135,6 +129,7 @@ internal class DevelopmentDesk(val app: App) {
                     w.scope.chatProblem(chat)?.let { error(it) }
                     if (options.needsWorker(reviewOnly)) {
                         choice.use(model)
+                        if (worker.connection.codex) choice.choose(effort = assignment.workerEffort)
                         if (assignment.team == "alone") choice.workAlone(true)
                         else choice.useTeam(assignment.team.removePrefix("team-"))
                         w.scope.taskProblem(chat, approved = true)?.let { error(it) }
@@ -252,12 +247,7 @@ private class DevelopmentRun(
         app.background {
             val result = runCatching {
                 SpecStore(app.services, task.origin)
-                    .journal(
-                        task,
-                        previous,
-                        snapshot,
-                        Recipients(assignment.worker, assignment.reviewer, assignment.team),
-                    )
+                    .journal(task, previous, snapshot, assignment.recipients())
             }
             app.ui {
                 if (result.isFailure) {
@@ -394,7 +384,9 @@ private class DevelopmentRun(
             background({
                 val trees = TaskTrees(app.services, cancel)
                 val checks = DevelopmentChecks(app.services, trees)
-                val result = runCatching { checks.review(model, m) { tokens = it } }
+                val result = runCatching {
+                    checks.review(model, m, assignment.reviewerEffort) { tokens = it }
+                }
                 val tree = trees.run(task.dir, "rev-parse", m.head + "^{tree}")
                 result to tree
             }) { (result, tree) ->

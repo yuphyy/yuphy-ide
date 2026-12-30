@@ -13,6 +13,30 @@ public final class CodexCatalogTest {
 
     public static void run() {
         test(
+                "Codex CLI: a catalog never guesses between ambiguous IDs or exposes HTTP defaults",
+                () -> {
+                    var first = new CodexModel("demo", "One", List.of("xhigh", "max"), "xhigh");
+                    var second = new CodexModel("DEMO", "Two", List.of("low"), "low");
+                    var both = List.of(first, second);
+                    same(CodexCatalog.find("DEMO", both), second);
+                    same(CodexCatalog.find("demo", both), first);
+                    same(CodexCatalog.find("Demo", both) == null, true);
+                    same(CodexCatalog.find("Demo", List.of(first)), first);
+                    same(
+                            CodexCatalog.find("ſ", List.of(new CodexModel("s", "S", List.of(), "")))
+                                    == null,
+                            true);
+                    same(!CodexCatalog.accepts("demo", both, "high"), true);
+                    same(!CodexCatalog.accepts("default", both, "low"), true);
+                    same(!CodexCatalog.accepts("custom", both, "xhigh&cmd"), true);
+                    same(CodexCatalog.accepts("custom", both, "ultra"), true);
+                    var levels = CodexCatalog.choices("demo", both, "xhigh");
+                    same(
+                            levels.stream().map(Efforts.Choice::value).toList(),
+                            List.of("", "xhigh", "max"));
+                    same(!levels.getFirst().label().equals(levels.get(1).label()), true);
+                });
+        test(
                 "Codex CLI: keep only visible safe IDs, display names and supported efforts",
                 () -> {
                     var catalog =
