@@ -10,6 +10,8 @@ import java.nio.file.Path
 import yuphy.desktop.common.count
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.Action
+import yuphy.desktop.ui.kit.Choice
+import yuphy.desktop.ui.kit.Dropdown
 import yuphy.desktop.ui.kit.Field
 import yuphy.desktop.ui.kit.Label
 import yuphy.desktop.ui.kit.Look
@@ -18,6 +20,7 @@ import yuphy.desktop.ui.theme.c
 import yuphy.engine.api.CapabilityPolicy
 import yuphy.engine.api.ProjectInfo
 import yuphy.engine.common.Cancel
+import yuphy.engine.mcp.McpConfig
 import yuphy.engine.mcp.McpServers
 
 private const val MCP_SAMPLE =
@@ -42,7 +45,9 @@ internal fun McpPage(app: App, text: String?, change: (String) -> Unit) {
             ?: CapabilityPolicy.CHAT
     val allowed = policy.manualServers()
     var verdict by remember(workspace, text) { mutableStateOf<Verdict?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    val stop = remember(workspace, text, allowed) { Cancel() }
+    DisposableEffect(stop) { onDispose { stop.cancel() } }
+    var busy by remember(stop) { mutableStateOf(false) }
     Label(
         tr(
             "Servers that give the agent more tools. The same JSON as in other programs; \${NAME} takes a variable of your system. It is kept in the protected storage, because it may hold tokens.",
@@ -67,12 +72,35 @@ internal fun McpPage(app: App, text: String?, change: (String) -> Unit) {
         lines = 11,
         code = true,
     )
+    var selected by remember(workspace, text) { mutableStateOf<String?>(null) }
+    val names =
+        remember(allowed, text) {
+            if (!allowed || text.isNullOrBlank()) emptyList()
+            else runCatching { McpConfig.names(text) }.getOrDefault(emptyList())
+        }
+    if (names.size > 1 && !busy) {
+        val all = tr("All configured servers", "Все настроенные серверы")
+        Dropdown(
+            selected ?: all,
+            {
+                (listOf(null) + names).map { name ->
+                    Choice(name ?: all, chosen = name == selected) {
+                        selected = name
+                        verdict = null
+                    }
+                }
+            },
+            framed = true,
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Action(
-            tr("Check the servers", "Проверить серверы"),
+            if (selected == null) tr("Check the servers", "Проверить серверы")
+            else tr("Check selected server", "Проверить выбранный сервер"),
             Look.SOFT,
             enabled = allowed && !busy && !text.isNullOrBlank(),
         ) {
+            val target = selected
             busy = true
             verdict = Verdict(tr("Connecting…", "Подключаюсь…"), null)
             val project =
@@ -81,7 +109,7 @@ internal fun McpPage(app: App, text: String?, change: (String) -> Unit) {
             app.background {
                 val v =
                     try {
-                        val all = McpServers.check(app.services, text, project, Cancel())
+                        val all = McpServers.check(app.services, text, project, stop, target)
                         Verdict(
                             all.joinToString("\n") { x ->
                                 x.name() +
@@ -102,10 +130,13 @@ internal fun McpPage(app: App, text: String?, change: (String) -> Unit) {
                             },
                             all.none { it.enabled() && it.error() != null },
                         )
+                    } catch (e: Cancel.Cancelled) {
+                        return@background
                     } catch (e: IllegalArgumentException) {
                         Verdict(e.message ?: "", false)
                     }
                 app.ui {
+                    if (stop.isCancelled) return@ui
                     verdict = v
                     busy = false
                 }

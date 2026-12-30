@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Contract for an IDE-controlled adapter. No current MCP transport supplies this evidence.
+ * Contract for an IDE-controlled adapter. Manual MCP transports cannot supply this evidence.
  * Identities and canonical targets must come from the trusted resolver, never the manifest.
  */
 public final class McpPolicy {

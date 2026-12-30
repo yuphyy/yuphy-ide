@@ -261,6 +261,8 @@ class ModelSelection(
 
     fun use(choice: ModelChoice) {
         grant = null
+        if (scope.taskId != null && (provider != choice.connection || model != choice.model))
+            conversations.current?.let(revokeMcp)
         provider = choice.connection
         model = choice.model
         choose(effort = effort)

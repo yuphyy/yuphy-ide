@@ -18,6 +18,15 @@ import java.util.concurrent.TimeoutException;
 
 /** The transport of 2024-11-05: answers come through one long GET request. */
 final class SseChannel extends DuplexChannel {
+    static boolean sameOrigin(URI from, URI to) {
+        return from.getScheme().equalsIgnoreCase(to.getScheme())
+                && from.getHost() != null
+                && from.getHost().equalsIgnoreCase(to.getHost())
+                && from.getPort() == to.getPort()
+                && to.getRawUserInfo() == null
+                && to.getFragment() == null;
+    }
+
     private final CompletableFuture<URI> endpoint = new CompletableFuture<>();
     private final McpHttp http;
     private volatile InputStream in;
@@ -48,19 +57,15 @@ final class SseChannel extends DuplexChannel {
                                     if (name.equals("endpoint")) {
                                         URI to = uri.resolve(data.trim());
                                         // the token must not go to another host
-                                        if (uri.getHost().equalsIgnoreCase(to.getHost())
-                                                && uri.getPort() == to.getPort())
-                                            endpoint.complete(to);
+                                        if (sameOrigin(uri, to)) endpoint.complete(to);
                                         else
                                             endpoint.completeExceptionally(
                                                     new McpException(
                                                             Lang.t(
-                                                                            "the server points to"
-                                                                                    + " another"
-                                                                                    + " address: ",
-                                                                            "сервер указывает на"
-                                                                                + " другой адрес: ")
-                                                                    + to));
+                                                                    "The server requested a"
+                                                                            + " different address.",
+                                                                    "Сервер запросил другой"
+                                                                            + " адрес.")));
                                     } else {
                                         receive(data);
                                     }

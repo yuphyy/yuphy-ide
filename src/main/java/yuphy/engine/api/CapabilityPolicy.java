@@ -90,10 +90,10 @@ public record CapabilityPolicy(
     public String reason() {
         if (mode == Mode.TASK)
             return Lang.t(
-                    "MCP is off in this task. The IDE cannot restrict a server to this working"
-                            + " tree.",
-                    "В этой задаче MCP отключён. IDE не может ограничить сервер рабочим деревом"
-                            + " задачи.");
+                    "User-configured MCP servers cannot be confined to this task. Use Local MCP in"
+                            + " the task chat for a page from a commit.",
+                    "IDE не может ограничить настроенные MCP-серверы папкой задачи. Для чтения"
+                            + " страницы из коммита откройте «Локальный MCP» в чате задачи.");
         if (mode == Mode.ANALYSIS)
             return Lang.t(
                     "Analysis uses no tools or MCP servers.",

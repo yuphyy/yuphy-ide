@@ -81,6 +81,8 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                     if (app.branchesShown) BranchWindow(app, w)
                 }
                 if (app.tasks.shown && w != null) yuphy.desktop.ui.tasks.TaskWindow(app, w)
+                if (w?.scope?.taskId != null)
+                    key(w) { yuphy.desktop.ui.tasks.TaskPageWindow(app, w) }
                 if (w != null && app.sharing.owner === w)
                     yuphy.desktop.ui.tasks.SharedContextWindow(app, w)
                 app.usageShown?.let { UsageWindow(app, it) }
@@ -107,6 +109,14 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
     }
     val command = if (MAC) e.isMetaPressed else e.isCtrlPressed
     if (app.newProjectShown) return command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)
+    app.workspace
+        ?.taskPages
+        ?.takeIf { it.shown }
+        ?.let {
+            if (e.key == Key.Escape) it.close()
+            return e.key in listOf(Key.Escape, Key.Enter, Key.NumPadEnter) ||
+                command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)
+        }
     if (app.sharing.owner != null) {
         if (e.key == Key.Escape) app.sharing.close()
         return e.key != Key.C || !command

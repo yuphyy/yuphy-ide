@@ -108,6 +108,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
         branchesShown = false
         if (talking != on) {
             sharing.close()
+            workspace?.taskPages?.close()
             workspace?.console?.forgetOutput()
         }
         if (talking != on) workspace?.selection?.takeGrant()
@@ -159,6 +160,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
             workspace?.console?.forgetOutput()
         }
         sharing.close()
+        workspace?.taskPages?.close()
         project = workspaceOf(info, task, history)
         update {
             it.copy(

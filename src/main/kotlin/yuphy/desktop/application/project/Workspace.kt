@@ -72,7 +72,12 @@ class Workspace(
     // conversations
     val conversations = Conversations(scope)
     internal val chatExport = ChatExport(scope)
-    val selection = ModelSelection(scope, conversations) { engine.revokeMcp(project, it.id) }
+    internal val taskPages = TaskPagePanel(this)
+    val selection =
+        ModelSelection(scope, conversations) {
+            taskPages.close()
+            engine.revokeMcp(project, it.id)
+        }
     val commands = ChatCommands(scope, selection)
     val draft = MessageDraft(scope)
     private val session = WorkspaceSession(scope, conversations, draft, editor)
@@ -136,6 +141,7 @@ class Workspace(
         if (scope.disposed) return
         session.save()
         pulls.stop()
+        taskPages.close()
         answers.dispose()
         console.stop()
         console.clear()

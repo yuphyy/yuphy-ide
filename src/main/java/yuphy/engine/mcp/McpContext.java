@@ -4,11 +4,16 @@ package yuphy.engine.mcp;
 import yuphy.engine.api.CapabilityPolicy;
 import yuphy.engine.api.Host;
 import yuphy.engine.api.ProjectInfo;
+import yuphy.engine.common.Cancel;
 
 import java.nio.file.Path;
 
 /** A server of the settings in a project: what every part of the connection needs to know. */
-record McpContext(McpConfig.Server server, Host host, ProjectInfo project, boolean checking) {
+record McpContext(McpConfig.Server server, Host host, ProjectInfo project, Cancel check) {
+    boolean checking() {
+        return check != null;
+    }
+
     Path base() {
         return project.base();
     }
@@ -16,7 +21,7 @@ record McpContext(McpConfig.Server server, Host host, ProjectInfo project, boole
     boolean current() {
         if (!server.enabled() || !CapabilityPolicy.current(host, project).manualServers())
             return false;
-        if (checking) return true;
+        if (checking()) return !check.isCancelled();
         try {
             return McpConfig.parse(host.mcpServers(), host.environment()).contains(server);
         } catch (IllegalArgumentException invalid) {

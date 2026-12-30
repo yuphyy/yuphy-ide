@@ -2,6 +2,20 @@
 
 The section of a version becomes the description of its release.
 
+## 1.9.0
+
+### Local MCP in task worktrees
+
+- Open **Local MCP** in a task chat to view one text page from the latest commit or count characters. Check the branch, commit and line range before confirming. Uncommitted edits stay outside this view.
+- Each request belongs to one task. Changing permissions, files at HEAD or the task invalidates approval. The page stays out of chat and model requests. Configured processes and remote servers remain disabled in worktrees.
+- In regular chat settings you can check one MCP server separately. Legacy SSE connections reject a change of protocol or destination.
+
+### Локальный MCP в рабочих деревьях задач
+
+- Откройте **Локальный MCP** в чате задачи, чтобы посмотреть страницу текста из последнего коммита или посчитать символы. Перед подтверждением видны ветка, коммит и диапазон строк. Незакоммиченные изменения в результат не входят.
+- Разовое разрешение привязано к одной задаче и теряет силу при смене прав, коммита или задачи. Страница не попадает в переписку и запросы к модели. Настроенные процессы и удалённые серверы в рабочих деревьях по-прежнему отключены.
+- В настройках обычного чата можно проверить один MCP-сервер отдельно. Устаревший транспорт SSE отклоняет смену протокола или адресата.
+
 ## 1.8.1
 
 ### Starting development and opening Pull Requests
