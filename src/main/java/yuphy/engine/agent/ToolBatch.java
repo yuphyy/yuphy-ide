@@ -40,14 +40,7 @@ final class ToolBatch {
         return List.copyOf(receipts.values());
     }
 
-    /** Agent protocol messages stay in English independently of the UI locale. */
-    record Rejection(String message, String russian) {
-        String notice() {
-            return Lang.t(message, russian);
-        }
-    }
-
-    Rejection check(
+    String check(
             AnswerContext context,
             Toolbox box,
             JsonArray offered,
@@ -59,24 +52,23 @@ final class ToolBatch {
                 || "content_filter".equals(reply.finish)
                 || arguments.contains(null))
             return reply.cutOff()
-                    ? new Rejection(
+                    ? Lang.both(
                             "The call reached the length limit. Split the work into smaller parts.",
                             "Вызов обрезан лимитом токенов.")
-                    : new Rejection(
+                    : Lang.both(
                             "Incomplete tool request. No actions taken.",
                             "Неполный вызов инструмента. Действий не было.");
         Map<String, String> ids = new HashMap<>();
         for (var call : reply.calls) {
             String signature = ProviderProfile.revision(call.name() + "\n" + call.arguments());
             if (signature.equals(seen.get(call.id())))
-                return new Rejection(
-                        "You have already made exactly this call. Reuse its result instead of"
-                            + " replaying it.",
+                return Lang.both(
+                        "You have already made exactly this call. Use its existing result.",
                         "Такой вызов уже был. Повторное действие отменено.");
             if (call.id().isBlank()
                     || ids.put(call.id(), signature) != null
                     || seen.containsKey(call.id()))
-                return new Rejection(
+                return Lang.both(
                         "Duplicate or missing call ID.", "Повторяющийся или пустой ID вызова.");
         }
         // Legacy chat supports provider aliases, coercion, and ordered multi-edit replies.
@@ -85,7 +77,7 @@ final class ToolBatch {
             return null;
         }
         if (reply.generatedCallIds || !"tool_calls".equals(reply.finish))
-            return new Rejection(
+            return Lang.both(
                     "The provider did not complete the tool request.",
                     "Провайдер не завершил вызов инструмента.");
         var pending = new LinkedHashMap<String, Receipt>();
@@ -100,15 +92,15 @@ final class ToolBatch {
                     || !box.available(tool)
                     || !schema.equals(
                             tool.definition().getAsJsonObject("function").get("parameters")))
-                return new Rejection(
+                return Lang.both(
                         "This tool was not offered.", "Этот инструмент недоступен для запроса.");
             if (!new ToolArguments(arguments.get(i)).conforms(call.arguments(), schema))
-                return new Rejection(
+                return Lang.both(
                         "Tool arguments do not match the schema.",
                         "Аргументы не соответствуют схеме инструмента.");
             if (reply.calls.size() > 1
                     && (tool.effect() != Tool.Effect.NOTHING || !READS.contains(call.name())))
-                return new Rejection(
+                return Lang.both(
                         "Only independent reads can run together.",
                         "Вместе можно выполнить только независимые чтения.");
             pending.put(
@@ -121,7 +113,7 @@ final class ToolBatch {
                             Outcome.UNKNOWN));
         }
         if (!context.budget().canReport(minimumBytes(assistant, reply)))
-            return new Rejection(
+            return Lang.both(
                     "No authorized follow-up request.",
                     "Нет разрешённого запроса для передачи результата.");
         // Claim all IDs before the first effect, even if execution is interrupted.
