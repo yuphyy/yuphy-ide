@@ -12,6 +12,7 @@ import yuphy.desktop.application.spec.SpecStore
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Chat
 import yuphy.engine.api.*
+import yuphy.engine.common.Cancel
 
 internal fun interface DispatchCheck {
     fun verify(
@@ -28,8 +29,11 @@ internal fun interface DispatchCheck {
 internal class TaskProvider(
     private val app: AppServices,
     private val shared: SharedSnapshot? = null,
+    private val steps: StepPause? = null,
 ) : Host by app {
     private val settings = app.settings.value
+
+    override fun beforeStep(cancel: Cancel) = steps?.admit(cancel) ?: cancel.check()
 
     override fun taskWorkspace(project: ProjectInfo) = true
 
@@ -141,7 +145,18 @@ internal class ApprovedRequest(
     val prompt: String,
     val access: Access,
     val planStamp: String? = null,
+    val steps: StepPause? = null,
 )
+
+/** A single approved run owns the barrier. Stop wakes the wait through the call's cancellation. */
+internal class StepPause {
+    @Volatile var held = false
+
+    fun admit(cancel: Cancel) {
+        while (held) cancel.sleep(50)
+        cancel.check()
+    }
+}
 
 internal class TaskFailure(text: String) : IOException(text)
 

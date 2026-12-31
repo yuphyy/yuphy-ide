@@ -67,7 +67,7 @@ internal class ModelAnswers(
         snapshot: SharedSnapshot? = null,
         approved: ApprovedRequest? = null,
     ) {
-        val fixed = scope.taskId?.let { TaskProvider(app, snapshot) }
+        val fixed = scope.taskId?.let { TaskProvider(app, snapshot, approved?.steps) }
         val connection = app.settings.value.connection(chat.connection)
         chat.connection = connection.id
         if (!connection.retains(chat.model)) chat.model = ""

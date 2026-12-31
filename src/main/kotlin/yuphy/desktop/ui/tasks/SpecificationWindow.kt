@@ -92,7 +92,7 @@ internal fun SpecificationWindow(editor: SpecEditor) =
             }
         }
         editor.warning?.let { Note(it, color = c.warn) }
-        if (editor.busy)
+        if (editor.tab != SpecTab.RUN && editor.task?.let { board.development.busy(it) } == true)
             Note(
                 tr(
                     "An agent is working on the approved version. You can edit the draft.",

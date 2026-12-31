@@ -28,12 +28,14 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
     fun load(trees: TaskTrees, task: WorkTask): SpecSummary {
         return runCatching {
                 val store = SpecStore(app.services, task.origin)
+                val updated = store.changeTime(task)
                 val book = store.read(task)
                 if (book.active == null)
                     return SpecSummary(
                         if (book.draft == null) "" else tr("Draft", "Черновик"),
                         "",
                         true,
+                        updated = updated,
                     )
                 val m = checkNotNull(SpecificationChecks(app.services, trees).matrix(task))
                 val issue =
@@ -49,6 +51,8 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
                         .runs(task)
                         .let { if (it.options == null) store.runs(null) else it }
                         .copy(sessions = emptyList()),
+                    m.evidence(),
+                    updated,
                 )
             }
             .getOrElse {
@@ -159,7 +163,10 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
             if (it != null && e.task != null) {
                 info = info + (e.task.id to it)
             }
-            if (e.trial != null) observe(e.trial)
+            if (e.trial != null) {
+                if (board.dashboard.shown && !board.trials.shown) board.dashboard.open()
+                else observe(e.trial)
+            }
             board.overlaps.start()
         }
     }
@@ -215,7 +222,7 @@ internal class SpecEditor(
         get() = app.settings.reviewersForTrial()
 
     val busy
-        get() = task?.let { board.live(it)?.inUse } == true
+        get() = task?.let { board.development.busy(it) || board.live(it)?.inUse == true } == true
 
     fun refresh(trees: TaskTrees) {
         val job = task ?: return

@@ -177,6 +177,7 @@ final class Conversation {
             }
             int chars = History.chars(history.messages) + overhead,
                     images = History.images(history.messages);
+            context.host().beforeStep(cancel);
             progress.turn();
             try {
                 ModelReply r =
@@ -326,6 +327,7 @@ final class Conversation {
                                     + "<conversation>\n"
                                         + History.transcript(old, chars)
                                         + "\n</conversation>"));
+        context.host().beforeStep(cancel);
         String text = "";
         try {
             text =

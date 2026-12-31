@@ -133,6 +133,12 @@ internal class SpecStore(
     private fun records(task: WorkTask?) =
         path(task).let { it.resolveSibling("runs-" + it.fileName) }
 
+    fun changeTime(task: WorkTask): String =
+        path(task).let {
+            if (Files.notExists(it, NOFOLLOW_LINKS)) ""
+            else Files.getLastModifiedTime(it, NOFOLLOW_LINKS).toString()
+        }
+
     fun runs(task: WorkTask?): RunBook =
         synchronized(lock) {
             val history = load(records(task), RunBook())

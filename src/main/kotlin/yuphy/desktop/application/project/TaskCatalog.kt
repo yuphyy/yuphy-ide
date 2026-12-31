@@ -92,7 +92,7 @@ internal class TaskCatalog(private val app: AppServices) {
         return state
     }
 
-    fun rows(trees: TaskTrees, repository: Path): List<TaskRow> {
+    fun rows(trees: TaskTrees, repository: Path, only: Set<String>? = null): List<TaskRow> {
         val links = runCatching { PullLinks(app, repository).read() }.getOrDefault(emptyList())
         val manual =
             runCatching { PlatformRepository(app, repository, trees.cancel).manualLinks() }
@@ -101,45 +101,49 @@ internal class TaskCatalog(private val app: AppServices) {
         val servers by lazy {
             PlatformRepository(app, repository, trees.cancel).servers().map { it.identity }
         }
-        return trees.list(repository).map { task ->
-            val head by lazy { trees.head(task.dir) }
-            val history = runCatching { history(task).chats.singleOrNull() }
-            val failure =
-                history.exceptionOrNull() ?: runCatching { trees.verify(task) }.exceptionOrNull()
-            TaskRow(
-                task,
-                history.getOrNull(),
-                failure?.message,
-                links.filter { link ->
-                    failure == null &&
-                        !link.stale &&
-                        link.belongsTo(task) &&
-                        runCatching {
-                                val revision = link.revision
-                                head == revision.head &&
-                                    revision.repo in repos &&
-                                    revision.source in repos
-                            }
-                            .getOrDefault(false)
-                },
-                runCatching {
-                        yuphy.desktop.application.spec
-                            .SpecStore(app, repository)
-                            .runs(task)
-                            .sessions
-                            .lastOrNull()
-                    }
-                    .getOrNull(),
-                manual.filter { item ->
-                    failure == null &&
-                        item.task == task.id &&
-                        item.branch == task.branch &&
-                        runCatching { item.head == head && item.identity in servers }
-                            .getOrDefault(false)
-                },
-                if (failure == null) runCatching { head }.getOrNull() else null,
-            )
-        }
+        return trees
+            .list(repository)
+            .filter { only == null || it.id in only }
+            .map { task ->
+                val head by lazy { trees.head(task.dir) }
+                val history = runCatching { history(task).chats.singleOrNull() }
+                val failure =
+                    history.exceptionOrNull()
+                        ?: runCatching { trees.verify(task) }.exceptionOrNull()
+                TaskRow(
+                    task,
+                    history.getOrNull(),
+                    failure?.message,
+                    links.filter { link ->
+                        failure == null &&
+                            !link.stale &&
+                            link.belongsTo(task) &&
+                            runCatching {
+                                    val revision = link.revision
+                                    head == revision.head &&
+                                        revision.repo in repos &&
+                                        revision.source in repos
+                                }
+                                .getOrDefault(false)
+                    },
+                    runCatching {
+                            yuphy.desktop.application.spec
+                                .SpecStore(app, repository)
+                                .runs(task)
+                                .sessions
+                                .lastOrNull()
+                        }
+                        .getOrNull(),
+                    manual.filter { item ->
+                        failure == null &&
+                            item.task == task.id &&
+                            item.branch == task.branch &&
+                            runCatching { item.head == head && item.identity in servers }
+                                .getOrDefault(false)
+                    },
+                    if (failure == null) runCatching { head }.getOrNull() else null,
+                )
+            }
     }
 }
 

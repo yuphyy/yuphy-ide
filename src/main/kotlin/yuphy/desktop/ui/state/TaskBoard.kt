@@ -20,6 +20,7 @@ internal class TaskBoard(private val app: App) {
     private val catalog = TaskCatalog(app.services)
     val overlaps = OverlapWatch(app, this)
     val planning = PlanDesk(app, this)
+    val dashboard = DashboardDesk(app, this)
     val development = DevelopmentDesk(app)
     val specs = SpecDesk(app, this)
     val trials = TrialPanel(app, this)
@@ -114,8 +115,15 @@ internal class TaskBoard(private val app: App) {
 
     fun unlink(task: WorkTask, link: Dependency) = planning.unlink(planning.ref(task), link)
 
-    fun show(w: Workspace, resume: TaskAction? = null) {
+    fun refreshed(rows: List<Pair<TaskRow, SpecSummary>>) {
+        val fresh = rows.associate { it.first.task to it.first }
+        jobs = jobs.map { fresh[it.task] ?: it }
+        specs.info = specs.info + rows.associate { it.first.task.id to it.second }
+    }
+
+    fun show(w: Workspace, resume: TaskAction? = null, dashboardOpen: Boolean = false) {
         if (busy) return
+        dashboard.close()
         overlaps.stop()
         trials.close()
         specs.reset()
@@ -169,6 +177,7 @@ internal class TaskBoard(private val app: App) {
                     ?.branch
                     .orEmpty()
                     .ifBlank { "HEAD" }
+            if (dashboardOpen) dashboard.open()
             if (resume != null) manage(resume.task, resume.kind)
         }
     }
@@ -188,6 +197,17 @@ internal class TaskBoard(private val app: App) {
         }
         if (specs.editor != null) {
             specs.back()
+            return
+        }
+        if (dashboard.shown) {
+            if (trials.shown) {
+                trials.close()
+                dashboard.open()
+            } else if (review != null) {
+                review = null
+                confirming = false
+            } else dashboard.close()
+            error = null
             return
         }
         overlaps.stop()
@@ -223,6 +243,7 @@ internal class TaskBoard(private val app: App) {
             app.openProject(task.dir, task = task, history = history)
             val opened = live(task) ?: return@work
             specs.reset()
+            dashboard.close()
             close()
             if (studio) app.bottom = Bottom.AGENTS
             after(opened)

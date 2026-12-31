@@ -34,11 +34,13 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 else {
                     if (board.specs.editor == null && board.planning.form == null)
                         Action(tr("Refresh", "Обновить"), Look.QUIET, small = true) {
-                            if (board.trials.shown) board.trials.open() else board.show(w)
+                            if (board.trials.shown) board.trials.open()
+                            else board.show(w, dashboardOpen = board.dashboard.shown)
                         }
                     Action(
                         if (
                             board.specs.editor != null ||
+                                board.dashboard.shown ||
                                 board.action != null ||
                                 board.planning.form != null
                         )
@@ -68,6 +70,8 @@ internal fun TaskWindow(app: App, w: Workspace) {
                         key(
                             board.planning.form,
                             board.planning.page,
+                            board.dashboard.shown,
+                            board.dashboard.page,
                             board.action,
                             board.creating,
                             board.review?.task?.id,
@@ -95,9 +99,11 @@ internal fun TaskWindow(app: App, w: Workspace) {
                     else if (board.trials.shown) TrialWindow(board)
                     else if (review != null) ReviewTask(app, review)
                     else if (board.creating) CreateTask(board)
+                    else if (board.dashboard.shown) Dashboard(app)
                     else {
                         WrapRow {
                             TaskTabs(board)
+                            DashboardButton(board)
                             Action(
                                 tr("Plan a task", "Запланировать"),
                                 Look.MAIN,

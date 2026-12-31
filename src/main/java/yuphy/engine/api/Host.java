@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.engine.api;
 
+import yuphy.engine.common.Cancel;
 import yuphy.engine.git.GitStyle;
 import yuphy.engine.process.ProcessLauncher;
 
@@ -9,6 +10,11 @@ import java.nio.file.Path;
 
 /** Everything the engine needs from the program around it. */
 public interface Host extends ProcessLauncher {
+    /** Admission point before each new action. Never called on the UI thread. */
+    default void beforeStep(Cancel cancel) {
+        cancel.check();
+    }
+
     /**
      * A provider with its key and model, by its id in the settings; the main one when there is no
      * such id.

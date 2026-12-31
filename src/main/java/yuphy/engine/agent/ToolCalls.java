@@ -139,7 +139,7 @@ final class ToolCalls {
 
     private ToolResult execute(
             String step, Tool tool, CallView view, ToolArguments arguments, String original) {
-        context.cancel().check();
+        context.host().beforeStep(context.cancel());
         if (context.budget() != null && !context.budget().canContinue())
             return ToolResult.fail(
                     Lang.t("Access changed before execution.", "Доступ изменился до выполнения."));
@@ -147,7 +147,7 @@ final class ToolCalls {
             return ToolResult.fail(McpOffers.changed());
         if (!(tool instanceof ServerTool server)) return tools.runConfirmed(tool, arguments);
         for (int attempt = 0; ; attempt++) {
-            context.cancel().check();
+            context.host().beforeStep(context.cancel());
             if (!validConsent()
                     || !tools.available(server)
                     || !original.equals(Json.GSON.toJson(arguments.json())))
