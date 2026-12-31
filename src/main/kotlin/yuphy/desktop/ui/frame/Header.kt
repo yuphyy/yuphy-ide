@@ -99,7 +99,7 @@ internal fun Header(app: App, w: Workspace?) {
                 }
             }
         }
-        if (w != null && !w.talk && w.scope.gitEnabled) {
+        if (w != null && !w.talk) {
             Action(tr("Tasks", "Задачи"), Look.SOFT, small = true) { app.tasks.show(w) }
             Spacer(Modifier.width(8.dp))
         }

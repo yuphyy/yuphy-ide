@@ -86,6 +86,24 @@ fun worktreeTests() {
     }
 
     interruptedTaskTest()
+    test("Interruption before worktree creation allows the same planned ID to be bound again") {
+        val stop = Cancel()
+        val b = Bench(FakeProvider(0), InterruptAdd(stop, before = true))
+        try {
+            val repo = b.taskRepo()
+            val id = java.util.UUID.randomUUID().toString()
+            val failed = runCatching {
+                TaskTrees(b.services, stop).create(repo, "main", "Plan", "Test", id = id)
+            }
+            yes(failed.exceptionOrNull() is Cancel.Cancelled)
+            val trees = TaskTrees(b.services)
+            yes(trees.list(repo).isEmpty())
+            same(id, trees.create(repo, "main", "Plan", "Test", id = id).id)
+        } finally {
+            b.close()
+            b.provider.close()
+        }
+    }
     val b = Bench(FakeProvider(0))
     try {
         val repo = b.taskRepo()
@@ -152,9 +170,10 @@ fun worktreeTests() {
     }
 }
 
-/** Interrupt exactly after Git creates a checkout but before the IDE can mark it complete. */
+/** Interrupt on either side of the checkout creation boundary. */
 private class InterruptAdd(
     val cancel: Cancel,
+    val before: Boolean = false,
     private val launcher: yuphy.engine.process.ProcessLauncher =
         yuphy.desktop.infrastructure.system.UserProcesses(),
 ) : yuphy.engine.process.ProcessLauncher by launcher {
@@ -163,8 +182,12 @@ private class InterruptAdd(
         env: Map<String, String>,
         workDir: Path,
     ): Process {
+        if (before && !cancel.isCancelled && "worktree" in command && "add" in command) {
+            cancel.cancel()
+            throw java.io.IOException("Stopped before starting Git")
+        }
         val process = launcher.startSeparate(command, env, workDir)
-        if ("worktree" in command && "add" in command) {
+        if (!before && "worktree" in command && "add" in command) {
             same(0, process.waitFor())
             cancel.cancel()
         }

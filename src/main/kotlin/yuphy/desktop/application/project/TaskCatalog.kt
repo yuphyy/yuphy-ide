@@ -40,6 +40,7 @@ internal class TaskRow(
     val pulls: List<PullLink> = emptyList(),
     val session: yuphy.desktop.domain.spec.Development? = null,
     val manual: List<LocalPull> = emptyList(),
+    val head: String? = null,
 ) {
     fun status(chat: Chat?, busy: Boolean, waiting: Boolean) =
         taskStatus(chat, busy, waiting, problem)
@@ -96,7 +97,12 @@ internal class TaskCatalog(private val app: AppServices) {
         val manual =
             runCatching { PlatformRepository(app, repository, trees.cancel).manualLinks() }
                 .getOrDefault(emptyList())
+        val repos by lazy { PullWorkspace(app, repository, trees.cancel).remotes().map { it.repo } }
+        val servers by lazy {
+            PlatformRepository(app, repository, trees.cancel).servers().map { it.identity }
+        }
         return trees.list(repository).map { task ->
+            val head by lazy { trees.head(task.dir) }
             val history = runCatching { history(task).chats.singleOrNull() }
             val failure =
                 history.exceptionOrNull() ?: runCatching { trees.verify(task) }.exceptionOrNull()
@@ -104,7 +110,18 @@ internal class TaskCatalog(private val app: AppServices) {
                 task,
                 history.getOrNull(),
                 failure?.message,
-                links.filter { it.belongsTo(task) },
+                links.filter { link ->
+                    failure == null &&
+                        !link.stale &&
+                        link.belongsTo(task) &&
+                        runCatching {
+                                val revision = link.revision
+                                head == revision.head &&
+                                    revision.repo in repos &&
+                                    revision.source in repos
+                            }
+                            .getOrDefault(false)
+                },
                 runCatching {
                         yuphy.desktop.application.spec
                             .SpecStore(app, repository)
@@ -113,7 +130,14 @@ internal class TaskCatalog(private val app: AppServices) {
                             .lastOrNull()
                     }
                     .getOrNull(),
-                manual.filter { it.task == task.id && it.branch == task.branch },
+                manual.filter { item ->
+                    failure == null &&
+                        item.task == task.id &&
+                        item.branch == task.branch &&
+                        runCatching { item.head == head && item.identity in servers }
+                            .getOrDefault(false)
+                },
+                if (failure == null) runCatching { head }.getOrNull() else null,
             )
         }
     }

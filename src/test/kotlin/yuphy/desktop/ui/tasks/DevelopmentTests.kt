@@ -120,6 +120,31 @@ private fun Scenario.withTeam(role: String): Pair<Revision, Assignment> {
 }
 
 internal fun developmentTests() {
+    test("The plan supplies the worker after restart without opting into automatic review") {
+        scenario {
+            val version = store.approve(task, Outline(spec), null, true)
+            store.options(null, reviewOptions)
+            store.options(task, Automation())
+            val roles = fixture.app.settings.value.staffing(Recipients(assignment.worker))
+            fixture.store.assign(task, null, roles)
+            onBoard { board.show(view.workspace!!) }
+            settled()
+            onBoard { board.specs.open(task) }
+            settled()
+            same(0, provider.requests.size)
+            provider.then(FakeProvider.text("done"))
+            onBoard {
+                val state = board.specs.editor!!.runSettings
+                same(false, state.options.review)
+                same(assignment.worker, state.worker)
+                state.start(checkNotNull(state.assignment(version.outline)))
+            }
+            settled()
+            same(assignment.worker, end().assignment?.worker)
+            same(1, provider.requests.size)
+            same(false, store.runs(task).options?.review)
+        }
+    }
     test("A separate read-only review without rework does not require an inactive worker") {
         scenario {
             val (version, job) = withTeam(Role.WORK)

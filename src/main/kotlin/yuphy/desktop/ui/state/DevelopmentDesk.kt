@@ -41,6 +41,7 @@ internal class DevelopmentDesk(val app: App) {
         val board = app.tasks
         if (busy(task) || board.busy || task.origin != board.repository) return
         val settings = app.settings
+        val plan = board.dependencies.plans[task.id]
         if (options.needsWorker(reviewOnly) && assignment.team != "alone") {
             settings.teamIssue(assignment.team.removePrefix("team-"), approved = true)?.let {
                 board.error = it.message
@@ -74,6 +75,7 @@ internal class DevelopmentDesk(val app: App) {
         }
         board.work({ trees ->
             trees.verify(task)
+            assignment.requireCurrent(app, version, plan, options, reviewOnly)
             check(SpecStore(app.services, task.origin).current(task) == version) { changedSpec }
             app.services.projects.open(task.dir) to TaskCatalog(app.services).history(task)
         }) { (project, history) ->
@@ -134,7 +136,16 @@ internal class DevelopmentDesk(val app: App) {
                         else choice.useTeam(assignment.team.removePrefix("team-"))
                         w.scope.taskProblem(chat, approved = true)?.let { error(it) }
                     }
-                    val run = DevelopmentRun(this, w, version, options, assignment, reviewer)
+                    val run =
+                        DevelopmentRun(
+                            this,
+                            w,
+                            version,
+                            options,
+                            assignment,
+                            reviewer,
+                            plan?.assignmentStamp,
+                        )
                     active[task] = run
                     w.developing = true
                     run.start(reviewOnly)
@@ -158,6 +169,7 @@ private class DevelopmentRun(
     private val options: Automation,
     private val assignment: Assignment,
     private val reviewer: Reviewer?,
+    private val planStamp: String?,
 ) {
     private val app = desk.app
     private val task = version.task
@@ -168,7 +180,21 @@ private class DevelopmentRun(
     private var response = chat.messages.lastOrNull()
     private val cancel = Cancel()
     private var saved: Development? = null
-    private var journal = Development(version.key, options)
+    private var journal =
+        Development(
+            version.key,
+            options,
+            assignment =
+                RunAssignment(
+                    assignment.worker,
+                    assignment.team,
+                    assignment.reviewer,
+                    assignment.access.id(),
+                    assignment.workerEffort,
+                    assignment.reviewerEffort,
+                    planStamp,
+                ),
+        )
     private var head = ""
     private var round = 0
     private var workerActive = false
@@ -293,6 +319,12 @@ private class DevelopmentRun(
                 }
                 .toMap()
         background({
+            check(
+                DependencyStore(app.services, task.origin).read().plans[task.id]?.assignmentStamp ==
+                    planStamp
+            ) {
+                assignmentChanged
+            }
             DevelopmentChecks(app.services, TaskTrees(app.services, cancel)).inspect(version, live)
         }) { matrix ->
             when {
@@ -327,7 +359,13 @@ private class DevelopmentRun(
             val access =
                 if (round > 0 && assignment.access == Access.FULL) Access.ASK else assignment.access
             val request =
-                ApprovedRequest(version, m.head, version.instruction(round, feedback), access)
+                ApprovedRequest(
+                    version,
+                    m.head,
+                    version.instruction(round, feedback),
+                    access,
+                    planStamp,
+                )
             workerActive = true
             if (!w.answers.submitApproved(request, ::completed)) {
                 workerActive = false

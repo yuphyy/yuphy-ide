@@ -6,10 +6,23 @@ import java.nio.file.Path
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.ProjectScope
 import yuphy.desktop.application.git.TaskTrees
+import yuphy.desktop.application.git.WorkTask
+import yuphy.desktop.application.spec.Revision
 import yuphy.desktop.application.spec.SpecStore
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Chat
 import yuphy.engine.api.*
+
+internal fun interface DispatchCheck {
+    fun verify(
+        task: WorkTask,
+        version: Revision?,
+        worker: String,
+        team: String,
+        approved: Boolean,
+        stamp: String?,
+    )
+}
 
 /** Snapshot shared by the lead and every member, even if the settings change mid-answer. */
 internal class TaskProvider(
@@ -78,6 +91,8 @@ internal class TaskProvider(
         team: String = "",
         expected: yuphy.desktop.application.spec.Revision? = null,
         head: String = "",
+        planStamp: String? = null,
+        guard: DispatchCheck,
     ) {
         try {
             val trees = TaskTrees(app)
@@ -85,6 +100,7 @@ internal class TaskProvider(
             check(task.dir == scope.base) { tr("Wrong task folder", "Неверная папка задачи") }
             trees.verify(task)
             val active = SpecStore(app, task.origin).current(task)
+            guard.verify(task, active, recipient, team, expected != null, planStamp)
             if (expected != null) {
                 check(active == expected && trees.head(task.dir) == head) {
                     yuphy.desktop.application.spec.changedSpec
@@ -124,6 +140,7 @@ internal class ApprovedRequest(
     val head: String,
     val prompt: String,
     val access: Access,
+    val planStamp: String? = null,
 )
 
 internal class TaskFailure(text: String) : IOException(text)

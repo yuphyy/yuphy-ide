@@ -248,6 +248,7 @@ class TaskTrees(
         goal: String,
         name: String = "",
         scope: String = "",
+        id: String = UUID.randomUUID().toString(),
     ): WorkTask {
         val origin = repository.toRealPath()
         require(title.isNotBlank() && goal.isNotBlank() && ref.isNotBlank()) {
@@ -263,14 +264,21 @@ class TaskTrees(
                 "refs/heads/$ref"
             }
         val base = run(origin, "rev-parse", "--verify", "--end-of-options", "$source^{commit}")
-        val id = UUID.randomUUID().toString()
+        val file = receipt(id)
+        check(Files.notExists(file, NOFOLLOW_LINKS)) { mismatch }
         val branch = name.trim().ifEmpty { "agent/$id" }
         check(
             !branch.startsWith("-") && run(origin, "check-ref-format", "--branch", branch) == branch
         ) {
             mismatch
         }
-        check(run(origin, "for-each-ref", "--format=%(refname)", "refs/heads/$branch").isEmpty()) {
+        val refs =
+            branch.indices.filter { branch[it] == '/' }.map { "refs/heads/" + branch.take(it) }
+        val target = "refs/heads/$branch"
+        val conflicts =
+            run(origin, "for-each-ref", "--format=%(refname)", *(refs + target).toTypedArray())
+                .lines()
+        check(conflicts.none { it in refs || it == target || it.startsWith("$target/") }) {
             tr("Branch already exists", "Ветка уже существует") + ": $branch"
         }
         val dir = root.resolve(id)
@@ -293,8 +301,30 @@ class TaskTrees(
                 planned = plannedPaths(scope),
             )
         // A crash before the final marker leaves a visible, non-operable receipt. Never retry add.
-        writeAtomically(receipt(id), Gson().toJson(task))
-        run(origin, "worktree", "add", "-b", branch, "--", dir.toString(), base)
+        Files.createFile(file)
+        writeAtomically(file, Gson().toJson(task))
+        try {
+            run(origin, "worktree", "add", "-b", branch, "--", dir.toString(), base)
+        } catch (failure: Exception) {
+            // A cancelled creation token cannot prove that Git left no artifacts.
+            runCatching {
+                    val probe = TaskTrees(app, localOnly = true)
+                    if (
+                        Files.notExists(dir, NOFOLLOW_LINKS) &&
+                            probe
+                                .run(origin, "for-each-ref", "--format=%(refname)", target)
+                                .isEmpty() &&
+                            !probe
+                                .run(origin, "worktree", "list", "--porcelain", "-z")
+                                .contains(id) &&
+                            read(id) == task
+                    )
+                        Files.delete(file)
+                }
+                .exceptionOrNull()
+                ?.let { failure.addSuppressed(it) }
+            throw failure
+        }
         val admin = identity(task)
         check(head(dir) == base) { mismatch }
         Files.writeString(admin.resolve("yuphy-task"), id, CREATE_NEW)

@@ -91,6 +91,7 @@ class Workspace(
             engine,
             { commits.tree?.branch ?: "" },
             ::filesChanged,
+            PlanGuard(services),
         )
     internal val bbExecution = BbExecution(this)
     internal val answerFiles = AnswerFiles(scope, editor)

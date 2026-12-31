@@ -14,13 +14,13 @@ import yuphy.desktop.domain.chat.PendingMessage
 import yuphy.engine.AgentEngine
 
 /**
- * Questions of the user and the answers to them. A chat has one answer at a time; the next messages
- * wait for its end.
+ * Each chat queues subsequent messages until the current reply ends.
  *
  * @param branch the branch the project is on now, or an empty string
  * @param filesChanged files of the project may be different now
  */
-class Answers(
+class Answers
+internal constructor(
     private val scope: ProjectScope,
     private val chats: Conversations,
     private val selection: ModelSelection,
@@ -29,11 +29,13 @@ class Answers(
     private val engine: AgentEngine,
     branch: () -> String,
     private val filesChanged: () -> Unit,
+    guard: DispatchCheck,
 ) {
     internal val running = RunningAnswers()
     internal var continueBound: (() -> Unit)? = null
     val outbox = MessageQueue(scope, chats, draft, selection, ::busy, ::send)
-    private val models = ModelAnswers(scope, chats, commands, running, engine, branch, ::ended)
+    private val models =
+        ModelAnswers(scope, chats, commands, running, engine, branch, ::ended, guard)
     private val bb =
         BbAnswers(scope, chats, selection, commands, running, engine, filesChanged, ::ended)
 

@@ -102,6 +102,7 @@ internal data class TaskDependencies(
     val decisions: Map<String, TaskDecision> = emptyMap(),
     val archived: Set<String> = emptySet(),
     val names: Map<String, String> = emptyMap(),
+    val plans: Map<String, TaskPlan> = emptyMap(),
 ) {
     fun forTask(id: String) = links.filter { it.task == id }
 
@@ -109,29 +110,31 @@ internal data class TaskDependencies(
         require(task.repository == predecessor.repository && task.common == predecessor.common) {
             tr("Choose a task in this project.", "Выберите задачу в этом проекте.")
         }
-        require(task.id !in archived && predecessor.id !in archived) {
+        return link(task.id, predecessor.id, predecessor.title)
+    }
+
+    fun link(idOfTask: String, parent: String, title: String): TaskDependencies {
+        require(idOfTask !in archived && parent !in archived) {
             tr("Restore the archived task first.", "Сначала восстановите задачу из архива.")
         }
-        require(task.id != predecessor.id) {
+        require(idOfTask != parent) {
             tr("A task cannot depend on itself.", "Задача не может зависеть от самой себя.")
         }
-        require(forTask(task.id).none { it.predecessor == predecessor.id }) {
+        require(forTask(idOfTask).none { it.predecessor == parent }) {
             tr("Dependency already exists.", "Такая зависимость уже есть.")
         }
         val parents = links.groupBy { it.task }
         val pending = ArrayDeque<String>()
         val seen = hashSetOf<String>()
-        pending.add(predecessor.id)
+        pending.add(parent)
         while (pending.isNotEmpty()) {
             val id = pending.removeFirst()
-            require(id != task.id) {
+            require(id != idOfTask) {
                 tr("That dependency would create a cycle.", "Эта зависимость создаст цикл.")
             }
             if (seen.add(id)) parents[id]?.forEach { pending.add(it.predecessor) }
         }
-        return copy(
-            links = links + Dependency(task.id, predecessor.id, Secrecy.mask(predecessor.title))
-        )
+        return copy(links = links + Dependency(idOfTask, parent, Secrecy.mask(title)))
     }
 
     fun remove(link: Dependency): TaskDependencies {

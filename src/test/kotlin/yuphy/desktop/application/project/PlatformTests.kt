@@ -152,6 +152,7 @@ internal fun platformTests() {
             Files.writeString(file, "more")
             sh(f.a.dir, "git", "commit", "-qam", "another report")
             refused { service.note(marked, entry, "Review") }
+            yes(TaskCatalog(f.app).rows(f.git, f.repo).single { it.task == f.a }.manual.isEmpty())
             refused { service.form(marked, plan) }
             refused { service.push(marked, offer, true) }
             same(f.main.head, f.git.head(f.repo))

@@ -32,8 +32,8 @@ internal fun EmptyWorkspace() {
                 )
                 Note(
                     tr(
-                        "Start with a specification or open a chat. Each task gets its own branch and folder.",
-                        "Начните с ТЗ или откройте чат. У каждой задачи будет своя ветка и папка.",
+                        "Plan a task without Git or a model. Link a workspace when you are ready to run.",
+                        "Начните с плана без Git и модели. Привяжите рабочую папку, когда будете готовы к запуску.",
                     )
                 )
             }
@@ -229,6 +229,7 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
     }
     if (!live) {
         if (!blocked) AutomationOptions(editor, version.outline)
+        settings.issue(version.outline)?.let { Note(it, color = c.warn) }
         val launch = settings.assignment(version.outline)
         val available = !editor.board.busy && !editor.busy
         val review =

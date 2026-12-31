@@ -155,6 +155,7 @@ private fun projectChecks() {
     overlapWatchTests()
     parallelTaskTests()
     taskCatalogTests()
+    yuphy.desktop.application.project.planningTests()
     taskLifecycleTests()
     bbWorkspaceTests()
     wslWorkspaceTests()

@@ -83,7 +83,15 @@ internal val changedSpec
             "Проверьте утверждённую версию задачи и обновите данные.",
         )
 
-internal class SpecStore(private val app: AppServices, owner: Path) {
+internal class SpecStore(
+    private val app: AppServices,
+    owner: Path,
+    private val plannedId: String? = null,
+) {
+    init {
+        if (plannedId != null) require(java.util.UUID.fromString(plannedId).toString() == plannedId)
+    }
+
     private val root = owner.toRealPath()
     private val home =
         app.dataDir().resolve(app.projects.describe(root).key()).resolve("specifications")
@@ -99,7 +107,7 @@ internal class SpecStore(private val app: AppServices, owner: Path) {
         if (task != null)
             check(task.origin == root && task.id.matches(Regex("[A-Za-z0-9_-]+"))) { changedSpec }
         check(!Files.isSymbolicLink(home) && !Files.isSymbolicLink(home.parent)) { changedSpec }
-        return home.resolve((task?.id ?: "new") + ".json")
+        return home.resolve((task?.id ?: plannedId ?: "new") + ".json")
     }
 
     private fun <T : Any> load(file: Path, empty: T): T {
@@ -163,8 +171,10 @@ internal class SpecStore(private val app: AppServices, owner: Path) {
             save(
                 records(task),
                 history.copy(
-                    options = next.options,
-                    recipients = recipients,
+                    options =
+                        if (before == null || history.options == before.options) next.options
+                        else history.options,
+                    recipients = if (before == null) recipients else history.recipients,
                     sessions = sessions + next,
                 ),
             )

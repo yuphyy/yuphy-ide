@@ -65,6 +65,7 @@ internal class SpecPreview(
     val data: String,
     val matrix: Matrix?,
     val worker: Boolean = false,
+    val assignmentStamp: String? = null,
 ) {
     private val expires = Instant.now().plusSeconds(300)
     private val used = AtomicBoolean()
@@ -118,6 +119,7 @@ internal class SpecAssistant(private val app: AppServices, private val trees: Ta
         data: String,
         m: Matrix? = null,
         worker: Boolean = false,
+        assignmentStamp: String? = null,
     ): SpecPreview {
         check(
             data.length <= 48000 &&
@@ -131,7 +133,7 @@ internal class SpecAssistant(private val app: AppServices, private val trees: Ta
                 "Проверьте размер, личные данные и выбранную модель.",
             )
         }
-        return SpecPreview(model, rules, data, m, worker)
+        return SpecPreview(model, rules, data, m, worker, assignmentStamp)
     }
 
     fun plan(model: Reviewer, text: String, spec: Specification): SpecPreview {
@@ -151,6 +153,39 @@ internal class SpecAssistant(private val app: AppServices, private val trees: Ta
         val task = revision.task
         check(!m.dirty && m.rows.any { it.criterion.integration == (m.run != null) }) {
             changedSpec
+        }
+        val plan = DependencyStore(app, task.origin).read().plans[task.id]
+        val key = model.connection.id + "/" + model.model
+        if (!worker && plan?.assignmentStamp != null) {
+            val lastWorker =
+                SpecStore(app, task.origin)
+                    .runs(task)
+                    .sessions
+                    .lastOrNull { run ->
+                        run.version == revision.key &&
+                            run.turns.any { it.stage == Stage.WORK || it.stage == Stage.REWORK }
+                    }
+                    ?.assignment
+                    ?.worker
+            check(key != lastWorker && key != revision.outline.worker) {
+                tr(
+                    "The worker cannot review its own changes.",
+                    "Исполнитель не может проверять свои изменения.",
+                )
+            }
+        }
+        plan?.staffing?.let { staff ->
+            val role = staff.recipients
+            check(
+                staff.current(app.settings.value) &&
+                    staff.fits(revision.outline) &&
+                    (if (worker) role.worker.isBlank() || role.worker == key
+                    else
+                        (role.reviewer.isBlank() || role.reviewer == model.key) &&
+                            key != role.worker.ifBlank { revision.outline.worker })
+            ) {
+                assignmentChanged
+            }
         }
         val assigned = if (worker) revision.outline.worker else revision.outline.reviewer
         check(
@@ -188,6 +223,7 @@ internal class SpecAssistant(private val app: AppServices, private val trees: Ta
             Gson().toJson(payload),
             m,
             worker,
+            plan?.assignmentStamp,
         )
     }
 
@@ -203,7 +239,13 @@ internal class SpecAssistant(private val app: AppServices, private val trees: Ta
                 .map { it.criterion.id }
         if (m != null) {
             val fresh = review(preview.model, m, preview.worker)
-            check(fresh.data == preview.data && fresh.rules == preview.rules) { changedSpec }
+            check(
+                fresh.assignmentStamp == preview.assignmentStamp &&
+                    fresh.data == preview.data &&
+                    fresh.rules == preview.rules
+            ) {
+                changedSpec
+            }
             checks.record(
                 m,
                 expected.map {

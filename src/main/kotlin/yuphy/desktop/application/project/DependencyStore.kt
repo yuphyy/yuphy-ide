@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.git.*
+import yuphy.desktop.application.spec.SpecPrivacy
 import yuphy.desktop.application.spec.SpecStore
 import yuphy.desktop.common.tr
 import yuphy.desktop.common.writeAtomically
@@ -25,6 +26,18 @@ internal class DependencyStore(private val app: AppServices, owner: Path) {
             if (Files.notExists(file)) return TaskDependencies()
             try {
                 val data = Gson().fromJson(Files.readString(file), TaskDependencies::class.java)
+                for ((id, item) in data.plans) {
+                    check(id == item.id && item.project == project && item.events.isNotEmpty())
+                    item.validate()
+                    check(item.priority in PlanPriority.entries)
+                    check(
+                        item.events.all {
+                            it.action in PlanAction.entries &&
+                                it.time.isNotBlank() &&
+                                '\u0000' !in it.detail
+                        }
+                    )
+                }
                 check(data.names.all { (id, name) -> id.isNotBlank() && name.isNotBlank() })
                 check(data.archived.none { it.isBlank() })
                 check(
@@ -62,21 +75,173 @@ internal class DependencyStore(private val app: AppServices, owner: Path) {
         }
     }
 
-    fun add(trees: TaskTrees, task: WorkTask, predecessor: WorkTask): TaskDependencies {
-        for (item in listOf(task, predecessor)) {
-            local(item)
-            trees.verify(item)
-            check(TaskCatalog(app).history(item).chats.none { it.archived }) {
-                tr("An archived task cannot be linked.", "Задачу из архива связать нельзя.")
+    private val project = app.projects.describe(root).key()
+    private val stale
+        get() =
+            tr(
+                "Task changed. Refresh the list and try again.",
+                "Задача изменилась. Обновите список и попробуйте снова.",
+            )
+
+    private fun TaskDependencies.record(
+        plan: TaskPlan,
+        action: PlanAction,
+        detail: String = "",
+    ): TaskDependencies {
+        check(plan.project == project) { stale }
+        plan.validate()
+        val privacy = SpecPrivacy(app)
+        val values = listOf(plan.title, plan.goal, plan.staffing?.toString().orEmpty(), detail)
+        check(values.all(privacy::safe) && privacy.safe(Gson().toJson(values))) {
+            tr("Remove private data before saving.", "Уберите секреты перед сохранением.")
+        }
+        return copy(plans = plans + (plan.id to plan.log(action, detail)))
+    }
+
+    private fun TaskDependencies.log(
+        id: String,
+        action: PlanAction,
+        detail: String = "",
+    ): TaskDependencies {
+        val item = plans[id] ?: return this
+        return record(item, action, detail)
+    }
+
+    fun createPlan(
+        title: String,
+        goal: String,
+        priority: PlanPriority,
+        deadline: String,
+    ): TaskDependencies = update {
+        val item =
+            TaskPlan(
+                project,
+                java.util.UUID.randomUUID().toString(),
+                title.trim(),
+                goal.trim(),
+                priority,
+                deadline.trim(),
+            )
+        it.record(item, PlanAction.CREATED)
+    }
+
+    private fun TaskDependencies.checked(task: WorkTask?, previous: TaskPlan?): TaskPlan {
+        val item =
+            if (task == null) checkNotNull(previous)
+            else {
+                local(task)
+                check(TaskTrees(app).read(task.id) == task) { stale }
+                previous ?: TaskPlan(project, task.id, task.title, task.goal, bound = true)
+            }
+        check(
+            item.project == project &&
+                item.bound == (task != null) &&
+                (task == null || task.id == item.id) &&
+                plans[item.id] == previous &&
+                item.id !in archived
+        ) {
+            stale
+        }
+        return item
+    }
+
+    fun schedule(
+        task: WorkTask?,
+        previous: TaskPlan?,
+        priority: PlanPriority,
+        deadline: String,
+        title: String? = null,
+        goal: String? = null,
+    ): TaskDependencies = update {
+        val current = it.checked(task, previous)
+        val next =
+            current.copy(
+                priority = priority,
+                deadline = deadline.trim(),
+                title = if (task == null) title?.trim() ?: current.title else current.title,
+                goal = if (task == null) goal?.trim() ?: current.goal else current.goal,
+            )
+        it.record(next, PlanAction.SCHEDULED, priority.name + " " + next.deadline)
+    }
+
+    fun assign(
+        task: WorkTask?,
+        previous: TaskPlan?,
+        selected: Staffing?,
+        available: List<InputVersion> = emptyList(),
+    ): TaskDependencies = update {
+        val item = it.checked(task, previous)
+        check(selected == null || selected.current(app.settings.value, available)) {
+            assignmentChanged
+        }
+        it.record(
+            item.copy(staffing = selected),
+            PlanAction.ASSIGNED,
+            selected?.recipients?.worker.orEmpty(),
+        )
+    }
+
+    fun archivePlan(plan: TaskPlan, archived: Boolean): TaskDependencies = update {
+        check(!plan.bound && plan.project == project && it.plans[plan.id] == plan) { stale }
+        it.copy(archived = if (archived) it.archived + plan.id else it.archived - plan.id)
+            .log(plan.id, if (archived) PlanAction.ARCHIVED else PlanAction.RESTORED)
+    }
+
+    fun bind(
+        trees: TaskTrees,
+        plan: TaskPlan,
+        ref: String,
+        branch: String,
+        scope: String,
+        confirmed: Boolean,
+    ): Pair<WorkTask, TaskDependencies> {
+        check(confirmed) { stale }
+        read().checked(null, plan)
+        check(SpecStore(app, root, plan.id).read(null).active == null) { stale }
+        val task = trees.create(root, ref, plan.title, plan.goal, branch, scope, plan.id)
+        return task to
+            update { data ->
+                val current = checkNotNull(data.plans[plan.id])
+                data.record(current.copy(bound = true), PlanAction.BOUND, task.base)
+            }
+    }
+
+    fun link(trees: TaskTrees, child: TaskRef, parent: TaskRef): TaskDependencies {
+        for (ref in listOf(child, parent)) {
+            check(ref.project == project) { stale }
+            ref.task?.let { task ->
+                local(task)
+                check(task.id == ref.id) { stale }
+                trees.verify(task)
+                check(TaskCatalog(app).history(task).chats.none { it.archived }) { stale }
             }
         }
-        return update { it.add(task, predecessor) }
+        return update { data ->
+            for (ref in listOf(child, parent)) if (ref.task == null)
+                check(data.plans[ref.id]?.let { !it.bound && it.ref == ref } == true) { stale }
+            val next =
+                if (child.task != null && parent.task != null) data.add(child.task, parent.task)
+                else data.link(child.id, parent.id, parent.title)
+            next.log(child.id, PlanAction.LINKED, parent.id)
+        }
     }
+
+    fun unlink(ref: TaskRef, link: Dependency) = update {
+        check(ref.project == project && link.task == ref.id) { stale }
+        it.remove(link).log(ref.id, PlanAction.UNLINKED, link.predecessor)
+    }
+
+    fun add(trees: TaskTrees, task: WorkTask, predecessor: WorkTask) =
+        link(
+            trees,
+            TaskRef(task.id, project, task.title, task),
+            TaskRef(predecessor.id, project, predecessor.title, predecessor),
+        )
 
     fun remove(task: WorkTask, link: Dependency): TaskDependencies {
         local(task)
         require(link.task == task.id)
-        return update { it.remove(link) }
+        return unlink(TaskRef(task.id, project, task.title, task), link)
     }
 
     /** Display aliases must not change the immutable task signed into approved specifications. */
@@ -87,7 +252,9 @@ internal class DependencyStore(private val app: AppServices, owner: Path) {
             tr("Enter a name of up to 120 characters.", "Введите название до 120 символов.")
         }
         check(trees.read(task.id) == task)
-        return update { it.copy(names = it.names + (task.id to name)) }
+        return update {
+            it.copy(names = it.names + (task.id to name)).log(task.id, PlanAction.RENAMED)
+        }
     }
 
     fun archive(trees: TaskTrees, task: WorkTask, archived: Boolean): TaskDependencies {
@@ -98,6 +265,7 @@ internal class DependencyStore(private val app: AppServices, owner: Path) {
             if (archived) TaskCatalog(app).requireFinished(task)
             saved = update {
                 it.copy(archived = if (archived) it.archived + task.id else it.archived - task.id)
+                    .log(task.id, if (archived) PlanAction.ARCHIVED else PlanAction.RESTORED)
             }
         }
         return checkNotNull(saved)

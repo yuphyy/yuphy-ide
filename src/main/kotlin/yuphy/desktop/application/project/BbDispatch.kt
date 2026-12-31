@@ -89,6 +89,12 @@ private constructor(
         check(configured(app) && app.environment()["BB_THREAD_ID"].isNullOrBlank()) { changed }
         check(SpecStore(app, job.origin).current(job) == revision) { changedSpec }
         if (starting) {
+            check(DependencyStore(app, job.origin).read().plans[job.id]?.staffing == null) {
+                tr(
+                    "This task has a local assignment. Clear it before choosing bb.",
+                    "У задачи есть локальное назначение. Снимите его перед выбором bb.",
+                )
+            }
             val matrix = DevelopmentChecks(app, trees).inspect(revision, emptyMap())
             check(!matrix.dirty && matrix.head == binding.head) {
                 tr(
