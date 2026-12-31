@@ -111,8 +111,13 @@ fun pullActionTests() {
             same(emptyList<PullLink>(), PullLinks(app, bench.dir).read())
             val after = pull.copy(revision = revision.copy(head = task.base))
             same(revision, work.snapshot(listOf(after)).link(after)?.revision)
+            same(null, work.snapshot(listOf(after)).job(after))
             val second = pull.copy(revision = revision.copy(id = "PR_7", number = 7))
             same(2, work.snapshot(listOf(second)).links.size)
+            fun shown() = TaskCatalog(app).rows(trees, root).single().pulls.map { it.revision }
+            same(listOf(second.revision), shown())
+            same(task, work.snapshot(listOf(pull)).job(pull)?.job)
+            same(setOf(revision, second.revision), shown().toSet())
         }
         test("Pull center: remote selection, offline cache, blocked stale writes and recovery") {
             val services =

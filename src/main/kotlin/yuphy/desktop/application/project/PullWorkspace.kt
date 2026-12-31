@@ -21,6 +21,7 @@ internal data class PullLink(
     val path: String,
     val agent: String,
     val state: PullState,
+    val stale: Boolean = false,
 ) {
     fun matches(pull: PullRequest) =
         revision.repo == pull.revision.repo &&
@@ -52,7 +53,11 @@ internal class PullLinks(app: AppServices, owner: Path) {
                 previous
                     .map { link ->
                         val latest = pulls.firstOrNull(link::matches)
-                        if (latest == null) link else link.copy(state = latest.state)
+                        when {
+                            latest == null -> link
+                            latest.revision != link.revision -> link.copy(stale = true)
+                            else -> link.copy(state = latest.state)
+                        }
                     }
                     .toMutableList()
             for (link in add) {
@@ -88,11 +93,14 @@ internal data class PullSnapshot(
     val jobs: List<PullJob>,
     val links: List<PullLink>,
     val overlaps: OverlapReport,
+    val verified: Set<PullRevision>,
 ) {
     fun link(p: PullRequest) = links.firstOrNull { it.matches(p) }
 
     fun job(p: PullRequest) =
-        link(p)?.let { receipt -> jobs.firstOrNull { receipt.belongsTo(it.job) && it.available } }
+        link(p)
+            ?.takeIf { it.revision == p.revision && p.revision in verified }
+            ?.let { receipt -> jobs.firstOrNull { receipt.belongsTo(it.job) && it.available } }
 
     fun search(p: PullRequest) = link(p)?.run { "$title $agent $task" }.orEmpty()
 }
@@ -180,10 +188,13 @@ internal class PullWorkspace(private val app: AppServices, base: Path, cancel: C
         val existing = links.read()
         val fresh =
             pulls.mapNotNull { pull ->
-                if (existing.any { it.matches(pull) }) return@mapNotNull null
+                val previous = existing.firstOrNull { it.matches(pull) }
                 val candidate =
-                    jobs.singleOrNull { it.available && it.job.branch == pull.revision.branch }
-                        ?: return@mapNotNull null
+                    jobs.singleOrNull {
+                        it.available &&
+                            it.job.branch == pull.revision.branch &&
+                            (previous == null || previous.belongsTo(it.job))
+                    } ?: return@mapNotNull null
                 runCatching {
                         verifyLink(candidate, pull)
                         candidate.link(pull)
@@ -194,6 +205,7 @@ internal class PullWorkspace(private val app: AppServices, base: Path, cancel: C
             jobs,
             links.update(pulls, fresh),
             TaskOverlaps(review).scan(owner, jobs.map { it.job }),
+            fresh.map { it.revision }.toSet(),
         )
     }
 }
