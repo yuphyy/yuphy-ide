@@ -70,7 +70,7 @@ public final class LlmClient {
             throws LlmException {
         cancel.check();
         if (Provider.CODEX.equals(endpoint.baseUrl()))
-            return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel);
+            return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel, null);
         try {
             return once(
                     endpoint,
@@ -78,7 +78,8 @@ public final class LlmClient {
                     messages,
                     tools,
                     new AnswerAssembler(listener),
-                    cancel);
+                    cancel,
+                    null);
         } catch (Refused r) {
             throw r.error;
         }
@@ -92,17 +93,72 @@ public final class LlmClient {
             AnswerListener listener,
             Cancel cancel)
             throws LlmException {
+        return exchange(endpoint, messages, tools, listener, cancel, null);
+    }
+
+    /** Size of the initial UTF-8 body or CLI stdin. Adaptations are counted when sent. */
+    public static long preparedBytes(Endpoint endpoint, List<JsonObject> messages, JsonArray tools)
+            throws LlmException {
+        RequestBudget.verifyOptions(endpoint);
+        String content =
+                Provider.CODEX.equals(endpoint.baseUrl())
+                        ? CodexProtocol.prompt(messages, tools)
+                        : Json.GSON.toJson(
+                                ChatRequest.body(endpoint, new ProviderQuirks(), messages, tools));
+        return content.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    /** Snapshot queued data before a retry can observe a different tool list or configuration. */
+    public ModelReply request(
+            Endpoint endpoint,
+            List<JsonObject> messages,
+            JsonArray tools,
+            AnswerListener listener,
+            Cancel cancel,
+            RequestBudget budget)
+            throws LlmException {
+        cancel.check();
+        var fixed =
+                new Endpoint(
+                        endpoint.baseUrl(),
+                        endpoint.key(),
+                        endpoint.model(),
+                        endpoint.effort(),
+                        endpoint.maxTokens(),
+                        endpoint.extraHeaders(),
+                        endpoint.extraParams().deepCopy(),
+                        endpoint.connectionId(),
+                        endpoint.contextTokens(),
+                        endpoint.vision());
+        var schemas = tools == null ? null : tools.deepCopy();
+        budget.verify(fixed, schemas);
+        var input = messages.stream().map(JsonObject::deepCopy).toList();
+        budget.verifyInputs(fixed, input);
+        return exchange(fixed, input, schemas, listener, cancel, budget);
+    }
+
+    private ModelReply exchange(
+            Endpoint endpoint,
+            List<JsonObject> messages,
+            JsonArray tools,
+            AnswerListener listener,
+            Cancel cancel,
+            RequestBudget budget)
+            throws LlmException {
         if (Provider.CODEX.equals(endpoint.baseUrl()))
-            return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel);
-        ProviderQuirks quirks = ProviderQuirks.of(endpoint);
+            return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel, budget);
+        ProviderQuirks quirks = budget == null ? ProviderQuirks.of(endpoint) : new ProviderQuirks();
         int failures = 0, adaptations = 0;
         while (true) {
             cancel.check();
             AnswerAssembler answer = new AnswerAssembler(listener);
             try {
-                return once(endpoint, quirks, messages, tools, answer, cancel);
+                return once(endpoint, quirks, messages, tools, answer, cancel, budget);
             } catch (Refused r) {
                 if (answer.shown()) listener.restart();
+                if (budget != null
+                        && budget.remaining() <= (tools == null || tools.isEmpty() ? 0 : 1))
+                    throw r.error;
                 if (adaptations++ >= MAX_ADAPTATIONS
                         || !quirks.learn(r.error, r.answer, r.request, endpoint, listener))
                     throw r.error;
@@ -111,7 +167,11 @@ public final class LlmClient {
                 if (answer.shown()) listener.restart();
                 int limit =
                         e.kind() == LlmException.Kind.NETWORK ? MAX_NETWORK_ATTEMPTS : MAX_ATTEMPTS;
-                if (!e.retryable() || ++failures >= limit) throw e;
+                if (!e.retryable()
+                        || ++failures >= limit
+                        || (budget != null
+                                && budget.remaining()
+                                        <= (tools == null || tools.isEmpty() ? 0 : 1))) throw e;
                 pause(e, failures, listener, cancel);
             }
         }
@@ -160,9 +220,12 @@ public final class LlmClient {
             List<JsonObject> messages,
             JsonArray tools,
             AnswerAssembler answer,
-            Cancel cancel)
+            Cancel cancel,
+            RequestBudget budget)
             throws LlmException, Refused {
         JsonObject body = ChatRequest.body(endpoint, quirks, messages, tools);
+        RequestBudget.verifyModel(endpoint, body);
+        if (budget != null) budget.verifyBody(endpoint, body, tools);
         HttpRequest request =
                 ChatRequest.to(endpoint, "/chat/completions")
                         .header("Content-Type", "application/json")
@@ -176,6 +239,12 @@ public final class LlmClient {
                                         Json.GSON.toJson(body).getBytes(StandardCharsets.UTF_8)))
                         .timeout(Duration.ofMinutes(15))
                         .build();
+        cancel.check();
+        if (budget != null)
+            budget.reserve(
+                    request.bodyPublisher().orElseThrow().contentLength(),
+                    body.has("tools"),
+                    false);
         HttpResponse<InputStream> response = send(request, endpoint, cancel);
         InputStream in = response.body();
         Runnable close = () -> closeQuietly(in);

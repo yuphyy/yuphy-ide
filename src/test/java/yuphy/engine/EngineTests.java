@@ -8,6 +8,7 @@ import yuphy.engine.agent.MemoryTest;
 import yuphy.engine.agent.SecretFlowTest;
 import yuphy.engine.agent.TeamConsentTest;
 import yuphy.engine.agent.TeamTest;
+import yuphy.engine.agent.ToolBatchTest;
 import yuphy.engine.commit.CommitSecretsTest;
 import yuphy.engine.commit.CommitTest;
 import yuphy.engine.document.office.OfficePreviewTest;
@@ -19,6 +20,8 @@ import yuphy.engine.llm.CodexCatalogTest;
 import yuphy.engine.llm.CodexErrorsTest;
 import yuphy.engine.llm.EffortsTest;
 import yuphy.engine.llm.LlmClientTest;
+import yuphy.engine.llm.MaterialRouteTest;
+import yuphy.engine.llm.RequestContractTest;
 import yuphy.engine.mcp.McpConsentTest;
 import yuphy.engine.mcp.McpPolicyTest;
 import yuphy.engine.mcp.McpTest;
@@ -40,10 +43,13 @@ public final class EngineTests {
 
     public static void main(String[] args) throws IOException {
         LlmClientTest.run();
+        MaterialRouteTest.run();
+        RequestContractTest.run();
         CodexCatalogTest.run();
         CodexErrorsTest.run();
         EffortsTest.run();
         AgentTest.run();
+        ToolBatchTest.run();
         SecretFlowTest.run();
         FileTest.run();
         ToolsTest.run();

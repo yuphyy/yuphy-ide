@@ -15,6 +15,8 @@ import yuphy.engine.llm.Endpoint;
 import yuphy.engine.llm.LlmClient;
 import yuphy.engine.llm.LlmException;
 import yuphy.engine.llm.ModelReply;
+import yuphy.engine.llm.ProviderProfile;
+import yuphy.engine.llm.RequestBudget;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -59,7 +61,10 @@ final class Conversation {
             boolean reviewer) {
         this.brief = context.host().taskBrief(reviewer);
         this.context = context;
-        this.mayShare = primary && context.host().taskWorkspace(context.project());
+        this.mayShare =
+                context.budget() == null
+                        && primary
+                        && context.host().taskWorkspace(context.project());
         this.history = history;
         this.config = context.config();
         this.endpoint = context.endpoint();
@@ -75,16 +80,26 @@ final class Conversation {
             progress.notice(yuphy.engine.mcp.McpOffers.changed());
             return;
         }
+        var budget = context.budget();
+        if (budget == null)
+            budget =
+                    new RequestBudget(
+                            ProviderProfile.describe(config, endpoint),
+                            1,
+                            Long.MAX_VALUE,
+                            () -> true);
         progress.turn();
         ModelReply result =
-                llm.chatOnce(
+                llm.request(
                         endpoint,
                         List.of(
                                 ChatMessage.of("system", TEXT_ONLY),
                                 ChatMessage.of("user", prompt)),
                         null,
                         new AnswerProgress(progress, ignored -> ""),
-                        cancel);
+                        cancel,
+                        budget.oneShot(
+                                () -> policy.equals(context.host().toolPolicy(context.project()))));
         Usage usage = new Usage(config.contextTokens());
         usage.add(result).show(progress, 0);
         if (!result.calls.isEmpty())
@@ -149,6 +164,7 @@ final class Conversation {
                         + shared.length();
         for (int tries = 0; ; tries++) {
             fit(overhead);
+            if (context.budget() != null && !context.budget().canOfferTools()) tools = null;
             List<JsonObject> all = new ArrayList<>();
             all.add(ChatMessage.of("system", withoutTools ? TEXT_ONLY : system));
             if (!brief.isEmpty()) all.add(ChatMessage.of("user", "APPROVED_SPEC\n" + brief));
@@ -164,24 +180,27 @@ final class Conversation {
             progress.turn();
             try {
                 ModelReply r =
-                        shared.isEmpty()
-                                ? llm.chat(
-                                        endpoint,
-                                        all,
-                                        withoutTools ? null : tools,
-                                        listener,
-                                        cancel)
-                                : llm.chatOnce(
-                                        endpoint,
-                                        all,
-                                        withoutTools ? null : tools,
-                                        listener,
-                                        cancel);
+                        context.budget() != null
+                                ? llm.request(
+                                        endpoint, all, tools, listener, cancel, context.budget())
+                                : shared.isEmpty()
+                                        ? llm.chat(
+                                                endpoint,
+                                                all,
+                                                withoutTools ? null : tools,
+                                                listener,
+                                                cancel)
+                                        : llm.chatOnce(
+                                                endpoint,
+                                                all,
+                                                withoutTools ? null : tools,
+                                                listener,
+                                                cancel);
                 history.calibrate(chars, images, r.promptTokens);
                 return r;
             } catch (LlmException e) {
                 if (!shared.isEmpty()) throw e;
-                if (e.noTools() && mayDropTools && !withoutTools) {
+                if (context.budget() == null && e.noTools() && mayDropTools && !withoutTools) {
                     withoutTools = true;
                     progress.notice(
                             Lang.t(
@@ -309,7 +328,18 @@ final class Conversation {
                                         + "\n</conversation>"));
         String text = "";
         try {
-            text = llm.chat(endpoint, question, null, AnswerListener.SILENT, cancel).text.trim();
+            text =
+                    (context.budget() == null
+                                    ? llm.chat(
+                                            endpoint, question, null, AnswerListener.SILENT, cancel)
+                                    : llm.request(
+                                            endpoint,
+                                            question,
+                                            null,
+                                            AnswerListener.SILENT,
+                                            cancel,
+                                            context.budget()))
+                            .text.trim();
         } catch (LlmException e) {
             if (e.kind() != LlmException.Kind.CONTEXT && e.kind() != LlmException.Kind.BAD_REQUEST)
                 throw e;

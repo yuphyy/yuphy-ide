@@ -48,6 +48,7 @@ final class AnswerReader {
                                     "The provider's answer has no choices: ",
                                     "В ответе провайдера нет choices: ")
                             + ProviderErrors.clip(text, endpoint));
+        validateCalls(choice, text);
         take(choice, "message");
         return answer.done();
     }
@@ -66,12 +67,14 @@ final class AnswerReader {
                     ended = data.equals("[DONE]");
                     if (!ended && piece(event, data)) anyEvent = true;
                 } else if (line.isEmpty()) {
+                    if (!event.isEmpty()) answer.reply.incompleteCalls = true;
                     event.setLength(0);
                 } else if (!isField(line) && other.length() < MAX_ERROR_BODY) {
                     other.append(line).append('\n');
                 }
             }
             if (!anyEvent) return notAStream(other.toString());
+            if (!event.isEmpty()) answer.reply.incompleteCalls = true;
             if (!ended && answer.reply.finish.isEmpty()) {
                 throw new LlmException(
                         LlmException.Kind.NETWORK,
@@ -95,12 +98,23 @@ final class AnswerReader {
         if (event.length() > 0) event.append('\n');
         JsonObject o = Json.parse(event.append(data).toString());
         if (o == null) return false;
-        event.setLength(0);
         failOnError(o);
         answer.usage(o);
         JsonObject choice = firstChoice(o);
-        if (choice != null) take(choice, choice.has("delta") ? "delta" : "message");
+        if (choice != null) {
+            validateCalls(choice, event);
+            take(choice, choice.has("delta") ? "delta" : "message");
+        }
+        event.setLength(0);
         return true;
+    }
+
+    // Gson keeps the last duplicate key. Check the original bytes before an action can rely on
+    // them.
+    private void validateCalls(JsonObject choice, CharSequence raw) {
+        if (choice.get(choice.has("delta") ? "delta" : "message") instanceof JsonObject message
+                && message.has("tool_calls")
+                && !Json.uniqueObject(raw.toString())) answer.reply.incompleteCalls = true;
     }
 
     /** Plain JSON with another content type, or an error page. */

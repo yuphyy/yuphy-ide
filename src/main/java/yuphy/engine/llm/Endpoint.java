@@ -11,14 +11,47 @@ public record Endpoint(
         String effort,
         int maxTokens,
         String extraHeaders,
-        JsonObject extraParams) {
+        JsonObject extraParams,
+        String connectionId,
+        int contextTokens,
+        boolean vision) {
+    public Endpoint(
+            String baseUrl,
+            String key,
+            String model,
+            String effort,
+            int maxTokens,
+            String extraHeaders,
+            JsonObject extraParams) {
+        this(baseUrl, key, model, effort, maxTokens, extraHeaders, extraParams, "", 0, false);
+    }
+
     /** Tells what was learned about one model of a provider from what was learned about another. */
     String id() {
-        return baseUrl + "|" + model;
+        return ProviderProfile.revision(
+                connectionId.length()
+                        + ":"
+                        + connectionId
+                        + baseUrl.length()
+                        + ":"
+                        + baseUrl
+                        + model
+                        + ":"
+                        + ProviderProfile.revision(extraHeaders));
     }
 
     public Endpoint withEffort(String other) {
-        return new Endpoint(baseUrl, key, model, other, maxTokens, extraHeaders, extraParams);
+        return new Endpoint(
+                baseUrl,
+                key,
+                model,
+                other,
+                maxTokens,
+                extraHeaders,
+                extraParams,
+                connectionId,
+                contextTokens,
+                vision);
     }
 
     /** The user controls reasoning with the additional fields from the settings. */

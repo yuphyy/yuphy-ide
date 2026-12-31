@@ -40,7 +40,8 @@ final class CodexCli {
             List<JsonObject> messages,
             JsonArray tools,
             AnswerListener listener,
-            Cancel cancel)
+            Cancel cancel,
+            RequestBudget budget)
             throws LlmException {
         cancel.check();
         if (launcher == null) throw unavailable();
@@ -48,7 +49,16 @@ final class CodexCli {
         String prompt = CodexProtocol.prompt(messages, tools);
         return inFolder(dir -> {
             Files.writeString(dir.resolve(SCHEMA_FILE), CodexProtocol.SCHEMA);
-            Output out = run(launcher, dir, command, prompt, ANSWER_TIMEOUT, cancel);
+            Output out =
+                    run(
+                            launcher,
+                            dir,
+                            command,
+                            prompt,
+                            ANSWER_TIMEOUT,
+                            cancel,
+                            budget,
+                            tools != null && !tools.isEmpty());
             return CodexProtocol.reply(out.code, out.output, out.errors, tools, listener);
         });
     }
@@ -180,6 +190,22 @@ final class CodexCli {
             throws LlmException {
         cancel.check();
         if (launcher == null) throw unavailable();
+        return run(launcher, dir, command, prompt, timeout, cancel, null, false);
+    }
+
+    private static Output run(
+            ProcessLauncher launcher,
+            Path dir,
+            List<String> command,
+            String prompt,
+            Duration timeout,
+            Cancel cancel,
+            RequestBudget budget,
+            boolean withTools)
+            throws LlmException {
+        cancel.check();
+        if (budget != null)
+            budget.reserve(prompt.getBytes(StandardCharsets.UTF_8).length, withTools, true);
         Process process;
         try {
             process = launcher.startSeparate(command, Map.of(), dir);

@@ -63,7 +63,10 @@ public final class ConnectionCheck {
                                 ep.effort(),
                                 ep.maxTokens(),
                                 ep.extraHeaders(),
-                                ep.extraParams());
+                                ep.extraParams(),
+                                ep.connectionId(),
+                                ep.contextTokens(),
+                                ep.vision());
                 try {
                     return new Result(
                             true,

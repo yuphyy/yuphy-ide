@@ -67,6 +67,7 @@ internal fun ConnectionForm(
     }
     if (!one.codex) KeyField(one, key, setKey)
     ModelField(one, check, change)
+    ConnectionCapabilities(all, one)
     if (one.codex) {
         Note(app.codexChecks.discovery())
         Note(app.codexChecks.response(one))

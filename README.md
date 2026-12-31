@@ -66,6 +66,8 @@ You do not need to install anything beforehand. If there is no Java from 21 to 2
 
 Open **Settings → Models** with `Ctrl+,` (`⌘,` on macOS). Choose a provider, supply a key if required and select **Check the connection**.
 
+Open **Connection capabilities** under the model name to see what the current settings and adapter allow. This view sends no request. Image input and tool calls are separate capabilities. **Check the connection** sends a test request and may use your quota. For a specific model, select its exact ID. Remove a conflicting `model` from additional request fields before retrying.
+
 ## What it can do
 
 | Goal | Where to start |
@@ -759,6 +761,8 @@ yuphy .
 </details>
 
 Чтобы включить русский язык, нажмите **EN** справа вверху. Откройте **«Настройки → Модели»** сочетанием `Ctrl+,` (`⌘,` на macOS). Выберите провайдера, укажите ключ, если он нужен, и нажмите **«Проверить подключение»**.
+
+Под именем модели раскройте **«Возможности подключения»**. Здесь видно, что доступно по настройкам и через выбранный адаптер. Просмотр не отправляет запрос. Поддержка изображений и вызов инструментов проверяются отдельно. Кнопка **«Проверить подключение»** отправляет тестовый запрос и может расходовать лимит. Если нужна конкретная модель, выберите её точный ID. При конфликте удалите поле `model` из дополнительных параметров запроса.
 
 ### Что умеет
 

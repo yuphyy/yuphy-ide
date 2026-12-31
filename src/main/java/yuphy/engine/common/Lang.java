@@ -46,6 +46,12 @@ public final class Lang {
                 : text.contains(pair.substring(0, i)) || text.contains(pair.substring(i + 1));
     }
 
+    /** The tool protocol stays in English independently of the UI language. */
+    public static String english(String pair) {
+        int i = pair.indexOf(BOTH);
+        return i < 0 ? pair : pair.substring(0, i);
+    }
+
     public static String pick(String s) {
         int i = s.indexOf(BOTH);
         return i < 0 ? s : russian ? s.substring(i + 1) : s.substring(0, i);

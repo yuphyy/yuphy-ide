@@ -106,9 +106,13 @@ public final class Agent {
 
     /** Lets this agent give tasks to others. An ordinary conversation has no team. */
     public void lead(TeamSetup setup) {
-        if (!work.allows(Effect.DELEGATE)) return;
+        if (context.budget() != null || !work.allows(Effect.DELEGATE)) return;
         Team made = new Team(context, setup, work, history.permissions(), proposals, null);
         if (!project.talk() && !made.empty()) team = made;
+    }
+
+    List<ToolBatch.Receipt> receipts() {
+        return calls.receipts();
     }
 
     /** What the tools have done during this answer. */
@@ -200,8 +204,10 @@ public final class Agent {
     }
 
     private void connectServers(boolean tellProblems) {
-        if (context.grants() == null || !context.grants().current() || !work.manualServers())
-            return;
+        if (context.budget() != null
+                || context.grants() == null
+                || !context.grants().current()
+                || !work.manualServers()) return;
         tools.connect(
                 context.servers()
                         .open(
@@ -253,8 +259,16 @@ public final class Agent {
         int empty = 0;
         for (int step = 0; step < context.config().maxSteps(); step++) {
             if (step > 0) takeGuidance(List.of(), 0);
-            if (tools.revoked() || shown != tools.offers() || !work.current()) {
-                boolean active = work.current() && !conversation.withoutTools();
+            if (context.budget() != null
+                    || tools.revoked()
+                    || shown != tools.offers()
+                    || !work.current()) {
+                boolean active =
+                        work.current()
+                                && !conversation.withoutTools()
+                                && (context.budget() == null
+                                        || (step + 1 < context.config().maxSteps()
+                                                && context.budget().canOfferTools()));
                 definitions = active ? definitions() : new JsonArray();
                 system = active ? systemPrompt() : Conversation.TEXT_ONLY;
                 shown = tools.offers();
@@ -280,6 +294,10 @@ public final class Agent {
                 explainEnd(r);
                 return;
             }
+            if (!calls.accepted(definitions, r, arguments, history)) {
+                if (context.budget() != null) return;
+                continue;
+            }
             carryOut(r, arguments, canContinue);
             save();
         }
@@ -295,6 +313,7 @@ public final class Agent {
 
     private JsonArray definitions() {
         JsonArray all = tools.definitions();
+        if (context.budget() != null) return all;
         if (context.host().supportsUserQuestions()) all.add(UserQuestion.definition());
         if (canPlan()) all.add(TodoList.definition());
         if (team != null) all.add(team.definition());
@@ -373,12 +392,10 @@ public final class Agent {
             JsonObject json = arguments.get(i);
             context.cancel().check();
             if (canContinue && takeGuidance(r.calls, i)) break;
-            ToolResult result =
-                    json == null
-                            ? calls.refuseBroken(call.name(), r.cutOff())
-                            : carryOut(call.name(), new ToolArguments(json));
-            String skill =
-                    json == null ? "" : skillFor(call.name(), new ToolArguments(json), result);
+            if (context.budget() != null && !context.budget().canContinue()) return;
+            ToolResult result = carryOut(call.name(), new ToolArguments(json));
+            calls.completed(call.id(), result);
+            String skill = skillFor(call.name(), new ToolArguments(json), result);
             history.toolResult(
                     call.id(),
                     Secrecy.mask(

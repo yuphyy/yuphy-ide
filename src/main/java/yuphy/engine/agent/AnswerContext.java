@@ -7,6 +7,7 @@ import yuphy.engine.api.Host;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.llm.Endpoint;
+import yuphy.engine.llm.RequestBudget;
 import yuphy.engine.mcp.McpGrants;
 import yuphy.engine.mcp.McpServers;
 
@@ -27,7 +28,34 @@ public record AnswerContext(
         McpServers servers,
         AgentEvents events,
         Cancel cancel,
-        McpGrants grants) {
+        McpGrants grants,
+        RequestBudget budget) {
+    public AnswerContext(
+            Host host,
+            ProjectInfo project,
+            AgentConfig config,
+            Path chatDir,
+            Endpoint endpoint,
+            McpServers servers,
+            AgentEvents events,
+            Cancel cancel,
+            McpGrants grants) {
+        this(host, project, config, chatDir, endpoint, servers, events, cancel, grants, null);
+    }
+
+    public AnswerContext bounded(RequestBudget limits) {
+        return new AnswerContext(
+                host,
+                project,
+                config,
+                chatDir,
+                endpoint,
+                servers,
+                events,
+                cancel,
+                grants,
+                java.util.Objects.requireNonNull(limits));
+    }
 
     public AnswerContext(
             Host host,
@@ -61,6 +89,7 @@ public record AnswerContext(
                 servers,
                 otherEvents,
                 cancel,
-                grants);
+                grants,
+                budget);
     }
 }

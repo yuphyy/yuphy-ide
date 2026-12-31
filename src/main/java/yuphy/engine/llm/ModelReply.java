@@ -19,6 +19,8 @@ public final class ModelReply {
 
     public final List<ToolCall> calls = new ArrayList<>();
     public String finish = "";
+    public boolean incompleteCalls;
+    public boolean generatedCallIds;
     public int promptTokens;
     public int completionTokens;
     public boolean promptReported;
