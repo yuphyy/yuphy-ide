@@ -34,6 +34,49 @@ public final class AttachmentSafetyTest {
 
     public static void run() {
         test(
+                "attachments: a redirected directory cannot expose another tree (Windows junction)",
+                () -> {
+                    try (Lab l = new Lab()) {
+                        Path folder = Files.createDirectory(l.dir.resolve("elsewhere"));
+                        Path target = Files.writeString(folder.resolve("файл 1.txt"), "guarded");
+                        Path chat = Files.createDirectory(l.dir.resolve("chat"));
+                        Path alias = l.base.resolve("bridge");
+                        if (java.io.File.separatorChar == '\\') {
+                            // Only fixed arguments, relative to the disposable test project.
+                            var command =
+                                    new ProcessBuilder(
+                                                    "cmd.exe",
+                                                    "/d",
+                                                    "/c",
+                                                    "mklink",
+                                                    "/J",
+                                                    "bridge",
+                                                    "..\\elsewhere")
+                                            .directory(l.base.toFile())
+                                            .redirectErrorStream(true)
+                                            .start();
+                            same(0, command.waitFor());
+                        } else {
+                            Files.createSymbolicLink(alias, folder);
+                        }
+                        try {
+                            Path redirected = alias.resolve(target.getFileName());
+                            check(
+                                    Files.isSameFile(redirected, target),
+                                    "test link did not resolve");
+                            refuses(() -> Attachments.attach(l.project(), chat, redirected));
+                            refuses(() -> Attachments.attach(l.project(), alias, target));
+                        } finally {
+                            Files.delete(alias);
+                        }
+                        same("guarded", Files.readString(target));
+                        try (var entries = Files.list(folder)) {
+                            same(1L, entries.count());
+                        }
+                    }
+                });
+
+        test(
                 "attachments: metadata, protected paths, aliases and copies in separate chats",
                 () -> {
                     try (Lab l = new Lab()) {

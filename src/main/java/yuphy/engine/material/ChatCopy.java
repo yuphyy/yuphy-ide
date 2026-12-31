@@ -57,8 +57,7 @@ public final class ChatCopy {
         if (!dir.isAbsolute()
                 || !dir.equals(dir.normalize())
                 || !dir.equals(dir.toRealPath())
-                || Files.isSymbolicLink(dir)
-                || !Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) throw SourceRef.denied();
+                || !SourceRef.Stamp.of(dir).folder()) throw SourceRef.denied();
         return dir;
     }
 

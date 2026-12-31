@@ -101,7 +101,7 @@ public final class SourceRef {
                 || file.equals(root)) throw denied();
         Stamp stamp = selected == null ? Stamp.of(file) : selected;
         if (stamp.folder()
-                || Files.isSymbolicLink(root)
+                || !Stamp.of(root).folder()
                 || (origin == Origin.PROFILE && !root.equals(root.toRealPath()))) throw denied();
         if (stamp.size() > limit) throw tooLarge();
         return new SourceRef(root, file, origin, owner, stamp, "");
@@ -118,7 +118,9 @@ public final class SourceRef {
             if (s.equalsIgnoreCase(".git") || s.contains(":") || Secrecy.isSecretFile(s))
                 throw denied();
             parent = parent.resolve(part);
-            if (Files.isSymbolicLink(parent) || !parent.equals(parent.toRealPath())) throw denied();
+            // A Windows junction can be a reparse point without being a symbolic link.
+            Stamp.of(parent);
+            if (!parent.equals(parent.toRealPath())) throw denied();
         }
         if (!parent.equals(file.toRealPath()) || !Files.isReadable(parent)) throw denied();
         return parent;

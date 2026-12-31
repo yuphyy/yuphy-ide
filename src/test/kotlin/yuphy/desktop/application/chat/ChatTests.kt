@@ -148,39 +148,45 @@ internal fun chatTests(b: Bench) {
     }
 
     test("chat: Read cannot expand an attached line interval, external names carry no local path") {
-        val file =
-            Files.writeString(
-                b.dir.resolve("selected 1.txt"),
-                "firstPrivate\nchosen\nlastPrivate\n",
-            )
-        val outside =
-            Files.writeString(
-                Files.createTempDirectory("private-directory").resolve("note.md"),
-                "outsideSelected",
-            )
-        p.then(
-            FakeProvider.calls("Read", FakeProvider.args("file_path", "selected 1.txt")),
-            FakeProvider.calls(
-                "Read",
-                FakeProvider.args("file_path", "selected 1.txt", "offset", 1),
-            ),
-            FakeProvider.calls("Read", FakeProvider.args("file_path", "@chat/note.md")),
-            FakeProvider.text("Read completed"),
-        )
-        onUi {
-            ws.openChat(null)
-            ws.draft.attach(listOf(file), 2, 2)
-            ws.draft.attach(listOf(outside))
+        FakeProvider(0).use { provider ->
+            val isolated = Bench(provider)
+            try {
+                val file =
+                    Files.writeString(
+                        isolated.dir.resolve("selected 1.txt"),
+                        "firstPrivate\nchosen\nlastPrivate\n",
+                    )
+                val outside =
+                    Files.writeString(
+                        Files.createTempDirectory("private-directory").resolve("note.md"),
+                        "outsideSelected",
+                    )
+                provider.then(
+                    FakeProvider.calls("Read", FakeProvider.args("file_path", "selected 1.txt")),
+                    FakeProvider.calls(
+                        "Read",
+                        FakeProvider.args("file_path", "selected 1.txt", "offset", 1),
+                    ),
+                    FakeProvider.calls("Read", FakeProvider.args("file_path", "@chat/note.md")),
+                    FakeProvider.text("Read completed"),
+                )
+                onUi {
+                    isolated.ws.draft.attach(listOf(file), 2, 2)
+                    isolated.ws.draft.attach(listOf(outside))
+                }
+                isolated.ask("read only this selection")
+                same(null, isolated.last.error)
+                val sent = provider.last().toString()
+                yes("chosen" in sent && "outsideSelected" in sent)
+                yes("firstPrivate" !in sent && "lastPrivate" !in sent)
+                yes(
+                    "private-directory" !in sent &&
+                        "private-directory" !in onUi { isolated.ws.chat!!.messages.first().pre }
+                )
+            } finally {
+                isolated.close()
+            }
         }
-        b.ask("read only this selection")
-        same(null, b.last.error)
-        val sent = p.last().toString()
-        yes("chosen" in sent && "outsideSelected" in sent)
-        yes("firstPrivate" !in sent && "lastPrivate" !in sent)
-        yes(
-            "private-directory" !in sent &&
-                "private-directory" !in onUi { ws.chat!!.messages.first().pre }
-        )
     }
 
     test("a chat chooses among providers and stays with its own") {
