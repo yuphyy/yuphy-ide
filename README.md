@@ -83,6 +83,10 @@ Open **Connection capabilities** under the model name to see what the current se
 
 ### Parallel tasks
 
+**Tasks → Plan a task** works in a local folder even before you set up Git or a model. Save a title and goal, set priority and an optional date, then add dependencies or open **Specification**. **Assign** selects the worker, team and optional reviewer for the next confirmed run. Choose a different connection or model for independent review. Saving a plan sends nothing.
+
+When the folder is a Git repository, enable Git and choose **Link workspace…**. Check the base and branch, then confirm. The task keeps its ID, draft and history. Approve the specification, resolve dependencies and check access in **Execution** before starting. A new date or priority leaves the approved version and its checks intact.
+
 If a local task record is unreadable, the board shows a warning and continues listing available tasks. Check the `task-links` folder in the IDE data directory. Keep the original records for recovery.
 
 **Agent Workspace** lets two agents work on the same file in different branches. In **Code**, enable Git in **Commit**, open the repository root and choose **Tasks → New task**. Enter a goal and a local branch or commit. Git creates a new branch and folder from that commit. Your uncommitted changes stay where they are.
@@ -778,6 +782,10 @@ yuphy .
 | Подготовить запрос на слияние | [Посмотрите граф веток](#git-flow-1), затем [составьте черновик для своего Git-сервера или проверьте PR на GitHub](#запросы-на-слияние). |
 
 ### Параллельные задачи
+
+В разделе **«Задачи → Запланировать»** можно начать с обычной папки без Git и модели. Укажите название, цель, приоритет и при желании срок. Добавьте зависимости или откройте **«ТЗ»**. Кнопка **«Назначить»** позволяет выбрать исполнителя, команду и ревьюера для следующего подтверждённого запуска. Для независимого ревью выберите другое подключение или модель. При сохранении плана IDE ничего не отправляет.
+
+Когда в этой папке появится репозиторий, включите Git и нажмите **«Привязать папку…»**. Проверьте основу и ветку, затем подтвердите создание рабочей папки. У задачи сохранятся ID, черновик и история. Перед запуском утвердите ТЗ, закройте зависимости и проверьте доступ во вкладке **«Исполнение»**. Смена приоритета и срока сохраняет утверждённую версию и результаты проверок.
 
 Если локальная запись задачи не читается, панель покажет предупреждение и остальные доступные задачи. Проверьте папку `task-links` в каталоге данных IDE. Сохраните исходные записи для восстановления.
 

@@ -174,6 +174,10 @@ The versioned record in `bb-workspaces/<task-id>.json` stores local and executio
 
 `DependencyStore` saves task ID pairs, archive flags and local review decisions atomically in the original project’s `dependencies.json`. Existing task receipts and chat files keep their original format. A missing file means no dependencies. Removed tasks leave their ID and a masked title on each incoming link.
 
+`PlanDesk` keeps planning separate from dispatch. `DependencyStore` also stores optional `TaskPlan` records keyed by a project-local UUID. Before binding, `SpecStore` uses that UUID for a draft only. Explicit binding passes it to `TaskTrees.create` and preserves the draft, links and plan events. No branch or commit is inferred for an unbound plan.
+
+`Staffing` pins recipient identities and a configuration fingerprint. Only a change of assignment changes the assignment stamp. A new development session records the selected roles, access and effort alongside the revision key, options and turn commits. `PlanGuard` checks dependencies and recipients before dispatch. A later plan edit cannot redirect a running request, change the approved revision or grant permissions. Review previews expire on reassignment.
+
 `TaskDependencies` checks for cycles iteratively and propagates accepted results through the graph. `TaskBoard` combines live or restored answer status with the decision for a specific commit and reply. `OverlapWatch` checks the worktree and commit in the background. An interrupted answer, unavailable checkout or unverified result keeps dependents waiting. These links never control execution or grant access. `TaskDependencyTests` and `DependencyBoardTests` cover graph rules, local decisions, restart, invalidation and navigation.
 
 ## Shared context
@@ -222,7 +226,7 @@ The per-project `git-platform.json` stores a profile and manual links, keyed by 
 
 `PullCenter` belongs to one workspace. Opening the tab starts cancellable work in `ProjectScope`. The `PullRequests` port is implemented by `GithubPulls`. It uses the installed gh with its existing GitHub.com session, sends JSON on stdin, and keeps stderr out of logs and chats. Addresses come from the selected Git remote. A single HTTPS or SSH repository can be selected automatically. Other hosts retain the browser workflow.
 
-`PullWorkspace` checks the task receipt, source and target remotes, head and task base ancestry. The project stores links separately in `pulls.json`. They survive worktree removal and retain the original revisions until verified again. `TaskCatalog` and `TaskOverlaps` supply local context. Comments are inert text and only become drafts through a user action.
+`PullWorkspace` checks the task receipt, source and target remotes, head and task base ancestry. The project stores links separately in `pulls.json`. They survive worktree removal and retain the original revisions until verified again. `TaskCatalog` and `TaskOverlaps` supply local context. Comments are inert text and only become drafts through a user action. The board hides historical links when the observed revision changes or the local head or remotes no longer match. A fresh verified snapshot can restore the link for the same task.
 
 `PullActions` separates a normal single-branch push, PR creation, comments and merging. It checks for an existing PR before creating one and after a lost response. A merge re-reads the PR and pins its head SHA on GitHub. The base and permissions can still change between the read and GitHub's decision. There is no rule override, local reset, queue management or automatic cleanup. GitHub determines eligibility. A stale approval, incomplete CI or an unknown gate blocks merging here. Skipped optional jobs are shown separately.
 
