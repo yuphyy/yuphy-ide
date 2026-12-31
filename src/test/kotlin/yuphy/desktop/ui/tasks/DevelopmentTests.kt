@@ -16,13 +16,13 @@ import yuphy.engine.api.Access
 import yuphy.engine.api.Role
 import yuphy.engine.testing.FakeProvider
 
-private fun <T> onBoard(action: () -> T): T {
+internal fun <T> onBoard(action: () -> T): T {
     val task = FutureTask(Callable { action() })
     SwingUtilities.invokeLater(task)
     return task.get(30, TimeUnit.SECONDS)
 }
 
-private class Scenario(val fixture: TrialFixture) : AutoCloseable {
+internal class Scenario(val fixture: TrialFixture) : AutoCloseable {
     val view = App(fixture.app, fixture.bench.engine)
     val board = view.tasks
     val desk = board.development
@@ -78,7 +78,7 @@ private class Scenario(val fixture: TrialFixture) : AutoCloseable {
     }
 }
 
-private fun scenario(action: Scenario.() -> Unit) {
+internal fun scenario(action: Scenario.() -> Unit) {
     TrialFixture().use { f ->
         f.enableChecks()
         Scenario(f).use { it.action() }

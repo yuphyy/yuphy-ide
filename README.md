@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.9.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.1) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.10.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.10.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.1/yuphy-ide-1.9.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.10.0/yuphy-ide-1.10.0.tgz
 yuphy .
 ```
 
@@ -84,6 +84,10 @@ Open **Connection capabilities** under the model name to see what the current se
 ### Parallel tasks
 
 **Tasks → Plan a task** works in a local folder even before you set up Git or a model. Save a title and goal, set priority and an optional date, then add dependencies or open **Specification**. **Assign** selects the worker, team and optional reviewer for the next confirmed run. Choose a different connection or model for independent review. Saving a plan sends nothing.
+
+Open **Tasks → Team dashboard** to see who owns each task, what it is waiting for and which checks are missing. Filter the current project by team, assignment, run model, priority, dependencies, review or CI. **Evidence** separates manual checks, candidate tests, cached PR data and the human decision. **Ready for review** opens a preview. You choose whether to send it.
+
+Pause an approved development run in **Execution** or **Studio**. A started action can finish. **Resume** rechecks the assignment, access, approved version and commit before the next step. **Stop** ends the run. Review and accept changes separately.
 
 When the folder is a Git repository, enable Git and choose **Link workspace…**. Check the base and branch, then confirm. The task keeps its ID, draft and history. Approve the specification, resolve dependencies and check access in **Execution** before starting. A new date or priority leaves the approved version and its checks intact.
 
@@ -708,7 +712,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.9.1](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.9.1) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.10.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.10.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -731,7 +735,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.9.1/yuphy-ide-1.9.1.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.10.0/yuphy-ide-1.10.0.tgz
 yuphy .
 ```
 
@@ -784,6 +788,10 @@ yuphy .
 ### Параллельные задачи
 
 В разделе **«Задачи → Запланировать»** можно начать с обычной папки без Git и модели. Укажите название, цель, приоритет и при желании срок. Добавьте зависимости или откройте **«ТЗ»**. Кнопка **«Назначить»** позволяет выбрать исполнителя, команду и ревьюера для следующего подтверждённого запуска. Для независимого ревью выберите другое подключение или модель. При сохранении плана IDE ничего не отправляет.
+
+Откройте **«Задачи → Панель команды»**, чтобы увидеть, кто за что отвечает, чего ждёт задача и каких проверок не хватает. Выберите команду, исполнителя, модель запуска, приоритет, зависимость, ревью или CI. В **«Сведениях»** отдельно показаны ручные проверки, тесты кандидата, данные PR из кеша и решение человека. **«Готово к ревью»** открывает предпросмотр. Вы сами решаете, отправлять ли запрос.
+
+Запуск по утверждённому ТЗ можно поставить на паузу в **«Исполнении»** или **Студии**. Начатое действие может завершиться. При продолжении IDE повторно проверяет назначение, доступ, версию ТЗ и коммит. **«Остановить»** завершает запуск. Просмотр и принятие изменений остаются отдельными действиями.
 
 Когда в этой папке появится репозиторий, включите Git и нажмите **«Привязать папку…»**. Проверьте основу и ветку, затем подтвердите создание рабочей папки. У задачи сохранятся ID, черновик и история. Перед запуском утвердите ТЗ, закройте зависимости и проверьте доступ во вкладке **«Исполнение»**. Смена приоритета и срока сохраняет утверждённую версию и результаты проверок.
 

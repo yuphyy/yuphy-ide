@@ -176,6 +176,10 @@ The versioned record in `bb-workspaces/<task-id>.json` stores local and executio
 
 `PlanDesk` keeps planning separate from dispatch. `DependencyStore` also stores optional `TaskPlan` records keyed by a project-local UUID. Before binding, `SpecStore` uses that UUID for a draft only. Explicit binding passes it to `TaskTrees.create` and preserves the draft, links and plan events. No branch or commit is inferred for an unbound plan.
 
+`DashboardDesk` joins the current project's tasks by ID. `ManagementStatus` projects events, criterion evidence and PR observations without command text or a second event store. `OverlapWatch` invalidates changed rows. Candidate and review stamps must match all sources. Remote signals require the PR Center snapshot, never a CLI request from the board. Review opens `SpecDesk` with a revalidated preview.
+
+A `StepPause` belongs to one approved run. `TaskProvider` gates model and tool steps for the entire team. `DevelopmentRun` holds pending dispatches and rechecks the snapshot on resume. Stop cancels a wait. In-flight actions may finish. No paused process or authority is restored after restart.
+
 `Staffing` pins recipient identities and a configuration fingerprint. Only a change of assignment changes the assignment stamp. A new development session records the selected roles, access and effort alongside the revision key, options and turn commits. `PlanGuard` checks dependencies and recipients before dispatch. A later plan edit cannot redirect a running request, change the approved revision or grant permissions. Review previews expire on reassignment.
 
 `TaskDependencies` checks for cycles iteratively and propagates accepted results through the graph. `TaskBoard` combines live or restored answer status with the decision for a specific commit and reply. `OverlapWatch` checks the worktree and commit in the background. An interrupted answer, unavailable checkout or unverified result keeps dependents waiting. These links never control execution or grant access. `TaskDependencyTests` and `DependencyBoardTests` cover graph rules, local decisions, restart, invalidation and navigation.

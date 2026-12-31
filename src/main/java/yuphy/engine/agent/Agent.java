@@ -390,7 +390,7 @@ public final class Agent {
         for (int i = 0; i < r.calls.size(); i++) {
             ToolCall call = r.calls.get(i);
             JsonObject json = arguments.get(i);
-            context.cancel().check();
+            context.host().beforeStep(context.cancel());
             if (canContinue && takeGuidance(r.calls, i)) break;
             if (context.budget() != null && !context.budget().canContinue()) return;
             ToolResult result = carryOut(call.name(), new ToolArguments(json));

@@ -102,7 +102,7 @@ private fun Development.summary(): String {
     val total = usage
     val units = if (total != null && turns.any { it.model.isNotBlank() }) total.toString() else "—"
     val cost =
-        if (options.rate > 0 && total != null)
+        if (options.rate > 0 && total != null && turns.any { it.model.isNotBlank() })
             " · ≈ " + String.format(Locale.ROOT, "%.4f", options.cost(total)) + " USD"
         else ""
     return count + "   ·   " + tr("Tokens", "Токены") + " " + units + cost
@@ -122,12 +122,7 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
         val stage = if (waiting) Stage.DECISION else run.phase(live)
         Card(if (live) c.accent else c.line) {
             if (blocked) Note(tr("Previous run", "Прошлый запуск"))
-            Label(
-                if (waiting) waitingForAnswer() else stage.label(),
-                weight = FontWeight.SemiBold,
-                color = if (stage == Stage.ERROR) c.bad else c.accent,
-            )
-            Note(run.summary())
+            RunStrip(editor.app, job, run, editor.matrix?.evidence())
             if (waiting)
                 Note(
                     tr("Open the chat to respond to the agent.", "Откройте чат и ответьте агенту."),
@@ -158,11 +153,10 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
                 Note(run.last.note, color = c.warn)
             if (live)
                 WrapRow {
-                    Action(tr("Stop", "Остановить"), Look.SOFT) { desk.stop(job) }
                     if (run.options.review)
                         Action(
                             tr("Disable further calls", "Отключить следующие вызовы"),
-                            enabled = !desk.stopping(job),
+                            enabled = !desk.stopping(job) && desk.control(job)?.paused != true,
                         ) {
                             desk.disable(job)
                             settings.options =

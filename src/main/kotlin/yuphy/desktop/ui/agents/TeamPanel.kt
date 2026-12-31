@@ -183,6 +183,7 @@ fun TeamPanel(app: App, w: Workspace, modifier: Modifier) =
         }
         val hand = crew.all.firstOrNull { it.id == picked }
         if (view == TeamView.STUDIO) {
+            if (visible && playback == null && !previous) StudioRun(app, w)
             val scene =
                 if (playback != null)
                     remember(playback, playback.index) { playback.example.scene(playback.index) }

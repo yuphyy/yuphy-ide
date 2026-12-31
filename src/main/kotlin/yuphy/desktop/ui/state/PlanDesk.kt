@@ -140,6 +140,8 @@ internal data class SpecSummary(
     val outline: Outline? = null,
     val dirty: Boolean = false,
     val preferences: RunBook = RunBook(),
+    val evidence: Evidence? = null,
+    val updated: String = "",
 )
 
 internal fun TaskBoard.launchLabel(row: TaskRow, settings: Settings): String {
