@@ -18,6 +18,7 @@ import java.util.function.BooleanSupplier;
 
 /** Stage outside the chat so neither the file list nor bb can see an unfinished copy. */
 public final class ChatCopy {
+    public static final long MAX_SIZE = 50L * 1024 * 1024;
     private static final String PREFIX = "." + yuphy.engine.common.Product.ID + "-attachment-";
 
     private ChatCopy() {}
@@ -30,6 +31,7 @@ public final class ChatCopy {
             Cancel cancel,
             BooleanSupplier current)
             throws IOException {
+        if (source.size() > MAX_SIZE) throw SourceRef.tooLarge();
         if (source.origin() != SourceRef.Origin.EXTERNAL
                 || !source.owner().chat().equals(chat.getFileName().toString())
                 || !name.equals(Path.of(name).getFileName().toString())
@@ -44,7 +46,9 @@ public final class ChatCopy {
                     Path root = checked(chat);
                     try (var reservation = work.reserve(source.size())) {
                         clean(root.getParent(), cancel);
-                        return stage(source, root, name, cancel, current);
+                        if (!current.getAsBoolean()) throw SourceRef.denied();
+                        var version = source.fingerprint().isEmpty() ? source.pin(cancel) : source;
+                        return stage(version, root, name, cancel, current);
                     }
                 });
     }
@@ -76,18 +80,13 @@ public final class ChatCopy {
                                     LinkOption.NOFOLLOW_LINKS);
                     var lock = out.lock()) {
                 var buffer = new byte[32768];
-                var digest = SourceRef.sha();
                 for (int n; (n = in.read(buffer)) >= 0; ) {
-                    digest.update(buffer, 0, n);
                     ByteBuffer bytes = ByteBuffer.wrap(buffer, 0, n);
                     while (bytes.hasRemaining()) {
                         cancel.check();
                         out.write(bytes);
                     }
                 }
-                if (!source.fingerprint().isEmpty()
-                        && !source.fingerprint().equals(SourceRef.hex(digest.digest())))
-                    throw SourceRef.changed();
             }
             source.verify();
             checked(staging);
@@ -124,6 +123,9 @@ public final class ChatCopy {
                 if (ProcessHandle.of(pid).isPresent()) continue;
                 try {
                     Path file = checked(entry).resolve("payload.part");
+                    try (var children = Files.list(entry)) {
+                        if (children.anyMatch(child -> !child.equals(file))) continue;
+                    }
                     if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
                         try (var channel =
                                         FileChannel.open(

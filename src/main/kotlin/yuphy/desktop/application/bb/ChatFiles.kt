@@ -56,6 +56,15 @@ internal class ChatFiles(
                     ) + it.fileName
                 )
             }
+        for (link in refs) {
+            if (link.source().path() in new)
+                yuphy.engine.material.ReadRequest.checkOriginal(
+                    link.source(),
+                    cancel,
+                    { !cancel.isCancelled },
+                    false,
+                )
+        }
         val arguments =
             new.flatMap { file ->
                 cancel.check()

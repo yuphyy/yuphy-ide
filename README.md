@@ -396,7 +396,7 @@ In this example, the connection dropped after three clarifications about an astr
 - **Start from scratch.** Choose **Create project**, name the new folder and choose its parent. In **Project**, choose **New file** or **New folder**. Use **Create** for the root or the **…** menu on a folder for a child. Right-click an entry or press F2 on a focused row to rename it. Save any edits first. An existing name is never replaced.
 
 - **Read a selection.** Project files stay in place. Sending an external file creates a separate chat copy (up to 50 MiB, bb accepts up to 25 MB). Select lines inside the project or save an external excerpt as a separate file. The selection limits attachment reads. Other tools keep the chat's project permissions.
-- **If the file changes**, reattach it. For an ordinary `Read` continuation, start from line 1. **Stop** cancels preparation and leaves completed copies intact. A new bb message attaches only its selected copies. Project mirroring still requires separate consent.
+- **If the file changes**, reattach it. For an ordinary `Read` continuation, start from line 1. **Stop** cancels preparation and leaves completed copies intact. A new bb message attaches only its selected copies. If the IDE detects a secret in plain text, send a redacted excerpt. Project mirroring still requires separate consent.
 
 - **Attach a project file.** In Code, open **Project** and drag a file from the tree into the chat. Release it inside the highlighted area to add it to your draft. Press Esc or release outside the chat to cancel. Your text stays in place. Dropping the same file twice adds it once. Send the message when you are ready.
 
@@ -1103,7 +1103,7 @@ IDE передаёт переписку и список доступных ин�
 - **Начать с нуля.** Нажмите **Создать проект**, назовите новую папку и выберите, где её создать. В панели **Проект** нажмите **Новый файл** или **Новая папка**. Для корня используйте **Создать**, для вложенных файлов откройте **…** у папки. Чтобы переименовать файл или папку, откройте меню правой кнопкой или нажмите F2 на строке в фокусе. Сначала сохраните правки. Занятое имя заменить нельзя.
 
 - **Чтение фрагмента.** Файлы проекта остаются на месте. При отправке внешнего файла в чате сохраняется отдельная копия до 50 МиБ. Для bb действует предел 25 МБ. Выбирайте строки в проекте или сохраните внешний фрагмент отдельным файлом. Выбор ограничивает чтение вложения. У других инструментов остаются права чата на проект.
-- **Если файл изменился**, прикрепите его заново. Для обычного продолжения `Read` начните с первой строки. **Стоп** прерывает подготовку и сохраняет готовые копии. В новое сообщение bb попадают только выбранные копии. Для зеркала проекта по-прежнему нужно отдельное согласие.
+- **Если файл изменился**, прикрепите его заново. Для обычного продолжения `Read` начните с первой строки. **Стоп** прерывает подготовку и сохраняет готовые копии. В новое сообщение bb попадают только выбранные копии. Если IDE нашла секрет в тексте, приложите обезличенный фрагмент. Для зеркала проекта по-прежнему нужно отдельное согласие.
 
 - **Вложение из проекта.** В режиме «Код» откройте панель **Проект** и перетащите файл из дерева в чат. Отпустите его в подсвеченной области, чтобы добавить в черновик. Для отмены нажмите Esc или отпустите файл за пределами чата. Набранный текст сохранится. Если перетащить тот же файл ещё раз, второй копии не появится. Сообщение отправляете вы.
 

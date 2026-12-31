@@ -41,6 +41,18 @@ internal fun bbStabilityTests() {
                 runCatching { hand.toSend(listOf(SourceRef.Link(ref, 2, 2)), "chosen", cancel) }
                     .exceptionOrNull() is BbException
             )
+            val privateFile =
+                Files.writeString(
+                    folder.resolve("private.txt"),
+                    "a".repeat(32762) + "\nsk-SYNTHETIC1234567890123456789012345",
+                )
+            val blocked =
+                SourceRef.local(folder, privateFile, SourceRef.Origin.CHAT, owner, null, 65536)
+                    .pin(cancel)
+            val attempt = runCatching {
+                hand.toSend(list + SourceRef.Link(blocked, 1, Int.MAX_VALUE), "chosen", cancel)
+            }
+            yes(attempt.exceptionOrNull() is java.io.IOException && task.handed.isEmpty())
             same(listOf("--file", file.toString()), hand.toSend(list, "chosen", cancel))
             same(emptyList<String>(), hand.toSend(list, "chosen", cancel))
             Files.writeString(file, "replaced")

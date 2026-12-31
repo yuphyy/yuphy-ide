@@ -23,6 +23,7 @@ import yuphy.engine.llm.LlmClientTest;
 import yuphy.engine.llm.MaterialRouteTest;
 import yuphy.engine.llm.RequestContractTest;
 import yuphy.engine.material.MaterialTest;
+import yuphy.engine.material.TransferTest;
 import yuphy.engine.mcp.McpConsentTest;
 import yuphy.engine.mcp.McpPolicyTest;
 import yuphy.engine.mcp.McpTest;
@@ -56,6 +57,7 @@ public final class EngineTests {
         FileTest.run();
         ToolsTest.run();
         MaterialTest.run();
+        TransferTest.run();
         AttachmentSafetyTest.run();
         ReadBoundaryTest.run();
         DocumentsTest.run();

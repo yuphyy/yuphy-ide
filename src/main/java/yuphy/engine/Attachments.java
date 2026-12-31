@@ -17,7 +17,7 @@ import java.util.function.BooleanSupplier;
 
 /** Files the user adds to a message. */
 public final class Attachments {
-    private static final long MAX_SIZE = 50L * 1024 * 1024;
+    private static final long MAX_SIZE = ChatCopy.MAX_SIZE;
     private static final int MAX_NAME = 120;
 
     /**

@@ -165,9 +165,41 @@ public record ReadRequest(
                                     && piece.bytes() == source.size()
                                     && selection.permits(part);
             if (!current.getAsBoolean()) throw SourceRef.denied();
-            source.pin(cancel);
+            checkOriginal(source, cancel, current, piece.input() == ProviderProfile.Feature.TEXT);
             return source.open(cancel, current);
         };
+    }
+
+    /** No unmasked first block is released while later text might still require redaction. */
+    public static void checkOriginal(
+            SourceRef source, Cancel cancel, BooleanSupplier current, boolean text)
+            throws IOException {
+        if (source.fingerprint().isEmpty()
+                || !current.getAsBoolean()
+                || source.origin() == SourceRef.Origin.PROFILE) throw SourceRef.denied();
+        MaterialWork.run(
+                cancel,
+                0,
+                () -> {
+                    var request =
+                            new ReadRequest(
+                                    source,
+                                    source.owner(),
+                                    Range.lines(1, Integer.MAX_VALUE),
+                                    Purpose.PREVIEW,
+                                    "original",
+                                    "",
+                                    Integer.MAX_VALUE,
+                                    32768,
+                                    0,
+                                    cancel,
+                                    current);
+                    request.check();
+                    ContentRows.checkOriginal(request, text);
+                    request.check();
+                    source.verify();
+                    return true;
+                });
     }
 
     void check() throws IOException {

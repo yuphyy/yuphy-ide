@@ -32,12 +32,36 @@ final class ContentRows {
     private boolean omitted, unknown;
     private String method;
     private int blanks;
+    private boolean checkOnly;
 
     ContentRows(ReadRequest request, Cursor cursor) {
         this.request = request;
         source = request.source();
         first = cursor == null ? request.range().from() : cursor.line();
         skip = cursor == null ? 0 : cursor.skip();
+    }
+
+    static void checkOriginal(ReadRequest request, boolean text) throws IOException {
+        if (!text) {
+            // This is a text-secret check only. Binary containers require their own whole-file
+            // decision.
+            try (var input = request.source().open(request.cancel(), request.permitted())) {
+                byte[] prefix = input.readNBytes(8192);
+                if (yuphy.engine.file.TextFile.binary(prefix)) {
+                    request.source().pin(request.cancel());
+                    return;
+                }
+            }
+        }
+        ContentRows rows = new ContentRows(request, null);
+        rows.checkOnly = true;
+        try {
+            rows.text(java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.nio.charset.CharacterCodingException other) {
+            rows = new ContentRows(request, null);
+            rows.checkOnly = true;
+            rows.text(Charset.forName("windows-1251"));
+        }
     }
 
     String text(Charset charset) throws IOException {
@@ -153,6 +177,14 @@ final class ContentRows {
         total++;
         if (next != 0 || total > request.range().to()) return;
         String safe = mask.mask(value);
+        if (checkOnly) {
+            if (!safe.equals(value) || omitted)
+                throw new IOException(
+                        Lang.t(
+                                "Part of this file must be hidden. Share a redacted excerpt.",
+                                "Часть файла нужно скрыть. Приложите обезличенный фрагмент."));
+            return;
+        }
         if (total < first) return;
         if (total - first >= request.limit() || text.length() >= request.output()) {
             next = total;
