@@ -4,24 +4,22 @@ package yuphy.engine.tool;
 import com.google.gson.JsonObject;
 
 import yuphy.engine.common.Lang;
-import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
 import yuphy.engine.document.Documents;
-import yuphy.engine.file.TextFile;
+import yuphy.engine.material.ReadRequest;
+import yuphy.engine.material.SourceRef;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /** Shows a file: a text with numbers of lines, the words of a document, a picture. */
 final class ReadTool implements Tool {
     private static final Set<String> IMAGES = Set.of(".png", ".jpg", ".jpeg", ".gif", ".webp");
     private static final int MAX_LINES = 2000;
-    private static final int MAX_LINE = 2000;
 
     private final ToolContext context;
 
@@ -76,8 +74,12 @@ final class ReadTool implements Tool {
 
     @Override
     public ToolResult run(ToolArguments a) throws IOException {
-        Path f = context.paths().readable(a.required("file_path", "path"));
-        if (Files.isDirectory(f)) return folder(f);
+        context.cancel().check();
+        Path f = context.paths().readFile(a.required("file_path", "path"));
+        if (Files.isDirectory(f)) {
+            if (context.reads.link(f) != null) throw SourceRef.changed();
+            return folder(f);
+        }
         if (ProjectPaths.secret(f))
             throw new ToolError(
                     Lang.t(
@@ -85,13 +87,66 @@ final class ReadTool implements Tool {
                             "Содержимое секретного файла скрыто."));
         if (!Files.isRegularFile(f))
             throw new ToolError("File not found: " + Texts.slashes(f) + context.paths().similar(f));
-        if (IMAGES.contains(Texts.extension(f.getFileName().toString()))) return image(f);
-        String text = Secrecy.mask(text(f));
+        var link = context.reads.link(f);
+        int from = Math.max(1, a.number(link == null ? 1 : link.first(), "offset"));
+        int to = link == null ? Integer.MAX_VALUE : link.last();
+        if (link != null && (from < link.first() || from > to)) throw SourceRef.denied();
+        String name = f.getFileName().toString();
+        if (IMAGES.contains(Texts.extension(name))) {
+            if (link != null && link.limited()) throw SourceRef.denied();
+            return image(f);
+        }
+        boolean document = Documents.canRead(name);
+        if (!document && Files.size(f) > ToolContext.MAX_TEXT_FILE)
+            throw new ToolError("The file is larger than 20 MB. Use Grep to find the needed part.");
+        SourceRef source =
+                context.reads.file(f, from, document ? Long.MAX_VALUE : ToolContext.MAX_TEXT_FILE);
+        var request =
+                new ReadRequest(
+                        source,
+                        source.owner(),
+                        ReadRequest.Range.lines(from, to),
+                        ReadRequest.Purpose.TOOL,
+                        "Read",
+                        "",
+                        Math.max(1, Math.min(MAX_LINES, a.number(MAX_LINES, "limit"))),
+                        context.maxOutput(),
+                        0,
+                        context.cancel(),
+                        () ->
+                                context.allows(
+                                        yuphy.engine.api.CapabilityPolicy.Effect.READ_PROJECT));
+        var report = request.pull(null);
+        context.cancel().check();
+        if (report.status() == ReadRequest.Status.UNAVAILABLE
+                && from > report.total()
+                && report.total() > 0)
+            throw new ToolError("The file has only " + report.total() + " lines.");
+        if (report.block() == null) throw new ToolError(report.reason());
+        context.reads.remember(source, report.block().location().diskVersion());
         context.changes().read(f);
-        return lines(
-                text,
-                Math.max(1, a.number(1, "offset")),
-                Math.max(1, Math.min(MAX_LINES, a.number(MAX_LINES, "limit"))));
+        if (report.total() == 0)
+            return ToolResult.ok("(the file is empty)", Lang.t("empty", "пустой"));
+        int last = report.block().location().last();
+        String total =
+                report.unknownCoverage() ? "?" : Integer.toString(Math.min(to, report.total()));
+        String text = report.block().text();
+        if (report.next() != null)
+            text +=
+                    "(lines "
+                            + from
+                            + "–"
+                            + last
+                            + " of "
+                            + total
+                            + "; continue with offset="
+                            + report.next().line()
+                            + ")\n";
+        String note =
+                from > 1 || report.next() != null
+                        ? from + "–" + last + Lang.t(" of ", " из ") + total
+                        : "";
+        return ToolResult.ok(text, note);
     }
 
     private ToolResult image(Path f) throws IOException {
@@ -101,57 +156,8 @@ final class ReadTool implements Tool {
                             + " if the image matters.");
         if (Files.size(f) > ToolContext.MAX_IMAGE)
             throw new ToolError("The image is larger than 8 MB.");
+        context.reads.image(context.reads.file(f, 1, ToolContext.MAX_IMAGE));
         return new ToolResult("The image is shown in the next message.", false, "", "", f);
-    }
-
-    private static String text(Path f) throws IOException {
-        String name = f.getFileName().toString();
-        if (Documents.canRead(name)) {
-            try {
-                return Documents.text(f, name);
-            } catch (IOException | RuntimeException e) {
-                throw new ToolError("Could not read the document: " + e.getMessage());
-            }
-        }
-        if (Files.size(f) > ToolContext.MAX_TEXT_FILE)
-            throw new ToolError("The file is larger than 20 MB. Use Grep to find the needed part.");
-        TextFile t = TextFile.read(f);
-        if (t == null)
-            throw new ToolError(
-                    "This is a binary file ("
-                            + Files.size(f)
-                            + " bytes); it cannot be shown as text.");
-        return t.text();
-    }
-
-    private ToolResult lines(String text, int from, int limit) {
-        String[] lines = text.split("\n", -1);
-        int total =
-                lines.length > 0 && lines[lines.length - 1].isEmpty()
-                        ? lines.length - 1
-                        : lines.length;
-        if (total == 0) return ToolResult.ok("(the file is empty)", Lang.t("empty", "пустой"));
-        if (from > total) throw new ToolError("The file has only " + total + " lines.");
-        StringBuilder sb = new StringBuilder();
-        int i = from;
-        for (; i <= total && i < from + limit && sb.length() < context.maxOutput(); i++) {
-            String l = lines[i - 1];
-            if (l.length() > MAX_LINE) l = l.substring(0, MAX_LINE) + "… (line cut)";
-            sb.append(String.format(Locale.ROOT, "%6d\t%s\n", i, l));
-        }
-        boolean part = from > 1 || i <= total;
-        if (i <= total)
-            sb.append("(lines ")
-                    .append(from)
-                    .append('–')
-                    .append(i - 1)
-                    .append(" of ")
-                    .append(total)
-                    .append("; continue with offset=")
-                    .append(i)
-                    .append(")\n");
-        return ToolResult.ok(
-                sb.toString(), part ? from + "–" + (i - 1) + Lang.t(" of ", " из ") + total : "");
     }
 
     private static ToolResult folder(Path dir) throws IOException {

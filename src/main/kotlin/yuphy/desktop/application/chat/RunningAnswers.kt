@@ -48,7 +48,14 @@ class RunningAnswer(val message: Message, val place: WorkPlace, val fullOnce: Bo
     /** The engine does a task that the agent of bb has given to the team. */
     @Volatile var teamTask: Abortable? = null
 
+    internal val preparation = yuphy.engine.common.Cancel()
     @Volatile var stopping = false
+
+    fun stopPreparation() {
+        stopping = true
+        preparation.cancel()
+        guidance.close()
+    }
 
     fun checkStopped() {
         if (stopping) throw IOException("stopped")

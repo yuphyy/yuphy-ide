@@ -29,6 +29,23 @@ internal fun messageDraftTests(bench: Bench) {
         same("private", Files.readString(secret))
     }
 
+    test("selected attachment preview respects the range and rejects a later replacement") {
+        val root = Files.createTempDirectory("Проверка ").toRealPath()
+        val file =
+            Files.writeString(root.resolve("notes 2.txt"), "\uFEFFbefore\r\nselected 🐝\rafter")
+        val item = onUi {
+            val draft = MessageDraft(bench.ws.scope)
+            draft.attach(listOf(file), 2, 2)
+            draft.files.single()
+        }
+        same(null, attachmentInfo(item, false).text)
+        same("selected 🐝", attachmentInfo(item, true).text)
+        Files.move(file, root.resolve("saved"))
+        Files.writeString(file, "before\nreplacement\nafter")
+        val result = attachmentInfo(item, true)
+        yes(!result.canPreview && result.changed && result.text == null)
+    }
+
     test("draft: quote only in this chat, keep the draft and its files, send explicitly") {
         val file = Files.createTempFile("draft", ".md").toRealPath()
         onUi {

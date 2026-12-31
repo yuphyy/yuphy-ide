@@ -50,7 +50,14 @@ internal fun AttachmentChip(draft: MessageDraft, a: Attachment) =
                         expanded = !expanded
                     }
             }
-            if (expanded) {
+            if (info?.changed == true)
+                Note(
+                    tr(
+                        "File changed or unavailable. Attach it again.",
+                        "Файл изменён или недоступен. Прикрепите его заново.",
+                    )
+                )
+            else if (expanded) {
                 Note(
                     tr("Local text · up to 2,000 characters", "Локальный текст · до 2 000 символов")
                 )

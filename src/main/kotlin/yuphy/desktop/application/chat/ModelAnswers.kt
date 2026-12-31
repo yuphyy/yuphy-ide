@@ -107,9 +107,9 @@ internal class ModelAnswers(
                     guard,
                 )
                 run.checkStopped()
-                val before =
-                    if (sent.again != null) question.pre
-                    else moved + attached.forModel(chat, sent.files)
+                val files = attached.prepare(chat, sent, connection.id, run.preparation)
+                run.preparation.check()
+                val before = moved + files.names
                 scope.ui { question.pre = before }
                 val prompt = news + before + request.words
                 val chosen =
@@ -122,6 +122,7 @@ internal class ModelAnswers(
                         access,
                         team,
                         title,
+                        files.links,
                     )
                 ask(chat.id, run, chosen, roster, fixed)
             }
@@ -202,9 +203,11 @@ internal class ModelAnswers(
         try {
             work()
             null
+        } catch (e: yuphy.engine.common.Cancel.Cancelled) {
+            "stopped"
         } catch (e: Exception) {
             if (e !is IOException) app.log("The question failed", e)
-            if (e is EngineException || e is TaskFailure) e.message
+            if (e is EngineException || e is TaskFailure || e is AttachmentFailure) e.message
             else tr("The answer was cut off. Try again.", "Ответ оборвался. Попробуйте ещё раз.")
         }
 }

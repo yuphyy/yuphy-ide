@@ -312,8 +312,7 @@ internal constructor(
     fun stop(chat: Chat? = chats.current) {
         val run = running[chat] ?: return
         if (chat == null || run.stopping) return
-        run.stopping = true
-        run.guidance.close()
+        run.stopPreparation()
         run.message.status = tr("Stopping…", "Останавливаю…")
         scope.changed()
         val question = run.question ?: return // the files are still being attached
@@ -336,7 +335,6 @@ internal constructor(
         }
     }
 
-    /** The chat is deleted. */
     fun forget(chat: Chat) {
         if (chat === chats.current) editing = null
         stop(chat)
@@ -423,15 +421,14 @@ internal constructor(
         for ((chat, answer) in alive) bb.resume(chat, answer)
     }
 
-    /**
-     * The program ends. Tasks of bb go on without it, and the next start looks after them again.
-     */
+    /** bb can continue independently. Reconnect to an open task on restart. */
     fun dispose() {
         val alive =
             running.all
                 .filter { it.inBb && it.message.bbTask?.open == true && !it.stopping }
                 .map { it.message }
         for (r in running.all) {
+            r.preparation.cancel()
             r.teamTask?.abort()
             r.question?.abort()
         }

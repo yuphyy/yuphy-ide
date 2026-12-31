@@ -91,7 +91,14 @@ public final class History {
     void save(Map<String, String> seenNow) throws IOException {
         JsonObject o = new JsonObject();
         JsonArray arr = new JsonArray();
-        messages.forEach(arr::add);
+        for (var message : messages) {
+            if (message.has("content") && message.get("content").isJsonArray()) {
+                var summary = new JsonObject();
+                summary.addProperty("role", role(message));
+                summary.addProperty("content", IMAGE_NOTE);
+                arr.add(summary);
+            } else arr.add(message);
+        }
         o.add("messages", arr);
         o.addProperty("allowCommands", permissions.commands());
         o.addProperty("ratio", ratio);
@@ -218,13 +225,14 @@ public final class History {
         writer = model;
     }
 
+    private static final String IMAGE_NOTE =
+            "[An image was shown here. Read the file again if it is needed.]";
+
     /** Images of the previous questions are not sent again. */
     void dropImages() {
         for (JsonObject m : messages) {
             if (m.has("content") && m.get("content").isJsonArray())
-                m.addProperty(
-                        "content",
-                        "[An image was shown here. Read the file again if it is needed.]");
+                m.addProperty("content", IMAGE_NOTE);
         }
     }
 
@@ -381,7 +389,7 @@ public final class History {
     }
 
     /** Pictures the model has asked for: they can be shown only in a message of the user. */
-    void showImages(List<Path> files) throws IOException {
+    void showImages(List<Path> files, yuphy.engine.tool.ToolContext work) throws IOException {
         JsonArray parts = new JsonArray();
         JsonObject title = new JsonObject();
         title.addProperty("type", "text");
@@ -399,7 +407,7 @@ public final class History {
                     "data:image/"
                             + (type.equals("jpg") ? "jpeg" : type)
                             + ";base64,"
-                            + Base64.getEncoder().encodeToString(Files.readAllBytes(f)));
+                            + Base64.getEncoder().encodeToString(work.imageBytes(f)));
             JsonObject part = new JsonObject();
             part.addProperty("type", "image_url");
             part.add("image_url", url);

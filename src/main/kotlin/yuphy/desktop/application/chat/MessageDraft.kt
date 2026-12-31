@@ -49,7 +49,7 @@ class MessageDraft(private val scope: ProjectScope) {
                     "Папку вне проекта прикрепить нельзя: добавьте файлы из неё.",
                 )
             )
-        offers.forEach { add(Attachment(it.path(), it.name(), it.folder(), from, to)) }
+        offers.forEach { add(Attachment(it.path(), it.name(), it.folder(), from, to, it.stamp())) }
         scope.changed()
     }
 

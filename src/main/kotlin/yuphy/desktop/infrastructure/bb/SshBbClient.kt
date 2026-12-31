@@ -3,7 +3,6 @@ package yuphy.desktop.infrastructure.bb
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
-import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
 import yuphy.desktop.application.AppServices
@@ -84,13 +83,22 @@ class SshBbClient(app: AppServices, server: BbServer, thisComputer: Set<String>)
         )
 
     /** bb runs on the server, so the file must be there first. */
-    override fun hand(file: Path): String {
+    override fun hand(file: Path): String = throw yuphy.engine.material.SourceRef.denied()
+
+    internal override fun hand(
+        source: yuphy.engine.material.SourceRef,
+        cancel: yuphy.engine.common.Cancel,
+        limit: Long,
+    ): String {
+        val bytes = source.transferBytes(limit, cancel)
+        cancel.check()
         val folder =
             script(PREPARE_FOLDER).let {
                 if (it.ok) it.text.trim() else throw BbException(it.err.trim())
             }
-        val name = "$folder/" + file.fileName
-        write("base64 -d >" + ShellText.quote(name), Files.readAllBytes(file))
+        val name = "$folder/" + source.path().fileName
+        cancel.check()
+        write("base64 -d >" + ShellText.quote(name), bytes)
         return name
     }
 

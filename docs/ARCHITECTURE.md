@@ -103,6 +103,16 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 `LlmClient.request` snapshots input and schemas. `RequestBudget` checks the recipient and final fields, then charges each HTTP attempt or CLI launch before dispatch. Selected-text analysis has a single send and no tools. In a bounded agent run `ToolBatch` checks the whole reply against the offered schemas before `ToolCalls` can invoke the existing access checks. Only independent reads can share a batch. Regular chat keeps its provider extensions and ordered edits. Both paths reject a model override, an incomplete group or a repeated call ID within the operation.
 
+## Reading attachments
+
+`MessageDraft` keeps a metadata stamp. Only an explicit preview opens the selected small text locally. At send time `AttachedFiles` passes a chat-specific `SourceRef.Link` separately from the display name in `Question`. `AgentEngine` checks policy before binding. The lead's `ToolContext` owns a transient `ReadSession`. bb receives an explicit list of selected copies instead of enumerating the chat folder.
+
+`ReadTool` keeps one-based `offset` and `limit`. `ReadRequest` also supports a YI-50 `MaterialRoute.Selection` for a particular recipient and part. Direct input requires a separate whole-container decision. Only checked local bytes are available to a profile reader. No handler interprets a document as a command. The ordinary chat's other tools still use their existing policy.
+
+`SourceRef` checks real paths, file identity and size. SHA-256 binds content to a version. `ContentRows` counts text without building a whole-file string, masks before clipping and returns one UTF-8 block per pull (32 KiB maximum). Original text offsets are zero-based half-open bytes, line numbers start at one. Converted text has no invented byte offsets. PDF processing can stop at a page boundary and omit unselected pages and form fields. Office extractors retain their existing bounded conversion. Unknown coverage is explicit. Local extraction never implies transmission.
+
+`MaterialWork` admits one heavy reader or copy at a time, independent of network or confirmation waits. Temporary disk reservations are separate from admission. `ChatCopy` stages outside the chat and publishes a complete file under a free name. A stopped or closed answer cancels preparation. Source capabilities, cursors and image payloads do not enter saved history.
+
 ## MCP admission
 
 The host supplies an immutable `CapabilityPolicy`. It can only narrow `Access`. A task workspace overrides an ordinary chat policy. `Agent` routes tool-free analysis before discovery. `TaskProvider` checks delegation. `Toolbox` filters definitions and `ToolCalls` verifies availability and arguments around approval. Unknown effects fail closed.

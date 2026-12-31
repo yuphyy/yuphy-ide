@@ -75,8 +75,11 @@ internal class BbAnswers(
             chosen,
             roster.takeIf { leadership.isNotEmpty() },
             WorkPlace.of(scope.talk, chosen, here),
-        ) {
-            if (sent.again == null) question.pre = attached.forBb(chat, sent.files, mirror)
+        ) { cancel, requestFiles ->
+            val prepared =
+                attached.prepare(chat, sent, chosen.id, cancel, bb = true, mirror = mirror)
+            requestFiles.selected = prepared.links
+            question.pre = prepared.names
             val order =
                 if (request.command.isEmpty()) ""
                 else commands.instructions(request.command) + "\n\n"
@@ -211,7 +214,7 @@ internal class BbAnswers(
         server: BbServer,
         roster: TeamSetup?,
         place: WorkPlace,
-        words: (() -> String)?,
+        words: ((Cancel, BbTaskRun) -> String)?,
     ) {
         val task = answer.bbTask ?: return
         answer.status = tr("Connecting to bb…", "Подключаюсь к bb…")
@@ -270,7 +273,7 @@ internal class BbAnswers(
                     if (task.mirror) LocalProjectState.unknown(talk = false)
                     else briefing.projectState()
                 question.run(
-                    words?.invoke(),
+                    words?.invoke(run.preparation, question),
                     project,
                     briefing.commitTitle(chat, project.branch),
                     briefing.author(),

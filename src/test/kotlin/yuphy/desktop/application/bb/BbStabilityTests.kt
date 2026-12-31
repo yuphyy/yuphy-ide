@@ -18,8 +18,38 @@ import yuphy.desktop.infrastructure.DesktopServices
 import yuphy.desktop.testing.*
 import yuphy.engine.AgentEngine
 import yuphy.engine.common.Cancel
+import yuphy.engine.material.SourceRef
 
 internal fun bbStabilityTests() {
+    test("bb: send only this turn's verified attachments to this server") {
+        val base = Files.createTempDirectory("bb-selected").toRealPath()
+        val folder = Files.createDirectory(base.resolve("chat01"))
+        val services = DesktopServices(base, FakeBb())
+        val server = BbServer(id = "chosen", ssh = false, program = "fake-bb")
+        val task = BbTask()
+        val file = Files.writeString(folder.resolve("выбран 1.txt"), "selected")
+        Files.writeString(folder.resolve("unrelated.txt"), "other")
+        val owner = SourceRef.Owner("project", "chat01", "work", "chosen")
+        val cancel = Cancel()
+        val ref = SourceRef.local(folder, file, SourceRef.Origin.CHAT, owner, null, 256).pin(cancel)
+        val list = listOf(SourceRef.Link(ref, 1, Int.MAX_VALUE))
+        services.bb.connect(server).use { client ->
+            val hand = ChatFiles(client, task, folder)
+            same(emptyList<String>(), hand.toSend(emptyList(), "chosen", cancel))
+            yes(runCatching { hand.toSend(list, "other", cancel) }.exceptionOrNull() is BbException)
+            yes(
+                runCatching { hand.toSend(listOf(SourceRef.Link(ref, 2, 2)), "chosen", cancel) }
+                    .exceptionOrNull() is BbException
+            )
+            same(listOf("--file", file.toString()), hand.toSend(list, "chosen", cancel))
+            same(emptyList<String>(), hand.toSend(list, "chosen", cancel))
+            Files.writeString(file, "replaced")
+            yes(
+                runCatching { hand.toSend(list, "chosen", cancel) }.exceptionOrNull() is BbException
+            )
+        }
+    }
+
     test("bb: compare installed versions, tolerate old servers and omit private fields") {
         val bb = FakeBb()
         val services = DesktopServices(Files.createTempDirectory("bb-diag"), bb)

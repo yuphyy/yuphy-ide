@@ -2,14 +2,18 @@
 package yuphy.engine;
 
 import yuphy.engine.api.ProjectInfo;
+import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
 import yuphy.engine.common.Texts;
+import yuphy.engine.material.ChatCopy;
+import yuphy.engine.material.MaterialWork;
+import yuphy.engine.material.SourceRef;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /** Files the user adds to a message. */
 public final class Attachments {
@@ -19,13 +23,13 @@ public final class Attachments {
     /**
      * @param name relative to the project for its files, the bare name for the others
      */
-    public record Offer(Path path, String name, boolean folder) {}
+    public record Offer(Path path, String name, boolean folder, SourceRef.Stamp stamp) {}
 
     /**
      * @param ofProject the agent reads the file in its place; otherwise it is a copy in the folder
      *     of the chat
      */
-    public record Attached(Path path, String name, boolean ofProject) {}
+    public record Attached(Path path, String name, boolean ofProject, SourceRef.Link link) {}
 
     private Attachments() {}
 
@@ -34,7 +38,14 @@ public final class Attachments {
         List<Offer> out = new ArrayList<>();
         for (Path p : paths) {
             Path f = p.toAbsolutePath().normalize();
-            boolean ofProject = f.startsWith(project.base()), folder = Files.isDirectory(f);
+            SourceRef.Stamp stamp = null;
+            try {
+                stamp = SourceRef.Stamp.of(f);
+            } catch (IOException | SecurityException unavailable) {
+                // Keep the name for a removable chip, but never bind a later replacement.
+            }
+            boolean ofProject = f.startsWith(project.base()),
+                    folder = stamp != null && stamp.folder();
             if (folder && !ofProject) continue;
             out.add(
                     new Offer(
@@ -42,7 +53,8 @@ public final class Attachments {
                             ofProject
                                     ? Texts.slashes(project.base().relativize(f))
                                     : f.getFileName().toString(),
-                            folder));
+                            folder,
+                            stamp));
         }
         return out;
     }
@@ -51,17 +63,87 @@ public final class Attachments {
      * Files of the project stay where they are, the others are copied into the folder of the chat.
      */
     static Attached attach(ProjectInfo project, Path chatDir, Path file) throws IOException {
-        if (file.startsWith(project.base()))
-            return new Attached(file, Texts.slashes(project.base().relativize(file)), true);
-        if (!Files.isRegularFile(file))
+        return attach(
+                project,
+                chatDir,
+                file,
+                SourceRef.Stamp.of(file),
+                0,
+                0,
+                "",
+                new MaterialWork(),
+                new Cancel(),
+                () -> true);
+    }
+
+    static Attached attach(
+            ProjectInfo project,
+            Path chatDir,
+            Path file,
+            SourceRef.Stamp stamp,
+            int from,
+            int to,
+            String recipient,
+            MaterialWork work,
+            Cancel cancel,
+            BooleanSupplier current)
+            throws IOException {
+        cancel.check();
+        if (stamp == null
+                || !current.getAsBoolean()
+                || !file.normalize().equals(file)
+                || from < 0
+                || to < from
+                || (from == 0 && to != 0)) throw SourceRef.denied();
+        boolean local = file.startsWith(project.base());
+        var owner =
+                new SourceRef.Owner(
+                        project.key(), chatDir.getFileName().toString(), "work", recipient);
+        if (stamp.folder()) {
+            if (!local
+                    || from != 0
+                    || !file.toRealPath().equals(file)
+                    || !SourceRef.Stamp.of(file).equals(stamp)) throw SourceRef.denied();
+            return new Attached(file, Texts.slashes(project.base().relativize(file)), true, null);
+        }
+        if (!local && from > 0)
             throw new EngineException(
-                    Lang.t("The file was not found: ", "Файл не найден: ") + file);
-        if (Files.size(file) > MAX_SIZE)
+                    Lang.t(
+                            "Only project files support line selections. Attach a separate"
+                                    + " excerpt.",
+                            "Выбор строк доступен для файлов проекта. Приложите фрагмент отдельным"
+                                    + " файлом."));
+        if (!local && stamp.size() > MAX_SIZE)
             throw new EngineException(
                     Lang.t("The file is larger than 50 MB.", "Файл больше 50 МБ."));
-        Path copy = free(chatDir, safeName(file.getFileName().toString()));
-        Files.copy(file, copy);
-        return new Attached(copy, copy.getFileName().toString(), false);
+        Path root = local ? project.base() : file.getParent();
+        var ref =
+                SourceRef.local(
+                        root,
+                        file,
+                        local ? SourceRef.Origin.PROJECT : SourceRef.Origin.EXTERNAL,
+                        owner,
+                        stamp,
+                        local ? Long.MAX_VALUE : MAX_SIZE);
+        if (!local) {
+            Path copy =
+                    ChatCopy.save(
+                            ref,
+                            chatDir,
+                            safeName(file.getFileName().toString()),
+                            work,
+                            cancel,
+                            current);
+            ref = SourceRef.local(chatDir, copy, SourceRef.Origin.CHAT, owner, null, MAX_SIZE);
+        }
+        if (!current.getAsBoolean()) throw SourceRef.denied();
+        var selected = ref.pin(cancel);
+        return new Attached(
+                selected.path(),
+                selected.name(),
+                local,
+                new SourceRef.Link(
+                        selected, Math.max(1, from), from == 0 ? Integer.MAX_VALUE : to));
     }
 
     static String safeName(String name) {
@@ -75,17 +157,10 @@ public final class Attachments {
         if (name.length() > MAX_NAME) {
             String ext = Texts.extension(name);
             if (ext.length() > 20) ext = "";
-            name = name.substring(0, MAX_NAME - ext.length()) + ext;
+            int cut = MAX_NAME - ext.length();
+            if (Character.isHighSurrogate(name.charAt(cut - 1))) cut--;
+            name = name.substring(0, cut) + ext;
         }
         return name;
-    }
-
-    /** "report.pdf", "report (2).pdf"… */
-    private static Path free(Path dir, String name) {
-        String ending = Texts.extension(name),
-                start = name.substring(0, name.length() - ending.length());
-        Path f = dir.resolve(name);
-        for (int i = 2; Files.exists(f); i++) f = dir.resolve(start + " (" + i + ")" + ending);
-        return f;
     }
 }

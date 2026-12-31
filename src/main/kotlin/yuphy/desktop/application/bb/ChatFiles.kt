@@ -18,16 +18,35 @@ internal class ChatFiles(
     private val folder: Path,
 ) {
     /** Arguments for bb with the files the agent has not got yet. */
-    fun toSend(): List<String> {
-        if (!Files.isDirectory(folder)) return emptyList()
-        val all =
-            Files.list(folder).use { s ->
-                s.filter { Files.isRegularFile(it) && !it.fileName.toString().startsWith(".") }
-                    .sorted()
-                    .toList()
-            }
+    fun toSend(
+        selected: List<yuphy.engine.material.SourceRef.Link>,
+        recipient: String,
+        cancel: yuphy.engine.common.Cancel,
+    ): List<String> {
+        val refs =
+            selected.filter { it.source().origin() == yuphy.engine.material.SourceRef.Origin.CHAT }
         val new =
-            all.filter { mark(it) !in task.handed && !OfficeCopy.matches(it.fileName.toString()) }
+            refs
+                .map { link ->
+                    val source = link.source()
+                    val file = source.path()
+                    if (
+                        link.limited() ||
+                            source.owner().recipient() != recipient ||
+                            source.owner().role() != "work" ||
+                            file.parent != folder.toRealPath() ||
+                            source.owner().chat() != folder.fileName.toString() ||
+                            source.changedOnDisk(cancel)
+                    )
+                        throw BbException(
+                            tr(
+                                "Attachment changed. Select it again.",
+                                "Вложение изменилось. Выберите его заново.",
+                            )
+                        )
+                    file
+                }
+                .filter { mark(it) !in task.handed && !OfficeCopy.matches(it.fileName.toString()) }
         new.firstOrNull { Files.size(it) > MAX_SENT }
             ?.let {
                 throw BbException(
@@ -37,8 +56,15 @@ internal class ChatFiles(
                     ) + it.fileName
                 )
             }
+        val arguments =
+            new.flatMap { file ->
+                cancel.check()
+                val source = refs.first { it.source().path() == file }.source()
+                listOf("--file", client.hand(source, cancel, MAX_SENT.toLong()))
+            }
+        cancel.check()
         task.handed.addAll(new.map(::mark))
-        return new.flatMap { listOf("--file", client.hand(it)) }
+        return arguments
     }
 
     private fun mark(f: Path) = "${f.fileName}:${Files.size(f)}"

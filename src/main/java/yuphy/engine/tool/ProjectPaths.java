@@ -4,6 +4,7 @@ package yuphy.engine.tool;
 import yuphy.engine.common.Platform;
 import yuphy.engine.common.Secrecy;
 import yuphy.engine.common.Texts;
+import yuphy.engine.material.SourceRef;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -99,6 +100,21 @@ public final class ProjectPaths {
                 || (Files.isSymbolicLink(file) && Secrecy.isSecretFile(real(file).toString()));
     }
 
+    Path readFile(String s) {
+        String t = s.trim();
+        if (t.length() >= 2 && t.startsWith("`") && t.endsWith("`"))
+            t = t.substring(1, t.length() - 1);
+        if (!t.startsWith("@chat/")) return readable(s);
+        String name = t.substring(6);
+        if (name.isBlank()
+                || name.contains("/")
+                || name.contains("\\")
+                || name.contains(":")
+                || name.equals(".")
+                || name.equals("..")) throw new ToolError("Invalid chat attachment");
+        return readable(real(chatDir).resolve(name).toString());
+    }
+
     Path readable(String s) {
         Path p = resolve(s);
         Path r = real(p);
@@ -112,6 +128,22 @@ public final class ProjectPaths {
                                         + " attached and the skills can be read."
                                 : " is outside the project. Only the project, the chat folder and"
                                         + " the skills can be read."));
+    }
+
+    SourceRef source(Path file, String project, long max) throws IOException {
+        var owner = new SourceRef.Owner(project, chatDir.getFileName().toString(), "tool", "");
+        if (!file.startsWith(chatDir) && file.startsWith(real(chatDir)))
+            return SourceRef.local(real(chatDir), file, SourceRef.Origin.CHAT, owner, null, max);
+        if (file.startsWith(chatDir))
+            return SourceRef.local(chatDir, file, SourceRef.Origin.CHAT, owner, null, max);
+        if (file.startsWith(base))
+            return SourceRef.local(base, file, SourceRef.Origin.PROJECT, owner, null, max);
+        if (file.startsWith(skillsDir))
+            return SourceRef.local(skillsDir, file, SourceRef.Origin.SKILL, owner, null, max);
+        if (readsEverything)
+            return SourceRef.local(
+                    file.getParent(), file, SourceRef.Origin.EXTERNAL, owner, null, max);
+        throw SourceRef.denied();
     }
 
     Path writable(String s) {

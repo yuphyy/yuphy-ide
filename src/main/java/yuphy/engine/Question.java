@@ -23,4 +23,21 @@ public record Question(
         String effort,
         Access access,
         boolean team,
-        String title) {}
+        String title,
+        java.util.List<yuphy.engine.material.SourceRef.Link> attachments) {
+    public Question {
+        attachments = java.util.List.copyOf(attachments);
+    }
+
+    public Question(
+            String prompt,
+            String skill,
+            String connection,
+            String model,
+            String effort,
+            Access access,
+            boolean team,
+            String title) {
+        this(prompt, skill, connection, model, effort, access, team, title, java.util.List.of());
+    }
+}

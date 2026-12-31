@@ -105,8 +105,17 @@ public final class Secrecy {
     /** A private key may span several chunks of command output. Use one instance per stream. */
     public static final class Masker {
         private boolean privateKey;
+        private boolean incomplete;
+
+        public void hideRemainder() {
+            incomplete = true;
+        }
 
         public String mask(String text) {
+            if (incomplete)
+                return Lang.t(
+                        "(hidden after an oversized line)",
+                        "(скрыто после слишком длинной строки)");
             if (!privateKey && !KNOWN_SECRET.matcher(text).find() && !FIELD.matcher(text).find())
                 return text;
             StringBuilder safe = new StringBuilder();

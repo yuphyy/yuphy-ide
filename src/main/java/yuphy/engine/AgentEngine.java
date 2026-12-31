@@ -12,6 +12,7 @@ import yuphy.engine.agent.Team;
 import yuphy.engine.api.Access;
 import yuphy.engine.api.AgentConfig;
 import yuphy.engine.api.AgentEvents;
+import yuphy.engine.api.CapabilityPolicy;
 import yuphy.engine.api.Host;
 import yuphy.engine.api.ModelConnection;
 import yuphy.engine.api.ProjectInfo;
@@ -26,6 +27,8 @@ import yuphy.engine.llm.Endpoint;
 import yuphy.engine.llm.EndpointFactory;
 import yuphy.engine.llm.LlmException;
 import yuphy.engine.llm.Models;
+import yuphy.engine.material.MaterialWork;
+import yuphy.engine.material.SourceRef;
 import yuphy.engine.mcp.McpServers;
 import yuphy.engine.tool.ToolArguments;
 import yuphy.engine.tool.ToolContext;
@@ -149,6 +152,7 @@ public final class AgentEngine implements AutoCloseable {
                                             host.taskWorkspace(p) ? null : servers,
                                             run,
                                             run.cancel()));
+                    agent.work().attachments(q.attachments(), q.connection());
                     if (q.team()) agent.lead(roster);
                     agent.steerFrom(guidance);
                     run.watch(agent.work(), new FolderState(dir));
@@ -319,7 +323,63 @@ public final class AgentEngine implements AutoCloseable {
      * @see Attachments#attach
      */
     public Attachments.Attached attach(ProjectInfo p, String chat, Path file) throws IOException {
-        return Attachments.attach(p, Files.createDirectories(chatDir(p, chat)), file);
+        return attach(
+                p,
+                chat,
+                file,
+                SourceRef.Stamp.of(file),
+                0,
+                0,
+                "",
+                new MaterialWork(),
+                new Cancel());
+    }
+
+    public Attachments.Attached attach(
+            ProjectInfo p,
+            String chat,
+            Path file,
+            SourceRef.Stamp stamp,
+            int from,
+            int to,
+            String recipient,
+            MaterialWork work,
+            Cancel cancel)
+            throws IOException {
+        cancel.check();
+        var policy = CapabilityPolicy.current(host, p);
+        try {
+            if (policy.decide(Access.READ, CapabilityPolicy.Effect.READ_SELECTED)
+                    != CapabilityPolicy.Decision.ALLOW) throw SourceRef.denied();
+            Path dir = chatDir(p, chat);
+            if (!dir.normalize().equals(dir) || !dir.startsWith(host.dataDir()))
+                throw SourceRef.denied();
+            Path root = Files.createDirectories(host.dataDir()).toRealPath();
+            dir = root.resolve(host.dataDir().relativize(dir));
+            for (Path next = dir; !next.equals(root); next = next.getParent()) {
+                if (Files.exists(next, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                        && !next.equals(next.toRealPath())) throw SourceRef.denied();
+            }
+            return Attachments.attach(
+                    p,
+                    Files.createDirectories(dir),
+                    file,
+                    stamp,
+                    from,
+                    to,
+                    recipient,
+                    work,
+                    cancel,
+                    () -> policy.equals(CapabilityPolicy.current(host, p)));
+        } catch (EngineException e) {
+            throw e;
+        } catch (IOException e) {
+            cancel.check();
+            throw new EngineException(
+                    Lang.t(
+                            "Cannot attach this file. Check access and select it again.",
+                            "Не удалось прикрепить файл. Проверьте доступ и выберите его заново."));
+        }
     }
 
     /** Puts back the content a file had before an answer. */

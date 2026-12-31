@@ -98,35 +98,67 @@ public final class PdfDocuments {
 
     /** Text of the pages, each after a line "=== Page N ===", and the fields of a form. */
     public static String text(Path file) throws IOException {
-        try (PDDocument document = open(file)) {
-            if (!document.getCurrentAccessPermission().canExtractContent())
-                throw new IOException("the author of the PDF has forbidden copying its text");
-            String fields = PdfForm.describe(document);
-            return (pages(document) + (fields.isEmpty() ? "" : "=== Form fields ===\n" + fields))
-                    .strip();
-        }
+        StringBuilder result = new StringBuilder();
+        read(
+                file,
+                0,
+                new yuphy.engine.common.Cancel(),
+                text -> {
+                    result.append(text);
+                    return true;
+                });
+        return result.toString().strip();
     }
 
-    private static String pages(PDDocument document) throws IOException {
-        StringBuilder out = new StringBuilder();
-        int letters = 0, pages = document.getNumberOfPages();
-        PDFTextStripper stripper = new PDFTextStripper();
-        stripper.setSortByPosition(true);
-        stripper.setLineSeparator("\n");
-        for (int i = 1; i <= pages && out.length() < MAX_TEXT; i++) {
-            stripper.setStartPage(i);
-            stripper.setEndPage(i);
-            String page = stripper.getText(document).strip();
-            letters += page.length();
-            out.append("=== Page ").append(i).append(" ===\n").append(page).append("\n\n");
+    @FunctionalInterface
+    public interface PageSink {
+        boolean accept(String text) throws IOException;
+    }
+
+    /** Page zero is the legacy whole-document view. A single page never includes form data. */
+    public static boolean read(
+            Path file, int selected, yuphy.engine.common.Cancel cancel, PageSink sink)
+            throws IOException {
+        cancel.check();
+        try (PDDocument document =
+                PDDocument.load(
+                        file.toFile(),
+                        org.apache.pdfbox.io.MemoryUsageSetting.setupMainMemoryOnly(
+                                8L * 1024 * 1024))) {
+            if (!document.getCurrentAccessPermission().canExtractContent())
+                throw new IOException("the author of the PDF has forbidden copying its text");
+            int pages = document.getNumberOfPages();
+            if (selected < 0 || selected > pages) throw new IOException("No such PDF page");
+            int letters = 0, length = 0;
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setSortByPosition(true);
+            stripper.setLineSeparator("\n");
+            for (int i = selected == 0 ? 1 : selected;
+                    i <= (selected == 0 ? pages : selected);
+                    i++) {
+                cancel.check();
+                if (length >= MAX_TEXT) return false;
+                stripper.setStartPage(i);
+                stripper.setEndPage(i);
+                String page = stripper.getText(document).strip();
+                letters += page.length();
+                String text = "=== Page " + i + " ===\n" + page + "\n\n";
+                length += text.length();
+                if (!sink.accept(text)) return false;
+            }
+            if (selected != 0) return true;
+            if (letters < pages * LETTERS_ON_PAGE
+                    && !sink.accept(
+                            "(There is almost no text in this PDF: its "
+                                    + pages
+                                    + " page(s) are probably scanned pictures, and the program"
+                                    + " cannot recognize them.)\n")) return false;
+            cancel.check();
+            String fields = PdfForm.describe(document);
+            return fields.isEmpty() || sink.accept("=== Form fields ===\n" + fields);
+        } catch (InvalidPasswordException e) {
+            throw new IOException("the PDF is protected with a password");
         }
-        if (letters < pages * LETTERS_ON_PAGE)
-            out.append("(There is almost no text in this PDF: its ")
-                    .append(pages)
-                    .append(
-                            " page(s) are probably scanned pictures, and the program cannot"
-                                    + " recognize them.)\n");
-        return out.toString();
     }
 
     /**
