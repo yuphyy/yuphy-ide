@@ -255,7 +255,23 @@ public record ReadRequest(
         String name = source.name();
         if (Documents.canRead(name)) {
             digest = source.digest(cancel);
-            rows.document();
+            try {
+                rows.document();
+            } catch (AccessDeniedException | java.nio.file.NoSuchFileException e) {
+                throw e;
+            } catch (IOException | RuntimeException malformed) {
+                // Preserve cancellation, permission and version failures. Parser errors can
+                // include private paths, XML fragments or raw archive details.
+                check();
+                source.verify();
+                String reason =
+                        Lang.both(
+                                "Could not read the document. Check its format and protection.",
+                                "Не удалось прочитать документ. Проверьте формат и защиту файла.");
+                return failed(
+                        Status.FAILED,
+                        purpose == Purpose.TOOL ? Lang.english(reason) : Lang.pick(reason));
+            }
             if (!source.digest(cancel).equals(digest)) throw SourceRef.changed();
         } else {
             if (range.page != 0) throw SourceRef.denied();

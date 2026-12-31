@@ -15,6 +15,23 @@ public final class ReadBoundaryTest {
 
     public static void run() {
         test(
+                "Read: a damaged document reports a safe error and never enables editing",
+                () -> {
+                    try (Lab l = new Lab()) {
+                        var tools = l.tools();
+                        for (String name : java.util.List.of("broken.docx", "broken.pdf")) {
+                            l.write(name, "private-document-marker");
+                            var result = tools.run("Read", json("file_path", name));
+                            check(result.error(), "damaged document was accepted");
+                            has(result.content(), "Could not read the document");
+                            hasNot(result.content(), "zip END");
+                            hasNot(result.content(), "private-document-marker");
+                            hasNot(result.content(), l.dir.toString());
+                            check(tools.box().context().changes().seen().isEmpty(), "failed read");
+                        }
+                    }
+                });
+        test(
                 "Read: a failed offset does not grant editing, a renamed source invalidates every"
                         + " continuation",
                 () -> {
