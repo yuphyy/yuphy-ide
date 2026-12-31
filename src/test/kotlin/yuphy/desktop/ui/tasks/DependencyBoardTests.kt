@@ -9,6 +9,7 @@ import yuphy.desktop.application.project.*
 import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.testing.*
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.PlanPage
 import yuphy.engine.testing.FakeProvider
 
 private fun <T> boardUi(fn: () -> T): T {
@@ -18,6 +19,64 @@ private fun <T> boardUi(fn: () -> T): T {
 }
 
 internal fun dependencyBoardTests() {
+    test("Planning in a plain folder keeps each specification and its dependencies on reopening") {
+        val bench = Bench(FakeProvider(0))
+        val app = App(bench.services, bench.engine)
+        val board = app.tasks
+        val desk = board.planning
+        fun run(action: () -> Unit) {
+            boardUi(action)
+            waitFor("plan update", 60) { boardUi { !board.busy } }
+            same(null, boardUi { board.error })
+        }
+        try {
+            run {
+                app.openProject(bench.dir)
+                board.show(app.workspace!!)
+            }
+            repeat(11) {
+                run {
+                    desk.edit(PlanPage.SCHEDULE)
+                    desk.schedule("Duplicate", "15%", PlanPriority.NORMAL, "")
+                }
+            }
+            same(1, boardUi { desk.page })
+            val (a, b) = boardUi { board.dependencies.plans.values.toList() }
+            val last = boardUi { board.dependencies.plans.values.last() }
+            run {
+                desk.edit(PlanPage.SCHEDULE, plan = last)
+                desk.schedule(last.title, last.goal, PlanPriority.HIGH, "")
+            }
+            same(0, boardUi { desk.page })
+            same(last.id, boardUi { desk.rows().first().first })
+            run { desk.link(b.ref, a.ref) }
+            run { board.specs.open(null, plan = a) }
+            run {
+                with(board.specs.editor!!) { edit(doc.copy(goal = "20%")) }
+                board.specs.back()
+            }
+            run {
+                board.close()
+                board.show(app.workspace!!)
+            }
+            yes(boardUi { !board.canStart && b.id in board.dependencyReport().blocked })
+            for ((item, expected) in listOf(a to "20%", b to "15%")) {
+                run { board.specs.open(null, plan = board.dependencies.plans.getValue(item.id)) }
+                same(expected, boardUi { board.specs.editor!!.doc.goal })
+                run { board.specs.back() }
+            }
+            yes(bench.provider.requests.isEmpty())
+            yes(Files.notExists(bench.dir.resolve(".git")))
+        } finally {
+            boardUi {
+                board.overlaps.stop()
+                app.projects.forEach { it.dispose() }
+            }
+            bench.close()
+            bench.provider.close()
+        }
+    }
+
     test(
         "Board links, reviews, rejects, archives, restores and opens a predecessor without sending a prompt"
     ) {

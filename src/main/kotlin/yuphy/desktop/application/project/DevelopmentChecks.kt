@@ -71,8 +71,7 @@ internal fun Revision.instruction(round: Int, feedback: String): String {
 
 /** Re-read prerequisites from the project, even if the board has switched repositories. */
 internal class DevelopmentChecks(private val app: AppServices, private val trees: TaskTrees) {
-    fun inspect(version: Revision, live: Map<String, TaskProgress>): Matrix {
-        val task = version.task
+    fun prerequisites(task: WorkTask, live: Map<String, TaskProgress> = emptyMap()): TaskPlan? {
         val data = DependencyStore(app, task.origin).read()
         check(task.id !in data.archived) { finishFirst }
         if (data.forTask(task.id).isNotEmpty()) {
@@ -94,6 +93,12 @@ internal class DevelopmentChecks(private val app: AppServices, private val trees
                 )
             }
         }
+        return data.plans[task.id]
+    }
+
+    fun inspect(version: Revision, live: Map<String, TaskProgress>): Matrix {
+        val task = version.task
+        prerequisites(task, live)
         val matrix = checkNotNull(SpecificationChecks(app, trees).matrix(task)) { changedSpec }
         check(matrix.revision == version) { changedSpec }
         trees.cancel.check()
@@ -120,5 +125,29 @@ internal class DevelopmentChecks(private val app: AppServices, private val trees
             changedSpec
         }
         return current
+    }
+}
+
+internal class PlanGuard(private val app: AppServices) :
+    yuphy.desktop.application.chat.DispatchCheck {
+    override fun verify(
+        task: WorkTask,
+        version: Revision?,
+        worker: String,
+        team: String,
+        approved: Boolean,
+        stamp: String?,
+    ) {
+        val plan = DevelopmentChecks(app, TaskTrees(app)).prerequisites(task)
+        if (approved) check(plan?.assignmentStamp == stamp) { assignmentChanged }
+        plan?.staffing?.let {
+            check(
+                it.current(app.settings.value) &&
+                    it.matchesWorker(worker, team) &&
+                    (version == null || it.fits(version.outline))
+            ) {
+                assignmentChanged
+            }
+        }
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import yuphy.desktop.application.git.TaskDiff
-import yuphy.desktop.application.git.WorkTask
 import yuphy.desktop.application.project.*
 import yuphy.desktop.common.tr
 import yuphy.desktop.ui.kit.*
@@ -21,13 +20,14 @@ import yuphy.engine.common.Secrecy
 @Composable
 internal fun DependencyPanel(
     board: TaskBoard,
-    task: WorkTask,
+    task: TaskRef,
     report: DependencyReport,
     editing: Boolean,
 ) {
     val links = report.links[task.id].orEmpty()
     for (link in links) {
         val row = board.jobs.find { it.task.id == link.predecessor }
+        val plan = board.dependencies.plans[link.predecessor]?.takeUnless { it.bound }
         val outcome = report.outcome(link.predecessor)
         val accepted = outcome == TaskOutcome.ACCEPTED
         val broken = outcome == TaskOutcome.ARCHIVED || outcome == TaskOutcome.BROKEN
@@ -44,6 +44,7 @@ internal fun DependencyPanel(
                     if (accepted) tr("Depends on", "Зависит от") else tr("Waiting for", "Ждёт")
                 val name =
                     row?.task?.let(board::name)
+                        ?: plan?.title
                         ?: board.dependencies.names[link.predecessor]
                         ?: link.title
                 Label(
@@ -63,9 +64,13 @@ internal fun DependencyPanel(
                 ) {
                     board.open(row.task)
                 }
+            if (plan != null && !broken && row == null)
+                Action(tr("Open plan", "К плану"), Look.SOFT, small = true, enabled = !board.busy) {
+                    board.planning.edit(yuphy.desktop.ui.state.PlanPage.SCHEDULE, plan = plan)
+                }
             if (editing || broken)
                 Action(tr("Unlink", "Убрать связь"), small = true, enabled = !board.busy) {
-                    board.unlink(task, link)
+                    board.planning.unlink(task, link)
                 }
         }
     }
@@ -81,27 +86,40 @@ internal fun DependencyPanel(
         )
     )
     val available =
-        board.jobs.filter { row ->
-            row.task.id != task.id &&
-                row.task.id !in board.dependencies.archived &&
-                row.problem == null &&
-                !board.progress(row).archived &&
-                links.none { it.predecessor == row.task.id }
-        }
+        board.jobs
+            .filter { row ->
+                row.task.id != task.id &&
+                    row.task.id !in board.dependencies.archived &&
+                    row.problem == null &&
+                    !board.progress(row).archived &&
+                    links.none { it.predecessor == row.task.id }
+            }
+            .map { board.planning.ref(it.task) } +
+            board.dependencies.plans.values
+                .filter { plan ->
+                    !plan.bound &&
+                        plan.id != task.id &&
+                        plan.id !in board.dependencies.archived &&
+                        links.none { it.predecessor == plan.id }
+                }
+                .map { it.ref }
     if (available.isEmpty()) Note(tr("No other tasks to link.", "Других задач для связи нет."))
-    for (row in available) {
-        val other = row.task
+    for (other in available) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Label(Secrecy.mask(board.name(other)), lines = 2)
-                Note(Secrecy.mask(other.branch) + "  ·  " + other.id.take(8))
+                Label(Secrecy.mask(other.title), lines = 2)
+                Note(
+                    Secrecy.mask(other.task?.branch ?: tr("Plan", "План")) +
+                        "  ·  " +
+                        other.id.take(8)
+                )
             }
             Action(tr("Add dependency", "Добавить связь"), small = true, enabled = !board.busy) {
-                board.link(task, other)
+                board.planning.link(task, other)
             }
         }
     }
@@ -131,9 +149,9 @@ internal fun ReviewDecision(board: TaskBoard, view: TaskDiff) {
             tr("Result for dependent tasks", "Результат для зависимых задач"),
             weight = FontWeight.SemiBold,
         )
-        if (!board.specs.blockers[task.id].isNullOrBlank()) {
+        if (!board.specs.info[task.id]?.blocker.isNullOrBlank()) {
             Note(
-                if (board.specs.preliminary[task.id] == true)
+                if (board.specs.info[task.id]?.preliminary == true)
                     tr(
                         "Preliminary decision only. Check the remaining criteria on the candidate.",
                         "Только предварительное решение. Оставшиеся критерии проверьте на кандидате.",
@@ -162,7 +180,9 @@ internal fun ReviewDecision(board: TaskBoard, view: TaskDiff) {
                     tr("Accept result", "Принять результат"),
                     Look.SOFT,
                     enabled =
-                        !board.busy && !view.dirty && board.specs.preliminary[task.id] != false,
+                        !board.busy &&
+                            !view.dirty &&
+                            board.specs.info[task.id]?.preliminary != false,
                     small = true,
                 ) {
                     board.decide(view, true)

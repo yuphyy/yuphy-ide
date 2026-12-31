@@ -19,6 +19,7 @@ import yuphy.engine.common.Secrecy
 internal class TaskBoard(private val app: App) {
     private val catalog = TaskCatalog(app.services)
     val overlaps = OverlapWatch(app, this)
+    val planning = PlanDesk(app, this)
     val development = DevelopmentDesk(app)
     val specs = SpecDesk(app, this)
     val trials = TrialPanel(app, this)
@@ -57,7 +58,6 @@ internal class TaskBoard(private val app: App) {
     fun live(task: WorkTask) = app.projects.firstOrNull { it.base == task.dir }
 
     var dependencies by mutableStateOf(TaskDependencies())
-        private set
 
     fun approved(task: WorkTask, created: Boolean) {
         if (created) {
@@ -90,7 +90,7 @@ internal class TaskBoard(private val app: App) {
                 val invalid = row.task in overlaps.report?.unknown.orEmpty()
                 row.task.id to if (invalid) progress.copy(unavailable = true) else progress
             }
-        return dependencies.evaluate(current, overlaps.verified)
+        return dependencies.evaluate(dependencies.planningProgress() + current, overlaps.verified)
     }
 
     fun unresolved(task: WorkTask) =
@@ -109,34 +109,18 @@ internal class TaskBoard(private val app: App) {
         }
     }
 
-    fun link(task: WorkTask, predecessor: WorkTask) {
-        val owner = repository ?: return
-        if (
-            listOf(task, predecessor).any { candidate ->
-                jobs.none { it.task == candidate && it.problem == null && !progress(it).archived }
-            }
-        ) {
-            error =
-                tr("Task unavailable. Refresh the board.", "Задача недоступна. Обновите список.")
-            return
-        }
-        work({ DependencyStore(app.services, owner).add(it, task, predecessor) }) {
-            dependencies = it
-            overlaps.start()
-        }
-    }
+    fun link(task: WorkTask, predecessor: WorkTask) =
+        planning.link(planning.ref(task), planning.ref(predecessor))
 
-    fun unlink(task: WorkTask, link: Dependency) {
-        val owner = repository ?: return
-        if (jobs.none { it.task == task }) return
-        work({ DependencyStore(app.services, owner).remove(task, link) }) { dependencies = it }
-    }
+    fun unlink(task: WorkTask, link: Dependency) = planning.unlink(planning.ref(task), link)
 
     fun show(w: Workspace, resume: TaskAction? = null) {
         if (busy) return
         overlaps.stop()
         trials.close()
         specs.reset()
+        planning.form = null
+        planning.page = 0
         if (!shown) showOverlaps = false
         shown = true
         review = null
@@ -159,17 +143,21 @@ internal class TaskBoard(private val app: App) {
             val rows = catalog.rows(trees, owner)
             val info = rows.associate { it.task.id to specs.load(trees, it.task) }
             Triple(
-                Triple(owner, rows, DependencyStore(app.services, owner).read()),
+                Triple(
+                    owner,
+                    rows,
+                    DependencyStore(app.services, owner).read() to
+                        app.services.projects.describe(owner.toRealPath()).key(),
+                ),
                 info,
                 if (w.scope.gitEnabled) trees.readiness(owner) else GitReadiness.UNAVAILABLE,
             )
         }) { (snapshot, info, status) ->
             git = status
             val (owner, rows, data) = snapshot
-            specs.summaries = info.mapValues { it.value.first }
-            specs.blockers = info.mapValues { it.value.second }
-            specs.preliminary = info.mapValues { it.value.third }
-            dependencies = data
+            specs.info = info
+            dependencies = data.first
+            planning.project = data.second
             jobs = rows
             repository = owner
             overlaps.start()
@@ -187,6 +175,11 @@ internal class TaskBoard(private val app: App) {
 
     fun close() {
         if (busy) return
+        if (planning.form != null) {
+            planning.form = null
+            error = null
+            return
+        }
         if (action != null) {
             action = null
             removal = null
@@ -258,9 +251,7 @@ internal class TaskBoard(private val app: App) {
         confirming = false
         val current = jobs.firstOrNull { it.task == task }?.let(::progress) ?: return
         work({ TaskReview(it).inspect(task) to specs.load(it, task) }) { (view, info) ->
-            specs.summaries = specs.summaries + (task.id to info.first)
-            specs.blockers = specs.blockers + (task.id to info.second)
-            specs.preliminary = specs.preliminary + (task.id to info.third)
+            specs.info = specs.info + (task.id to info)
             reviewProgress = current
             review = view
         }

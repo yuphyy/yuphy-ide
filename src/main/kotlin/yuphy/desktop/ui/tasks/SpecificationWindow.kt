@@ -112,7 +112,8 @@ internal fun SpecificationWindow(editor: SpecEditor) =
         }
         if (editable && editor.tab in listOf(SpecTab.CONTEXT, SpecTab.SKILLS, SpecTab.EDITOR)) {
             Action(
-                tr("Preview and approve…", "Просмотреть и утвердить…"),
+                if (editor.plan != null) SpecTab.OVERVIEW.label()
+                else tr("Preview and approve…", "Просмотреть и утвердить…"),
                 Look.MAIN,
                 enabled = !board.busy,
             ) {
@@ -216,6 +217,18 @@ private fun Overview(editor: SpecEditor) {
         return
     }
     val doc = if (editor.trial == null) editor.doc else checkNotNull(active).outline.spec
+    if (editor.plan != null) {
+        SummaryCard(doc)
+        RolePreview(editor.outline)
+        Note(
+            tr(
+                "Draft only. Link a workspace on the board to approve and run.",
+                "Это черновик. Чтобы утвердить ТЗ и запустить работу, привяжите рабочую папку на панели задач.",
+            )
+        )
+        Action(tr("Back to tasks", "К задачам"), Look.SOFT) { editor.desk.back() }
+        return
+    }
     if (task == null) {
         Card(c.line) {
             Note(editor.owner.toString())
@@ -261,7 +274,7 @@ private fun Overview(editor: SpecEditor) {
                 !editor.busy &&
                 !board.busy &&
                 issue == null &&
-                (task != null || board.base.isNotBlank())
+                (task != null || board.canStart && board.base.isNotBlank())
         if (editor.approving) {
             Note(
                 tr(

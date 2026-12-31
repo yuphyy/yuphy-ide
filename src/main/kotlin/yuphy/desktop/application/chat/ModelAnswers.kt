@@ -29,6 +29,7 @@ internal class ModelAnswers(
     private val engine: AgentEngine,
     private val branch: () -> String,
     private val ended: (Chat, String?) -> Unit,
+    private val guard: DispatchCheck,
 ) {
     private val app = scope.services
     private val attached = AttachedFiles(engine, scope.project)
@@ -102,6 +103,8 @@ internal class ModelAnswers(
                     teamKey,
                     approved?.version,
                     approved?.head.orEmpty(),
+                    approved?.planStamp,
+                    guard,
                 )
                 run.checkStopped()
                 val before =

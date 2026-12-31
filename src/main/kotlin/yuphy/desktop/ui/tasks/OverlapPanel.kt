@@ -28,7 +28,9 @@ internal fun TaskTabs(board: TaskBoard) {
     val matches =
         board.overlaps.report?.takeIf { it.unknown.isEmpty() || it.pairs.isNotEmpty() }?.pairs?.size
     Action(
-        tr("Tasks", "Задачи") + "  " + board.jobs.size,
+        tr("Tasks", "Задачи") +
+            "  " +
+            (board.jobs.size + board.dependencies.plans.values.count { !it.bound }),
         if (board.showOverlaps) Look.QUIET else Look.SOFT,
     ) {
         board.showOverlaps = false
@@ -108,13 +110,27 @@ internal fun taskStep(size: Int) =
 internal fun BaseStatus(app: App, board: TaskBoard) {
     if (board.git != GitReadiness.READY)
         WrapRow {
-            Note(board.git.description())
+            Note(
+                tr(
+                    "Planning is available. To run, link a Git workspace with a commit.",
+                    "Планировать можно уже сейчас. Для запуска нужна рабочая папка Git с коммитом.",
+                )
+            )
+            if (app.workspace?.scope?.gitEnabled == true) Note(board.git.description())
+            else
+                Note(
+                    tr(
+                        "Enable Git from the Commit panel when ready.",
+                        "Когда будете готовы, включите Git в разделе «Коммит».",
+                    )
+                )
             Action(tr("Commit", "Коммит"), Look.SOFT, small = true, enabled = !board.busy) {
                 board.close()
                 app.side = Side.COMMIT
             }
         }
-    else if (!board.showOverlaps || board.jobs.size >= 2) Note(taskStep(board.jobs.size))
+    else if (board.jobs.isNotEmpty() && (!board.showOverlaps || board.jobs.size >= 2))
+        Note(taskStep(board.jobs.size))
 }
 
 @Composable

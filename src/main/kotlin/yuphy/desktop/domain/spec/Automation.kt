@@ -83,10 +83,22 @@ internal data class Turn(
     val result: String = "",
 )
 
+/** Together with the immutable revision and turn SHA, identifies the exact dispatch. */
+internal data class RunAssignment(
+    val worker: String,
+    val team: String,
+    val reviewer: String,
+    val access: String,
+    val workerEffort: String,
+    val reviewerEffort: String,
+    val planStamp: String?,
+)
+
 internal data class Development(
     val version: String,
     val options: Automation,
     val turns: List<Turn> = emptyList(),
+    val assignment: RunAssignment? = null,
 ) {
     val last
         get() = turns.last()

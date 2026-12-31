@@ -11,40 +11,9 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.spec.*
 import yuphy.engine.common.Secrecy
 
-internal enum class SpecTab {
-    OVERVIEW,
-    EDITOR,
-    CONTEXT,
-    SKILLS,
-    RUN,
-    CHECKS,
-    REVIEW,
-    HISTORY;
-
-    fun label() =
-        when (this) {
-            OVERVIEW -> tr("Overview", "Обзор")
-            EDITOR -> tr("Specification", "ТЗ")
-            CONTEXT -> tr("Context", "Контекст")
-            SKILLS -> tr("Skills", "Навыки")
-            RUN -> tr("Execution", "Исполнение")
-            CHECKS -> tr("Acceptance", "Приёмка")
-            REVIEW -> tr("Review", "Ревью")
-            HISTORY -> tr("History", "История")
-        }
-}
-
-internal enum class Entry {
-    WORDS,
-    FORM,
-    MARKDOWN,
-}
-
 internal class SpecDesk(val app: App, val board: TaskBoard) {
     var editor by mutableStateOf<SpecEditor?>(null)
-    var preliminary by mutableStateOf<Map<String, Boolean>>(emptyMap())
-    var summaries by mutableStateOf<Map<String, String>>(emptyMap())
-    var blockers by mutableStateOf<Map<String, String>>(emptyMap())
+    var info by mutableStateOf<Map<String, SpecSummary>>(emptyMap())
     var trialBlock by mutableStateOf<String?>(null)
     var trialMatrices by mutableStateOf<List<Matrix>>(emptyList())
     var reading by mutableStateOf(false)
@@ -52,29 +21,38 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
 
     fun reset() {
         editor = null
-        summaries = emptyMap()
-        preliminary = emptyMap()
-        blockers = emptyMap()
+        info = emptyMap()
         observe(null)
     }
 
-    fun load(trees: TaskTrees, task: WorkTask): Triple<String, String, Boolean> {
+    fun load(trees: TaskTrees, task: WorkTask): SpecSummary {
         return runCatching {
-                val book = SpecStore(app.services, task.origin).read(task)
+                val store = SpecStore(app.services, task.origin)
+                val book = store.read(task)
                 if (book.active == null)
-                    return Triple(if (book.draft == null) "" else tr("Draft", "Черновик"), "", true)
+                    return SpecSummary(
+                        if (book.draft == null) "" else tr("Draft", "Черновик"),
+                        "",
+                        true,
+                    )
                 val m = checkNotNull(SpecificationChecks(app.services, trees).matrix(task))
                 val issue =
                     if (m.dirty) tr("Commit changes", "Сохраните изменения в коммите")
                     else m.rows.filter { it.blocks }.joinToString { it.criterion.id }
-                Triple(
+                SpecSummary(
                     "v" + m.revision.number + " · " + m.progress,
                     issue,
                     !m.dirty && m.blocker.isEmpty(),
+                    m.revision.outline.copy(spec = Specification(), resources = emptyList()),
+                    m.dirty,
+                    store
+                        .runs(task)
+                        .let { if (it.options == null) store.runs(null) else it }
+                        .copy(sessions = emptyList()),
                 )
             }
             .getOrElse {
-                Triple(
+                SpecSummary(
                     tr("Check specification", "Проверьте ТЗ"),
                     Secrecy.mask(it.message ?: changedSpec),
                     false,
@@ -117,6 +95,7 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
         task: WorkTask?,
         tab: SpecTab = SpecTab.EDITOR,
         trial: TrialResult? = null,
+        plan: TaskPlan? = null,
         then: (SpecEditor) -> Unit = {},
     ) {
         val owner = board.repository ?: return
@@ -125,7 +104,15 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
                 check(task.origin == owner)
                 trees.verify(task)
             }
-            val store = SpecStore(app.services, owner)
+            if (plan != null)
+                check(
+                    task == null &&
+                        !plan.bound &&
+                        DependencyStore(app.services, owner).read().plans[plan.id] == plan
+                ) {
+                    changedSpec
+                }
+            val store = SpecStore(app.services, owner, plan?.id)
             val book = store.read(task)
             val presets = store.presets()
             val draft =
@@ -133,7 +120,10 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
                     ?: SpecDraft(
                         book.active?.outline
                             ?: Outline(
-                                Specification(task?.title.orEmpty(), task?.goal.orEmpty()),
+                                Specification(
+                                    task?.title ?: plan?.title.orEmpty(),
+                                    task?.goal ?: plan?.goal.orEmpty(),
+                                ),
                                 presets.profiles["project"].orEmpty(),
                             )
                     )
@@ -147,6 +137,7 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
                     presets,
                     Materials(app.services, owner).skills(),
                     trial,
+                    plan,
                 )
             instance.runSettings.load(store)
             if (task != null && book.active != null) instance.refresh(trees)
@@ -166,9 +157,7 @@ internal class SpecDesk(val app: App, val board: TaskBoard) {
         }) {
             editor = null
             if (it != null && e.task != null) {
-                summaries = summaries + (e.task.id to it.first)
-                blockers = blockers + (e.task.id to it.second)
-                preliminary = preliminary + (e.task.id to it.third)
+                info = info + (e.task.id to it)
             }
             if (e.trial != null) observe(e.trial)
             board.overlaps.start()
@@ -185,12 +174,13 @@ internal class SpecEditor(
     presets: Presets,
     val skills: List<Resource>,
     val trial: TrialResult?,
+    val plan: TaskPlan? = null,
 ) {
     val app = desk.app
     val board = desk.board
     val runSettings = RunSettings(this)
     val services = app.services
-    private val store = SpecStore(services, owner)
+    private val store = SpecStore(services, owner, plan?.id)
     private val materials = Materials(services, owner)
     var book by mutableStateOf(book)
     var presets by mutableStateOf(presets)
@@ -351,7 +341,8 @@ internal class SpecEditor(
     }
 
     fun approve(start: Assignment? = null) {
-        if (board.busy || busy || !approving || draft.raw != null || trial != null) return
+        if (plan != null || board.busy || busy || !approving || draft.raw != null || trial != null)
+            return
         if (runSettings.teamIssue(outline) != null) return
         val newTask = task == null
         val branch = board.branch

@@ -59,11 +59,11 @@ internal fun ReviewTask(app: App, view: TaskDiff) {
                 }
             }
             view.paths.isEmpty() -> Label(tr("No changes", "Изменений нет"))
-            !board.specs.blockers[t.id].isNullOrEmpty() -> {
+            !board.specs.info[t.id]?.blocker.isNullOrEmpty() -> {
                 Label(
                     tr("Open criteria before merging", "Перед переносом проверьте критерии") +
                         " · " +
-                        board.specs.blockers[t.id],
+                        board.specs.info[t.id]?.blocker,
                     color = c.warn,
                 )
                 Action(tr("Acceptance", "Приёмка"), enabled = !board.busy) {

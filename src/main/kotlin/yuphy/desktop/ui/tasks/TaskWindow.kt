@@ -14,8 +14,11 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.ui.kit.*
 import yuphy.desktop.ui.state.App
+import yuphy.desktop.ui.state.PlanPage
 import yuphy.desktop.ui.state.SpecTab
 import yuphy.desktop.ui.state.TaskBoard
+import yuphy.desktop.ui.state.launchLabel
+import yuphy.desktop.ui.state.treeDetails
 import yuphy.desktop.ui.theme.c
 import yuphy.engine.common.Secrecy
 
@@ -29,12 +32,17 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 if (board.busy)
                     Action(tr("Stop operation", "Прервать"), small = true) { board.cancel() }
                 else {
-                    if (board.specs.editor == null)
+                    if (board.specs.editor == null && board.planning.form == null)
                         Action(tr("Refresh", "Обновить"), Look.QUIET, small = true) {
                             if (board.trials.shown) board.trials.open() else board.show(w)
                         }
                     Action(
-                        if (board.specs.editor != null || board.action != null) tr("Back", "Назад")
+                        if (
+                            board.specs.editor != null ||
+                                board.action != null ||
+                                board.planning.form != null
+                        )
+                            tr("Back", "Назад")
                         else tr("Close", "Закрыть"),
                         small = true,
                     ) {
@@ -49,7 +57,7 @@ internal fun TaskWindow(app: App, w: Workspace) {
                         tr("Working on the task…", "Обрабатываю задачу…")
                     else if (board.trials.agent.running)
                         tr("Reviewer is reading the candidate…", "Ревьюер проверяет кандидат…")
-                    else tr("Checking Git…", "Проверяю Git…"),
+                    else tr("Updating tasks…", "Обновляю задачи…"),
                     Modifier.padding(12.dp),
                     color = c.accent,
                 )
@@ -58,6 +66,8 @@ internal fun TaskWindow(app: App, w: Workspace) {
                 Modifier.fillMaxWidth()
                     .verticalScroll(
                         key(
+                            board.planning.form,
+                            board.planning.page,
                             board.action,
                             board.creating,
                             board.review?.task?.id,
@@ -78,7 +88,9 @@ internal fun TaskWindow(app: App, w: Workspace) {
                     val review = board.review
                     val editor = board.specs.editor
                     val action = board.action
-                    if (action != null) TaskManagement(board, action)
+                    val plan = board.planning.form
+                    if (plan != null) PlanEditor(app, plan)
+                    else if (action != null) TaskManagement(board, action)
                     else if (editor != null) SpecificationWindow(editor)
                     else if (board.trials.shown) TrialWindow(board)
                     else if (review != null) ReviewTask(app, review)
@@ -87,26 +99,35 @@ internal fun TaskWindow(app: App, w: Workspace) {
                         WrapRow {
                             TaskTabs(board)
                             Action(
+                                tr("Plan a task", "Запланировать"),
+                                Look.MAIN,
+                                enabled = !board.busy,
+                            ) {
+                                board.planning.edit(PlanPage.SCHEDULE)
+                            }
+                            Action(
                                 tr("Task builder", "Конструктор ТЗ"),
                                 Look.SOFT,
                                 enabled = !board.busy,
                             ) {
                                 board.specs.open(null)
                             }
-                            Action(
-                                tr("Check compatibility", "Проверить совместимость"),
-                                Look.SOFT,
-                                enabled = board.canStart,
-                            ) {
-                                board.trials.open()
-                            }
-                            Action(
-                                tr("New task", "Новая задача"),
-                                Look.MAIN,
-                                enabled = board.canStart,
-                            ) {
-                                board.creating = true
-                                board.error = null
+                            if (board.git == yuphy.desktop.application.git.GitReadiness.READY) {
+                                Action(
+                                    tr("Check compatibility", "Проверить совместимость"),
+                                    Look.SOFT,
+                                    enabled = board.canStart,
+                                ) {
+                                    board.trials.open()
+                                }
+                                Action(
+                                    tr("New task", "Новая задача"),
+                                    Look.SOFT,
+                                    enabled = board.canStart,
+                                ) {
+                                    board.creating = true
+                                    board.error = null
+                                }
                             }
                             if (w.scope.taskId != null)
                                 Action(
@@ -122,14 +143,7 @@ internal fun TaskWindow(app: App, w: Workspace) {
                             color = c.mute,
                         )
                         BaseStatus(app, board)
-                        if (board.showOverlaps) OverlapPanel(board)
-                        else if (board.jobs.isEmpty()) EmptyWorkspace()
-                        else {
-                            val report = board.dependencyReport()
-                            board.jobs.forEach { row ->
-                                key(row.task.id) { TaskCard(app, row, report) }
-                            }
-                        }
+                        if (board.showOverlaps) OverlapPanel(board) else PlanList(app)
                     }
                 }
             }
@@ -215,7 +229,7 @@ private fun CreateTask(board: TaskBoard) {
 }
 
 @Composable
-private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
+internal fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
     app.live()
     val board = app.tasks
     val job = row.task
@@ -274,6 +288,8 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                     outcome == TaskOutcome.ARCHIVED || outcome == TaskOutcome.BROKEN ->
                         tr("Unavailable", "Недоступна")
                     job.id in board.dependencies.decisions -> outcome.label()
+                    status == TaskStatus.DONE -> TaskOutcome.REVIEW.label()
+                    status == TaskStatus.READY -> board.launchLabel(row, app.settings)
                     else -> status.label()
                 }
             Label(
@@ -291,7 +307,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
         val model =
             answer?.model?.ifBlank { answer.by }?.takeIf { it.isNotBlank() }
                 ?: chat?.model?.takeIf { it.isNotBlank() }
-                ?: app.settings.connection(chat?.connection).model
+                ?: ""
         val crew = answer?.roster.orEmpty().map { it.name }
         Label(
             (listOf(
@@ -303,8 +319,9 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                 .joinToString("  ·  "),
             color = c.mute,
         )
+        PlanSummary(app, job, board.dependencies.plans[job.id])
         DevelopmentSummary(board, row)
-        DependencyPanel(board, job, report, editing)
+        DependencyPanel(board, board.planning.ref(job), report, editing)
         OverlapHint(board, job)
         val problem = row.problem ?: answer?.error
         if (problem != null) Label(Secrecy.mask(problem), color = c.bad, lines = 5)
@@ -333,7 +350,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             else if (live?.answers?.anyBusy == true)
                 Action(tr("Stop", "Остановить"), small = true) { live.answers.stop() }
             Action(
-                listOf(tr("Specification", "ТЗ"), board.specs.summaries[job.id].orEmpty())
+                listOf(tr("Specification", "ТЗ"), board.specs.info[job.id]?.title.orEmpty())
                     .filter { it.isNotBlank() }
                     .joinToString(" · "),
                 Look.SOFT,
@@ -343,12 +360,16 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
                 board.specs.open(job)
             }
             if (
-                board.specs.summaries[job.id]?.startsWith("v") == true &&
+                board.specs.info[job.id]?.title?.startsWith("v") == true &&
                     row.session == null &&
                     board.development.latest[job] == null
             )
                 Action(SpecTab.RUN.label(), Look.SOFT, enabled = enabled, small = true) {
                     board.specs.open(job, SpecTab.RUN)
+                }
+            if (board.specs.info[job.id]?.title?.startsWith("v") == true)
+                Action(SpecTab.CHECKS.label(), small = true, enabled = enabled) {
+                    board.specs.open(job, SpecTab.CHECKS)
                 }
             Action(tr("Chat", "Чат"), Look.SOFT, enabled = enabled, small = true) {
                 board.open(job)
@@ -391,7 +412,7 @@ private fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             job.planned?.let {
                 Label(tr("Planned", "В плане") + "  ·  " + it.joinToString("  ·  "), color = c.mute)
             }
-            Label(job.path + "\n" + job.base + "\nID  " + job.id, color = c.mute)
+            Label(board.treeDetails(row), color = c.mute)
             if (bound != null) BbRunStatus(app, job, bound)
             if (bound?.open != true && row.problem == null && live?.answers?.busy != true)
                 BbFolderPanel(app, job)
