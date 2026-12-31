@@ -82,6 +82,7 @@ class BbTaskRun(
                 }
             }
         }
+    internal var selected: List<yuphy.engine.material.SourceRef.Link> = emptyList()
     private val files = folder?.let { ChatFiles(client, task, it) }
     private val exchange =
         mirror?.let {
@@ -312,7 +313,7 @@ class BbTaskRun(
                 mind() +
                 rights() +
                 environment(project, title) +
-                (files?.toSend() ?: emptyList())
+                (files?.toSend(selected, server.id, cancel) ?: emptyList())
         val made = client.tell(args, "--prompt-file", words, listOf("--prompt")).asJsonObject
         task.thread = (made.get("thread") as? JsonObject ?: made).text("id")
         if (task.thread.isEmpty())
@@ -362,7 +363,7 @@ class BbTaskRun(
                 listOf("thread", "tell", task.thread) +
                     mind() +
                     rights() +
-                    (files?.toSend() ?: emptyList()),
+                    (files?.toSend(selected, server.id, cancel) ?: emptyList()),
                 "--message-file",
                 words,
                 listOf("--"),

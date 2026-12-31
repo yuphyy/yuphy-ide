@@ -403,7 +403,7 @@ public final class Agent {
                             context.endpoint().key()));
             if (result.image() != null) images.add(result.image());
         }
-        if (!images.isEmpty()) history.showImages(images);
+        if (!images.isEmpty()) history.showImages(images, work);
     }
 
     private ToolResult carryOut(String name, ToolArguments a) {

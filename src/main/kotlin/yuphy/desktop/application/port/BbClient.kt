@@ -118,6 +118,17 @@ abstract class BbClient(protected val server: BbServer, private val thisComputer
     /** A file of this computer as an argument for bb, which looks for it where it runs itself. */
     abstract fun hand(file: Path): String
 
+    internal open fun hand(
+        source: yuphy.engine.material.SourceRef,
+        cancel: yuphy.engine.common.Cancel,
+        limit: Long,
+    ): String {
+        if (source.size() > limit || source.changedOnDisk(cancel))
+            throw yuphy.engine.material.SourceRef.changed()
+        cancel.check()
+        return hand(source.path())
+    }
+
     /** The computer agents work on, as arguments for bb. */
     open fun machine(): List<String> =
         if (server.machine.isEmpty()) emptyList() else listOf("--machine", server.machine)

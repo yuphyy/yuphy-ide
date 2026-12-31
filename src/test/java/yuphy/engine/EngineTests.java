@@ -22,6 +22,8 @@ import yuphy.engine.llm.EffortsTest;
 import yuphy.engine.llm.LlmClientTest;
 import yuphy.engine.llm.MaterialRouteTest;
 import yuphy.engine.llm.RequestContractTest;
+import yuphy.engine.material.MaterialTest;
+import yuphy.engine.material.TransferTest;
 import yuphy.engine.mcp.McpConsentTest;
 import yuphy.engine.mcp.McpPolicyTest;
 import yuphy.engine.mcp.McpTest;
@@ -31,6 +33,7 @@ import yuphy.engine.skill.SkillsTest;
 import yuphy.engine.testing.Fixtures;
 import yuphy.engine.testing.TestRun;
 import yuphy.engine.tool.DocumentsTest;
+import yuphy.engine.tool.ReadBoundaryTest;
 import yuphy.engine.tool.ToolsTest;
 
 import java.io.IOException;
@@ -53,6 +56,10 @@ public final class EngineTests {
         SecretFlowTest.run();
         FileTest.run();
         ToolsTest.run();
+        MaterialTest.run();
+        TransferTest.run();
+        AttachmentSafetyTest.run();
+        ReadBoundaryTest.run();
         DocumentsTest.run();
         OfficePreviewTest.run();
         PdfPreviewTest.run();

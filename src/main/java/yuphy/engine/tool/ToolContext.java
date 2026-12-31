@@ -10,6 +10,7 @@ import yuphy.engine.api.Host;
 import yuphy.engine.api.ProjectInfo;
 import yuphy.engine.common.Cancel;
 import yuphy.engine.file.TextFile;
+import yuphy.engine.material.SourceRef;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -31,6 +32,24 @@ public final class ToolContext {
     private final FileWalk files;
     private final ProjectPaths paths;
     private final FileChanges changes;
+    final ReadSession reads = new ReadSession(this);
+
+    public void attachments(java.util.List<SourceRef.Link> links, String connection)
+            throws IOException {
+        if (!links.isEmpty())
+            reads.bind(
+                    links,
+                    new SourceRef.Owner(
+                            project.key(),
+                            chatDir.getFileName().toString(),
+                            looks ? "review" : "work",
+                            connection));
+    }
+
+    public byte[] imageBytes(Path file) throws IOException {
+        return reads.imageBytes(file);
+    }
+
     private boolean documents;
     private boolean ranCommands;
 
@@ -131,6 +150,10 @@ public final class ToolContext {
 
     AgentConfig config() {
         return config;
+    }
+
+    Path chatRoot() {
+        return chatDir;
     }
 
     Cancel cancel() {

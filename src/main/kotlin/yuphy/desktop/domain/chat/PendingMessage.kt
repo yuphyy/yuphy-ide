@@ -13,6 +13,7 @@ data class Attachment(
     val folder: Boolean,
     val from: Int = 0,
     val to: Int = 0,
+    val stamp: yuphy.engine.material.SourceRef.Stamp? = null,
 ) {
     /** "Shop.java:10–20" */
     val shown: String
