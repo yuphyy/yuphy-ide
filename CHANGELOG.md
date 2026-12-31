@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.10.0
+
+### Team Workspace
+
+- Plan tasks before setting up Git or a model. Assign roles and priorities, connect dependencies and keep the specification draft when linking a workspace.
+- Open **Tasks → Team dashboard** for blockers, next steps, criteria, integration checks and PR status. Preview review requests without sending them. Multiple PRs count as one task.
+- Pause a development run before the next step. Check the current access and reported usage in Execution or Studio. An action already underway can finish.
+- The model and tool capability contract keeps connection identity, review restrictions and access checks consistent.
+
+### Командное рабочее пространство
+
+- Планируйте задачи ещё до подключения Git и модели. Назначайте роли и приоритеты, задавайте зависимости. При привязке рабочей папки черновик ТЗ сохранится.
+- В разделе **«Задачи → Панель команды»** видны блокеры, следующие действия, критерии, проверки кандидата и статус PR. Запрос ревью можно проверить до отправки. Несколько PR одной задачи учитываются один раз.
+- В «Исполнении» и Студии можно поставить разработку на паузу перед следующим шагом, проверить доступ и расход токенов. Уже начатое действие может завершиться.
+- Общий контракт моделей и инструментов учитывает выбранное подключение, ограничения ревью и права доступа.
+
 ## 1.9.1
 
 ### Task actions and Codex CLI
