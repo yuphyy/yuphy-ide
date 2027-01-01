@@ -42,10 +42,12 @@ final class ContentRows {
         skip = cursor == null ? 0 : cursor.skip();
     }
 
-    static void checkOriginal(ReadRequest request, boolean text) throws IOException {
+    static void checkOriginal(
+            ReadRequest request, boolean text, java.util.function.IntConsumer pageCount)
+            throws IOException {
         if (Documents.extension(request.source().name()).equals("pdf")) {
             if (text) throw SourceRef.denied();
-            PdfRead.checkOriginal(request);
+            pageCount.accept(PdfRead.checkOriginal(request));
             return;
         }
         if (!text) {

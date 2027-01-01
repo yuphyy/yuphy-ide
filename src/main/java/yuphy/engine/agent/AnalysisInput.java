@@ -57,7 +57,7 @@ final class AnalysisInput {
         for (var file : files) {
             String id = "S" + (sources.size() + 1);
             sources.put(id, file);
-            if (!file.image()) readable.add(id);
+            if (!file.image() && !file.originalPdf()) readable.add(id);
         }
         parameters =
                 ToolSchema.object(
@@ -82,7 +82,7 @@ final class AnalysisInput {
             label.addProperty("name", file.name());
             label.addProperty("selection", file.address());
             label.addProperty("partial", file.partial());
-            if (file.image()) {
+            if (file.image() || file.originalPdf()) {
                 messages.add(
                         ChatMessage.of(
                                 "user",
@@ -90,8 +90,13 @@ final class AnalysisInput {
                 var url = new JsonObject();
                 url.addProperty("url", file.data());
                 var part = new JsonObject();
-                part.addProperty("type", "image_url");
-                part.add("image_url", url);
+                if (file.originalPdf()) {
+                    part.addProperty("type", "pdf");
+                    part.addProperty("data", file.data());
+                } else {
+                    part.addProperty("type", "image_url");
+                    part.add("image_url", url);
+                }
                 var parts = new JsonArray();
                 parts.add(part);
                 var message = ChatMessage.of("user", null);
@@ -100,7 +105,7 @@ final class AnalysisInput {
             } else {
                 messages.add(ChatMessage.of("user", label + (tools ? "" : "\n" + file.data())));
             }
-            if (file.image() || !tools) included.add(id);
+            if (file.image() || file.originalPdf() || !tools) included.add(id);
         });
         return messages;
     }

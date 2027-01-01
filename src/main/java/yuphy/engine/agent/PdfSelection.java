@@ -26,6 +26,16 @@ record PdfSelection(Selection grant, List<Part> parts, int image, boolean all) {
                             + Lang.both("and", "и").replace('\u0001', '|')
                             + ")\\s*(\\d{1,8})(?!\\d)");
 
+    static List<Integer> references(String question, int count) {
+        var result = new LinkedHashSet<Integer>();
+        var pages = PAGE.matcher(question);
+        while (pages.find() && result.size() < 32) {
+            int number = Integer.parseInt(pages.group(1));
+            if (number > 0 && number <= count) result.add(number);
+        }
+        return List.copyOf(result);
+    }
+
     static PdfSelection choose(
             SourceRef source,
             ProviderProfile profile,

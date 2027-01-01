@@ -28,6 +28,9 @@ data class Connection(
     val extraHeaders: String = "",
     val extraParams: String = "",
     val codexModels: List<CodexModel> = emptyList(),
+    val responses: Boolean = false,
+    val pdfModel: String = "",
+    val pdfGraphics: Boolean = false,
 ) {
     val codex: Boolean
         get() = baseUrl == Provider.CODEX

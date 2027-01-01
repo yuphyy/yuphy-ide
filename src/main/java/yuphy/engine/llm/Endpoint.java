@@ -3,6 +3,8 @@ package yuphy.engine.llm;
 
 import com.google.gson.JsonObject;
 
+import yuphy.engine.api.Responses;
+
 /** Where and how to ask. */
 public record Endpoint(
         String baseUrl,
@@ -14,7 +16,33 @@ public record Endpoint(
         JsonObject extraParams,
         String connectionId,
         int contextTokens,
-        boolean vision) {
+        boolean vision,
+        Responses responses) {
+    public Endpoint(
+            String baseUrl,
+            String key,
+            String model,
+            String effort,
+            int maxTokens,
+            String extraHeaders,
+            JsonObject extraParams,
+            String connectionId,
+            int contextTokens,
+            boolean vision) {
+        this(
+                baseUrl,
+                key,
+                model,
+                effort,
+                maxTokens,
+                extraHeaders,
+                extraParams,
+                connectionId,
+                contextTokens,
+                vision,
+                Responses.OFF);
+    }
+
     public Endpoint(
             String baseUrl,
             String key,
@@ -29,7 +57,9 @@ public record Endpoint(
     /** Tells what was learned about one model of a provider from what was learned about another. */
     String id() {
         return ProviderProfile.revision(
-                connectionId.length()
+                responses.enabled()
+                        + ":"
+                        + connectionId.length()
                         + ":"
                         + connectionId
                         + baseUrl.length()
@@ -51,7 +81,8 @@ public record Endpoint(
                 extraParams,
                 connectionId,
                 contextTokens,
-                vision);
+                vision,
+                responses);
     }
 
     /** The user controls reasoning with the additional fields from the settings. */

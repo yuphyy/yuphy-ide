@@ -52,8 +52,11 @@ internal class AttachmentAnalysis(private val w: Workspace) {
     val partial
         get() = evidence.any { it.source?.partial() != false }
 
+    val originals
+        get() = evidence.any { it.source?.originalPdf() == true }
+
     val pictures
-        get() = evidence.any { it.source?.image() == true }
+        get() = originals || evidence.any { it.source?.image() == true }
 
     fun open(choice: AnalysisChoice = AnalysisChoice()) {
         if (busy || saving) return

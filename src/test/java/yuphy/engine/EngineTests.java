@@ -51,6 +51,8 @@ public final class EngineTests {
         LlmClientTest.run();
         MaterialRouteTest.run();
         RequestContractTest.run();
+        yuphy.engine.llm.ResponsesTest.run();
+        yuphy.engine.agent.ResponsesAnalysisTest.run();
         AnalysisTest.run();
         EvidenceTest.run();
         PdfAnalysisTest.run();

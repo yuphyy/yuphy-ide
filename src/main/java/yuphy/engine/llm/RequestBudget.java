@@ -57,6 +57,11 @@ public final class RequestBudget {
     private volatile int httpAttempts, launches;
     private volatile long bytes;
     private long continuationBytes;
+    final ResponsesTurn turn = new ResponsesTurn();
+
+    public void forgetContinuation() {
+        turn.clear();
+    }
 
     public RequestBudget(
             ProviderProfile profile, int limit, long maxBytes, BooleanSupplier current) {
@@ -168,11 +173,14 @@ public final class RequestBudget {
 
     void verifyBody(Endpoint endpoint, JsonObject body, JsonArray tools) throws LlmException {
         verify(endpoint, tools);
+        if (endpoint.responses().enabled()) tools = ResponsesRequest.functions(tools, planned);
         if (tools != null && !tools.isEmpty()
                 ? !tools.equals(body.get("tools"))
                 : body.has("tools")) throw conflict("tools");
         int output = endpoint.maxTokens();
         if (output > 0
+                && !(endpoint.responses().enabled()
+                        && new JsonPrimitive(output).equals(body.get("max_output_tokens")))
                 && !new JsonPrimitive(output).equals(body.get("max_tokens"))
                 && !new JsonPrimitive(output).equals(body.get("max_completion_tokens")))
             throw conflict("max_tokens");
@@ -203,6 +211,16 @@ public final class RequestBudget {
                             && item.keySet().equals(Set.of("type", "text"))
                             && item.get("text") instanceof JsonPrimitive p
                             && p.isString()) continue;
+                    if (planned
+                            && endpoint.responses().enabled()
+                            && limit == 1
+                            && profile.supports(ProviderProfile.Feature.PDF)
+                            && new JsonPrimitive("pdf").equals(item.get("type"))
+                            && item.keySet().equals(Set.of("type", "data"))
+                            && item.get("data") instanceof JsonPrimitive data
+                            && data.isString()
+                            && data.getAsString().startsWith("data:application/pdf;base64,"))
+                        continue;
                     if (!new JsonPrimitive("image_url").equals(item.get("type"))
                             || !profile.supports(ProviderProfile.Feature.VISION)
                             || Provider.CODEX.equals(endpoint.baseUrl())
@@ -221,8 +239,7 @@ public final class RequestBudget {
         }
     }
 
-    /** Charge before crossing the boundary, including a failed or cancelled attempt. */
-    synchronized void reserve(long size, boolean withTools, boolean cli) throws LlmException {
+    synchronized void checkSize(long size, boolean withTools) throws LlmException {
         if (!current.getAsBoolean())
             throw new LlmException(
                     LlmException.Kind.CONFIG,
@@ -237,6 +254,11 @@ public final class RequestBudget {
                                     + " results.",
                             "Недостаточно лимита. Для результатов инструментов нужен ещё один"
                                     + " запрос."));
+    }
+
+    /** Charge before crossing the boundary, including a failed or cancelled attempt. */
+    synchronized void reserve(long size, boolean withTools, boolean cli) throws LlmException {
+        checkSize(size, withTools);
         if (parent != null) parent.reserve(size, withTools, cli);
         continuationBytes = withTools ? size : 0;
         bytes += size;

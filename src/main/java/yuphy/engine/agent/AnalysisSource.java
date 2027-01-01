@@ -53,7 +53,7 @@ public final class AnalysisSource {
                 null,
                 requested,
                 mode,
-                data.preview() == null ? data.text() : data.image(),
+                data.image().isEmpty() ? data.text() : data.image(),
                 data.address(),
                 data.reason(),
                 data.partial(),
@@ -91,7 +91,9 @@ public final class AnalysisSource {
         this.code = code;
         this.address = address;
         image = input == Feature.VISION || pdf != null && pdf.preview() != null;
-        bytes = (image ? text.length() : 0) + preview().getBytes(StandardCharsets.UTF_8).length;
+        bytes =
+                (image || originalPdf() ? text.length() : 0)
+                        + preview().getBytes(StandardCharsets.UTF_8).length;
         if (text.isBlank())
             throw new IOException(Lang.t("No readable data.", "Нет данных для чтения."));
         AnalysisRoute.check(
@@ -126,6 +128,10 @@ public final class AnalysisSource {
 
     public boolean partial() {
         return partial;
+    }
+
+    public boolean originalPdf() {
+        return pdf != null && mode == Mode.NATIVE;
     }
 
     public boolean image() {

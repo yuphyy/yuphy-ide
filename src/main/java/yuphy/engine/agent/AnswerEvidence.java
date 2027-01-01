@@ -250,13 +250,27 @@ final class AnswerEvidence {
             String id = "S" + (i + 1);
             if (!sent.contains(id)) continue;
             var file = files.get(i);
-            if (file.image()) {
+            if (file.image() || file.originalPdf()) {
                 pictures.add(
                         id
                                 + " · "
                                 + file.name()
                                 + (file.visualPage() == 0 ? "" : " · " + file.address()));
-                if (file.visualPage() != 0) {
+                if (file.originalPdf()) {
+                    for (int page : file.pages())
+                        references.add(
+                                new Link(
+                                        part,
+                                        "page-" + page,
+                                        id,
+                                        file.version(),
+                                        file.name() + " · " + PdfAnalysis.page(page),
+                                        Match.ASSUMPTION,
+                                        false,
+                                        Lang.t(
+                                                "Page in the question. Check the original.",
+                                                "Страница из вопроса. Сверьте с оригиналом.")));
+                } else if (file.visualPage() != 0) {
                     references.add(
                             new Link(
                                     part,

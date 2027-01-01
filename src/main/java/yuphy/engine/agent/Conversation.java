@@ -30,6 +30,7 @@ final class Conversation {
     private final AgentConfig config;
     private final Endpoint endpoint;
     private final LlmClient llm;
+    private final yuphy.engine.llm.ResponsesTurn responses = new yuphy.engine.llm.ResponsesTurn();
     private final Progress progress;
     private final Cancel cancel;
 
@@ -40,6 +41,16 @@ final class Conversation {
 
     /** The model cannot call tools; an ordinary conversation goes on without them. */
     private boolean withoutTools;
+
+    boolean bounded() {
+        return context.budget() != null || endpoint.responses().enabled();
+    }
+
+    boolean canOfferTools(int step) {
+        return !bounded()
+                || step + 1 < config.maxSteps()
+                        && (context.budget() == null || context.budget().canOfferTools());
+    }
 
     boolean withoutTools() {
         return withoutTools;
@@ -184,23 +195,31 @@ final class Conversation {
                         context.budget() != null
                                 ? llm.request(
                                         endpoint, all, tools, listener, cancel, context.budget())
-                                : shared.isEmpty()
-                                        ? llm.chat(
+                                : endpoint.responses().enabled()
+                                        ? responses.chat(
+                                                llm,
                                                 endpoint,
                                                 all,
                                                 withoutTools ? null : tools,
                                                 listener,
                                                 cancel)
-                                        : llm.chatOnce(
-                                                endpoint,
-                                                all,
-                                                withoutTools ? null : tools,
-                                                listener,
-                                                cancel);
+                                        : shared.isEmpty()
+                                                ? llm.chat(
+                                                        endpoint,
+                                                        all,
+                                                        withoutTools ? null : tools,
+                                                        listener,
+                                                        cancel)
+                                                : llm.chatOnce(
+                                                        endpoint,
+                                                        all,
+                                                        withoutTools ? null : tools,
+                                                        listener,
+                                                        cancel);
                 history.calibrate(chars, images, r.promptTokens);
                 return r;
             } catch (LlmException e) {
-                if (!shared.isEmpty()) throw e;
+                if (endpoint.responses().enabled() || !shared.isEmpty()) throw e;
                 if (context.budget() == null && e.noTools() && mayDropTools && !withoutTools) {
                     withoutTools = true;
                     progress.notice(

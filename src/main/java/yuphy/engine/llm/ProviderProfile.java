@@ -124,11 +124,14 @@ public record ProviderProfile(
 
     public static Identity identityOf(Endpoint endpoint) {
         boolean cli = Provider.CODEX.equals(endpoint.baseUrl());
+        boolean responses = endpoint.responses().enabled();
         return new Identity(
                 endpoint.connectionId(),
                 revision(endpoint.baseUrl()),
-                cli ? Protocol.CODEX_CLI : Protocol.CHAT_COMPLETIONS,
-                cli ? "codex-exec/1" : "chat-completions/1",
+                cli
+                        ? Protocol.CODEX_CLI
+                        : responses ? Protocol.RESPONSES : Protocol.CHAT_COMPLETIONS,
+                cli ? "codex-exec/1" : responses ? "responses/1" : "chat-completions/1",
                 endpoint.model(),
                 Objects.requireNonNullElse(endpoint.effort(), ""),
                 revision(
@@ -140,7 +143,8 @@ public record ProviderProfile(
                                 + ":"
                                 + revision(endpoint.extraHeaders())
                                 + ":"
-                                + endpoint.extraParams()));
+                                + endpoint.extraParams()
+                                + (responses ? ":" + endpoint.responses() : "")));
     }
 
     public static String revision(String value) {
@@ -167,6 +171,11 @@ public record ProviderProfile(
             facts.put(
                     Feature.VISION,
                     new Evidence(Support.YES, Support.YES, Source.SETTINGS, version));
+        if (id.protocol() == Protocol.RESPONSES && endpoint.responses().pdf(id.model())) {
+            var allowed = new Evidence(Support.YES, Support.YES, Source.SETTINGS, version);
+            facts.put(Feature.PDF, allowed);
+            if (endpoint.responses().graphics()) facts.put(Feature.PDF_GRAPHICS, allowed);
+        }
         var unknown = new Evidence(Support.YES, Support.UNKNOWN, Source.ADAPTER, version);
         facts.put(Feature.TOOLS, unknown);
         facts.put(
