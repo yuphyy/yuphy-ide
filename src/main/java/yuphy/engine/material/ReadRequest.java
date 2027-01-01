@@ -149,6 +149,16 @@ public record ReadRequest(
             ProviderProfile.Identity recipient,
             MaterialRoute.Selection selection,
             boolean wholeContainerAllowed) {
+        return direct(source, caller, recipient, selection, wholeContainerAllowed, pages -> {});
+    }
+
+    public static MaterialRoute.Reader direct(
+            SourceRef source,
+            SourceRef.Owner caller,
+            ProviderProfile.Identity recipient,
+            MaterialRoute.Selection selection,
+            boolean wholeContainerAllowed,
+            java.util.function.IntConsumer pageCount) {
         return (piece, cancel) -> {
             var part = piece.part();
             BooleanSupplier current =
@@ -165,7 +175,12 @@ public record ReadRequest(
                                     && piece.bytes() == source.size()
                                     && selection.permits(part);
             if (!current.getAsBoolean()) throw SourceRef.denied();
-            checkOriginal(source, cancel, current, piece.input() == ProviderProfile.Feature.TEXT);
+            checkOriginal(
+                    source,
+                    cancel,
+                    current,
+                    piece.input() == ProviderProfile.Feature.TEXT,
+                    pageCount);
             return source.open(cancel, current);
         };
     }
@@ -173,6 +188,16 @@ public record ReadRequest(
     /** No unmasked first block is released while later text might still require redaction. */
     public static void checkOriginal(
             SourceRef source, Cancel cancel, BooleanSupplier current, boolean text)
+            throws IOException {
+        checkOriginal(source, cancel, current, text, pages -> {});
+    }
+
+    private static void checkOriginal(
+            SourceRef source,
+            Cancel cancel,
+            BooleanSupplier current,
+            boolean text,
+            java.util.function.IntConsumer pageCount)
             throws IOException {
         if (source.fingerprint().isEmpty()
                 || !current.getAsBoolean()
@@ -195,7 +220,7 @@ public record ReadRequest(
                                     cancel,
                                     current);
                     request.check();
-                    ContentRows.checkOriginal(request, text);
+                    ContentRows.checkOriginal(request, text, pageCount);
                     request.check();
                     source.verify();
                     return true;

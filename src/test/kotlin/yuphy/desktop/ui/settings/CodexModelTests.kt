@@ -31,6 +31,37 @@ import yuphy.engine.llm.RequestBudget
 import yuphy.engine.process.ProcessLauncher
 
 internal fun codexModelTests() {
+    test(
+        "Responses opt-in survives a restart, never enables PDF for other models or old settings"
+    ) {
+        val old =
+            yuphy.desktop.infrastructure.settings.SettingsFile.fromJson(
+                """{"baseUrl":"http://localhost/v1","model":"chat","more":[{"id":"old","model":"first","baseUrl":"http://localhost/v1"}]}"""
+            )
+        yes(old.connections().all { !old.config(it).responses().enabled() })
+        val new =
+            old.connections().map {
+                it.copy(responses = true, pdfModel = it.model, pdfGraphics = true)
+            }
+        val saved = old.withConnections(new)
+        val reloaded =
+            yuphy.desktop.infrastructure.settings.SettingsFile.fromJson(
+                com.google.gson.Gson().toJson(saved)
+            )
+        yes(reloaded.connections() == new)
+        for (one in new) {
+            val config = reloaded.config(one)
+            val ep = EndpointFactory.create(config, "", one.model, "")
+            val profile = ProviderProfile.describe(config, ep)
+            yes(profile.identity().protocol() == ProviderProfile.Protocol.RESPONSES)
+            yes(profile.supports(ProviderProfile.Feature.PDF_GRAPHICS))
+            yes(!profile.supports(ProviderProfile.Feature.WORD_GRAPHICS))
+            val other = EndpointFactory.create(config, "", "other", "")
+            yes(!ProviderProfile.describe(config, other).supports(ProviderProfile.Feature.PDF))
+            yes(!profile.matches(other))
+            yes(capabilityNotes(saved, one).isNotEmpty())
+        }
+    }
     val settings = Settings(baseUrl = Provider.CODEX, model = "manual", extraModels = "old")
     test(
         "connection capabilities are local and CLI accounting counts launches, never inferred sends"

@@ -138,6 +138,9 @@ Connection.id: String
 Connection.maxTokens: int
 Connection.model: String
 Connection.name: String
+Connection.pdfGraphics: boolean
+Connection.pdfModel: String
+Connection.responses: boolean
 Connection.vision: boolean
 EditedFile.abs: String
 EditedFile.accepted: boolean
@@ -253,6 +256,9 @@ Settings.team: boolean
 Settings.teamName: String
 Settings.theme: String
 Settings.themeColors: Map<String, String>
+Settings.pdfGraphics: boolean
+Settings.pdfModel: String
+Settings.responses: boolean
 Settings.vision: boolean
 Settings.web: boolean
 Settings.width: int

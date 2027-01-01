@@ -33,7 +33,10 @@ final class AnalysisRoute {
             throws IOException {
         var pieces = new ArrayList<Piece>();
         var coverage = partial ? Coverage.PARTIAL : Coverage.COMPLETE;
-        if (pdf == null) {
+        if (pdf != null && mode == Mode.NATIVE) {
+            var whole = selection.transferable().iterator().next();
+            pieces.add(new Piece(whole, input, input, address, coverage, bytes, 1));
+        } else if (pdf == null) {
             pieces.add(
                     new Piece(
                             part,

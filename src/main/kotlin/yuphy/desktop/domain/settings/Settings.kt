@@ -77,6 +77,9 @@ data class Settings(
     val codeWidth: Int = 580,
     val consoleHeight: Int = 208,
     val codexModels: List<CodexModel> = emptyList(),
+    val responses: Boolean = false,
+    val pdfModel: String = "",
+    val pdfGraphics: Boolean = false,
 ) {
     fun gitStyle() =
         GitStyle(
@@ -104,6 +107,9 @@ data class Settings(
                 extraHeaders,
                 extraParams,
                 codexModels,
+                responses,
+                pdfModel,
+                pdfGraphics,
             )
         ) + more
 
@@ -122,6 +128,9 @@ data class Settings(
                 extraHeaders = m.extraHeaders,
                 extraParams = m.extraParams,
                 codexModels = m.codexModels,
+                responses = m.responses,
+                pdfModel = m.pdfModel,
+                pdfGraphics = m.pdfGraphics,
                 more = list.drop(1),
             )
         }
@@ -244,5 +253,6 @@ data class Settings(
             autoSkills,
             if (of.codex) of.codexModels else emptyList(),
             of.id,
+            yuphy.engine.api.Responses(of.responses && !of.codex, of.pdfModel, of.pdfGraphics),
         )
 }

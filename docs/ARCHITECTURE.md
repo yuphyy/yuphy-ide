@@ -101,6 +101,10 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 `ProviderProfile` describes a selected endpoint, adapter revision, model and settings. Each capability needs evidence for both the adapter and the model. A catalogue entry alone leaves support unknown. The settings card reads local facts without fetching keys. `MaterialRoute` plans one approved source at a time. It stages authorized fragments locally and cannot open a path or send a document by itself.
 
+The protocol belongs to the connection. Old settings select Chat Completions. For Responses, `ResponsesRequest` maps typed input and function schemas, `ResponsesEvents` checks indexed SSE fragments against terminal output and `ResponsesReader` releases complete batches only. `ResponsesTurn` keeps encrypted items in memory within the operation. It uses the same HTTP client without protocol fallback, Files API or server-side history. Each tool receipt references the original call ID.
+
+`OriginalPdf` uses the existing checked original stream only when the model declares PDF support, with a separate capability for diagrams. Explicit page selections exclude the original. The preview requires separate consent for the entire container. Native PDF analysis spends one send, including Base64 in the byte budget. Links to pages in the question are unverified.
+
 `LlmClient.request` snapshots input and schemas. `RequestBudget` checks the recipient and final fields, then charges each HTTP attempt or CLI launch before dispatch. Selected-text analysis has a single send and no tools. In a bounded agent run `ToolBatch` checks the whole reply against the offered schemas before `ToolCalls` can invoke the existing access checks. Only independent reads can share a batch. Regular chat keeps its provider extensions and ordered edits. Both paths reject a model override, an incomplete group or a repeated call ID within the operation.
 
 ### One-model file analysis

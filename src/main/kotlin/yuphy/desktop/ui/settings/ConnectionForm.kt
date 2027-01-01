@@ -37,7 +37,13 @@ internal fun ConnectionForm(
     val now by rememberUpdatedState(ConnectionCheckInput(all.config(one), key?.trim() ?: "", one))
     val apply by rememberUpdatedState(change)
     val check =
-        remember(one.id, one.baseUrl, one.model, one.effort.takeUnless { one.codex }) {
+        remember(
+            one.id,
+            one.baseUrl,
+            one.responses,
+            one.model,
+            one.effort.takeUnless { one.codex },
+        ) {
             ProviderCheck(app, { now }) { apply(it) }
         }
     DisposableEffect(check, one.effort) { onDispose { check.cancelCodex() } }
@@ -55,7 +61,10 @@ internal fun ConnectionForm(
         one,
         { next ->
             if (!one.codex && next.codex) load = true
-            change(next)
+            change(
+                if (next.baseUrl != one.baseUrl) next.copy(pdfModel = "", pdfGraphics = false)
+                else next
+            )
         },
         reloadKey,
     )
@@ -65,8 +74,12 @@ internal fun ConnectionForm(
             check.loadCodex(openPicker = false)
         }
     }
-    if (!one.codex) KeyField(one, key, setKey)
+    if (!one.codex) {
+        ProtocolField(one, change)
+        KeyField(one, key, setKey)
+    }
     ModelField(one, check, change)
+    if (!one.codex && one.responses) PdfCapabilities(one, change)
     ConnectionCapabilities(all, one)
     if (one.codex) {
         Note(app.codexChecks.discovery())
@@ -168,7 +181,12 @@ private fun ProviderFields(
         Label(preset?.note().orEmpty())
         return
     }
-    Item(tr("Address", "Адрес"), preset?.note() ?: "") {
+    Item(
+        tr("Address", "Адрес"),
+        if (one.responses)
+            tr("Base address. The IDE adds /responses.", "Базовый адрес. IDE добавит /responses.")
+        else preset?.note() ?: "",
+    ) {
         Field(
             one.baseUrl,
             { change(one.copy(baseUrl = it)) },

@@ -126,6 +126,12 @@ public final class OneModel {
         boolean simple = true;
         for (var file : files) {
             if (!file.owner().equals(files.getFirst().owner())) throw stale();
+            if (file.originalPdf()
+                    && files.stream().filter(f -> file.version().equals(f.version())).count() > 1)
+                throw config(
+                        Lang.t(
+                                "Select the original PDF only once.",
+                                "Выберите оригинал PDF только один раз."));
             if (file.mode() != Mode.ASSISTED) simple = false;
             else if (!file.code()) assisted += file.bytes();
             selected += file.bytes();
@@ -139,7 +145,10 @@ public final class OneModel {
         imageBytes = encoded;
         ratio = AnalysisWindow.ratio(profile.identity());
         int attempts = options.attempts == 0 ? (simple ? 1 : options.steps) : options.attempts;
-        limit = options.once ? 1 : Math.min(attempts, options.steps);
+        limit =
+                options.once || files.stream().anyMatch(AnalysisSource::originalPdf)
+                        ? 1
+                        : Math.min(attempts, options.steps);
         budget = RequestBudget.planned(profile, limit, Long.MAX_VALUE, this::valid);
         check();
         evidence = new AnswerEvidence(this.files, question, options.json);
@@ -232,7 +241,7 @@ public final class OneModel {
     private Cost measure(Endpoint endpoint, List<JsonObject> messages, JsonArray schema)
             throws LlmException {
         cancel.check();
-        long bytes = LlmClient.preparedBytes(endpoint, messages, schema, true);
+        long bytes = LlmClient.preparedBytes(endpoint, messages, schema, true, budget);
         int output =
                 endpoint.maxTokens() > 0
                         ? endpoint.maxTokens()
@@ -250,6 +259,15 @@ public final class OneModel {
     public String run(LlmClient client, Endpoint keyed, AnswerListener listener)
             throws LlmException {
         if (!started.compareAndSet(false, true) || !profile.matches(keyed)) throw stale();
+        try {
+            return execute(client, keyed, listener);
+        } finally {
+            budget.forgetContinuation();
+        }
+    }
+
+    private String execute(LlmClient client, Endpoint keyed, AnswerListener listener)
+            throws LlmException {
         boolean offer = tools;
         List<JsonObject> messages = input.start(offer);
         while (true) {

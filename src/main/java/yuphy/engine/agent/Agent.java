@@ -259,16 +259,14 @@ public final class Agent {
         int empty = 0;
         for (int step = 0; step < context.config().maxSteps(); step++) {
             if (step > 0) takeGuidance(List.of(), 0);
-            if (context.budget() != null
+            if (conversation.bounded()
                     || tools.revoked()
                     || shown != tools.offers()
                     || !work.current()) {
                 boolean active =
                         work.current()
                                 && !conversation.withoutTools()
-                                && (context.budget() == null
-                                        || (step + 1 < context.config().maxSteps()
-                                                && context.budget().canOfferTools()));
+                                && conversation.canOfferTools(step);
                 definitions = active ? definitions() : new JsonArray();
                 system = active ? systemPrompt() : Conversation.TEXT_ONLY;
                 shown = tools.offers();

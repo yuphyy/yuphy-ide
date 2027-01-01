@@ -62,6 +62,11 @@ public final class EndpointFactory {
                     cfg.contextTokens(),
                     cfg.vision());
         }
+        if (cfg.responses().enabled()
+                && cfg.extraParams() != null
+                && !cfg.extraParams().isBlank()
+                && !Json.uniqueObject(cfg.extraParams()))
+            throw RequestBudget.conflict("extraParams");
         return new Endpoint(
                 url,
                 key == null ? "" : key.trim(),
@@ -72,7 +77,8 @@ public final class EndpointFactory {
                 params(cfg.extraParams()),
                 cfg.connectionId(),
                 cfg.contextTokens(),
-                cfg.vision());
+                cfg.vision(),
+                cfg.responses());
     }
 
     private static JsonObject params(String json) throws LlmException {

@@ -38,7 +38,45 @@ public record AgentConfig(
         Set<String> disabledSkills,
         boolean autoSkills,
         List<CodexModel> codexModels,
-        String connectionId) {
+        String connectionId,
+        Responses responses) {
+    public AgentConfig(
+            String baseUrl,
+            String model,
+            String effort,
+            Access access,
+            boolean web,
+            boolean vision,
+            int contextTokens,
+            int maxTokens,
+            int maxSteps,
+            String extraHeaders,
+            String extraParams,
+            String extraPrompt,
+            Set<String> disabledSkills,
+            boolean autoSkills,
+            List<CodexModel> codexModels,
+            String connectionId) {
+        this(
+                baseUrl,
+                model,
+                effort,
+                access,
+                web,
+                vision,
+                contextTokens,
+                maxTokens,
+                maxSteps,
+                extraHeaders,
+                extraParams,
+                extraPrompt,
+                disabledSkills,
+                autoSkills,
+                codexModels,
+                connectionId,
+                Responses.OFF);
+    }
+
     public AgentConfig(
             String baseUrl,
             String model,
@@ -126,6 +164,7 @@ public record AgentConfig(
                 disabledSkills,
                 autoSkills,
                 codexModels,
-                connectionId);
+                connectionId,
+                responses);
     }
 }

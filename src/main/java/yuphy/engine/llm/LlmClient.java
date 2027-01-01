@@ -71,6 +71,9 @@ public final class LlmClient {
         cancel.check();
         if (Provider.CODEX.equals(endpoint.baseUrl()))
             return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel, null);
+        if (endpoint.responses().enabled())
+            return new ResponsesTurn()
+                    .chat(this, endpoint, messages, tools, listener, cancel, null);
         try {
             return once(
                     endpoint,
@@ -105,10 +108,29 @@ public final class LlmClient {
     public static long preparedBytes(
             Endpoint endpoint, List<JsonObject> messages, JsonArray tools, boolean planned)
             throws LlmException {
+        return preparedBytes(endpoint, messages, tools, planned, null);
+    }
+
+    public static long preparedBytes(
+            Endpoint endpoint,
+            List<JsonObject> messages,
+            JsonArray tools,
+            boolean planned,
+            RequestBudget budget)
+            throws LlmException {
         RequestBudget.verifyOptions(endpoint);
         var size = new PayloadSize();
         if (Provider.CODEX.equals(endpoint.baseUrl()))
             CodexProtocol.appendPrompt(messages, tools, size, planned);
+        else if (endpoint.responses().enabled())
+            Json.GSON.toJson(
+                    ResponsesRequest.body(
+                            endpoint,
+                            messages,
+                            tools,
+                            planned,
+                            budget == null ? new ResponsesTurn() : budget.turn),
+                    size);
         else
             Json.GSON.toJson(
                     ChatRequest.body(endpoint, new ProviderQuirks(), messages, tools), size);
@@ -136,7 +158,8 @@ public final class LlmClient {
                         endpoint.extraParams().deepCopy(),
                         endpoint.connectionId(),
                         endpoint.contextTokens(),
-                        endpoint.vision());
+                        endpoint.vision(),
+                        endpoint.responses());
         var schemas = tools == null ? null : tools.deepCopy();
         budget.verify(fixed, schemas);
         var input = messages.stream().map(JsonObject::deepCopy).toList();
@@ -154,6 +177,9 @@ public final class LlmClient {
             throws LlmException {
         if (Provider.CODEX.equals(endpoint.baseUrl()))
             return CodexCli.chat(launcher, endpoint, messages, tools, listener, cancel, budget);
+        if (endpoint.responses().enabled())
+            return (budget == null ? new ResponsesTurn() : budget.turn)
+                    .chat(this, endpoint, messages, tools, listener, cancel, budget);
         ProviderQuirks quirks = budget == null ? ProviderQuirks.of(endpoint) : new ProviderQuirks();
         int failures = 0, adaptations = 0;
         while (true) {
@@ -306,7 +332,7 @@ public final class LlmClient {
     }
 
     /** Sends the request so that Stop works while the provider has not answered yet. */
-    private HttpResponse<InputStream> send(HttpRequest req, Endpoint endpoint, Cancel cancel)
+    HttpResponse<InputStream> send(HttpRequest req, Endpoint endpoint, Cancel cancel)
             throws LlmException {
         CompletableFuture<HttpResponse<InputStream>> f =
                 http.sendAsync(req, HttpResponse.BodyHandlers.ofInputStream());
@@ -391,7 +417,7 @@ public final class LlmClient {
 
     // --------------------------------------------------------------- errors --
 
-    private static long retryAfter(HttpResponse<?> r) {
+    static long retryAfter(HttpResponse<?> r) {
         try {
             return Long.parseLong(r.headers().firstValue("Retry-After").orElse("").trim());
         } catch (NumberFormatException e) {
@@ -399,7 +425,7 @@ public final class LlmClient {
         }
     }
 
-    private static void closeQuietly(InputStream in) {
+    static void closeQuietly(InputStream in) {
         try {
             in.close();
         } catch (IOException ignored) {

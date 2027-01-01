@@ -179,10 +179,16 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                             if (action.pictures)
                                 Tick(
                                     pictures,
-                                    tr(
-                                        "Share the shown images and metadata. I checked for secrets.",
-                                        "Передать изображения с метаданными. Я проверил их на секреты.",
-                                    ),
+                                    if (action.originals)
+                                        tr(
+                                            "Share whole PDFs and any images, including metadata and embedded files. I checked for secrets.",
+                                            "Передать PDF целиком и выбранные изображения, включая метаданные и встроенные файлы. Я проверил их на секреты.",
+                                        )
+                                    else
+                                        tr(
+                                            "Share the shown images and metadata. I checked for secrets.",
+                                            "Передать изображения с метаданными. Я проверил их на секреты.",
+                                        ),
                                 ) {
                                     pictures = it
                                 }

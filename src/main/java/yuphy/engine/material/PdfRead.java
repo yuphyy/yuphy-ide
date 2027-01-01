@@ -124,7 +124,7 @@ public final class PdfRead {
                 Lang.t("Check the PDF page numbers.", "Проверьте номера страниц PDF."));
     }
 
-    static void checkOriginal(ReadRequest request) throws IOException {
+    static int checkOriginal(ReadRequest request) throws IOException {
         try (var reservation = new MaterialWork().reserve(PdfPass.SCRATCH);
                 var pass = open(request.source(), request.cancel())) {
             var mask = new Secrecy.Masker();
@@ -138,6 +138,7 @@ public final class PdfRead {
             }
             request.check();
             request.source().pin(request.cancel());
+            return pass.count();
         }
     }
 

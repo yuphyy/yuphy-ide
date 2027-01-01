@@ -36,6 +36,10 @@ public final class FakeProvider implements AutoCloseable {
             (ex, r) -> status(ex, 500, "{\"error\":{\"message\":\"script is over\"}}");
 
     public FakeProvider(int port) throws IOException {
+        this(port, "/v1/chat/completions");
+    }
+
+    public FakeProvider(int port, String expectedPath) throws IOException {
         server =
                 HttpServer.create(
                         new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 16);
@@ -57,7 +61,7 @@ public final class FakeProvider implements AutoCloseable {
                                     "{\"data\":[{\"id\":\"b-model\"},{\"id\":\"gpt://folder/a-model/latest\"}]}");
                             return;
                         }
-                        if (!path.equals("/v1/chat/completions")) {
+                        if (!path.equals(expectedPath)) {
                             status(ex, 404, "<html><body>Not Found</body></html>");
                             return;
                         }

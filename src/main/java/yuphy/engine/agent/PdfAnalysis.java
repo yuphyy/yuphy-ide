@@ -60,10 +60,25 @@ final class PdfAnalysis implements PdfRead.Sink {
             Cancel cancel,
             EvidencePlan plan)
             throws IOException {
-        var selection = PdfSelection.choose(file, profile, mode, question, range, image, current);
         var intent = AnalysisIntent.of(question);
         var format = plan.pdfFormat(mode);
         boolean search = format != EvidencePlan.Format.FREE;
+        if (!search
+                && range.isBlank()
+                && image == 0
+                && (mode == Mode.NATIVE
+                        || mode == Mode.AUTO && (intent.visual() || intent.complete()))
+                && OriginalPdf.supported(profile, intent.visual())
+                && OriginalPdf.fits(file, profile))
+            return OriginalPdf.read(file, profile, mode, question, current, cancel);
+        if (mode == Mode.NATIVE && OriginalPdf.supported(profile, intent.visual()))
+            throw new IOException(
+                    Lang.t(
+                            "Native needs a whole PDF that fits the budget. Choose Hybrid for"
+                                    + " selected pages.",
+                            "Для Native нужен целый PDF в пределах лимита. Для отдельных страниц"
+                                    + " выберите Hybrid."));
+        var selection = PdfSelection.choose(file, profile, mode, question, range, image, current);
         if (search && (selection.image() != 0 || mode == Mode.HYBRID))
             throw new IOException(
                     Lang.t(
