@@ -49,6 +49,14 @@ final class AnswerAssembler {
         this.listener = listener;
     }
 
+    int strictBytes() {
+        return listener.strictBytes();
+    }
+
+    boolean strict() {
+        return strictBytes() > 0;
+    }
+
     boolean shown() {
         return shown;
     }
@@ -98,6 +106,11 @@ final class AnswerAssembler {
             }
         }
         JsonElement c = d.get("content");
+        if (strict()
+                && (c != null && !c.isJsonNull() && !string(c)
+                        || d.has("function_call")
+                        || d.has("refusal") && !d.get("refusal").isJsonNull()))
+            reply.incompleteCalls = true;
         if (c != null && c.isJsonPrimitive()) {
             content(c.getAsString());
         } else if (c != null && c.isJsonArray()) { // a list of typed parts
@@ -121,6 +134,11 @@ final class AnswerAssembler {
 
     private void content(String s) {
         if (s.isEmpty()) return;
+        if (strict()) {
+            if (s.length() > listener.strictBytes() - text.length()) reply.incompleteCalls = true;
+            else text.append(s);
+            return;
+        }
         if (inThink) {
             reasoning.append(s);
             int close = reasoning.indexOf("</think>");
@@ -255,7 +273,7 @@ final class AnswerAssembler {
         }
         String t = text.toString();
         int close = t.indexOf("</think>");
-        if (close >= 0 && !t.substring(0, close).contains("<think>")) {
+        if (!strict() && close >= 0 && !t.substring(0, close).contains("<think>")) {
             // the opening tag was part of the prompt template, so the reasoning looked like an
             // answer
             reasoning.append(t, 0, close);

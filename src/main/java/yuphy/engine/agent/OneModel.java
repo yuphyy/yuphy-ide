@@ -18,6 +18,7 @@ import yuphy.engine.llm.ModelReply;
 import yuphy.engine.llm.ProviderProfile;
 import yuphy.engine.llm.ProviderProfile.Feature;
 import yuphy.engine.llm.RequestBudget;
+import yuphy.engine.skill.AnalysisSkill;
 
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,27 @@ public final class OneModel {
     private final double ratio;
     private final Cost cost;
     private final AnalysisInput input;
+    private final AnalysisSkill skill;
+    private final AnswerEvidence evidence;
+    private volatile CheckedAnswer checked;
+
+    public CheckedAnswer checked() {
+        return checked;
+    }
+
+    public EvidencePlan.Format format() {
+        return evidence.format();
+    }
+
+    /** During a metadata-only Read request the UI can show progress, never a draft answer. */
+    public boolean awaitingRead() {
+        return input.included().isEmpty();
+    }
+
+    public boolean strict() {
+        return evidence.strict();
+    }
+
     private final boolean tools;
     private int steps;
     private boolean adapted, corrected;
@@ -65,6 +87,20 @@ public final class OneModel {
             BooleanSupplier current,
             Cancel cancel)
             throws LlmException {
+        this(profile, preview, files, question, options, current, cancel, null);
+    }
+
+    public OneModel(
+            ProviderProfile profile,
+            Endpoint preview,
+            List<AnalysisSource> files,
+            String question,
+            Options options,
+            BooleanSupplier current,
+            Cancel cancel,
+            AnalysisSkill skill)
+            throws LlmException {
+        this.skill = skill;
         this.profile = profile;
         this.options = options;
         this.files = List.copyOf(files);
@@ -106,8 +142,20 @@ public final class OneModel {
         limit = options.once ? 1 : Math.min(attempts, options.steps);
         budget = RequestBudget.planned(profile, limit, Long.MAX_VALUE, this::valid);
         check();
-        input = new AnalysisInput(files, Secrecy.mask(question), options.json);
-        tools = options.tools && !cli && !input.schema.isEmpty() && budget.canOfferTools();
+        evidence = new AnswerEvidence(this.files, question, options.json);
+        input =
+                new AnalysisInput(
+                        this.files,
+                        Secrecy.mask(question),
+                        options.json,
+                        evidence,
+                        skill == null ? "" : skill.text());
+        tools =
+                !strict()
+                        && options.tools
+                        && !cli
+                        && !input.schema.isEmpty()
+                        && budget.canOfferTools();
         // The direct body is also the lower bound for a complete round of read receipts.
         var full = measure(preview, input.start(false), null);
         cost = tools ? measure(preview, input.start(true), input.schema) : full;
@@ -168,6 +216,10 @@ public final class OneModel {
     private boolean valid() {
         cancel.check();
         return current.getAsBoolean()
+                && (skill == null
+                        || skill.current()
+                                && files.getFirst().owner().project().equals(skill.ref().project())
+                                && files.getFirst().owner().role().equals(skill.ref().role()))
                 && files.stream().allMatch(f -> f.valid(profile, options.mode, cancel))
                 && current.getAsBoolean();
     }
@@ -206,9 +258,19 @@ public final class OneModel {
             int before = budget.remaining();
             if (before < 1 || steps >= options.steps) throw narrow();
             ModelReply answer;
+            var stream = new AnalysisStream(keyed.key(), listener, options.json);
             try {
-                answer = client.request(keyed, messages, schema, listener, cancel, budget);
+                answer =
+                        client.request(
+                                keyed,
+                                messages,
+                                schema,
+                                strict() ? strictListener(price.output) : stream,
+                                cancel,
+                                budget);
             } catch (LlmException error) {
+                if (!strict() && !offer && error.kind() == LlmException.Kind.NETWORK)
+                    stream.interrupted();
                 if (budget.remaining() != before) submitted = input.included();
                 if (!offer
                         || steps != 0
@@ -235,6 +297,13 @@ public final class OneModel {
                         profile.identity(),
                         (int) (price.bytes - imageBytes),
                         answer.promptTokens - images * History.IMAGE_TOKENS);
+            if (strict()
+                    && (answer.incompleteCalls
+                            || !answer.calls.isEmpty()
+                            || !answer.finish.equals("stop")
+                            || answer.text.isBlank()
+                            || answer.text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+                                    > outputBytes(price.output))) throw AnswerEvidence.invalid();
             if (answer.incompleteCalls || answer.cutOff()) throw AnalysisInput.invalid();
             if (!answer.calls.isEmpty()) {
                 if (!offer || !budget.canContinue()) throw AnalysisInput.invalid();
@@ -250,14 +319,34 @@ public final class OneModel {
             if (!answer.finish.equals("stop") || answer.text.isBlank())
                 throw AnalysisInput.invalid();
             acknowledged = submitted;
-            if (acknowledged.isEmpty()) throw AnalysisInput.invalid();
-            String result = Secrecy.mask(answer.text, keyed.key());
-            if (!options.json || Json.uniqueObject(result)) return result;
+            String result =
+                    strict() ? Secrecy.mask(answer.text, keyed.key()) : stream.finish(answer.text);
+            cancel.check();
+            if (acknowledged.isEmpty() || result.isBlank()) throw AnalysisInput.invalid();
+            if (strict() || !options.json || Json.uniqueObject(result)) {
+                var verified = evidence.verify(result, acknowledged).masked(keyed.key());
+                check();
+                checked = verified;
+                return strict() ? checked.text() : result;
+            }
             if (corrected || budget.remaining() < 1) throw AnalysisInput.invalid();
             corrected = true;
             offer = false;
             messages.add(ChatMessage.of("user", "Correct the format. Give only a JSON object."));
         }
+    }
+
+    private static int outputBytes(int tokens) {
+        return (int) Math.min(65536L, tokens * 8L);
+    }
+
+    private static AnswerListener strictListener(int output) {
+        return new AnswerListener() {
+            @Override
+            public int strictBytes() {
+                return outputBytes(output);
+            }
+        };
     }
 
     private static LlmException config(String message) {

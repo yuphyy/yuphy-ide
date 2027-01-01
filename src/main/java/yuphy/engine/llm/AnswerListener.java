@@ -6,6 +6,11 @@ public interface AnswerListener {
     /** For requests whose progress nobody watches. */
     AnswerListener SILENT = new AnswerListener() {};
 
+    /** Zero keeps the regular streaming protocol. */
+    default int strictBytes() {
+        return 0;
+    }
+
     default void text(String delta) {}
 
     default void thinking(String delta) {}

@@ -68,17 +68,21 @@ public final class Skills {
     }
 
     private static Skill read(Path dir, String fallbackName) throws IOException {
-        Map<String, String> meta = frontmatter(text(dir.resolve(FILE)));
-        String name = slug(meta.getOrDefault("name", ""));
-        if (name.isEmpty()) name = slug(fallbackName);
-        if (name.isEmpty()) name = "skill";
-        String description = meta.getOrDefault("description", "").replaceAll("\\s+", " ").trim();
-        if (description.isEmpty()) description = firstParagraph(body(text(dir.resolve(FILE))));
-        if (description.length() > 1024) description = description.substring(0, 1024);
         int files;
         try (Stream<Path> s = Files.walk(dir)) {
             files = (int) s.filter(Files::isRegularFile).count();
         }
+        return describe(dir, fallbackName, text(dir.resolve(FILE)), files);
+    }
+
+    static Skill describe(Path dir, String fallbackName, String value, int files) {
+        Map<String, String> meta = frontmatter(value);
+        String name = slug(meta.getOrDefault("name", ""));
+        if (name.isEmpty()) name = slug(fallbackName);
+        if (name.isEmpty()) name = "skill";
+        String description = meta.getOrDefault("description", "").replaceAll("\\s+", " ").trim();
+        if (description.isEmpty()) description = firstParagraph(body(value));
+        if (description.length() > 1024) description = description.substring(0, 1024);
         List<String> paths = new ArrayList<>();
         for (String g :
                 meta.getOrDefault("paths", meta.getOrDefault("globs", ""))

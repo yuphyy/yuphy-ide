@@ -109,6 +109,21 @@ public final class AnalysisTest {
 
     public static void run() {
         test(
+                "SM-06: a repeated Read without progress cannot trigger a third request",
+                () -> {
+                    try (var p = new Preview(Mode.AUTO)) {
+                        var plan = p.pair(3);
+                        p.lab.api.then(
+                                calls("Read", args("source", "S1")),
+                                calls("Read", args("source", "S1")),
+                                text("unexpected"));
+                        p.refused(plan);
+                        same(p.lab.api.requests.size(), 2);
+                        has(p.lab.api.last().toString(), "first excerpt");
+                        hasNot(p.lab.api.last().toString(), "second excerpt");
+                    }
+                });
+        test(
                 "analysis: only PDF text is evidence, never a synthetic page marker",
                 () -> {
                     check(

@@ -278,9 +278,11 @@ public final class LlmClient {
                             .orElse("")
                             .toLowerCase(Locale.ROOT);
             AnswerReader reader = new AnswerReader(endpoint, answer);
+            var bounded =
+                    answer.strictBytes() > 0 ? new BoundedReply(in, answer.strictBytes()) : in;
             return type.contains("application/json")
-                    ? reader.whole(new String(in.readAllBytes(), StandardCharsets.UTF_8))
-                    : reader.stream(in);
+                    ? reader.whole(new String(bounded.readAllBytes(), StandardCharsets.UTF_8))
+                    : reader.stream(bounded);
         } catch (IOException e) {
             cancel.check();
             throw ProviderErrors.network(e, endpoint);

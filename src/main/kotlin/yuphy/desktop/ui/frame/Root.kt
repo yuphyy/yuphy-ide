@@ -114,7 +114,7 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
         ?.takeIf { it.session != null && app.settingsPage == null }
         ?.let {
             if (e.key == Key.Escape) {
-                if (it.busy) it.stop() else it.close()
+                it.dismiss()
                 return true
             }
             return command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)

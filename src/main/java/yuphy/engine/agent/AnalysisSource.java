@@ -6,7 +6,6 @@ import yuphy.engine.common.Cancel;
 import yuphy.engine.common.Lang;
 import yuphy.engine.common.Secrecy;
 import yuphy.engine.document.Documents;
-import yuphy.engine.file.TextFile;
 import yuphy.engine.llm.MaterialRoute;
 import yuphy.engine.llm.MaterialRoute.*;
 import yuphy.engine.llm.ProviderProfile;
@@ -25,6 +24,16 @@ import java.util.function.BooleanSupplier;
 
 /** One pinned, explicitly selected representation. No path or cursor can be supplied by a model. */
 public final class AnalysisSource {
+    private EvidencePlan.Selection evidence;
+
+    EvidencePlan.Selection evidence() {
+        return evidence;
+    }
+
+    String version() {
+        return source.fingerprint();
+    }
+
     private final SourceRef source;
     private final Selection selection;
     private final Part part;
@@ -184,6 +193,41 @@ public final class AnalysisSource {
             Cancel cancel,
             SourceRef.Stamp stamp)
             throws IOException {
+        return prepare(
+                root,
+                file,
+                owner,
+                profile,
+                mode,
+                question,
+                first,
+                last,
+                current,
+                cancel,
+                stamp,
+                new EvidencePlan(EvidencePlan.Format.AUTO, question, 1));
+    }
+
+    public static AnalysisSource prepare(
+            Path root,
+            Path file,
+            SourceRef.Owner owner,
+            ProviderProfile profile,
+            Mode mode,
+            String question,
+            int first,
+            int last,
+            BooleanSupplier current,
+            Cancel cancel,
+            SourceRef.Stamp stamp,
+            EvidencePlan plan)
+            throws IOException {
+        boolean search = plan.resolve(mode) != EvidencePlan.Format.FREE;
+        if (search && (mode == Mode.HYBRID || mode == Mode.NATIVE))
+            throw new IOException(
+                    Lang.t(
+                            "Choose Assisted or Auto for excerpts.",
+                            "Для выдержек выберите Assisted или Auto."));
         cancel.check();
         if (!current.getAsBoolean()
                 || !owner.recipient().equals(profile.identity().connection())
@@ -223,14 +267,17 @@ public final class AnalysisSource {
                             "Export the permitted cells to text first.",
                             "Сначала сохраните разрешённые ячейки в текст."));
         boolean original =
-                !doc
+                !search
+                        && !doc
                         && !range
                         && (image
                                 || mode == Mode.NATIVE
                                 || mode == Mode.AUTO
                                         && !compute
                                         && (!simple || complete || source.size() > 65536));
-        if (mode == Mode.NATIVE && !original || image && (range || mode == Mode.ASSISTED))
+        if (search && image
+                || mode == Mode.NATIVE && !original
+                || image && (range || mode == Mode.ASSISTED))
             throw new IOException(
                     Lang.t(
                             "This mode cannot send the selected representation.",
@@ -275,51 +322,22 @@ public final class AnalysisSource {
                             return prepared;
                         });
             }
-            if (source.size() > 0
-                    && (source.size() > Integer.MAX_VALUE - 8
-                            || source.size() > profile.contextTokens() * 8L
-                            || !AnalysisWindow.space(source.size()))) throw narrow();
-            if (source.size() > 0) {
-                var piece =
-                        new Piece(
-                                part,
-                                Feature.TEXT,
-                                Feature.TEXT,
-                                "UTF-8",
-                                Coverage.COMPLETE,
-                                source.size(),
-                                1);
-                try (var in =
-                        ReadRequest.direct(source, owner, profile.identity(), selection, true)
-                                .open(piece, cancel)) {
-                    byte[] bytes = in.readNBytes((int) source.size() + 1);
-                    String text =
-                            TextFile.binary(bytes)
-                                    ? null
-                                    : TextFile.strict(bytes, StandardCharsets.UTF_8);
-                    if (text != null
-                            && bytes.length == source.size()
-                            && text.equals(Secrecy.mask(text)))
-                        return new AnalysisSource(
-                                source,
-                                selection,
-                                part,
-                                mode,
-                                Mode.NATIVE,
-                                text,
-                                "UTF-8",
-                                Lang.t("Full text", "Полный текст"),
-                                false,
-                                code,
-                                Feature.TEXT,
-                                profile);
-                } catch (IOException unavailable) {
-                    if (mode == Mode.NATIVE
-                            || !current.getAsBoolean()
-                            || source.changedOnDisk(cancel)) throw unavailable;
-                    // Auto may still offer the same approved selection as sanitized text.
-                }
-            }
+            String text =
+                    AnalysisText.original(source, profile, part, selection, mode, current, cancel);
+            if (text != null)
+                return new AnalysisSource(
+                        source,
+                        selection,
+                        part,
+                        mode,
+                        Mode.NATIVE,
+                        text,
+                        "UTF-8",
+                        Lang.t("Full text", "Полный текст"),
+                        false,
+                        code,
+                        Feature.TEXT,
+                        profile);
             if (mode == Mode.NATIVE)
                 throw new IOException(
                         Lang.t(
@@ -351,67 +369,60 @@ public final class AnalysisSource {
                         0,
                         cancel);
         Mode actual =
-                mode != Mode.AUTO
-                        ? mode
-                        : compute || doc && (complete || visual) || range && !simple
-                                ? Mode.HYBRID
-                                : Mode.ASSISTED;
-        long limit = actual == Mode.ASSISTED && !code ? 65536 : profile.contextTokens() * 8L;
-        StringBuilder result = new StringBuilder();
-        ReadRequest.Cursor cursor = null;
-        boolean partial = doc && (visual || complete) || range && complete;
-        int end = 0;
-        long used = 0;
-        do {
-            var report = read.pull(cursor);
-            cancel.check();
-            if (report.block() == null) throw new IOException(report.reason());
-            var block = report.block();
-            partial |= block.omitted() || report.unknownCoverage();
-            used += block.text().getBytes(StandardCharsets.UTF_8).length;
-            if (used > limit && actual == Mode.ASSISTED && !code) {
-                partial = true;
-                break;
-            }
-            end = block.location().last();
-            result.append(block.text());
-            cursor = report.next();
-            if (result.length() > limit || !AnalysisWindow.space(result.length() * 2L))
-                throw narrow();
-        } while (cursor != null);
-        if (ext.equals("pdf") && !AnalysisIntent.hasEvidence(result.toString()))
-            throw new IOException(
-                    Lang.t(
-                            "No readable PDF text. Select a text page or image.",
-                            "В PDF не найден текст. Выберите текстовую страницу или изображение."));
-        String address = page ? "p. " + first : (range ? first : 1) + "–" + end;
+                search
+                        ? Mode.ASSISTED
+                        : mode != Mode.AUTO
+                                ? mode
+                                : compute || doc && (complete || visual) || range && !simple
+                                        ? Mode.HYBRID
+                                        : Mode.ASSISTED;
+        var result =
+                AnalysisText.load(
+                        read,
+                        plan,
+                        search,
+                        ext.equals("pdf"),
+                        doc,
+                        code,
+                        actual,
+                        profile,
+                        first,
+                        page,
+                        visual,
+                        complete,
+                        cancel);
         Feature input =
                 switch (ext) {
                     case "pdf" -> Feature.PDF;
                     case "pptx", "ppt" -> Feature.SLIDES;
                     default -> doc ? Feature.WORD : Feature.TEXT;
                 };
-        return new AnalysisSource(
-                source,
-                selection,
-                part,
-                mode,
-                actual,
-                result.toString(),
-                address,
-                doc
-                        ? Lang.t(
-                                "Extracted text only, no graphics",
-                                "Извлечён только текст, без графики")
-                        : range
-                                ? Lang.t("Selected lines", "Выбранные строки")
-                                : compute
-                                        ? Lang.t("Text for comparison", "Текст для сопоставления")
-                                        : Lang.t("Prepared text", "Подготовленный текст"),
-                partial,
-                code,
-                input,
-                profile);
+        var prepared =
+                new AnalysisSource(
+                        source,
+                        selection,
+                        part,
+                        mode,
+                        actual,
+                        result.text(),
+                        result.address(),
+                        doc
+                                ? Lang.t(
+                                        "Extracted text only, no graphics",
+                                        "Извлечён только текст, без графики")
+                                : range
+                                        ? Lang.t("Selected lines", "Выбранные строки")
+                                        : compute
+                                                ? Lang.t(
+                                                        "Text for comparison",
+                                                        "Текст для сопоставления")
+                                                : Lang.t("Prepared text", "Подготовленный текст"),
+                        result.partial(),
+                        code,
+                        input,
+                        profile);
+        prepared.evidence = result.selection();
+        return prepared;
     }
 
     private static Selection selection(
