@@ -2,7 +2,6 @@
 package yuphy.engine.agent;
 
 import yuphy.engine.common.Cancel;
-import yuphy.engine.common.Lang;
 import yuphy.engine.common.Secrecy;
 import yuphy.engine.file.TextFile;
 import yuphy.engine.llm.MaterialRoute.*;
@@ -22,13 +21,11 @@ record AnalysisText(
             ReadRequest read,
             EvidencePlan plan,
             boolean search,
-            boolean pdf,
             boolean doc,
             boolean code,
             Mode actual,
             ProviderProfile profile,
             int first,
-            boolean page,
             boolean visual,
             boolean complete,
             Cancel cancel)
@@ -60,21 +57,9 @@ record AnalysisText(
             if (result.length() > limit || !AnalysisWindow.space(result.length() * 2L))
                 throw AnalysisSource.narrow();
         } while (cursor != null);
-        if (pdf && !AnalysisIntent.hasEvidence(result.toString()))
-            throw new IOException(
-                    Lang.t(
-                            "No readable PDF text. Select a text page or image.",
-                            "В PDF не найден текст. Выберите текстовую страницу или изображение."));
-        String address = page ? "p. " + first : (range ? first : 1) + "–" + end;
+        String address = (range ? first : 1) + "–" + end;
         if (!search) return new AnalysisText(result.toString(), address, partial, null);
-        var selection =
-                plan.select(
-                        result.toString(),
-                        range && !page ? first : 1,
-                        pdf,
-                        actual,
-                        partial,
-                        cancel);
+        var selection = plan.select(result.toString(), range ? first : 1, actual, partial, cancel);
         var fragments = selection.fragments();
         String span = fragments.getFirst().id() + "–" + fragments.getLast().id();
         return new AnalysisText(selection.data(), span, selection.omitted(), selection);

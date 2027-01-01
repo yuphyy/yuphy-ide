@@ -155,9 +155,10 @@ private fun ColumnScope.Preview(
     tab: Tab.OpenFile,
     original: OriginalPreview.Pages? = null,
 ) {
-    var number by remember {
-        mutableIntStateOf(if (original != null) tab.originalPage else tab.page)
-    }
+    var number by
+        remember(tab.jump) {
+            mutableIntStateOf(if (original != null) tab.originalPage else tab.page)
+        }
     var page by remember(number) { mutableStateOf<ShownPage?>(null) }
     var failed by remember(number) { mutableStateOf(false) }
     var zoom by remember { mutableIntStateOf(tab.zoom) }

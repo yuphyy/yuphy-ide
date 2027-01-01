@@ -83,7 +83,10 @@ final class AnalysisInput {
             label.addProperty("selection", file.address());
             label.addProperty("partial", file.partial());
             if (file.image()) {
-                messages.add(ChatMessage.of("user", label.toString()));
+                messages.add(
+                        ChatMessage.of(
+                                "user",
+                                label + (file.preview().isEmpty() ? "" : "\n" + file.preview())));
                 var url = new JsonObject();
                 url.addProperty("url", file.data());
                 var part = new JsonObject();

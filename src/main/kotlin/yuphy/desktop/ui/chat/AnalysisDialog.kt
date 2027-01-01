@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.ui.chat
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -11,11 +8,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import yuphy.desktop.application.project.AnalysisItem
 import yuphy.desktop.application.project.AttachmentAnalysis
 import yuphy.desktop.application.project.Workspace
 import yuphy.desktop.common.tr
@@ -88,7 +83,7 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                     for ((index, file) in w.draft.files.withIndex()) {
                         val item =
                             if (choice == s.choice) action.evidence.getOrNull(index) else null
-                        Source(
+                        AnalysisSourceCard(
                             file.shown,
                             item,
                             choice.ranges[index].orEmpty(),
@@ -96,6 +91,14 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                             number,
                             plan?.submitted(number) == true,
                             plan?.acknowledged(number) == true,
+                            action,
+                            pdf =
+                                file.name.endsWith(".pdf", true) && file.from == 0 && file.to == 0,
+                            imagePage = choice.imagePages[index].orEmpty(),
+                            changeImage = { value ->
+                                choice =
+                                    choice.copy(imagePages = choice.imagePages + (index to value))
+                            },
                         ) { value ->
                             choice = choice.copy(ranges = choice.ranges + (index to value))
                         }
@@ -104,7 +107,7 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                     var source = 0
                     if (action.result.isNotBlank())
                         action.evidence.forEach { item ->
-                            Source(
+                            AnalysisSourceCard(
                                 item.name,
                                 item,
                                 "",
@@ -112,6 +115,7 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                                 source,
                                 plan?.submitted(source) == true,
                                 plan?.acknowledged(source) == true,
+                                action,
                             ) {}
                             if (item.source != null) source++
                         }
@@ -197,7 +201,7 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                 }
                 if (action.progress.isNotEmpty()) Note(action.progress, color = c.accent)
                 if (choice == s.choice && action.problem.isNotEmpty())
-                    Label(action.problem, color = c.warn)
+                    Label(action.problem, color = c.warn, lines = 3)
                 if (action.started && plan != null) {
                     val b = plan.budget()
                     Note(
@@ -245,91 +249,6 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                                 action.send(confirmed, pictures, cli)
                             }
                     }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Source(
-    name: String,
-    item: AnalysisItem?,
-    range: String,
-    editable: Boolean,
-    index: Int,
-    submitted: Boolean,
-    acknowledged: Boolean,
-    change: (String) -> Unit,
-) {
-    val data = item?.source
-    var expanded by remember(name) { mutableStateOf(false) }
-    var shown by remember(data) { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxWidth()
-            .background(c.raise, round(9))
-            .border(1.dp, c.line, round(9))
-            .padding(11.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Label(
-                (if (data == null) "" else "S" + (index + 1) + " · ") + name,
-                Modifier.weight(1f),
-                weight = FontWeight.Medium,
-                lines = 2,
-            )
-            if (editable)
-                Action(tr("Choose range", "Выбрать диапазон"), Look.SOFT, small = true) {
-                    expanded = !expanded
-                }
-        }
-        if (expanded && editable)
-            Field(
-                range,
-                change,
-                Modifier.fillMaxWidth(),
-                tr("Lines 2-12 or a PDF page", "Строки 2-12 или номер страницы PDF"),
-            )
-        else if (range.isNotBlank()) Note(range)
-        if (item != null && data == null) Note(item.error, color = c.warn)
-        if (data != null) {
-            Note(
-                data.mode().title() +
-                    " · " +
-                    data.reason() +
-                    " · " +
-                    data.address() +
-                    " · " +
-                    data.bytes() +
-                    tr(" bytes", " байт")
-            )
-            if (data.partial())
-                Note(
-                    tr("Only part of the content is available", "Доступна только часть данных"),
-                    color = c.warn,
-                )
-            Note(
-                tr("Read locally", "Прочитано локально") +
-                    " · " +
-                    (if (submitted) tr("Transmission attempted", "Попытка передачи")
-                    else tr("Not sent", "Не отправлено")) +
-                    " · " +
-                    (if (acknowledged) tr("Reply received", "Ответ получен")
-                    else tr("No receipt", "Нет подтверждения")) +
-                    tr(" · Answer coverage unknown", " · Охват ответа неизвестен")
-            )
-            if (data.image()) {
-                val picture = remember(data) { data.picture().toComposeImageBitmap() }
-                Image(picture, name, Modifier.fillMaxWidth().heightIn(max = 210.dp))
-            } else {
-                Action(
-                    if (shown) tr("Hide", "Скрыть") else tr("Show source", "Показать источник"),
-                    Look.QUIET,
-                    small = true,
-                ) {
-                    shown = !shown
-                }
-                if (shown) SourceText(data.preview())
             }
         }
     }

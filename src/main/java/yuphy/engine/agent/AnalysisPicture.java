@@ -2,11 +2,17 @@
 package yuphy.engine.agent;
 
 import yuphy.engine.common.Cancel;
+import yuphy.engine.common.Lang;
+import yuphy.engine.llm.MaterialRoute.*;
+import yuphy.engine.llm.ProviderProfile;
+import yuphy.engine.llm.ProviderProfile.Feature;
+import yuphy.engine.material.MaterialWork;
 import yuphy.engine.material.SourceRef;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Base64;
 import java.util.zip.CRC32;
 
 import javax.imageio.ImageIO;
@@ -17,6 +23,54 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
  */
 final class AnalysisPicture {
     private AnalysisPicture() {}
+
+    static AnalysisSource original(
+            SourceRef source,
+            Selection selection,
+            Part part,
+            Mode mode,
+            String ext,
+            ProviderProfile profile,
+            Cancel cancel)
+            throws IOException {
+
+        if (!profile.supports(Feature.VISION))
+            throw new IOException(
+                    Lang.t("Vision is not enabled.", "Поддержка изображений не включена."));
+        return MaterialWork.run(
+                cancel,
+                0,
+                () -> {
+                    if (!selection.permits(part) || !AnalysisWindow.space(2 * source.size()))
+                        throw AnalysisSource.narrow();
+                    source.checkImage(cancel);
+                    byte[] bytes = source.imageBytes(8 * 1024 * 1024, cancel);
+                    String mime = ext.equals("png") ? "png" : "jpeg";
+                    var picture = AnalysisPicture.preview(bytes, mime, cancel);
+                    var prepared =
+                            new AnalysisSource(
+                                    source,
+                                    selection,
+                                    part,
+                                    mode,
+                                    mode == Mode.HYBRID ? mode : Mode.NATIVE,
+                                    "data:image/"
+                                            + mime
+                                            + ";base64,"
+                                            + Base64.getEncoder().encodeToString(bytes),
+                                    "Vision",
+                                    Lang.t(
+                                            "Whole image including metadata",
+                                            "Изображение целиком с метаданными"),
+                                    false,
+                                    false,
+                                    Feature.VISION,
+                                    profile,
+                                    null);
+                    prepared.picture = picture;
+                    return prepared;
+                });
+    }
 
     static BufferedImage preview(byte[] data, String mime, Cancel cancel) throws IOException {
         if (mime.equals("png")) checkPng(data, cancel);

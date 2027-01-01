@@ -44,6 +44,22 @@ public final class EvidencePlan {
         return EvidenceSearch.target(q).isEmpty() ? Format.FREE : Format.EXACT;
     }
 
+    Format pdfFormat(Mode mode) {
+        var resolved = resolve(mode);
+        if (format != Format.AUTO
+                || mode == Mode.HYBRID
+                || mode == Mode.NATIVE
+                || resolved != Format.FREE) return resolved;
+        var intent = AnalysisIntent.of(question);
+        var lower = question.toLowerCase(Locale.ROOT);
+        if (!intent.simple() || intent.visual() || intent.compute() || intent.complete())
+            return resolved;
+        if (Lang.contains(Lang.both(" and ", " и "), lower)
+                && !Lang.contains(Lang.both(" and give the page", " и укажи страниц"), lower))
+            return resolved;
+        return Format.EXACT;
+    }
+
     int localLimit() {
         return CANDIDATES / count;
     }
@@ -77,12 +93,21 @@ public final class EvidencePlan {
         }
     }
 
-    Selection select(
-            String text, int first, boolean pdf, Mode mode, boolean incomplete, Cancel cancel)
+    EvidenceSearch search(Format format) {
+        return new EvidenceSearch(question, format == Format.SUMMARY, EXCERPTS / count, next);
+    }
+
+    Selection finish(EvidenceSearch search, boolean incomplete) throws IOException {
+        var selection = search.finish(incomplete);
+        next += selection.fragments().size();
+        return selection;
+    }
+
+    Selection select(String text, int first, Mode mode, boolean incomplete, Cancel cancel)
             throws IOException {
         var actual = resolve(mode);
-        var result = new EvidenceSearch(question, actual == Format.SUMMARY, EXCERPTS / count, next);
-        var selection = result.select(text, first, pdf, incomplete, cancel);
+        var result = search(actual);
+        var selection = result.select(text, first, incomplete, cancel);
         next += selection.fragments().size();
         return selection;
     }

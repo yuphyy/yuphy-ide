@@ -244,13 +244,42 @@ final class AnswerEvidence {
 
     private CheckedAnswer free(String value, Set<String> sent) {
         List<String> pictures = new ArrayList<>();
+        List<Link> references = new ArrayList<>();
         List<String> texts = new ArrayList<>();
         for (int i = 0; i < files.size(); i++) {
             String id = "S" + (i + 1);
             if (!sent.contains(id)) continue;
             var file = files.get(i);
-            if (file.image()) pictures.add(id + " · " + file.name());
-            else texts.add(file.preview());
+            if (file.image()) {
+                pictures.add(
+                        id
+                                + " · "
+                                + file.name()
+                                + (file.visualPage() == 0 ? "" : " · " + file.address()));
+                if (file.visualPage() != 0) {
+                    references.add(
+                            new Link(
+                                    part,
+                                    "image-" + file.visualPage(),
+                                    id,
+                                    file.version(),
+                                    file.name() + " · " + PdfAnalysis.page(file.visualPage()),
+                                    Match.ASSUMPTION,
+                                    false,
+                                    Lang.t("Visual interpretation", "Визуальная интерпретация")));
+                    for (int page : file.pages())
+                        references.add(
+                                new Link(
+                                        part,
+                                        "text-" + page,
+                                        id,
+                                        file.version(),
+                                        file.name() + " · " + PdfAnalysis.page(page),
+                                        Match.TEXT,
+                                        false,
+                                        ""));
+                }
+            } else texts.add(file.preview());
         }
         if (!pictures.isEmpty())
             return new CheckedAnswer(
@@ -260,7 +289,7 @@ final class AnswerEvidence {
                             + String.join(", ", pictures)
                             + "\n"
                             + value,
-                    List.of());
+                    List.copyOf(references));
         if (!json && !supported(value, texts))
             value =
                     Lang.t(

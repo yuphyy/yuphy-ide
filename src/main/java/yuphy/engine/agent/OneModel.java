@@ -131,7 +131,7 @@ public final class OneModel {
             selected += file.bytes();
             if (file.image()) {
                 pictures++;
-                encoded += file.bytes();
+                encoded += file.data().length();
             }
         }
         if (assisted > 65536 || !AnalysisWindow.space(selected)) throw narrow();
@@ -159,6 +159,7 @@ public final class OneModel {
         // The direct body is also the lower bound for a complete round of read receipts.
         var full = measure(preview, input.start(false), null);
         cost = tools ? measure(preview, input.start(true), input.schema) : full;
+        for (var file : this.files) if (!file.bind(question)) throw stale();
     }
 
     public RequestBudget budget() {
