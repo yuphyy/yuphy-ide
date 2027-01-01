@@ -142,6 +142,7 @@ private fun projectChecks() {
     taskReviewTests()
     taskOverlapTests()
     yuphy.desktop.application.project.taskPageTests()
+    yuphy.desktop.application.project.analysisTests()
     yuphy.desktop.domain.git.pullTests()
     yuphy.desktop.application.project.pullActionTests()
     yuphy.desktop.infrastructure.github.githubPullTests()

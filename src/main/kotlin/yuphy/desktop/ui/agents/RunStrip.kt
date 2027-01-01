@@ -83,7 +83,7 @@ internal fun RunStrip(
     val paused = control?.paused == true
     val w = board.live(job)
     val chat = w?.chat?.takeIf { it.id == job.id }
-    val answer = chat?.messages?.lastOrNull { it.byAgent }
+    val answer = chat?.messages?.lastOrNull { it.workReply }
     val part = answer?.parts?.lastOrNull { it.type == "step" }
     val checking = step.stage.inspecting
     val who = if (checking) tr("Reviewer", "Ревьюер") else tr("Worker", "Исполнитель")

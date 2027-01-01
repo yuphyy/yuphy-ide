@@ -29,7 +29,7 @@ import java.util.Set;
 public final class History {
     private static final String CLEARED =
             "[Old result removed to save space. Call the tool again if it is needed.]";
-    private static final int IMAGE_TOKENS = 1500;
+    static final int IMAGE_TOKENS = 1500;
 
     final List<JsonObject> messages = new ArrayList<>();
     private final Permissions permissions = new Permissions();

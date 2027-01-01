@@ -20,6 +20,12 @@ public final class LlmException extends Exception {
     /** The provider or the model does not know tool calling. */
     boolean noTools;
 
+    boolean refusedToolsField;
+
+    public boolean refusedToolsField() {
+        return refusedToolsField;
+    }
+
     /** Seconds to wait from the Retry-After header, or -1. */
     private final long retryAfter;
 

@@ -145,7 +145,25 @@ public final class MaterialRoute {
             int sends,
             long workingBytes,
             boolean confirmedModel,
-            boolean localReadAllowed) {}
+            boolean localReadAllowed,
+            boolean automaticDocument) {
+        public Limits(
+                long bytes,
+                int remainingInputTokens,
+                int sends,
+                long workingBytes,
+                boolean confirmedModel,
+                boolean localReadAllowed) {
+            this(
+                    bytes,
+                    remainingInputTokens,
+                    sends,
+                    workingBytes,
+                    confirmedModel,
+                    localReadAllowed,
+                    true);
+        }
+    }
 
     public record Plan(Offer selected, String reason) {
         public boolean available() {
@@ -214,7 +232,9 @@ public final class MaterialRoute {
             return forbidden().reason;
         if (offer.mode == Mode.NATIVE && handler != null) return forbidden().reason;
         long room =
-                offer.mode == Mode.ASSISTED ? Math.min(ASSISTED_BYTES, limits.bytes) : limits.bytes;
+                offer.mode == Mode.ASSISTED && limits.automaticDocument
+                        ? Math.min(ASSISTED_BYTES, limits.bytes)
+                        : limits.bytes;
         int tokens = Math.min(profile.contextTokens(), limits.remainingInputTokens);
         for (Piece piece : offer.pieces) {
             if (piece.part.location != Location.ORIGINAL

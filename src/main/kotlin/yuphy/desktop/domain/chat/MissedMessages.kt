@@ -19,6 +19,7 @@ fun missedMessages(messages: List<Message>, from: Int, own: (Message) -> Boolean
         val u = messages[i++]
         if (u.role != "user") continue
         val a = messages.getOrNull(i)?.takeIf { it.role == "assistant" }?.also { i++ }
+        if (a?.analysis == true || u.analysis) continue
         if (a != null && (own(a) || a.plain.isEmpty() && a.edited.isEmpty() && a.made.isEmpty()))
             continue
         val files =

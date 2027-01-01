@@ -161,6 +161,7 @@ GeneratedFile.size: long
 MemoryNote.on: boolean
 MemoryNote.outdated: boolean
 MemoryNote.text: String
+Message.analysis: boolean
 Message.bb: BbTask
 Message.by: String
 Message.teamId: String

@@ -103,6 +103,14 @@ An answer goes to the program as events: `text`, `think`, `step`, `edited`, `usa
 
 `LlmClient.request` snapshots input and schemas. `RequestBudget` checks the recipient and final fields, then charges each HTTP attempt or CLI launch before dispatch. Selected-text analysis has a single send and no tools. In a bounded agent run `ToolBatch` checks the whole reply against the offered schemas before `ToolCalls` can invoke the existing access checks. Only independent reads can share a batch. Regular chat keeps its provider extensions and ordered edits. Both paths reject a model override, an incomplete group or a repeated call ID within the operation.
 
+### One-model file analysis
+
+The composer opens an optional `AnalysisSession`. It snapshots the chat, workspace, selected connection, credential revision, permission policy, draft and attachment stamps. `AnalysisSource` binds the approved representation to a pinned `SourceRef` and `MaterialRoute.Selection`. The local preview reads the saved version. It refuses dirty editor buffers, excluded paths and broader ranges. Prepared data has no access to commands or the agent toolbox. The ordinary send queue and model history are independent.
+
+`OneModel` measures the serialized UTF-8 body or CLI input and estimates the context including the output reserve. `AnalysisWindow` also provides an offline calculation for versioned code fragments. A planned `RequestBudget` disables transport retries. On an explicit Tools declaration, `AnalysisInput` accepts only selected text IDs and batches the corresponding read receipts. Only a preapproved Auto fallback on a definitive unsupported-parameter error may switch to direct text. A new selection requires a new preview. CLI runs require process permission and explicit confirmation. Strict network budgets block CLI.
+
+Only the question, local status, addresses, reported usage and a user-approved summary enter display history. The optional `Message.analysis` flag defaults to false. It keeps these pairs out of normal retries, handoff to another provider, task progress and decision stamps. Answer coverage remains unknown.
+
 ## Reading attachments
 
 `MessageDraft` keeps a metadata stamp. Only an explicit preview opens the selected small text locally. At send time `AttachedFiles` passes a chat-specific `SourceRef.Link` separately from the display name in `Question`. `AgentEngine` checks policy before binding. The lead's `ToolContext` owns a transient `ReadSession`. bb receives an explicit list of selected copies instead of enumerating the chat folder.

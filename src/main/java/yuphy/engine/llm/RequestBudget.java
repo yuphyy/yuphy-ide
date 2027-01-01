@@ -51,15 +51,22 @@ public final class RequestBudget {
     private final ProviderProfile profile;
     private final BooleanSupplier current;
     private final RequestBudget parent;
+    final boolean planned;
     private final int limit;
     private final long maxBytes;
-    private int httpAttempts, launches;
-    private long bytes;
+    private volatile int httpAttempts, launches;
+    private volatile long bytes;
     private long continuationBytes;
 
     public RequestBudget(
             ProviderProfile profile, int limit, long maxBytes, BooleanSupplier current) {
-        this(profile, limit, maxBytes, current, null);
+        this(profile, limit, maxBytes, current, null, false);
+    }
+
+    /** Only the plan can authorize a further transmission, even after an explicit refusal. */
+    public static RequestBudget planned(
+            ProviderProfile profile, int limit, long bytes, BooleanSupplier current) {
+        return new RequestBudget(profile, limit, bytes, current, null, true);
     }
 
     private RequestBudget(
@@ -67,7 +74,9 @@ public final class RequestBudget {
             int limit,
             long maxBytes,
             BooleanSupplier current,
-            RequestBudget parent) {
+            RequestBudget parent,
+            boolean planned) {
+        this.planned = planned;
         this.parent = parent;
         if (limit < 1 || maxBytes < 1 || current == null || profile == null)
             throw new IllegalArgumentException();
@@ -79,7 +88,7 @@ public final class RequestBudget {
 
     /** A one-time data grant also consumes its enclosing operation's quota. */
     public RequestBudget oneShot(BooleanSupplier stillAllowed) {
-        return new RequestBudget(profile, 1, Long.MAX_VALUE, stillAllowed, this);
+        return new RequestBudget(profile, 1, Long.MAX_VALUE, stillAllowed, this, planned);
     }
 
     public boolean canOfferTools() {
@@ -108,15 +117,15 @@ public final class RequestBudget {
         return limit - httpAttempts - launches;
     }
 
-    public synchronized int httpAttempts() {
+    public int httpAttempts() {
         return httpAttempts;
     }
 
-    public synchronized int launches() {
+    public int launches() {
         return launches;
     }
 
-    public synchronized long bytes() {
+    public long bytes() {
         return bytes;
     }
 

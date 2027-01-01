@@ -29,6 +29,22 @@ final class Usage {
         return this;
     }
 
+    Long reported() {
+        return reported ? total : null;
+    }
+
+    boolean partial() {
+        return partial;
+    }
+
+    int input() {
+        return input;
+    }
+
+    int output() {
+        return output;
+    }
+
     /** Not every provider tells the numbers. */
     void show(Progress progress, int team) {
         if (!reported) return;

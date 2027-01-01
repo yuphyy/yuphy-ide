@@ -12,6 +12,10 @@ import yuphy.engine.llm.Provider
  * connection to the same address.
  */
 class ProviderKeys(private val keys: KeyStore) {
+    private val changes = java.util.concurrent.atomic.AtomicLong()
+    internal val revision
+        get() = changes.get()
+
     /** @param all connections of the settings */
     fun keyFor(connection: Connection, all: List<Connection>): String {
         val address = address(connection) ?: return ""
@@ -24,7 +28,13 @@ class ProviderKeys(private val keys: KeyStore) {
     /** False when the protected storage did not work. */
     fun setKey(connection: Connection, key: String): Boolean {
         val name = name(address(connection) ?: return true, connection.id)
-        return keys.get(name) == key || keys.set(name, key)
+        if (keys.get(name) == key) return true
+        changes.incrementAndGet()
+        return try {
+            keys.set(name, key)
+        } finally {
+            changes.incrementAndGet()
+        }
     }
 
     private fun address(connection: Connection): String? {

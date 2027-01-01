@@ -46,11 +46,16 @@ class Message {
     var settings = false
     var stopped = false
     var done = false
+    /** A preview cannot be replayed through the agent or the ordinary retry queue. */
+    var analysis = false
     /** The work of bb, when it has answered. */
     @SerializedName("bb") var bbTask: BbTask? = null
 
     val byAgent: Boolean
         get() = role == ASSISTANT
+
+    val workReply
+        get() = byAgent && !analysis
 
     val worked
         get() = parts.any { it.type == "step" || it.type == "guidance" }

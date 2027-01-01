@@ -46,7 +46,7 @@ final class CodexCli {
         cancel.check();
         if (launcher == null) throw unavailable();
         List<String> command = command(ep);
-        String prompt = CodexProtocol.prompt(messages, tools);
+        String prompt = CodexProtocol.prompt(messages, tools, budget != null && budget.planned);
         return inFolder(dir -> {
             Files.writeString(dir.resolve(SCHEMA_FILE), CodexProtocol.SCHEMA);
             Output out =

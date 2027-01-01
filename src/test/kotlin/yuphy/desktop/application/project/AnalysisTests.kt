@@ -1,0 +1,171 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.desktop.application.project
+
+import com.google.gson.Gson
+import java.nio.file.Files
+import yuphy.desktop.domain.chat.AnswerPart
+import yuphy.desktop.domain.chat.Chat
+import yuphy.desktop.domain.chat.Message
+import yuphy.desktop.domain.chat.missedMessages
+import yuphy.desktop.testing.*
+import yuphy.engine.llm.MaterialRoute.Mode
+import yuphy.engine.testing.FakeProvider
+
+private fun withAnalysis(run: (Bench) -> Unit) {
+    FakeProvider(0).use { provider ->
+        val bench = Bench(provider)
+        try {
+            run(bench)
+        } finally {
+            bench.close()
+        }
+    }
+}
+
+private fun Bench.preview(choice: AnalysisChoice = AnalysisChoice()) {
+    onUi {
+        ws.analysis.open(choice)
+        ws.analysis.prepare()
+    }
+    waitFor("preview") { !ws.analysis.busy }
+}
+
+internal fun analysisTests() {
+    test("analysis: local preview, one approved range and no hidden history or automatic replay") {
+        withAnalysis { b ->
+            val w = b.ws
+            val action = w.analysis
+            val file =
+                Files.writeString(
+                    b.dir.resolve("Report с пробелом.txt"),
+                    "hidden head\npermitted sample\nhidden tail",
+                )
+            onUi {
+                w.draft.replace("Read the selection")
+                w.draft.attach(listOf(file), 2, 2)
+            }
+            b.preview(AnalysisChoice(mode = Mode.AUTO, once = true))
+            onUi {
+                yes(action.plan != null, action.problem)
+                same(Mode.HYBRID, action.evidence.single().source?.mode())
+                same(0, b.provider.requests.size)
+                b.provider.then(FakeProvider.text("proposed answer"))
+                action.send()
+                action.send()
+            }
+            waitFor("analysis") { !action.busy }
+            onUi {
+                same("proposed answer", action.result)
+                same(1, b.provider.requests.size)
+                val body = b.provider.last().toString()
+                yes("permitted sample" in body && "hidden" !in body && "tools" !in body)
+                val chat = checkNotNull(w.chat)
+                val history = Gson().toJson(chat)
+                yes("permitted sample" !in history && "proposed answer" !in history)
+                yes(chat.messages.all { it.analysis })
+                action.keep("safe summary")
+                yes("safe summary" in b.last.plain)
+                same("", missedMessages(chat.messages, 0) { false })
+                same(TaskStatus.READY, taskStatus(chat, false, false, null))
+                w.answers.retry()
+                same(1, b.provider.requests.size)
+                same(2, chat.messages.size)
+            }
+        }
+    }
+    test("SM-07: user, project selection, key and file changes invalidate the approval") {
+        withAnalysis { b ->
+            val w = b.ws
+            val file = Files.writeString(b.dir.resolve("report.txt"), "text")
+            onUi {
+                w.draft.replace("Check")
+                w.draft.attach(listOf(file))
+            }
+            for (index in 0..3) {
+                b.preview()
+                onUi {
+                    val a = w.analysis
+                    yes(a.plan != null, a.problem)
+                    when (index) {
+                        0 ->
+                            b.services.providerKeys.setKey(
+                                w.selection.connection,
+                                "different-test-key",
+                            )
+                        1 -> w.draft.replace("new question")
+                        2 -> w.openChat(null)
+                        else -> Files.writeString(file, "changed content")
+                    }
+                    a.send()
+                }
+                waitFor("refusal") { !w.analysis.busy }
+                same(0, b.provider.requests.size)
+            }
+        }
+    }
+    test("analysis: partial data needs separate consent and excluded content stays local") {
+        withAnalysis { b ->
+            val w = b.ws
+            val ignored = Files.writeString(b.dir.resolve("hidden.txt"), "forbidden")
+            Files.writeString(b.dir.resolve(".gitignore"), "hidden.txt\n")
+            val other = Files.writeString(b.dir.resolve("public.txt"), "permitted")
+            onUi {
+                w.draft.replace("What changed?")
+                w.draft.attach(listOf(other, ignored))
+            }
+            b.preview()
+            onUi {
+                yes(w.analysis.partial)
+                w.analysis.send()
+                yes(!w.analysis.busy)
+                b.provider.then(FakeProvider.error(429, "try later"))
+                w.analysis.send(confirmedPartial = true)
+            }
+            waitFor("rate limit") { !w.analysis.busy }
+            same(1, b.provider.requests.size)
+            yes("forbidden" !in b.provider.last().toString())
+            onUi {
+                yes("429" in w.analysis.problem)
+                yes(b.last.error != null)
+                same(2, w.draft.files.size)
+            }
+        }
+    }
+    test("analysis: read-only notes never replace the last worker or change the decision stamp") {
+        val chat = Chat()
+        val work =
+            Message().apply {
+                role = Message.ASSISTANT
+                done = true
+                parts.add(
+                    AnswerPart().apply {
+                        type = "step"
+                        tool = "Bash"
+                        state = "error"
+                        exitCode = 3
+                    }
+                )
+            }
+        chat.messages.add(work)
+        val before = taskFacts(chat, false, false)
+        same(TaskStatus.FAILED, before.progress.status)
+        chat.messages.add(
+            Message().apply {
+                role = Message.USER
+                analysis = true
+            }
+        )
+        chat.messages.add(
+            Message().apply {
+                role = Message.ASSISTANT
+                done = true
+                analysis = true
+            }
+        )
+        val after = taskFacts(chat, false, false)
+        same(before.progress, after.progress)
+        same(before.failed, after.failed)
+        same(before.succeeded, after.succeeded)
+        same(before.unfinished, after.unfinished)
+    }
+}

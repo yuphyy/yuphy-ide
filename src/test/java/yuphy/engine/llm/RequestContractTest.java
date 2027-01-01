@@ -17,6 +17,41 @@ public final class RequestContractTest {
 
     public static void run() {
         test(
+                "CLI: a planned text-only request has the exact UTF-8 size and no tool"
+                        + " instructions",
+                () -> {
+                    var ep =
+                            new Endpoint(
+                                    Provider.CODEX, "", "default", "", 0, "", new JsonObject());
+                    var body = List.of(ChatMessage.of("user", "a".repeat(8190) + "🪁 материал"));
+                    String planned = CodexProtocol.prompt(body, null, true);
+                    hasNot(planned, "available IDE tool");
+                    hasNot(planned, "\"tools\"");
+                    same(
+                            LlmClient.preparedBytes(ep, body, null, true),
+                            (long)
+                                    planned.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                                            .length);
+                    has(CodexProtocol.prompt(body, null), "available IDE tool");
+                });
+
+        test(
+                "analysis: a refused field cannot silently change the approved stream",
+                () -> {
+                    try (Lab lab = new Lab()) {
+                        var endpoint = endpoint(lab);
+                        var budget =
+                                RequestBudget.planned(
+                                        ProviderProfile.describe(lab.host.config, endpoint),
+                                        3,
+                                        100000,
+                                        () -> true);
+                        lab.api.then(error(400, "unsupported stream_options"), text("unexpected"));
+                        stopped(lab, endpoint, budget);
+                        same(lab.api.requests.size(), 1);
+                    }
+                });
+        test(
                 "analysis: reject model replacement before sending any material",
                 () -> {
                     try (Lab lab = new Lab()) {

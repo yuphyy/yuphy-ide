@@ -99,13 +99,20 @@ public final class LlmClient {
     /** Size of the initial UTF-8 body or CLI stdin. Adaptations are counted when sent. */
     public static long preparedBytes(Endpoint endpoint, List<JsonObject> messages, JsonArray tools)
             throws LlmException {
+        return preparedBytes(endpoint, messages, tools, false);
+    }
+
+    public static long preparedBytes(
+            Endpoint endpoint, List<JsonObject> messages, JsonArray tools, boolean planned)
+            throws LlmException {
         RequestBudget.verifyOptions(endpoint);
-        String content =
-                Provider.CODEX.equals(endpoint.baseUrl())
-                        ? CodexProtocol.prompt(messages, tools)
-                        : Json.GSON.toJson(
-                                ChatRequest.body(endpoint, new ProviderQuirks(), messages, tools));
-        return content.getBytes(StandardCharsets.UTF_8).length;
+        var size = new PayloadSize();
+        if (Provider.CODEX.equals(endpoint.baseUrl()))
+            CodexProtocol.appendPrompt(messages, tools, size, planned);
+        else
+            Json.GSON.toJson(
+                    ChatRequest.body(endpoint, new ProviderQuirks(), messages, tools), size);
+        return size.bytes();
     }
 
     /** Snapshot queued data before a retry can observe a different tool list or configuration. */
@@ -151,10 +158,23 @@ public final class LlmClient {
         int failures = 0, adaptations = 0;
         while (true) {
             cancel.check();
-            AnswerAssembler answer = new AnswerAssembler(listener);
+            AnswerAssembler answer =
+                    new AnswerAssembler(listener, budget != null && budget.planned);
             try {
                 return once(endpoint, quirks, messages, tools, answer, cancel, budget);
             } catch (Refused r) {
+                if (budget != null && budget.planned) {
+                    if (r.request.has("tools")
+                            && Json.uniqueObject(r.answer)
+                            && Json.parse(r.answer).size() == 1
+                            && Json.parse(r.answer).get("error") instanceof JsonObject error
+                            && java.util.Set.of("message", "type", "code", "param")
+                                    .containsAll(error.keySet())
+                            && "tools".equals(Json.text(error, "param"))
+                            && "unsupported_parameter".equals(Json.text(error, "code")))
+                        r.error.refusedToolsField = true;
+                    throw r.error;
+                }
                 if (answer.shown()) listener.restart();
                 if (budget != null
                         && budget.remaining() <= (tools == null || tools.isEmpty() ? 0 : 1))
@@ -164,6 +184,7 @@ public final class LlmClient {
                     throw r.error;
             } catch (LlmException e) {
                 cancel.check();
+                if (budget != null && budget.planned) throw e;
                 if (answer.shown()) listener.restart();
                 int limit =
                         e.kind() == LlmException.Kind.NETWORK ? MAX_NETWORK_ATTEMPTS : MAX_ATTEMPTS;

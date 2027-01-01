@@ -75,6 +75,7 @@ fun Root(app: App, windowTheme: @Composable (Palette) -> Unit) {
                 }
                 ProjectFileHint(app.fileDrag)
                 if (w != null) RequestEditor(app, w)
+                if (w != null) yuphy.desktop.ui.chat.AnalysisDialog(app, w)
                 if (app.searchShown && w != null) SearchWindow(app, w)
                 if (w != null && !w.talk) {
                     BranchWatch(app, w)
@@ -108,6 +109,16 @@ fun globalKey(app: App, e: KeyEvent): Boolean {
         }
     }
     val command = if (MAC) e.isMetaPressed else e.isCtrlPressed
+    app.workspace
+        ?.analysis
+        ?.takeIf { it.session != null && app.settingsPage == null }
+        ?.let {
+            if (e.key == Key.Escape) {
+                if (it.busy) it.stop() else it.close()
+                return true
+            }
+            return command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)
+        }
     if (app.newProjectShown) return command && e.key !in listOf(Key.C, Key.V, Key.X, Key.A, Key.Z)
     app.workspace
         ?.taskPages
