@@ -22,6 +22,10 @@ abstract class XmlScanner {
 
     void text(String letters) throws IOException {}
 
+    void characters(XMLStreamReader reader) throws IOException {
+        text(reader.getText());
+    }
+
     /** Nothing more is needed. */
     boolean enough() {
         return false;
@@ -55,7 +59,7 @@ abstract class XmlScanner {
             case XMLStreamConstants.CHARACTERS,
                     XMLStreamConstants.SPACE,
                     XMLStreamConstants.CDATA ->
-                    text(r.getText());
+                    characters(r);
             default -> {}
         }
     }

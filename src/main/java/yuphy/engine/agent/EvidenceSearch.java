@@ -24,6 +24,7 @@ final class EvidenceSearch {
     private final int quota, offset;
     private final List<String> terms;
     private final Pattern exact;
+    private final java.util.regex.Matcher clauses = CLAUSE.matcher("");
 
     private record Row(
             int number,
@@ -76,15 +77,12 @@ final class EvidenceSearch {
         return quoted.find() ? quoted.group(1) : "";
     }
 
-    static String clause(String text) {
-        var match = CLAUSE.matcher(text);
-        return match.find() ? match.group(1) : "";
-    }
+    private static final String[] EXCEPTIONS =
+            Lang.both("except|unless|however", "исключен|кроме|однако").split("[|\u0001]");
 
-    static boolean exception(String text) {
-        return Lang.contains(Lang.both("except", "исключен"), text)
-                || Lang.contains(Lang.both("unless", "кроме"), text)
-                || Lang.contains(Lang.both("however", "однако"), text);
+    private static boolean exception(String text) {
+        for (String term : EXCEPTIONS) if (text.contains(term)) return true;
+        return false;
     }
 
     private int rank(String lower, String clause) {
@@ -121,52 +119,49 @@ final class EvidenceSearch {
             pending = null;
         }
         address = reference;
-        accept(text, cancel, preferred ? 100 : 0);
+        acceptLine(text, cancel, preferred ? 100 : 0);
     }
 
     private void accept(String raw, Cancel cancel) {
-        accept(raw, cancel, 0);
+        var lines = raw.lines().iterator();
+        while (lines.hasNext()) acceptLine(lines.next(), cancel, 0);
     }
 
-    private void accept(String raw, Cancel cancel, int preference) {
-        var lines = raw.lines().iterator();
-        while (lines.hasNext()) {
-            cancel.check();
-            String value = lines.next();
-            line++;
-            if (address.startsWith("p. ") && !AnalysisIntent.hasEvidence(value)) continue;
-            if (value.isBlank()) continue;
-            available++;
-            String lower = value.toLowerCase(Locale.ROOT);
-            String clause = clause(value);
-            var row =
-                    new Row(
-                            line,
-                            address,
-                            value,
-                            clause,
-                            preference + rank(lower, clause),
-                            exception(lower));
-            if (row.exception
-                    && (summary
-                            || target.isEmpty()
-                            || row.score > 0
-                            || previous != null && previous.score >= 1000)) {
-                countExceptions++;
-                if (exceptions.size() < 12) exceptions.add(row);
-            }
-            if (pending != null) pending.next = row;
-            pending = null;
-            int cap = summary ? 48 : 3;
-            if (hits.size() < cap || row.score > hits.getLast().row.score) {
-                pending = new Hit(previous, row);
-                int insert = hits.size();
-                while (insert > 0 && row.score > hits.get(insert - 1).row.score) insert--;
-                hits.add(insert, pending);
-                if (hits.size() > cap) hits.removeLast();
-            }
-            previous = row;
+    private void acceptLine(String value, Cancel cancel, int preference) {
+        cancel.check();
+        line++;
+        if (address.startsWith("p. ") && !AnalysisIntent.hasEvidence(value)) return;
+        if (value.isBlank()) return;
+        available++;
+        String lower = value.toLowerCase(Locale.ROOT);
+        String clause = clauses.reset(value).find() ? clauses.group(1) : "";
+        var row =
+                new Row(
+                        line,
+                        address,
+                        value,
+                        clause,
+                        preference + rank(lower, clause),
+                        exception(lower));
+        if (row.exception
+                && (summary
+                        || target.isEmpty()
+                        || row.score > 0
+                        || previous != null && previous.score >= 1000)) {
+            countExceptions++;
+            if (exceptions.size() < 12) exceptions.add(row);
         }
+        if (pending != null) pending.next = row;
+        pending = null;
+        int cap = summary ? 48 : 3;
+        if (hits.size() < cap || row.score > hits.getLast().row.score) {
+            pending = new Hit(previous, row);
+            int insert = hits.size();
+            while (insert > 0 && row.score > hits.get(insert - 1).row.score) insert--;
+            hits.add(insert, pending);
+            if (hits.size() > cap) hits.removeLast();
+        }
+        previous = row;
     }
 
     Selection finish(boolean incomplete) throws IOException {

@@ -25,6 +25,8 @@ import javax.imageio.stream.MemoryCacheImageOutputStream;
 /** Use the same evidence ranking and disclosure budget as line and PDF excerpts. */
 final class OfficeAnalysis {
     private final StringBuilder text = new StringBuilder();
+    private final java.util.regex.Matcher control =
+            java.util.regex.Pattern.compile("\\p{Cntrl}").matcher("");
     private final EvidenceSearch search;
     private final Cancel cancel;
     private final long limit;
@@ -196,7 +198,7 @@ final class OfficeAnalysis {
         boolean boundary = previous != group;
         if (boundary) heading = "";
         previous = group;
-        String value = block.value().replaceAll("\\p{Cntrl}", " ");
+        String value = control.reset(block.value()).replaceAll(" ");
         if (block.heading() && !slide)
             heading = " «" + value.substring(0, Math.min(80, value.length())) + "»";
         String address =

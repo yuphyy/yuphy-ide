@@ -216,6 +216,31 @@ public final class OfficeAnalysisTest {
 
     public static void run() {
         test(
+                "An English paragraph reference is text, an actual graph requires visual evidence",
+                () -> {
+                    try (var t = new Trial(false)) {
+                        Path path = t.lab.base.resolve(FILE);
+                        sample(path);
+                        String question = "What does paragraph #2 say?";
+                        var file =
+                                AnalysisSource.prepare(
+                                        t.lab.base,
+                                        path,
+                                        t.owner,
+                                        t.profile,
+                                        Mode.ASSISTED,
+                                        question,
+                                        0,
+                                        0,
+                                        () -> true,
+                                        t.lab.cancel);
+                        has(file.preview(), "Orchid");
+                        check(!AnalysisIntent.of(question).visual(), "paragraph");
+                        check(AnalysisIntent.of("Show the graph in paragraph 2").visual(), "graph");
+                        check(AnalysisIntent.of("Check the graphics").visual(), "graphics");
+                    }
+                });
+        test(
                 "D2: find the cell after 10000 paragraphs, including split runs and a section"
                         + " break",
                 () -> {

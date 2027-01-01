@@ -73,8 +73,9 @@ final class MarkupText extends XmlScanner {
     }
 
     @Override
-    void text(String s) throws IOException {
-        if (letters) out.append(s);
+    void characters(XMLStreamReader reader) throws IOException {
+        if (letters)
+            out.append(reader.getTextCharacters(), reader.getTextStart(), reader.getTextLength());
         if (excerpt != null && out.length() > 65536) throw new IOException();
     }
 
