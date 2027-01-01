@@ -2,6 +2,7 @@
 package yuphy.engine;
 
 import yuphy.engine.agent.AgentTest;
+import yuphy.engine.agent.AnalysisTest;
 import yuphy.engine.agent.CommandRoundTest;
 import yuphy.engine.agent.FailureTest;
 import yuphy.engine.agent.MemoryTest;
@@ -48,6 +49,7 @@ public final class EngineTests {
         LlmClientTest.run();
         MaterialRouteTest.run();
         RequestContractTest.run();
+        AnalysisTest.run();
         CodexCatalogTest.run();
         CodexErrorsTest.run();
         EffortsTest.run();

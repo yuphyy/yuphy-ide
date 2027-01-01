@@ -137,7 +137,7 @@ internal class PullWorkspace(private val app: AppServices, base: Path, cancel: C
     }
 
     fun job(row: TaskRow): PullJob {
-        val answer = row.saved?.messages?.lastOrNull { it.byAgent }
+        val answer = row.saved?.messages?.lastOrNull { it.workReply }
         val agent =
             answer
                 ?.roster

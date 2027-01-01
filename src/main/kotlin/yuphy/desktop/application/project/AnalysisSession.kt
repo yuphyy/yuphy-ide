@@ -1,0 +1,317 @@
+// Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
+package yuphy.desktop.application.project
+
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import yuphy.desktop.application.FolderRules
+import yuphy.desktop.application.chat.Conversations
+import yuphy.desktop.application.chat.TaskProvider
+import yuphy.desktop.application.chat.taskProblem
+import yuphy.desktop.application.editor.Tab
+import yuphy.desktop.application.git.TaskTrees
+import yuphy.desktop.common.tr
+import yuphy.desktop.domain.chat.Attachment
+import yuphy.engine.agent.AnalysisSource
+import yuphy.engine.agent.OneModel
+import yuphy.engine.api.Access
+import yuphy.engine.api.CapabilityPolicy
+import yuphy.engine.common.Cancel
+import yuphy.engine.common.Secrecy
+import yuphy.engine.file.TaskFiles
+import yuphy.engine.llm.*
+import yuphy.engine.material.SourceRef
+
+internal data class AnalysisChoice(
+    val mode: MaterialRoute.Mode = MaterialRoute.Mode.ASSISTED,
+    val ranges: Map<Int, String> = emptyMap(),
+    val attempts: String = "",
+    val tools: Boolean = false,
+    val fallback: Boolean = false,
+    val once: Boolean = false,
+    val strict: Boolean = true,
+    val json: Boolean = false,
+)
+
+internal class AnalysisItem(
+    val name: String,
+    val source: AnalysisSource? = null,
+    val error: String = "",
+)
+
+/** UI snapshots carry neither credentials nor access to the agent's tools. */
+internal class AnalysisSession(private val w: Workspace, val choice: AnalysisChoice) {
+    private val scope = w.scope
+    private val app = w.services
+    private val settings = app.settings.value
+    private val credentials = app.providerKeys.revision
+    private val connection = w.selection.connection
+    private val model = w.selection.modelId
+    private val selected = w.selection.now
+    private val chat = w.chat
+    val id = chat?.id ?: Conversations.newId()
+    private val access = w.selection.access
+    private val config = settings.config(connection.copy(model = model))
+    private val policy = CapabilityPolicy.current(app, w.project)
+    private val files = w.draft.files.toList()
+    private val draft = w.draft.text
+    private val owner = SourceRef.Owner(w.project.key(), id, "analysis", connection.id)
+    private val revision = chat?.messages?.size
+    val question = Secrecy.mask(draft.trim())
+    val cancel = Cancel()
+    val cli = connection.codex
+    val recipient =
+        (if (cli) "Codex CLI" else connection.host.substringAfterLast('@').substringBefore('?')) +
+            " · " +
+            model
+    @Volatile
+    var savedQuestion = question
+        private set
+
+    private var keyRevision: String? = null
+    private var accepted = listOf<Attachment>()
+
+    fun current() =
+        !cancel.isCancelled &&
+            !scope.disposed &&
+            w.chat === chat &&
+            revision == chat?.messages?.size &&
+            w.selection.now == selected &&
+            w.selection.access == access &&
+            !w.selection.fullOnce &&
+            app.providerKeys.revision == credentials &&
+            app.settings.value == settings &&
+            w.draft.files == files &&
+            w.draft.text == draft &&
+            w.selection.bb == null &&
+            !w.answers.busy &&
+            w.answers.queue.isEmpty() &&
+            w.editor.tabs.filterIsInstance<Tab.OpenFile>().none { tab ->
+                files.any { it.path == tab.file } && tab.draft?.dirty == true
+            }
+
+    fun problem(): String? {
+        if (
+            w.selection.bb != null ||
+                !connection.ready ||
+                selected.model.isNotEmpty() && selected.model != model ||
+                chat?.connection?.let { it.isNotBlank() && it != connection.id } == true
+        )
+            return tr(
+                "Select a configured model in this chat first.",
+                "Сначала выберите настроенную модель в этом чате.",
+            )
+        if (w.selection.fullOnce)
+            return tr(
+                "Turn off one-time full access first.",
+                "Сначала снимите разовый полный доступ.",
+            )
+        if (!current())
+            return tr(
+                "Finish the current request and save any selected edits.",
+                "Завершите текущий запрос и сохраните правки выбранных файлов.",
+            )
+        if (chat != null)
+            scope.taskProblem(chat, false)?.let {
+                return it
+            }
+        if (
+            policy.decide(Access.READ, CapabilityPolicy.Effect.READ_SELECTED) !=
+                CapabilityPolicy.Decision.ALLOW
+        )
+            return policy.reason()
+        if (
+            cli &&
+                policy.decide(
+                    Access.of(access) ?: config.access(),
+                    CapabilityPolicy.Effect.PROCESS,
+                ) == CapabilityPolicy.Decision.DENY
+        )
+            return tr(
+                "CLI requires permission to run a process. Choose an HTTP model or review access.",
+                "CLI требует разрешения на запуск процесса. Выберите HTTP-модель или проверьте доступ.",
+            )
+        return null
+    }
+
+    private fun endpoint(key: String = "") =
+        EndpointFactory.create(
+            config,
+            key,
+            model,
+            EndpointFactory.reasoning(config, model, selected.effort, config.effort()),
+        )
+
+    private fun profile(endpoint: Endpoint): ProviderProfile {
+        val profile = ProviderProfile.describe(config, endpoint)
+        if (!choice.tools || cli) return profile
+        val declared =
+            ProviderProfile.Evidence(
+                ProviderProfile.Support.YES,
+                ProviderProfile.Support.YES,
+                ProviderProfile.Source.SETTINGS,
+                profile.identity().adapterVersion(),
+            )
+        return ProviderProfile(
+            profile.identity(),
+            profile.contextTokens(),
+            profile.outputTokens(),
+            profile.features() + (ProviderProfile.Feature.TOOLS to declared),
+        )
+    }
+
+    private fun bound() {
+        cancel.check()
+        if (scope.taskId != null)
+            TaskProvider(app)
+                .verify(scope, id, connection.id + "/" + model, "alone", guard = PlanGuard(app))
+    }
+
+    private fun allowed(file: Attachment): Boolean {
+        if (file.folder || file.stamp == null || !alive()) return false
+        val path = file.path
+        if (!path.startsWith(scope.base)) return scope.taskId == null
+        if (!TaskFiles.safe(scope.base, path)) return false
+        if (scope.taskId == null) return FolderRules(scope.base).accept(path)
+        return TaskTrees(app, cancel)
+            .result(
+                scope.base,
+                "check-ignore",
+                "--no-index",
+                "--",
+                scope.base.relativize(path).toString(),
+            )
+            .code() == 1
+    }
+
+    private fun alive() =
+        !scope.disposed &&
+            !cancel.isCancelled &&
+            app.providerKeys.revision == credentials &&
+            settings == app.settings.value
+
+    private fun unchanged(): Boolean {
+        if (!alive() || CapabilityPolicy.current(app, w.project) != policy) return false
+        return runCatching {
+                bound()
+                if (!accepted.all(::allowed)) return false
+                keyRevision?.let { if (it != ProviderProfile.revision(key())) return false }
+                val ok = CompletableFuture<Boolean>()
+                scope.ui { ok.complete(current()) }
+                ok.get(5, TimeUnit.SECONDS)
+            }
+            .getOrDefault(false)
+    }
+
+    private fun key(): String {
+        val selected = app.connection(connection.id, model)
+        check(config == selected.config())
+        return if (cli) "" else selected.key().get()
+    }
+
+    fun keyed(): Endpoint {
+        check(unchanged())
+        val key = key()
+        savedQuestion = Secrecy.mask(question, key)
+        keyRevision = ProviderProfile.revision(key)
+        return endpoint(key)
+    }
+
+    private fun range(index: Int, file: Attachment): Pair<Int, Int>? {
+        val text = choice.ranges[index]?.trim().orEmpty()
+        if (text.isEmpty()) return file.from to file.to
+        val start = text.substringBefore('-').toIntOrNull() ?: return null
+        val end = text.substringAfter('-').toIntOrNull() ?: return null
+        if (start < 1 || start > end || file.from > 0 && (start < file.from || end > file.to))
+            return null
+        return start to end
+    }
+
+    fun prepare(report: (List<AnalysisItem>) -> Unit): OneModel {
+        val endpoint = endpoint()
+        RequestBudget.verifyOptions(endpoint)
+        val profile = profile(endpoint)
+        val evidence = mutableListOf<AnalysisItem>()
+        val included = mutableListOf<Attachment>()
+        bound()
+        for ((index, file) in files.withIndex()) {
+            cancel.check()
+            val name = Secrecy.mask(file.shown)
+            val item =
+                try {
+                    val range = range(index, file)
+                    when {
+                        range == null ->
+                            AnalysisItem(
+                                name,
+                                error = tr("Check the range.", "Проверьте диапазон."),
+                            )
+                        !allowed(file) ->
+                            AnalysisItem(
+                                name,
+                                error =
+                                    tr(
+                                        "File unavailable or excluded.",
+                                        "Файл недоступен или исключён.",
+                                    ),
+                            )
+                        else -> {
+                            val source =
+                                AnalysisSource.prepare(
+                                    scope.base,
+                                    file.path,
+                                    owner,
+                                    profile,
+                                    choice.mode,
+                                    question,
+                                    range.first,
+                                    range.second,
+                                    ::alive,
+                                    cancel,
+                                    file.stamp,
+                                )
+                            included.add(file)
+                            AnalysisItem(name, source)
+                        }
+                    }
+                } catch (e: java.io.IOException) {
+                    AnalysisItem(
+                        name,
+                        error =
+                            if (e is java.nio.file.FileSystemException)
+                                tr(
+                                    "File changed or access denied.",
+                                    "Файл изменён или доступ запрещён.",
+                                )
+                            else Secrecy.mask(e.message.orEmpty()).take(180),
+                    )
+                }
+            evidence.add(item)
+            report(evidence.toList())
+        }
+        accepted = included
+        val limit =
+            choice.attempts.trim().let {
+                if (it.isEmpty()) 0 else it.toIntOrNull()?.takeIf { n -> n > 0 } ?: -1
+            }
+        val options =
+            OneModel.Options(
+                choice.mode,
+                config.maxSteps(),
+                limit,
+                choice.tools,
+                choice.fallback,
+                choice.once,
+                choice.strict,
+                choice.json,
+            )
+        return OneModel(
+            profile,
+            endpoint,
+            evidence.mapNotNull { it.source },
+            question,
+            options,
+            ::unchanged,
+            cancel,
+        )
+    }
+}

@@ -72,6 +72,7 @@ class Workspace(
     // conversations
     val conversations = Conversations(scope)
     internal val chatExport = ChatExport(scope)
+    internal val analysis = AttachmentAnalysis(this)
     internal val taskPages = TaskPagePanel(this)
     val selection =
         ModelSelection(scope, conversations) {
@@ -143,6 +144,7 @@ class Workspace(
         session.save()
         pulls.stop()
         taskPages.close()
+        analysis.close()
         answers.dispose()
         console.stop()
         console.clear()
@@ -256,6 +258,7 @@ class Workspace(
     fun openChat(chat: Chat?) {
         if (scope.taskId != null && chat !== conversations.current) return fixedChat()
         if (chat !== conversations.current && answers.editing != null) answers.cancelEdit()
+        analysis.close()
         selection.takeGrant()
         draft.switchChat(conversations.current?.id, chat?.id)
         conversations.open(chat)
@@ -341,7 +344,7 @@ class Workspace(
 
     internal val teamAnswer: Message?
         get() {
-            val answers = chat?.messages?.filter { it.byAgent } ?: return null
+            val answers = chat?.messages?.filter { it.workReply } ?: return null
             answers
                 .lastOrNull()
                 ?.takeIf { !it.done }

@@ -55,7 +55,18 @@ fun Composer(app: App, w: Workspace, over: Boolean) {
                     .padding(start = 12.dp, end = 9.dp, top = 11.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (files.isNotEmpty()) WrapRow { for (a in files) AttachmentChip(w.draft, a) }
+                if (files.isNotEmpty())
+                    WrapRow {
+                        for (a in files) AttachmentChip(w.draft, a)
+                        yuphy.desktop.ui.kit.Action(
+                            tr("Analyze files", "Анализ вложений"),
+                            yuphy.desktop.ui.kit.Look.SOFT,
+                            small = true,
+                            enabled = !w.answers.busy,
+                        ) {
+                            w.analysis.open()
+                        }
+                    }
                 MessageField(
                     state,
                     keyboard,

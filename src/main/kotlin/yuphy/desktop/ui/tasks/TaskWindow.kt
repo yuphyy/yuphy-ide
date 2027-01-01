@@ -308,7 +308,7 @@ internal fun TaskCard(app: App, row: TaskRow, report: DependencyReport) {
             TaskMenu(board, job)
         }
         Label(Secrecy.mask(job.goal), lines = if (details) 30 else 2)
-        val answer = chat?.messages?.lastOrNull { it.byAgent }
+        val answer = chat?.messages?.lastOrNull { it.workReply }
         val bound = answer?.bbTask?.takeIf { it.worktree == job.id }
         val model =
             answer?.model?.ifBlank { answer.by }?.takeIf { it.isNotBlank() }

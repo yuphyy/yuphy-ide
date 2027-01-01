@@ -28,7 +28,8 @@ internal class TaskFacts(
 )
 
 internal fun taskFacts(chat: Chat?, busy: Boolean, waiting: Boolean): TaskFacts {
-    val commands = chat?.messages?.lastOrNull { it.byAgent }?.parts.orEmpty().filter { it.command }
+    val commands =
+        chat?.messages?.lastOrNull { it.workReply }?.parts.orEmpty().filter { it.command }
     val passed = commands.count { it.state == "ok" && it.exitCode == 0 && !it.timedOut }
     val failed = commands.count { it.failedCommand() }
     return TaskFacts(

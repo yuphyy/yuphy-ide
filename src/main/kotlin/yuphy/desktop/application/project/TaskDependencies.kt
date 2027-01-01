@@ -88,10 +88,14 @@ internal fun taskProgress(
     waiting: Boolean,
     problem: String? = null,
 ): TaskProgress {
-    val last = chat?.messages?.lastOrNull { it.byAgent }
+    val last = chat?.messages?.lastOrNull { it.workReply }
     return TaskProgress(
         taskStatus(chat, busy, waiting, problem),
-        ReplyStamp(chat?.messages?.size ?: 0, last?.started ?: 0, last?.took ?: 0),
+        ReplyStamp(
+            chat?.messages?.count { !it.analysis } ?: 0,
+            last?.started ?: 0,
+            last?.took ?: 0,
+        ),
         chat?.archived == true,
         problem != null,
     )

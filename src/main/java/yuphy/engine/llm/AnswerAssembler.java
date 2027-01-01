@@ -38,7 +38,14 @@ final class AnswerAssembler {
         JsonElement extra;
     }
 
+    private final boolean planned;
+
     AnswerAssembler(AnswerListener listener) {
+        this(listener, false);
+    }
+
+    AnswerAssembler(AnswerListener listener, boolean planned) {
+        this.planned = planned;
         this.listener = listener;
     }
 
@@ -183,6 +190,15 @@ final class AnswerAssembler {
                         && !part.id.equals(id)
                         && name != null
                         && !name.isEmpty();
+        // A complete replay is a second event for the plan ledger, not a JSON delta.
+        if (planned
+                && part != null
+                && id != null
+                && name != null
+                && !name.isEmpty()
+                && part.id.equals(id)
+                && !part.args.isEmpty()
+                && Json.uniqueObject(part.args.toString())) other = true;
         if (part == null || other) {
             part = new Part();
             part.index = index;

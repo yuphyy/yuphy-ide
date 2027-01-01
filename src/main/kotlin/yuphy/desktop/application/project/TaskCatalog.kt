@@ -52,7 +52,7 @@ internal fun taskStatus(
     waiting: Boolean,
     problem: String?,
 ): TaskStatus {
-    val last = chat?.messages?.lastOrNull { it.byAgent }
+    val last = chat?.messages?.lastOrNull { it.workReply }
     return when {
         waiting -> TaskStatus.WAITING
         busy -> TaskStatus.RUNNING

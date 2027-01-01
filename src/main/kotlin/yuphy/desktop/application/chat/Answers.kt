@@ -249,6 +249,8 @@ internal constructor(
         if (busy(chat) || n < 2) return
         val answer = chat.messages[n - 1]
         if (expected != null && answer !== expected) return
+        if (answer.analysis)
+            return scope.flash(tr("Preview files again.", "Обновите предпросмотр."))
         if (
             answer.bbTask != null &&
                 !goesOnInBb(answer) &&

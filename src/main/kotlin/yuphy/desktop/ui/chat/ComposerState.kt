@@ -44,6 +44,7 @@ internal class ComposerState(private val app: App, private val w: Workspace) {
         )
 
     fun submit(queueOnly: Boolean = false) {
+        if (w.analysis.session != null) return
         if (value.text.isBlank() && w.draft.files.isEmpty()) return
         if (!queueOnly && !w.selection.configured) {
             app.settingsPage = Page.MODEL
@@ -126,6 +127,7 @@ internal class ComposerState(private val app: App, private val w: Workspace) {
 
     /** Returns true when the key means something here. */
     fun onKey(e: KeyEvent): Boolean {
+        if (w.analysis.session != null) return true
         if (e.type != KeyEventType.KeyDown) return false
         val enter = e.key == Key.Enter || e.key == Key.NumPadEnter
         if (listed && onKeyInList(e, enter)) return true
