@@ -5,6 +5,7 @@ import yuphy.engine.common.Lang;
 import yuphy.engine.common.Secrecy;
 import yuphy.engine.document.Documents;
 import yuphy.engine.document.pdf.PdfDocuments;
+import yuphy.engine.document.pdf.PdfPass;
 import yuphy.engine.material.ReadRequest.Block;
 import yuphy.engine.material.ReadRequest.Cursor;
 import yuphy.engine.material.ReadRequest.Location;
@@ -42,6 +43,11 @@ final class ContentRows {
     }
 
     static void checkOriginal(ReadRequest request, boolean text) throws IOException {
+        if (Documents.extension(request.source().name()).equals("pdf")) {
+            if (text) throw SourceRef.denied();
+            PdfRead.checkOriginal(request);
+            return;
+        }
         if (!text) {
             // This is a text-secret check only. Binary containers require their own whole-file
             // decision.
@@ -139,12 +145,14 @@ final class ContentRows {
     void document() throws IOException {
         method = Documents.extension(source.name());
         if (method.equals("pdf")) {
-            unknown =
-                    !PdfDocuments.read(
-                            source.target(),
-                            request.range().page(),
-                            request.cancel(),
-                            this::section);
+            try (var reservation = new MaterialWork().reserve(PdfPass.SCRATCH)) {
+                unknown =
+                        !PdfDocuments.read(
+                                source.target(),
+                                request.range().page(),
+                                request.cancel(),
+                                this::section);
+            }
         } else {
             if (request.range().page() != 0) throw SourceRef.denied();
             String value = Documents.text(source.target(), source.name());
@@ -239,6 +247,17 @@ final class ContentRows {
         text.append(prefix).append(safe, offset, until);
         if (continued == 0) text.append('\n');
         bytes += count;
+    }
+
+    static int blockEnd(String text, int start) {
+        int end = start, left = BLOCK;
+        while (end < text.length()) {
+            int point = text.codePointAt(end);
+            left -= pointBytes(point);
+            if (left < 0) break;
+            end += Character.charCount(point);
+        }
+        return end;
     }
 
     private static int boundary(String text, int end) {

@@ -31,6 +31,43 @@ private fun Bench.preview(choice: AnalysisChoice = AnalysisChoice()) {
 }
 
 internal fun analysisTests() {
+    test("PDF analysis: preview only selected pages, jump locally and refuse a stale target") {
+        withAnalysis { b ->
+            val w = b.ws
+            val path = b.dir.resolve("Manual 1.pdf")
+            yuphy.engine.agent.PdfAnalysisTest.sample(path, 90)
+            onUi {
+                w.draft.replace("Explain this selection")
+                w.draft.attach(listOf(path))
+            }
+            val choice = AnalysisChoice(mode = Mode.AUTO, ranges = mapOf(0 to "37,90"))
+            b.preview(choice)
+            onUi {
+                val a = w.analysis
+                yes(a.plan != null, a.problem)
+                val source = a.evidence.single().source!!
+                same(listOf(37, 90), source.pages())
+                a.inspect(source, 90)
+            }
+            waitFor("open selection") { w.analysis.session == null }
+            onUi {
+                same(90, (w.editor.current as yuphy.desktop.application.editor.Tab.OpenFile).page)
+                same(1, w.draft.files.size)
+            }
+            b.preview(choice)
+            Files.writeString(path, "changed")
+            onUi {
+                val a = w.analysis
+                yes(a.plan != null, a.problem)
+                a.inspect(a.evidence.single().source!!, 37)
+            }
+            waitFor("stale selection") { w.analysis.problem.isNotBlank() }
+            onUi {
+                same(90, (w.editor.current as yuphy.desktop.application.editor.Tab.OpenFile).page)
+                same(0, b.provider.requests.size)
+            }
+        }
+    }
     test("analysis: local preview, one approved range and no hidden history or automatic replay") {
         withAnalysis { b ->
             val w = b.ws

@@ -16,7 +16,6 @@ final class EvidenceSearch {
             Pattern.compile(
                     "(?iu)(?<![\\p{L}\\p{N}.])(?:\\d{1,6}(?:\\.\\d{1,6}){1,5}|[a-z]{1,3}\\d{1,7}|\\d{1,2}:\\d{2}(?::\\d{2})?)(?![\\p{L}\\p{N}]|\\.\\d)");
     private static final Pattern QUOTED = Pattern.compile("[\"«“]([^\"»”\\n]{2,180})[\"»”]");
-    private static final Pattern PAGE = Pattern.compile("=== Page ([0-9]+) ===");
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]{3,}");
     private static final Pattern CLAUSE =
             Pattern.compile("^\\s*(?:#{1,6}\\s*)?(\\d{1,6}(?:\\.\\d{1,6}){1,5})(?=[.)\\s]|$)");
@@ -91,29 +90,33 @@ final class EvidenceSearch {
         return score;
     }
 
-    Selection select(String raw, int first, boolean pdf, boolean incomplete, Cancel cancel)
-            throws IOException {
-        var hits = new ArrayList<Hit>();
-        var exceptions = new ArrayList<Row>();
-        String page = "";
-        int line = first - 1, available = 0, countExceptions = 0;
-        Row previous = null;
-        Hit pending = null;
+    Selection select(String raw, int first, boolean incomplete, Cancel cancel) throws IOException {
+        line = first - 1;
+        accept(raw, cancel);
+        return finish(incomplete);
+    }
+
+    private final List<Hit> hits = new ArrayList<>();
+    private final List<Row> exceptions = new ArrayList<>();
+    private int line, available, countExceptions;
+    private Row previous;
+    private Hit pending;
+    private String page = "";
+
+    void page(int number, String raw, Cancel cancel) {
+        previous = null;
+        pending = null;
+        page = Integer.toString(number);
+        accept(raw, cancel);
+    }
+
+    private void accept(String raw, Cancel cancel) {
         var lines = raw.lines().iterator();
         while (lines.hasNext()) {
             cancel.check();
             String value = lines.next();
             line++;
-            if (pdf) {
-                var marker = PAGE.matcher(value);
-                if (marker.matches() || value.equals("=== Form fields ===")) {
-                    page = marker.matches() ? marker.group(1) : "";
-                    previous = null;
-                    pending = null;
-                    continue;
-                }
-                if (!AnalysisIntent.hasEvidence(value)) continue;
-            }
+            if (!page.isEmpty() && !AnalysisIntent.hasEvidence(value)) continue;
             if (value.isBlank()) continue;
             available++;
             String lower = value.toLowerCase(Locale.ROOT);
@@ -139,6 +142,9 @@ final class EvidenceSearch {
             }
             previous = row;
         }
+    }
+
+    Selection finish(boolean incomplete) throws IOException {
         var selected = new LinkedHashSet<Row>();
         var focus = new HashSet<Row>();
         for (var hit : hits) {

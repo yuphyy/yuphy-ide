@@ -26,6 +26,7 @@ import yuphy.engine.skill.AnalysisSkill
 internal data class AnalysisChoice(
     val mode: MaterialRoute.Mode = MaterialRoute.Mode.ASSISTED,
     val ranges: Map<Int, String> = emptyMap(),
+    val imagePages: Map<Int, String> = emptyMap(),
     val attempts: String = "",
     val tools: Boolean = false,
     val fallback: Boolean = false,
@@ -222,6 +223,19 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
             .code() == 1
     }
 
+    fun pagePath(source: AnalysisSource, page: Int): java.nio.file.Path? {
+        if (page < 1 || (page != source.visualPage() && page !in source.pages())) return null
+        val file = accepted.firstOrNull { source.matches(it.path) } ?: return null
+        if (
+            !file.path.startsWith(scope.base) ||
+                !allowed(file) ||
+                CapabilityPolicy.current(app, w.project) != policy
+        )
+            return null
+        bound()
+        return file.path.takeIf { source.current(cancel) }
+    }
+
     fun canSave() = alive()
 
     private fun alive() =
@@ -281,9 +295,10 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
         for ((index, file) in files.withIndex()) {
             cancel.check()
             val name = Secrecy.mask(file.shown)
+            val pdf = file.name.endsWith(".pdf", true) && file.from == 0 && file.to == 0
             val item =
                 try {
-                    val range = range(index, file)
+                    val range = if (pdf) 0 to 0 else range(index, file)
                     when {
                         range == null ->
                             AnalysisItem(
@@ -301,20 +316,40 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                             )
                         else -> {
                             val source =
-                                AnalysisSource.prepare(
-                                    scope.base,
-                                    file.path,
-                                    owner,
-                                    profile,
-                                    choice.mode,
-                                    question,
-                                    range.first,
-                                    range.second,
-                                    ::alive,
-                                    cancel,
-                                    file.stamp,
-                                    fragments,
-                                )
+                                if (pdf)
+                                    AnalysisSource.preparePdf(
+                                        scope.base,
+                                        file.path,
+                                        owner,
+                                        profile,
+                                        choice.mode,
+                                        question,
+                                        choice.ranges[index].orEmpty().trim(),
+                                        choice.imagePages[index]
+                                            ?.trim()
+                                            ?.takeIf { it.isNotEmpty() }
+                                            ?.let { it.toIntOrNull()?.takeIf { n -> n > 0 } ?: -1 }
+                                            ?: 0,
+                                        ::alive,
+                                        cancel,
+                                        file.stamp,
+                                        fragments,
+                                    )
+                                else
+                                    AnalysisSource.prepare(
+                                        scope.base,
+                                        file.path,
+                                        owner,
+                                        profile,
+                                        choice.mode,
+                                        question,
+                                        range.first,
+                                        range.second,
+                                        ::alive,
+                                        cancel,
+                                        file.stamp,
+                                        fragments,
+                                    )
                             included.add(file)
                             AnalysisItem(name, source)
                         }
@@ -333,6 +368,8 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                 }
             evidence.add(item)
             report(evidence.toList())
+            if (item.source == null && file.name.endsWith(".pdf", true))
+                throw LlmException(LlmException.Kind.CONFIG, item.error)
         }
         accepted = included
         val limit =

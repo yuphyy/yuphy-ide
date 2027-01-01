@@ -109,6 +109,18 @@ internal fun documentViewTests() {
             click("Text")
             expect("Results")
             window { yes(!slides.preview && editor.content(slides)!!.text!!.contains("Results")) }
+            val pdf = bench.dir.resolve("Pages.pdf")
+            yuphy.engine.agent.PdfAnalysisTest.sample(pdf, 3)
+            fun jump(page: Int) = window {
+                editor.open(pdf)
+                val tab = editor.current as Tab.OpenFile
+                tab.page = page
+                editor.preview(tab, DocumentViewMode.ORIGINAL)
+            }
+            jump(3)
+            expect("Page 3 / 3")
+            jump(2)
+            expect("Page 2 / 3")
             yes(bench.provider.requests.isEmpty())
         } finally {
             window {

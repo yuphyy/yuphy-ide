@@ -2,11 +2,14 @@
 package yuphy.desktop.application.project
 
 import yuphy.desktop.application.chat.configuredSecrets
+import yuphy.desktop.application.editor.DocumentViewMode
+import yuphy.desktop.application.editor.Tab
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.AnswerPart
 import yuphy.desktop.domain.chat.Chat
 import yuphy.desktop.domain.chat.Message
 import yuphy.desktop.domain.chat.TokenUsage
+import yuphy.engine.agent.AnalysisSource
 import yuphy.engine.agent.OneModel
 import yuphy.engine.common.Cancel
 import yuphy.engine.common.Secrecy
@@ -78,6 +81,40 @@ internal class AttachmentAnalysis(private val w: Workspace) {
         saving = false
         partialText = ""
         scope.changed()
+    }
+
+    fun inspect(source: AnalysisSource, page: Int) {
+        val s = session ?: return
+        if (busy || saving || evidence.none { it.source === source }) return
+        scope.execute {
+            val path = runCatching { s.pagePath(source, page) }.getOrNull()
+            scope.ui {
+                if (session !== s || busy || saving || evidence.none { it.source === source })
+                    return@ui
+                val active =
+                    if (started) s.canSave() && saved != null && w.chat?.id == s.id else s.current()
+                if (
+                    path == null ||
+                        !active ||
+                        w.editor.tabs.filterIsInstance<Tab.OpenFile>().any {
+                            it.file == path && it.draft?.dirty == true
+                        }
+                ) {
+                    problem =
+                        tr(
+                            "Page unavailable. Check the file and access, then preview again.",
+                            "Страница недоступна. Проверьте файл и доступ, затем обновите предпросмотр.",
+                        )
+                    scope.changed()
+                    return@ui
+                }
+                w.editor.open(path)
+                val tab = w.editor.current as? Tab.OpenFile ?: return@ui
+                tab.page = page
+                w.editor.preview(tab, DocumentViewMode.ORIGINAL)
+                close()
+            }
+        }
     }
 
     fun prepare() {

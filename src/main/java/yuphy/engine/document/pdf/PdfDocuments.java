@@ -6,7 +6,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.text.PDFTextStripper;
 
 import yuphy.engine.document.content.Markdown.Block;
 import yuphy.engine.document.content.Pictures;
@@ -36,6 +35,17 @@ public final class PdfDocuments {
 
     static {
         for (Logger log : LOGS) log.setLevel(Level.SEVERE);
+    }
+
+    static org.apache.pdfbox.io.MemoryUsageSetting memory(
+            Path directory, long memory, long scratch) {
+        return org.apache.pdfbox.io.MemoryUsageSetting.setupMixed(memory, memory + scratch)
+                .setTempDir(directory.toFile());
+    }
+
+    public static boolean sparse(String value) {
+        return value.codePoints().filter(Character::isLetterOrDigit).limit(LETTERS_ON_PAGE).count()
+                < LETTERS_ON_PAGE;
     }
 
     /**
@@ -120,41 +130,30 @@ public final class PdfDocuments {
             Path file, int selected, yuphy.engine.common.Cancel cancel, PageSink sink)
             throws IOException {
         cancel.check();
-        try (PDDocument document =
-                PDDocument.load(
-                        file.toFile(),
-                        org.apache.pdfbox.io.MemoryUsageSetting.setupMainMemoryOnly(
-                                8L * 1024 * 1024))) {
-            if (!document.getCurrentAccessPermission().canExtractContent())
-                throw new IOException("the author of the PDF has forbidden copying its text");
-            int pages = document.getNumberOfPages();
+        try (var pass = new PdfPass(file, cancel)) {
+            int pages = pass.count();
             if (selected < 0 || selected > pages) throw new IOException("No such PDF page");
-            int letters = 0, length = 0;
-            PDFTextStripper stripper = new PDFTextStripper();
-            stripper.setSortByPosition(true);
-            stripper.setLineSeparator("\n");
+            int sparse = 0, length = 0;
             for (int i = selected == 0 ? 1 : selected;
                     i <= (selected == 0 ? pages : selected);
                     i++) {
                 cancel.check();
                 if (length >= MAX_TEXT) return false;
-                stripper.setStartPage(i);
-                stripper.setEndPage(i);
-                String page = stripper.getText(document).strip();
-                letters += page.length();
+                String page = pass.text(i);
+                if (page.length() < LETTERS_ON_PAGE) sparse++;
                 String text = "=== Page " + i + " ===\n" + page + "\n\n";
                 length += text.length();
                 if (!sink.accept(text)) return false;
             }
             if (selected != 0) return true;
-            if (letters < pages * LETTERS_ON_PAGE
+            if (sparse == pages
                     && !sink.accept(
                             "(There is almost no text in this PDF: its "
                                     + pages
                                     + " page(s) are probably scanned pictures, and the program"
                                     + " cannot recognize them.)\n")) return false;
             cancel.check();
-            String fields = PdfForm.describe(document);
+            String fields = pass.fields();
             return fields.isEmpty() || sink.accept("=== Form fields ===\n" + fields);
         } catch (InvalidPasswordException e) {
             throw new IOException("the PDF is protected with a password");
