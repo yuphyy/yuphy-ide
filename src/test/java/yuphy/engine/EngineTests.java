@@ -4,6 +4,7 @@ package yuphy.engine;
 import yuphy.engine.agent.AgentTest;
 import yuphy.engine.agent.AnalysisTest;
 import yuphy.engine.agent.CommandRoundTest;
+import yuphy.engine.agent.EvidenceTest;
 import yuphy.engine.agent.FailureTest;
 import yuphy.engine.agent.MemoryTest;
 import yuphy.engine.agent.SecretFlowTest;
@@ -50,6 +51,7 @@ public final class EngineTests {
         MaterialRouteTest.run();
         RequestContractTest.run();
         AnalysisTest.run();
+        EvidenceTest.run();
         CodexCatalogTest.run();
         CodexErrorsTest.run();
         EffortsTest.run();

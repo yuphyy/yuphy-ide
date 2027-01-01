@@ -165,7 +165,14 @@ final class ContentRows {
                     emit("", -1, -1, null);
                     blanks--;
                 }
-                emit(value.substring(begin, stop), -1, -1, null);
+                String row = value.substring(begin, stop);
+                // Only the first line from the PDF page sink can be a page boundary.
+                if (begin != 0
+                        && method.equals("pdf")
+                        && request.purpose() == Purpose.EXCERPT
+                        && (row.matches("=== Page [0-9]+ ===")
+                                || row.equals("=== Form fields ==="))) row = "> " + row;
+                emit(row, -1, -1, null);
             }
             begin = stop + 1;
             if (next != 0 || total >= request.range().to()) return false;

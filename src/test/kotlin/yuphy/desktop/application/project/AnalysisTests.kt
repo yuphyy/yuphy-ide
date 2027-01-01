@@ -64,12 +64,86 @@ internal fun analysisTests() {
                 yes("permitted sample" !in history && "proposed answer" !in history)
                 yes(chat.messages.all { it.analysis })
                 action.keep("safe summary")
+            }
+            waitFor("saved analysis") { !action.saving }
+            onUi {
+                val chat = checkNotNull(w.chat)
                 yes("safe summary" in b.last.plain)
                 same("", missedMessages(chat.messages, 0) { false })
                 same(TaskStatus.READY, taskStatus(chat, false, false, null))
                 w.answers.retry()
                 same(1, b.provider.requests.size)
                 same(2, chat.messages.size)
+            }
+        }
+    }
+    test("analysis: dismiss during save cannot discard or leak a manually edited summary") {
+        withAnalysis { b ->
+            val w = b.ws
+            val file =
+                Files.writeString(
+                    b.dir.resolve("rules.txt"),
+                    "4.1. Register.\n4.2. Reply in five days.\n4.3. Archive.",
+                )
+            onUi {
+                w.draft.replace("When is the reply due under section 4.2?")
+                w.draft.attach(listOf(file))
+            }
+            b.preview()
+            val a = w.analysis
+            onUi {
+                b.provider.then(FakeProvider.text("F02"))
+                a.send(confirmedPartial = true)
+            }
+            waitFor("answer") { !a.busy }
+            onUi {
+                yes(a.result.contains("five days"), a.problem)
+                a.keep("reviewed test-key")
+                a.dismiss()
+                yes(a.session != null && a.saving)
+            }
+            waitFor("save") { !a.saving }
+            onUi {
+                yes(a.session == null)
+                yes("reviewed" in b.last.plain && "test-key" !in b.last.plain)
+                same(1, b.provider.requests.size)
+            }
+        }
+    }
+    test("analysis: revoking an approved skill cancels dispatch and the draft survives") {
+        withAnalysis { b ->
+            val w = b.ws
+            val dir = Files.createDirectories(b.services.skillsDir().resolve("find-evidence"))
+            val skill =
+                Files.writeString(dir.resolve("SKILL.md"), "Distinguish replies and registration.")
+            val file = Files.writeString(b.dir.resolve("terms.txt"), "4.2. Reply in five days.")
+            onUi {
+                w.draft.replace("/find-evidence Answer in section 4.2?")
+                w.draft.attach(listOf(file))
+            }
+            b.preview()
+            onUi { same("find-evidence", w.analysis.session?.method?.ref()?.name()) }
+            Files.writeString(skill, "Changed text.")
+            onUi { w.analysis.send(confirmedPartial = true) }
+            waitFor("revoked") { !w.analysis.busy }
+            onUi {
+                same(0, b.provider.requests.size)
+                yes(w.analysis.problem.isNotEmpty())
+                same(1, w.draft.files.size)
+            }
+            b.preview(AnalysisChoice(skill = ""))
+            onUi {
+                yes(w.analysis.plan != null && w.analysis.session?.method == null)
+                w.analysis.session?.methods()
+            }
+            waitFor("skill list") { w.analysis.session?.names != null }
+            onUi {
+                yes("find-evidence" in w.analysis.session?.names.orEmpty())
+                val path = "/docs/terms.txt which clause?"
+                w.draft.replace(path)
+                w.analysis.open()
+                same(path, w.analysis.session?.question)
+                same("", w.analysis.session?.requestedSkill)
             }
         }
     }

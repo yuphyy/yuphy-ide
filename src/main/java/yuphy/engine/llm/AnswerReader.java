@@ -112,6 +112,8 @@ final class AnswerReader {
     // Gson keeps the last duplicate key. Check the original bytes before an action can rely on
     // them.
     private void validateCalls(JsonObject choice, CharSequence raw) {
+        if (answer.strict() && !Json.uniqueObject(raw.toString()))
+            answer.reply.incompleteCalls = true;
         if (choice.get(choice.has("delta") ? "delta" : "message") instanceof JsonObject message
                 && message.has("tool_calls")
                 && !Json.uniqueObject(raw.toString())) answer.reply.incompleteCalls = true;

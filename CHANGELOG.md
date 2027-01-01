@@ -2,6 +2,22 @@
 
 The section of a version becomes the description of its release.
 
+## 1.11.0
+
+### Analyze attachments with your chosen model
+
+- Attach a file and choose **Analyze files**. Preview the recipient, selected lines or PDF page, missing data, estimated context and send limit before confirming. Ordinary chat stays available.
+- Choose Auto, Native, Hybrid or Assisted. Read selected content in bounded chunks and recheck file versions and access before transmission. No model switching or automatic retry on an uncertain outcome.
+- Find a quote or prepare a cited summary. The IDE checks fragment IDs against the submitted excerpts and supplies the original wording and location. Compare competing clauses and inspect partial coverage.
+- Preview an optional text skill without running scripts. Review the answer before saving a summary in chat. An excerpt confirms the wording only. Interpretations still need human review.
+
+### Анализ вложений выбранной моделью
+
+- Прикрепите файл и откройте **Анализ вложений**. До отправки видны получатель, строки или страница PDF, пропуски, оценка контекста и лимит запросов. Обычный чат остаётся доступен.
+- Выбирайте Auto, Native, Hybrid или Assisted. IDE читает выбранные данные порциями и проверяет версию и доступ перед отправкой. Модель сохраняется, при неизвестном результате автоповтора нет.
+- Находите цитаты и составляйте сводку с источниками. IDE сверяет идентификаторы с переданными фрагментами и берёт текст и адрес из файла. Можно сопоставить разные редакции пункта и увидеть пропуски.
+- Проверьте текст необязательного навыка без запуска скриптов. Перед сохранением сводки в чате просмотрите ответ. Цитата подтверждает формулировку, смысл вывода проверяет человек.
+
 ## 1.10.0
 
 ### Team Workspace

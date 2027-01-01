@@ -16,6 +16,7 @@ internal fun Mode.title() = name.lowercase().replaceFirstChar { it.uppercase() }
 internal fun AnalysisOptions(
     s: AnalysisSession,
     value: AnalysisChoice,
+    names: List<String>?,
     change: (AnalysisChoice) -> Unit,
 ) {
     WrapRow {
@@ -24,7 +25,13 @@ internal fun AnalysisOptions(
             if (mode == value.mode) Look.MAIN else Look.OUTLINE,
             small = true,
         ) {
-            change(value.copy(mode = mode, fallback = false))
+            change(
+                value.copy(
+                    mode = mode,
+                    fallback = false,
+                    format = yuphy.engine.agent.EvidencePlan.Format.AUTO,
+                )
+            )
         }
     }
     Note(
@@ -48,6 +55,7 @@ internal fun AnalysisOptions(
                 )
         }
     )
+    EvidenceOptions(s, value, names, change)
     var more by remember { mutableStateOf(false) }
     var recognition by remember { mutableStateOf(false) }
     WrapRow {
@@ -111,9 +119,10 @@ internal fun AnalysisOptions(
         Tick(
             value.json,
             tr(
-                "JSON object · one correction within budget",
-                "Объект JSON · одно исправление в пределах лимита",
+                "JSON object · excerpt lookup has no retry",
+                "Объект JSON · поиск цитаты без повторов",
             ),
+            enabled = value.format != yuphy.engine.agent.EvidencePlan.Format.SUMMARY,
         ) {
             change(value.copy(json = it))
         }

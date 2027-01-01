@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Abibulla Akimov. GPL-3.0-only. See NOTICE.md for attribution under 7(b).
 package yuphy.desktop.application.project
 
+import yuphy.desktop.application.chat.configuredSecrets
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.AnswerPart
 import yuphy.desktop.domain.chat.Chat
@@ -40,6 +41,9 @@ internal class AttachmentAnalysis(private val w: Workspace) {
     var progress = ""
         private set
 
+    var partialText = ""
+        private set
+
     private var startedAt = 0L
     private var saved: Message? = null
     val partial
@@ -49,10 +53,15 @@ internal class AttachmentAnalysis(private val w: Workspace) {
         get() = evidence.any { it.source?.image() == true }
 
     fun open(choice: AnalysisChoice = AnalysisChoice()) {
-        if (busy) return
+        if (busy || saving) return
         close()
         session = AnalysisSession(w, choice)
         scope.changed()
+    }
+
+    fun dismiss() {
+        if (saving) return
+        if (busy) stop() else close()
     }
 
     fun close() {
@@ -66,6 +75,8 @@ internal class AttachmentAnalysis(private val w: Workspace) {
         result = ""
         progress = ""
         saved = null
+        saving = false
+        partialText = ""
         scope.changed()
     }
 
@@ -138,12 +149,35 @@ internal class AttachmentAnalysis(private val w: Workspace) {
                 val listener =
                     object : AnswerListener {
                         private var seen = 0
+                        private val tail = StringBuilder()
+
+                        override fun restart() {
+                            tail.clear()
+                            seen = 0
+                            scope.ui {
+                                if (session === s && busy) {
+                                    partialText = ""
+                                    scope.changed()
+                                }
+                            }
+                        }
 
                         override fun text(delta: String) {
                             val before = seen
                             seen += delta.length
-                            if (before == 0 || before / 512 != seen / 512)
-                                notice(tr("Receiving answer", "Получаю ответ") + " · " + seen)
+                            if (preview.strict() || preview.awaitingRead()) return
+                            tail.append(delta.takeLast(1200))
+                            if (tail.length > 1200) tail.delete(0, tail.length - 1200)
+                            val text = tail.toString()
+                            if (before == 0 || before / 64 != seen / 64)
+                                scope.ui {
+                                    if (session === s && busy && s.current()) {
+                                        partialText = text
+                                        progress =
+                                            tr("Receiving answer", "Получаю ответ") + " · " + seen
+                                        scope.changed()
+                                    }
+                                }
                         }
 
                         override fun dropped(what: String) = notice(what)
@@ -160,9 +194,21 @@ internal class AttachmentAnalysis(private val w: Workspace) {
                             }
                     }
                 val answer = preview.run(client, s.keyed(), listener)
-                finish(s, "", answer)
+                finish(s, "", preview.checked()?.text() ?: answer)
             } catch (e: Exception) {
-                finish(s, failure(e))
+                val message =
+                    if (
+                        preview.strict() &&
+                            e is LlmException &&
+                            e.status() == 0 &&
+                            e.kind() != LlmException.Kind.CONFIG
+                    )
+                        tr(
+                            "Could not verify the model’s answer. Inspect the excerpts.",
+                            "Не удалось проверить ответ модели. Посмотрите найденные фрагменты.",
+                        )
+                    else failure(e)
+                finish(s, message)
             }
         }
     }
@@ -200,6 +246,7 @@ internal class AttachmentAnalysis(private val w: Workspace) {
             if (session !== s || !busy) return@ui
             busy = false
             progress = ""
+            partialText = ""
             if (!s.current()) {
                 problem = changed()
             } else {
@@ -249,7 +296,14 @@ internal class AttachmentAnalysis(private val w: Workspace) {
                 .mapNotNull { it.source }
                 .forEachIndexed { i, source ->
                     if (run.submitted(i))
-                        append("\nS" + (i + 1) + " · " + source.name() + " · " + source.address())
+                        append(
+                            "\nS" +
+                                (i + 1) +
+                                " · " +
+                                (s.savedNames.getOrNull(i) ?: source.name()) +
+                                " · " +
+                                source.address()
+                        )
                 }
         }
         val answer =
@@ -284,18 +338,49 @@ internal class AttachmentAnalysis(private val w: Workspace) {
         if (result.isNotEmpty()) w.draft.take(s.question)
     }
 
+    var saving = false
+        private set
+
     /** Only a reviewed text summary can enter display history. Never store the raw exchange. */
     fun keep(summary: String) {
         val message = saved ?: return
         if (summary.isBlank() || result.isEmpty() || w.chat?.messages?.lastOrNull() !== message)
             return
-        message.parts.add(
-            AnswerPart().apply {
-                type = "text"
-                text = Secrecy.mask(summary.trim())
+        val s = session ?: return
+        if (saving || plan?.checked()?.kind() == yuphy.engine.agent.CheckedAnswer.Kind.NONE) return
+        saving = true
+        scope.changed()
+        scope.execute {
+            val safe =
+                runCatching {
+                        w.services.configuredSecrets(w.services.settings.value).fold(
+                            Secrecy.mask(summary.trim())
+                        ) { value, key ->
+                            Secrecy.mask(value, key)
+                        }
+                    }
+                    .getOrNull()
+            scope.ui {
+                if (session !== s) return@ui
+                saving = false
+                if (safe == null || !s.canSave() || w.chat?.messages?.lastOrNull() !== message) {
+                    problem =
+                        tr(
+                            "Could not verify the summary. Check the connection and chat.",
+                            "Не удалось проверить итог. Проверьте подключение и чат.",
+                        )
+                    scope.changed()
+                    return@ui
+                }
+                message.parts.add(
+                    AnswerPart().apply {
+                        type = "text"
+                        text = safe
+                    }
+                )
+                w.conversations.save(true)
+                close()
             }
-        )
-        w.conversations.save(true)
-        close()
+        }
     }
 }

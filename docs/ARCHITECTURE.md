@@ -109,6 +109,10 @@ The composer opens an optional `AnalysisSession`. It snapshots the chat, workspa
 
 `OneModel` measures the serialized UTF-8 body or CLI input and estimates the context including the output reserve. `AnalysisWindow` also provides an offline calculation for versioned code fragments. A planned `RequestBudget` disables transport retries. On an explicit Tools declaration, `AnalysisInput` accepts only selected text IDs and batches the corresponding read receipts. Only a preapproved Auto fallback on a definitive unsupported-parameter error may switch to direct text. A new selection requires a new preview. CLI runs require process permission and explicit confirmation. Strict network budgets block CLI.
 
+In Assisted or Auto, `EvidencePlan` divides a bounded local search across selected sources after range and privacy checks. `EvidenceSearch` retains coordinates and nearby context. `AnswerEvidence` accepts only IDs in this submission and builds quotes from the pinned excerpts. `CheckedAnswer` scopes references to the request part, file and revision. A match is evidence of wording, never a write grant. Free answers keep their explanation and visual interpretations are labelled separately.
+
+`AnalysisSkill` uses installed skill metadata and the active project to resolve an optional reading method. Manual selection takes priority. An unavailable or changed requirement stops the dependent operation. The text counts toward the same request budget. No resource catalogue, script execution, MCP or second model is involved.
+
 Only the question, local status, addresses, reported usage and a user-approved summary enter display history. The optional `Message.analysis` flag defaults to false. It keeps these pairs out of normal retries, handoff to another provider, task progress and decision stamps. Answer coverage remains unknown.
 
 ## Reading attachments

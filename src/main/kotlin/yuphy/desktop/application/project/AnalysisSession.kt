@@ -12,6 +12,7 @@ import yuphy.desktop.application.git.TaskTrees
 import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.Attachment
 import yuphy.engine.agent.AnalysisSource
+import yuphy.engine.agent.EvidencePlan
 import yuphy.engine.agent.OneModel
 import yuphy.engine.api.Access
 import yuphy.engine.api.CapabilityPolicy
@@ -20,6 +21,7 @@ import yuphy.engine.common.Secrecy
 import yuphy.engine.file.TaskFiles
 import yuphy.engine.llm.*
 import yuphy.engine.material.SourceRef
+import yuphy.engine.skill.AnalysisSkill
 
 internal data class AnalysisChoice(
     val mode: MaterialRoute.Mode = MaterialRoute.Mode.ASSISTED,
@@ -30,6 +32,8 @@ internal data class AnalysisChoice(
     val once: Boolean = false,
     val strict: Boolean = true,
     val json: Boolean = false,
+    val format: EvidencePlan.Format = EvidencePlan.Format.AUTO,
+    val skill: String? = null,
 )
 
 internal class AnalysisItem(
@@ -56,7 +60,42 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
     private val draft = w.draft.text
     private val owner = SourceRef.Owner(w.project.key(), id, "analysis", connection.id)
     private val revision = chat?.messages?.size
-    val question = Secrecy.mask(draft.trim())
+    private val words = Secrecy.mask(draft.trim())
+    val requestedSkill =
+        words
+            .takeIf { it.startsWith("/") }
+            ?.drop(1)
+            ?.takeWhile { !it.isWhitespace() }
+            ?.takeIf { name -> name.all { it.isLetterOrDigit() || it in "_-" } }
+            .orEmpty()
+    val question =
+        if (requestedSkill.isEmpty()) words else words.drop(requestedSkill.length + 1).trimStart()
+    val automatic = settings.autoSkills
+    @Volatile
+    var method: AnalysisSkill? = null
+        private set
+
+    @Volatile
+    var names: List<String>? = null
+        private set
+
+    @Volatile
+    var savedNames = listOf<String>()
+        private set
+
+    fun methods() {
+        if (names != null) return
+        scope.execute {
+            val result = AnalysisSkill.names(app.skillsDir(), settings.disabledSkills)
+            scope.ui {
+                if (!cancel.isCancelled) {
+                    names = result
+                    scope.changed()
+                }
+            }
+        }
+    }
+
     val cancel = Cancel()
     val cli = connection.codex
     val recipient =
@@ -183,6 +222,8 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
             .code() == 1
     }
 
+    fun canSave() = alive()
+
     private fun alive() =
         !scope.disposed &&
             !cancel.isCancelled &&
@@ -211,6 +252,7 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
     fun keyed(): Endpoint {
         check(unchanged())
         val key = key()
+        savedNames = accepted.map { Secrecy.mask(it.shown, key) }
         savedQuestion = Secrecy.mask(question, key)
         keyRevision = ProviderProfile.revision(key)
         return endpoint(key)
@@ -231,6 +273,9 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
         RequestBudget.verifyOptions(endpoint)
         val profile = profile(endpoint)
         val evidence = mutableListOf<AnalysisItem>()
+        val fragments = EvidencePlan(choice.format, question, files.size)
+        if (question.isBlank())
+            throw LlmException(LlmException.Kind.CONFIG, tr("Add a question.", "Добавьте вопрос."))
         val included = mutableListOf<Attachment>()
         bound()
         for ((index, file) in files.withIndex()) {
@@ -268,6 +313,7 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                                     ::alive,
                                     cancel,
                                     file.stamp,
+                                    fragments,
                                 )
                             included.add(file)
                             AnalysisItem(name, source)
@@ -304,6 +350,18 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                 choice.strict,
                 choice.json,
             )
+        val selected = choice.skill ?: requestedSkill
+        method =
+            AnalysisSkill.choose(
+                app.skillsDir(),
+                settings.disabledSkills,
+                w.project.key(),
+                selected,
+                choice.skill == null && automatic,
+                question,
+                included.map { it.path.fileName.toString() },
+                null,
+            )
         return OneModel(
             profile,
             endpoint,
@@ -312,6 +370,7 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
             options,
             ::unchanged,
             cancel,
+            method,
         )
     }
 }

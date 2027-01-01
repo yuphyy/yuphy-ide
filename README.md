@@ -2,7 +2,7 @@
 
 # yuphy IDE
 
-[**По-русски**](#по-русски) · [Download 1.10.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.10.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
+[**По-русски**](#по-русски) · [Download 1.11.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.11.0) · [Start](#start) · [Features](#what-it-can-do) · [Agent Workspace](#parallel-tasks) · [Pull Requests](#pull-requests) · [Releases](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE is a free desktop app for working with coding agents on Windows, macOS and Linux.** Give each agent a separate Git branch, [test their changes together](#required-checks) and decide which version to accept. You can also start with one chat or work on documents without opening a project.
 
@@ -29,7 +29,7 @@ Download `yuphy.exe` from [the latest release](https://github.com/yuphyy/yuphy-i
 Use Node.js 18 or later.
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.10.0/yuphy-ide-1.10.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.11.0/yuphy-ide-1.11.0.tgz
 yuphy .
 ```
 
@@ -394,6 +394,9 @@ In this example, the connection dropped after three clarifications about an astr
 - **Before sending.** Check the name, type and size. **Preview** shows up to 2,000 characters of the selected lines locally for UTF-8 files up to 64 KiB. Removing it leaves the file intact. For bb tasks bound to a worktree, remove all attachments.
 - **Analyze files.** Attach a file, type a question and choose **Analyze files → Preview locally**. Check the recipient, selected lines or PDF page, omissions, estimated tokens and request size. **Show source** lets you inspect the proposed data. Only **Confirm and send** starts this analysis. Ordinary **Send** still starts the usual chat.
 - **Choose a mode.** Assisted starts with prepared text and one send. Auto chooses per file, Native takes compatible whole text or images, and Hybrid can combine selections and images. Enable Vision for PNG or JPEG and check the whole image including metadata. Scanned pages need a readable alternative. Review **Request limits** for optional read calls and the separate CLI launch limit.
+- **Check a clause.** In Assisted or Auto, ask “When is a reply due under section 4.2?” or choose **Find a quote**. Use **Show matching excerpts** to check the exact selection. The IDE builds the quote and address from the selected file. An existing quote may answer a different question. A missing match only concerns the excerpts sent.
+- **Compare evidence.** Choose **Cited summary** for matching source lines or **Free answer** for an explanation. Check competing clauses side by side. Visual interpretations and number warnings require your judgment. Scans need a readable alternative.
+- **Optional skill.** Choose a text skill or **No skill**. Preview the instructions before sending. The skill cannot start scripts or MCP. A document cannot activate a skill. Reopen the preview after a change to the skill.
 - **Keep a summary.** This action uses the chosen connection without previous messages, agent tools or bb. The chat records the question, status and source references. Review the answer and choose **Save summary in chat** before closing to keep it. Stopping can still incur a charge.
 - **Work without a model.** In Code, start a file or folder from the project card. Hide the chat to make room for the editor. A pending request is marked next to **Show chat**. The file header shows the path and editing mode. If a file moves and its identity is uncertain, locate it or save a new copy.
 - **Start from scratch.** Choose **Create project**, name the new folder and choose its parent. In **Project**, choose **New file** or **New folder**. Use **Create** for the root or the **…** menu on a folder for a child. Right-click an entry or press F2 on a focused row to rename it. Save any edits first. An existing name is never replaced.
@@ -718,7 +721,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 
 ## По-русски
 
-[**English**](#yuphy-ide) · [Скачать 1.10.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.10.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
+[**English**](#yuphy-ide) · [Скачать 1.11.0](https://github.com/yuphyy/yuphy-ide/releases/tag/v1.11.0) · [Запуск](#запуск) · [Возможности](#что-умеет) · [Задачи агентов](#параллельные-задачи) · [Pull Requests](#запросы-на-слияние) · [Выпуски](https://github.com/yuphyy/yuphy-ide/releases)
 
 **yuphy IDE — бесплатное приложение для работы с ИИ-агентами на Windows, macOS и Linux.** Дайте каждому агенту задачу в отдельной ветке Git, [проверьте изменения вместе](#обязательные-проверки) и решите, какую версию принять. Можно начать с одного чата или работать с документами без проекта.
 
@@ -741,7 +744,7 @@ Copyright © 2026 Abibulla Akimov. What others have made is listed in [THIRD-PAR
 **macOS, Linux и Windows с Node.js 18+**
 
 ```
-npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.10.0/yuphy-ide-1.10.0.tgz
+npm install -g https://github.com/yuphyy/yuphy-ide/releases/download/v1.11.0/yuphy-ide-1.11.0.tgz
 yuphy .
 ```
 
@@ -1105,6 +1108,9 @@ IDE передаёт переписку и список доступных ин�
 - **Перед отправкой.** Проверьте имя, тип и размер. Кнопка **Просмотр** показывает локально до 2 000 символов из выбранных строк файла UTF-8 размером до 64 КиБ. «Убрать» оставит файл на диске. Перед запуском задачи bb в привязанном рабочем дереве снимите все вложения.
 - **Анализ вложений.** Прикрепите файл, напишите вопрос и выберите **Анализ вложений → Предпросмотр на компьютере**. Проверьте получателя, строки или страницу PDF, пропуски, оценку токенов и размер запроса. По кнопке **Показать источник** можно прочитать подготовленный текст. Для запуска нажмите **Подтвердить и отправить**. Обычная кнопка **Отправить** работает как раньше.
 - **Выбор режима.** По умолчанию Assisted готовит текст для одной отправки. Auto подбирает способ для каждого файла, Native передаёт совместимый текст или изображение целиком, Hybrid позволяет сочетать фрагменты с изображениями. Для PNG и JPEG включите Vision и проверьте весь файл, включая метаданные. Для сканов понадобится читаемый источник. В **Лимитах запроса** можно разрешить вызовы чтения и проверить ограничения CLI.
+- **Проверка пункта.** В Assisted или Auto задайте вопрос «Какой срок ответа по пункту 4.2?» или выберите **Найти цитату**. Нажмите **Показать найденные фрагменты**, чтобы проверить выбор. IDE берёт цитату и адрес из файла. Если модель указала пункт о регистрации, сверьте номер и смысл. Отсутствие подтверждения относится только к переданным фрагментам.
+- **Сравнение.** Для дословных выдержек выберите **Сводка с источниками**, для объяснения — **Свободный ответ**. Сопоставьте разные редакции пункта. Проверьте интерпретацию изображений и предупреждения о числах. Для сканов потребуется читаемый источник.
+- **Необязательный навык.** Выберите текстовую методику или **Без навыка**. Проверьте инструкцию до отправки. Анализ не запускает скрипты или MCP. Содержимое документа не активирует навыки. При изменении методики откройте предпросмотр заново.
 - **Сохранение итога.** Анализ использует выбранное подключение без прошлых сообщений, инструментов агента и bb. В чате остаются вопрос, статус и ссылки на источники. Чтобы сохранить ответ, проверьте его и нажмите **Сохранить итог в чате** перед закрытием. При остановке возможен расход за уже отправленный запрос.
 - **Начать с нуля.** Нажмите **Создать проект**, назовите новую папку и выберите, где её создать. В панели **Проект** нажмите **Новый файл** или **Новая папка**. Для корня используйте **Создать**, для вложенных файлов откройте **…** у папки. Чтобы переименовать файл или папку, откройте меню правой кнопкой или нажмите F2 на строке в фокусе. Сначала сохраните правки. Занятое имя заменить нельзя.
 

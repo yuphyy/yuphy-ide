@@ -42,6 +42,7 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
     Overlay({}) {
         Sheet(Modifier.align(Alignment.Center).padding(22.dp).width(700.dp).silentClick()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                app.live()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(
                         tr("Analyze files", "Анализ вложений"),
@@ -52,21 +53,22 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                     Action(
                         tr("Close", "Закрыть"),
                         Look.QUIET,
-                        enabled = !action.busy,
+                        enabled = !action.busy && !action.saving,
                         small = true,
                     ) {
-                        action.close()
+                        action.dismiss()
                     }
                 }
                 Column(
                     Modifier.weight(1f, false).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    app.live()
                     Label(s.recipient, color = c.accent, weight = FontWeight.Medium)
                     Note(
                         tr(
-                            "Only this question and approved sources. No chat history, team, commands or MCP.",
-                            "Только этот вопрос и выбранные данные. Без истории чата, команды агентов, команд и MCP.",
+                            "Only the question, approved sources and optional reading method. No chat history, commands or MCP.",
+                            "Только вопрос, выбранные данные и необязательная методика. Без истории чата, команд и MCP.",
                         )
                     )
                     Label(
@@ -78,8 +80,10 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                         },
                         lines = 4,
                     )
-                    if (action.result.isNotBlank()) Result(action)
-                    if (editable) AnalysisOptions(s, choice) { choice = it }
+                    if (preview) EvidencePreview(action)
+                    if (action.result.isNotBlank()) Result(action, action.saving)
+                    if (action.busy && action.partialText.isNotEmpty()) Note(action.partialText)
+                    if (editable) AnalysisOptions(s, choice, s.names) { choice = it }
                     var number = 0
                     for ((index, file) in w.draft.files.withIndex()) {
                         val item =
@@ -89,23 +93,27 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                             item,
                             choice.ranges[index].orEmpty(),
                             editable,
-                            action,
                             number,
+                            plan?.submitted(number) == true,
+                            plan?.acknowledged(number) == true,
                         ) { value ->
                             choice = choice.copy(ranges = choice.ranges + (index to value))
                         }
                         if (item?.source != null) number++
                     }
+                    var source = 0
                     if (action.result.isNotBlank())
-                        action.evidence.forEachIndexed { i, item ->
+                        action.evidence.forEach { item ->
                             Source(
                                 item.name,
                                 item,
                                 "",
                                 false,
-                                action,
-                                action.evidence.take(i).count { it.source != null },
+                                source,
+                                plan?.submitted(source) == true,
+                                plan?.acknowledged(source) == true,
                             ) {}
+                            if (item.source != null) source++
                         }
                     if (preview) {
                         val cost = plan.cost()
@@ -145,7 +153,8 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                             (if (s.cli) tr("CLI launches", "Запуски CLI")
                             else tr("HTTP sends", "Отправки HTTP")) +
                                 " ≤ " +
-                                (if (plan.tools()) plan.limit()
+                                (if (plan.strict()) 1
+                                else if (plan.tools()) plan.limit()
                                 else minOf(plan.limit(), if (choice.json) 2 else 1)) +
                                 " · " +
                                 (if (plan.tools())
@@ -247,8 +256,9 @@ private fun Source(
     item: AnalysisItem?,
     range: String,
     editable: Boolean,
-    action: AttachmentAnalysis,
     index: Int,
+    submitted: Boolean,
+    acknowledged: Boolean,
     change: (String) -> Unit,
 ) {
     val data = item?.source
@@ -301,12 +311,10 @@ private fun Source(
             Note(
                 tr("Read locally", "Прочитано локально") +
                     " · " +
-                    (if (action.plan?.submitted(index) == true)
-                        tr("Transmission attempted", "Попытка передачи")
+                    (if (submitted) tr("Transmission attempted", "Попытка передачи")
                     else tr("Not sent", "Не отправлено")) +
                     " · " +
-                    (if (action.plan?.acknowledged(index) == true)
-                        tr("Reply received", "Ответ получен")
+                    (if (acknowledged) tr("Reply received", "Ответ получен")
                     else tr("No receipt", "Нет подтверждения")) +
                     tr(" · Answer coverage unknown", " · Охват ответа неизвестен")
             )
@@ -328,7 +336,7 @@ private fun Source(
 }
 
 @Composable
-private fun Result(action: AttachmentAnalysis) {
+private fun Result(action: AttachmentAnalysis, saving: Boolean) {
     var summary by remember(action.result) { mutableStateOf(action.result) }
     Label(
         tr("Review the answer before saving", "Проверьте ответ перед сохранением"),
@@ -340,18 +348,23 @@ private fun Result(action: AttachmentAnalysis) {
             "В чате останутся вопрос, ссылки на источники и статус. Проверьте цитаты перед сохранением итога.",
         )
     )
+    if (action.plan?.checked()?.kind() == yuphy.engine.agent.CheckedAnswer.Kind.NONE) {
+        Note(action.result)
+        return
+    }
     Field(summary, { summary = it }, Modifier.fillMaxWidth(), lines = 7)
     Action(
-        tr("Save summary in chat", "Сохранить итог в чате"),
+        if (saving) tr("Saving…", "Сохраняю…")
+        else tr("Save summary in chat", "Сохранить итог в чате"),
         Look.MAIN,
-        enabled = summary.isNotBlank(),
+        enabled = summary.isNotBlank() && !saving,
     ) {
         action.keep(summary)
     }
 }
 
 @Composable
-private fun SourceText(text: String) {
+internal fun SourceText(text: String) {
     var page by remember(text) { mutableStateOf(0) }
     val pages = (text.length + 3999) / 4000
     fun edge(index: Int): Int {
