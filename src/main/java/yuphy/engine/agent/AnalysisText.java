@@ -17,19 +17,38 @@ import java.util.function.BooleanSupplier;
 
 record AnalysisText(
         String text, String address, boolean partial, EvidencePlan.Selection selection) {
+    static boolean code(String ext) {
+        return java.util.Set.of(
+                        "java", "kt", "kts", "py", "js", "jsx", "ts", "tsx", "rs", "c", "h", "cpp",
+                        "cs", "go", "sh", "swift", "rb", "sql", "scala", "php")
+                .contains(ext);
+    }
+
     static AnalysisText load(
-            ReadRequest read,
+            SourceRef source,
+            Part part,
+            Selection grant,
             EvidencePlan plan,
             boolean search,
-            boolean doc,
             boolean code,
             Mode actual,
             ProviderProfile profile,
             int first,
-            boolean visual,
             boolean complete,
             Cancel cancel)
             throws IOException {
+        var read =
+                ReadRequest.selected(
+                        source,
+                        source.owner(),
+                        profile.identity(),
+                        grant,
+                        part,
+                        ReadRequest.Purpose.EXCERPT,
+                        profile.identity().optionsRevision(),
+                        "",
+                        0,
+                        cancel);
         boolean range = first > 0;
         long limit =
                 search
@@ -37,7 +56,7 @@ record AnalysisText(
                         : actual == Mode.ASSISTED && !code ? 65536 : profile.contextTokens() * 8L;
         StringBuilder result = new StringBuilder();
         ReadRequest.Cursor cursor = null;
-        boolean partial = doc && (visual || complete) || range && complete;
+        boolean partial = range && complete;
         int end = 0;
         long used = 0;
         do {

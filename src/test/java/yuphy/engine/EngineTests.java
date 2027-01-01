@@ -7,6 +7,7 @@ import yuphy.engine.agent.CommandRoundTest;
 import yuphy.engine.agent.EvidenceTest;
 import yuphy.engine.agent.FailureTest;
 import yuphy.engine.agent.MemoryTest;
+import yuphy.engine.agent.OfficeAnalysisTest;
 import yuphy.engine.agent.PdfAnalysisTest;
 import yuphy.engine.agent.SecretFlowTest;
 import yuphy.engine.agent.TeamConsentTest;
@@ -56,6 +57,7 @@ public final class EngineTests {
         AnalysisTest.run();
         EvidenceTest.run();
         PdfAnalysisTest.run();
+        OfficeAnalysisTest.run();
         CodexCatalogTest.run();
         CodexErrorsTest.run();
         EffortsTest.run();

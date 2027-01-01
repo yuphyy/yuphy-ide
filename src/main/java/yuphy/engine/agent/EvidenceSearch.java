@@ -26,7 +26,12 @@ final class EvidenceSearch {
     private final Pattern exact;
 
     private record Row(
-            int number, String page, String text, String clause, int score, boolean exception) {}
+            int number,
+            String reference,
+            String text,
+            String clause,
+            int score,
+            boolean exception) {}
 
     private static final class Hit {
         final Row previous, row;
@@ -101,27 +106,47 @@ final class EvidenceSearch {
     private int line, available, countExceptions;
     private Row previous;
     private Hit pending;
-    private String page = "";
+    private String address = "";
 
     void page(int number, String raw, Cancel cancel) {
         previous = null;
         pending = null;
-        page = Integer.toString(number);
+        address = "p. " + number;
         accept(raw, cancel);
     }
 
+    void office(String reference, String text, boolean boundary, boolean preferred, Cancel cancel) {
+        if (boundary) {
+            previous = null;
+            pending = null;
+        }
+        address = reference;
+        accept(text, cancel, preferred ? 100 : 0);
+    }
+
     private void accept(String raw, Cancel cancel) {
+        accept(raw, cancel, 0);
+    }
+
+    private void accept(String raw, Cancel cancel, int preference) {
         var lines = raw.lines().iterator();
         while (lines.hasNext()) {
             cancel.check();
             String value = lines.next();
             line++;
-            if (!page.isEmpty() && !AnalysisIntent.hasEvidence(value)) continue;
+            if (address.startsWith("p. ") && !AnalysisIntent.hasEvidence(value)) continue;
             if (value.isBlank()) continue;
             available++;
             String lower = value.toLowerCase(Locale.ROOT);
             String clause = clause(value);
-            var row = new Row(line, page, value, clause, rank(lower, clause), exception(lower));
+            var row =
+                    new Row(
+                            line,
+                            address,
+                            value,
+                            clause,
+                            preference + rank(lower, clause),
+                            exception(lower));
             if (row.exception
                     && (summary
                             || target.isEmpty()
@@ -161,7 +186,12 @@ final class EvidenceSearch {
         var chosen = new TreeMap<Integer, Row>();
         int left = quota;
         for (var row : selected) {
-            int bytes = row.text.getBytes(StandardCharsets.UTF_8).length + 64;
+            int bytes =
+                    row.text.getBytes(StandardCharsets.UTF_8).length
+                            + 64
+                            + (row.reference.startsWith("p. ")
+                                    ? 0
+                                    : row.reference.getBytes(StandardCharsets.UTF_8).length);
             if (bytes > left) {
                 if (focus.contains(row) && !summary) throw AnalysisSource.narrow();
                 continue;
@@ -172,7 +202,7 @@ final class EvidenceSearch {
         List<Fragment> fragments = new ArrayList<>();
         for (var row : chosen.values()) {
             String id = String.format(Locale.ROOT, "F%02d", offset + fragments.size() + 1);
-            String address = row.page.isEmpty() ? "L" + row.number : "p. " + row.page;
+            String address = row.reference.isEmpty() ? "L" + row.number : row.reference;
             fragments.add(
                     new Fragment(
                             id,

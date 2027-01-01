@@ -16,11 +16,11 @@ abstract class XmlScanner {
     /**
      * @param element gives the attributes
      */
-    abstract void begin(String name, XMLStreamReader element);
+    abstract void begin(String name, XMLStreamReader element) throws IOException;
 
-    void end(String name) {}
+    void end(String name) throws IOException {}
 
-    void text(String letters) {}
+    void text(String letters) throws IOException {}
 
     /** Nothing more is needed. */
     boolean enough() {
@@ -30,9 +30,12 @@ abstract class XmlScanner {
     /** Does nothing when there is no such part. */
     final void scan(ZipFile zip, String part) throws IOException {
         ZipEntry entry = zip.getEntry(part);
-        if (entry == null) return;
+        if (entry == null) {
+            if (zip instanceof OfficeArchive) throw new IOException();
+            return;
+        }
         try (InputStream in = zip.getInputStream(entry)) {
-            XMLStreamReader r = reader(in);
+            XMLStreamReader r = reader(in, zip instanceof OfficeArchive);
             try {
                 while (r.hasNext() && !enough()) take(r, r.next());
             } finally {
@@ -43,8 +46,10 @@ abstract class XmlScanner {
         }
     }
 
-    private void take(XMLStreamReader r, int event) {
+    private void take(XMLStreamReader r, int event) throws IOException {
         switch (event) {
+            case XMLStreamConstants.DTD, XMLStreamConstants.ENTITY_REFERENCE ->
+                    throw new IOException("Unsupported XML");
             case XMLStreamConstants.START_ELEMENT -> begin(r.getLocalName(), r);
             case XMLStreamConstants.END_ELEMENT -> end(r.getLocalName());
             case XMLStreamConstants.CHARACTERS,
@@ -55,10 +60,16 @@ abstract class XmlScanner {
         }
     }
 
-    private static XMLStreamReader reader(InputStream in) throws XMLStreamException {
+    private static XMLStreamReader reader(InputStream in, boolean bounded)
+            throws XMLStreamException {
         XMLInputFactory f = XMLInputFactory.newDefaultFactory();
         f.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         f.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        if (bounded) {
+            f.setProperty("jdk.xml.maxElementDepth", "128");
+            f.setProperty("jdk.xml.elementAttributeLimit", "128");
+            f.setProperty("jdk.xml.maxXMLNameLimit", "512");
+        }
         return f.createXMLStreamReader(in);
     }
 }

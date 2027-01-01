@@ -92,6 +92,10 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                             plan?.submitted(number) == true,
                             plan?.acknowledged(number) == true,
                             action,
+                            office =
+                                if (yuphy.engine.material.OfficeRead.supported(file.name))
+                                    file.name.substringAfterLast('.').lowercase()
+                                else "",
                             pdf =
                                 file.name.endsWith(".pdf", true) && file.from == 0 && file.to == 0,
                             imagePage = choice.imagePages[index].orEmpty(),
@@ -183,6 +187,15 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                                         tr(
                                             "Share whole PDFs and any images, including metadata and embedded files. I checked for secrets.",
                                             "Передать PDF целиком и выбранные изображения, включая метаданные и встроенные файлы. Я проверил их на секреты.",
+                                        )
+                                    else if (
+                                        action.evidence.none {
+                                            it.source?.image() == true && !it.source.office()
+                                        }
+                                    )
+                                        tr(
+                                            "Share the shown Office pictures, including cropped areas. I checked for secrets.",
+                                            "Передать показанные рисунки Office, включая обрезанные края. Я проверил их на секреты.",
                                         )
                                     else
                                         tr(

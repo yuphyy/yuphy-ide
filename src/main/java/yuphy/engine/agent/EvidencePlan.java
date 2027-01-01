@@ -44,6 +44,22 @@ public final class EvidencePlan {
         return EvidenceSearch.target(q).isEmpty() ? Format.FREE : Format.EXACT;
     }
 
+    Format officeFormat(Mode mode) {
+        var resolved = resolve(mode);
+        if (count == 1
+                && format == Format.AUTO
+                && resolved == Format.FREE
+                && (mode == Mode.ASSISTED || mode == Mode.AUTO)) {
+            var intent = AnalysisIntent.of(question);
+            if (!intent.complete()
+                    && !intent.compute()
+                    && !intent.visual()
+                    && (intent.simple() || question.contains("?"))
+                    && question.indexOf('?') == question.lastIndexOf('?')) return Format.EXACT;
+        }
+        return resolved;
+    }
+
     Format pdfFormat(Mode mode) {
         var resolved = resolve(mode);
         if (format != Format.AUTO

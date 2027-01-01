@@ -394,6 +394,8 @@ In this example, the connection dropped after three clarifications about an astr
 - **Before sending.** Check the name, type and size. **Preview** shows up to 2,000 characters of the selected lines locally for UTF-8 files up to 64 KiB. Removing it leaves the file intact. For bb tasks bound to a worktree, remove all attachments.
 - **Analyze files.** Attach a file, type a question and choose **Analyze files → Preview locally**. Check the recipient, selected lines or PDF pages, omissions, estimated tokens and request size. **Show source** lets you inspect the proposed data. Only **Confirm and send** starts this analysis. Ordinary **Send** still starts the usual chat.
 - **Choose a mode.** Assisted starts with prepared text and one send. Auto chooses per file, Native takes compatible text, images or PDFs, and Hybrid can combine selections and images. Enable Vision for PNG or JPEG and check the whole image including metadata. Text extraction skips scans without readable text. Review **Request limits** for optional read calls and the separate CLI launch limit.
+- **Find a passage in Word or PowerPoint.** Choose **Paragraphs** or **Slides**. Leave the range empty to search, or enter `149` or `2-5`. Check the section, paragraph and table cell or the slide number in **Show source**. Paragraphs start at 1 and include headings, empty paragraphs and paragraphs inside cells. Word page numbers depend on layout and are omitted.
+- **Check one Office picture.** Choose Auto or Hybrid, Vision and a free answer. Enter one paragraph or slide and the picture number within it, starting at 1. Inspect the complete embedded picture, including cropped areas. Only that picture is proposed for sharing. Text analysis skips graphics, notes and external resources. Ordinary chat can include notes.
 - **Check a PDF diagram.** In Auto or Hybrid with Vision, choose **PDF pages**. Enter `7,90` and choose page `7` as the image. Preview the whole page image and use **Show source** to read the text from page 90. Check the picture for private information before approving it. **Open p.** takes you to the original in the project. Without Vision, ask separately about the text on page 90. There is no OCR.
 - **Send a whole PDF.** In **Settings → Models → API protocol**, choose **Responses** only if your provider supports it. Enable PDF input for the selected model and confirm diagram support separately. Choose **Native** with a free answer and no page range. Auto can also offer the original. Check the file, metadata and embedded content before approving one transmission. Page links identify pages in your question. Check the interpretation against the original.
 - **Control the connection.** Existing HTTP connections use Chat Completions. Responses uses the same configured base address with `/responses` and requests `store: false`. The provider may still keep logs. A refusal stops the request. Check the model and protocol before trying again. The IDE never uploads the file through a separate file service.
@@ -488,6 +490,16 @@ These screenshots use a sample conversation and fictional workshop signups. The 
 - **Without Microsoft Office**, you can install LibreOffice locally on Windows, macOS or Linux for Office and OpenDocument previews (ODT, ODS, ODP). For a custom installation, set `YUPHY_LIBREOFFICE` to the absolute path of `soffice`. Print layout, fonts and page breaks can differ.
 - Choose **Simplified** for DOCX, XLSX, PPTX or their macro-enabled variants. You can switch sheets and browse slides. PowerPoint slides show grouped vector drawings and keep manual line breaks using fonts installed on your computer. Some formatting, charts and objects may be missing.
 - In **Text**, press `Ctrl+F` (`⌘F` on macOS) to search the extracted text. If a renderer is missing or the file is blocked because of a download mark, macros or external content, use **Open externally** only for files you trust.
+
+**Office support.** Editing refers to built-in agent tools. The last two columns apply only to **Analyze files**. This action uses no installed office suite and sends no Office originals.
+
+| Format | Read text | Preview | Edit | Share text | Share one picture |
+|---|---|---|---|---|---|
+| DOCX / PPTX | Yes | Simplified or local renderer | Yes | Body / slides | Embedded PNG or JPEG |
+| DOCM / PPTM | Yes | Simplified | No | Body / slides | Embedded PNG or JPEG |
+| XLSX / XLSM | Yes | Simplified | XLSX only | Export cells first | No |
+| ODT / ODP / ODS | No | Optional LibreOffice | No | No | No |
+| DOC / PPT / XLS / RTF | No | No | No | No | No |
 
 **Format limits.** The built-in tools do not recognize text in scans or images. Convert old `.doc`, `.xls` and `.ppt` files first. Macro-enabled files (`.docm`, `.xlsm`, `.pptm`) are read-only. The agent can preserve existing charts and pivot tables when editing a workbook. It cannot create new ones with the built-in tools. The chart above is an attached image.
 
@@ -1111,6 +1123,8 @@ IDE передаёт переписку и список доступных ин�
 - **Перед отправкой.** Проверьте имя, тип и размер. Кнопка **Просмотр** показывает локально до 2 000 символов из выбранных строк файла UTF-8 размером до 64 КиБ. «Убрать» оставит файл на диске. Перед запуском задачи bb в привязанном рабочем дереве снимите все вложения.
 - **Анализ вложений.** Прикрепите файл, напишите вопрос и выберите **Анализ вложений → Предпросмотр на компьютере**. Проверьте получателя, строки или страницы PDF, пропуски, оценку токенов и размер запроса. По кнопке **Показать источник** можно прочитать подготовленный текст. Для запуска нажмите **Подтвердить и отправить**. Обычная кнопка **Отправить** работает как раньше.
 - **Выбор режима.** По умолчанию Assisted готовит текст для одной отправки. Auto подбирает способ для каждого файла, Native передаёт совместимый текст, изображение или PDF целиком, Hybrid позволяет сочетать фрагменты с изображениями. Для PNG и JPEG включите Vision и проверьте весь файл, включая метаданные. При чтении текста IDE отмечает пропущенные сканы. В **Лимитах запроса** можно разрешить вызовы чтения и проверить ограничения CLI.
+- **Фрагмент Word или PowerPoint.** Нажмите **Абзацы** или **Слайды**. Для поиска оставьте поле пустым, для выбора укажите `149` или `2-5`. Нажмите **Показать источник** и проверьте раздел, абзац и ячейку таблицы или номер слайда. Абзацы считаются с 1, включая заголовки, пустые абзацы и абзацы в ячейках. Страницы Word зависят от вёрстки, поэтому их номера не указываются.
+- **Отдельный рисунок Office.** Выберите Auto или Hybrid, модель с Vision и свободный ответ. Укажите один абзац или слайд и номер рисунка внутри него, начиная с 1. Перед отправкой проверьте весь рисунок, включая обрезанные края. К отправке готовится только этот рисунок. При анализе текста пропускаются рисунки, заметки и внешние ресурсы. В обычном чате заметки могут попасть в текст.
 - **Схема в PDF.** В Auto или Hybrid с Vision нажмите **Страницы PDF**. Укажите `7,90` и выберите страницу `7` как изображение. На предпросмотре проверьте всю картинку на конфиденциальные данные. Нажмите **Показать источник**, чтобы прочитать текст со страницы 90. Кнопка **Открыть стр.** ведёт к оригиналу в проекте. Без Vision можно отдельно спросить о тексте со страницы 90. Распознавания сканов нет.
 - **PDF целиком.** Если провайдер поддерживает Responses, выберите его в **Настройки → Модели → Протокол API**. Для выбранной модели включите передачу PDF и отдельно подтвердите поддержку схем. Выберите Native и свободный ответ, оставьте диапазон страниц пустым. Auto тоже может предложить оригинал. Проверьте файл, метаданные и встроенные материалы перед подтверждением единственной отправки. Ссылки указывают на страницы из вопроса. Сверьте интерпретацию с оригиналом.
 - **Контроль подключения.** Существующие HTTP-подключения используют Chat Completions. Для Responses IDE добавляет к настроенному адресу `/responses` и указывает `store: false`. Провайдер может вести журналы. При отказе отправка останавливается. Проверьте протокол и модель перед повтором. IDE не загружает файл в отдельный файловый сервис.
@@ -1204,6 +1218,16 @@ IDE передаёт переписку и список доступных ин�
 - **Без Microsoft Office** для просмотра файлов Office и OpenDocument (ODT, ODS, ODP) можно установить LibreOffice на Windows, macOS или Linux. Если программа установлена в нестандартную папку, укажите полный путь к `soffice` в переменной `YUPHY_LIBREOFFICE`. Печатная разметка, шрифты и разбивка на страницы могут отличаться.
 - Режим **Упрощённый** включается вручную для DOCX, XLSX, PPTX и их вариантов с поддержкой макросов. Можно переключать листы и листать слайды. На слайдах PowerPoint видны сгруппированные векторные рисунки и сохраняются ручные переносы строк. Шрифты берутся с компьютера. Часть оформления, диаграмм и объектов может пропасть.
 - В режиме **Текст** нажмите `Ctrl+F` (`⌘F` на macOS) для поиска по извлечённому тексту. Если нет движка или автоматический просмотр отключён из-за метки загрузки из интернета, макросов или внешних данных, нажимайте **Открыть отдельно** только для файлов, которым доверяете.
+
+**Поддержка Office.** Правка означает работу встроенных инструментов агента. Последние два столбца относятся только к **Анализу вложений**. Эта команда не запускает офисные программы и не передаёт оригиналы Office.
+
+| Формат | Чтение текста | Просмотр | Правка | Передача текста | Передача одного рисунка |
+|---|---|---|---|---|---|
+| DOCX / PPTX | Да | Упрощённый или локальный движок | Да | Основной текст / слайды | Встроенный PNG или JPEG |
+| DOCM / PPTM | Да | Упрощённый | Нет | Основной текст / слайды | Встроенный PNG или JPEG |
+| XLSX / XLSM | Да | Упрощённый | Только XLSX | Сначала экспорт ячеек | Нет |
+| ODT / ODP / ODS | Нет | Через LibreOffice | Нет | Нет | Нет |
+| DOC / PPT / XLS / RTF | Нет | Нет | Нет | Нет | Нет |
 
 **Ограничения форматов.** Встроенные инструменты не распознают текст на сканах и картинках. Старые `.doc`, `.xls` и `.ppt` нужно сначала преобразовать в современные форматы. Файлы с макросами (`.docm`, `.xlsm`, `.pptm`) доступны только для чтения. При правке книги встроенные инструменты сохраняют готовые диаграммы и сводные таблицы. Создание новых пока не поддерживается. На слайде выше использована готовая картинка.
 

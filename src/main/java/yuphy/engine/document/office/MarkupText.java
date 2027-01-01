@@ -12,20 +12,28 @@ import javax.xml.stream.XMLStreamReader;
 final class MarkupText extends XmlScanner {
     private final StringBuilder out = new StringBuilder();
     private boolean letters;
+    private final OfficeExcerpt excerpt;
+
+    MarkupText(OfficeExcerpt excerpt) {
+        this.excerpt = excerpt;
+    }
+
     private int runs, cells;
 
     /** Depth inside the second copy of a text box, which is there for old programs. */
     private int copy;
 
     static String of(ZipFile zip, String part) throws IOException {
-        MarkupText text = new MarkupText();
+        MarkupText text = new MarkupText(null);
         text.scan(zip, part);
         return text.out.toString();
     }
 
     @Override
-    void begin(String name, XMLStreamReader element) {
-        if (copy > 0 || name.equals("Fallback")) {
+    void begin(String name, XMLStreamReader element) throws IOException {
+        if (copy > 0
+                || name.equals("Fallback")
+                || excerpt != null && !excerpt.begin(name, element)) {
             copy++;
             return;
         }
@@ -42,10 +50,14 @@ final class MarkupText extends XmlScanner {
     }
 
     @Override
-    void end(String name) {
+    void end(String name) throws IOException {
         if (copy > 0) {
             copy--;
             return;
+        }
+        if (excerpt != null) {
+            excerpt.end(name, out);
+            if (name.equals("p") || name.equals("tc") || name.equals("tr")) return;
         }
         switch (name) {
             case "t" -> letters = false;
@@ -61,12 +73,13 @@ final class MarkupText extends XmlScanner {
     }
 
     @Override
-    void text(String s) {
+    void text(String s) throws IOException {
         if (letters) out.append(s);
+        if (excerpt != null && out.length() > 65536) throw new IOException();
     }
 
     @Override
     boolean enough() {
-        return out.length() > OfficeText.MAX_TEXT;
+        return excerpt == null && out.length() > OfficeText.MAX_TEXT;
     }
 }

@@ -42,6 +42,7 @@ final class SlidesText {
      * Slides in the order of the show; the numbers of their files tell only when they were made.
      */
     static List<String> slides(ZipFile zip) throws IOException {
+        if (zip instanceof OfficeArchive) return ordered(zip);
         List<String> all =
                 zip.stream()
                         .map(ZipEntry::getName)
@@ -58,6 +59,38 @@ final class SlidesText {
             }
         }.scan(zip, PRESENTATION);
         return shown.size() == all.size() ? shown : all;
+    }
+
+    static final String PRESENTATION_NS =
+            "http://schemas.openxmlformats.org/presentationml/2006/main";
+
+    private static List<String> ordered(ZipFile zip) throws IOException {
+        var links = PartLinks.of(zip, PRESENTATION, "slide");
+        var slides = new ArrayList<String>();
+        var seen = new java.util.HashSet<String>();
+        new XmlScanner() {
+            boolean list;
+
+            @Override
+            void begin(String name, XMLStreamReader e) throws IOException {
+                if (!PRESENTATION_NS.equals(e.getNamespaceURI())) return;
+                if (name.equals("sldIdLst")) list = true;
+                if (!list || !name.equals("sldId")) return;
+                String path = links.target(e);
+                if (path == null
+                        || !path.matches(SLIDE)
+                        || !seen.add(path)
+                        || zip.getEntry(path) == null) throw new IOException();
+                slides.add(path);
+            }
+
+            @Override
+            void end(String name) {
+                if (name.equals("sldIdLst")) list = false;
+            }
+        }.scan(zip, PRESENTATION);
+        if (slides.isEmpty()) throw new IOException();
+        return slides;
     }
 
     private static int number(String slide) {

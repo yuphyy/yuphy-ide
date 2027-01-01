@@ -31,6 +31,43 @@ private fun Bench.preview(choice: AnalysisChoice = AnalysisChoice()) {
 }
 
 internal fun analysisTests() {
+    test("Word preview selects paragraphs without exposing other text or sending automatically") {
+        withAnalysis { b ->
+            val w = b.ws
+            val path = b.dir.resolve("Абзацы 2.docx")
+            yuphy.engine.agent.OfficeAnalysisTest.sample(path)
+            onUi {
+                w.draft.replace("Find Orchid")
+                w.draft.attach(listOf(path))
+            }
+            b.preview(AnalysisChoice(ranges = mapOf(0 to "2")))
+            onUi {
+                val a = w.analysis
+                yes(a.plan != null, a.problem)
+                val s = a.evidence.single().source!!
+                yes("Orchid" in s.preview() && "unselected" !in s.preview(), s.preview())
+                yes(s.pages().isEmpty() && s.partial(), "partial body")
+                same(0, b.provider.requests.size)
+            }
+        }
+    }
+    test("An editor line grant cannot become an Office paragraph or image grant") {
+        withAnalysis { b ->
+            val w = b.ws
+            val path = b.dir.resolve("range.docx")
+            yuphy.engine.agent.OfficeAnalysisTest.sample(path)
+            onUi {
+                w.draft.replace("Find Orchid")
+                w.draft.attach(listOf(path), 2, 2)
+            }
+            b.preview()
+            onUi {
+                val a = w.analysis
+                yes(a.plan == null && a.problem.isNotBlank(), "unrelated coordinate systems")
+                same(0, b.provider.requests.size)
+            }
+        }
+    }
     test("PDF analysis: preview only selected pages, jump locally and refuse a stale target") {
         withAnalysis { b ->
             val w = b.ws
