@@ -11,6 +11,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 
 import yuphy.engine.common.Cancel;
+import yuphy.engine.common.Lang;
 import yuphy.engine.llm.*;
 import yuphy.engine.llm.MaterialRoute.*;
 import yuphy.engine.llm.MaterialRoute.Mode;
@@ -173,7 +174,7 @@ public final class PdfAnalysisTest {
                         var file = t.file(EvidenceTest.QUESTION);
                         var response = t.ask(t.model(EvidenceTest.QUESTION, file), "F02");
                         has(response, "Reply in five days.");
-                        has(response, "p. 37");
+                        has(response, Lang.t("p. 37", "стр. 37"));
                         var body = t.lab.api.last().toString();
                         for (String needle : List.of("F01", "F02", "F03", "p. 37", "NONE"))
                             has(body, needle);
@@ -410,9 +411,9 @@ public final class PdfAnalysisTest {
                                 "A leads to B. Archive duplicates.",
                                 t.ask(model, "A leads to B. Archive duplicates."));
                         String answer = model.checked().text();
-                        has(answer, "Model interpretation");
-                        has(answer, "p. 7");
-                        has(answer, "p. 90");
+                        has(answer, Lang.t("Model interpretation", "Интерпретация модели"));
+                        has(answer, Lang.t("p. 7", "стр. 7"));
+                        has(answer, Lang.t("p. 90", "стр. 90"));
                         same(2, model.checked().links().size());
                         try {
                             t.model(QUESTION, file);
