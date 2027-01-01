@@ -103,7 +103,8 @@ internal fun AnalysisSourceCard(
                     )
                     .joinToString(" · ")
             )
-        if (item != null && data == null) Note(item.error, color = c.warn)
+        if (item != null && data == null && item.error != action.problem)
+            Note(item.error, color = c.warn)
         if (data != null) {
             Note(
                 data.mode().title() +

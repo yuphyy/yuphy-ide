@@ -81,7 +81,8 @@ internal fun ColumnScope.DocumentView(
         )
     }
     Divider()
-    key(content, tab.view) {
+    // A jump can target a different page of the same open PDF. Recreate its page loader.
+    key(content, tab.view, if (kind == "PDF" && tab.preview) tab.jump else 0) {
         when {
             !tab.preview -> TabText(app, w, tab)
             office && tab.view == DocumentViewMode.ORIGINAL -> Original(app, w, tab, tabMenuHeight)
@@ -155,10 +156,9 @@ private fun ColumnScope.Preview(
     tab: Tab.OpenFile,
     original: OriginalPreview.Pages? = null,
 ) {
-    var number by
-        remember(tab.jump) {
-            mutableIntStateOf(if (original != null) tab.originalPage else tab.page)
-        }
+    var number by remember {
+        mutableIntStateOf(if (original != null) tab.originalPage else tab.page)
+    }
     var page by remember(number) { mutableStateOf<ShownPage?>(null) }
     var failed by remember(number) { mutableStateOf(false) }
     var zoom by remember { mutableIntStateOf(tab.zoom) }
