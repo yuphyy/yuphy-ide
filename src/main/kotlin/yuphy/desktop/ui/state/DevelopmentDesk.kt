@@ -113,7 +113,11 @@ internal class DevelopmentDesk(val app: App) {
         options: Automation,
         assignment: Assignment,
         reviewOnly: Boolean = false,
+        workflow: FlowDispatch? = null,
     ) {
+        fun refuse() {
+            workflow?.complete?.invoke(null)
+        }
         val task = version.task
         val board = app.tasks
         if (task.id in app.services.diagnosticTasks) {
@@ -122,16 +126,16 @@ internal class DevelopmentDesk(val app: App) {
                     "Finish the diagnostic step first.",
                     "Сначала завершите исправление по диагностике.",
                 )
-            return
+            return refuse()
         }
-        if (busy(task) || board.busy || task.origin != board.repository) return
+        if (busy(task) || board.busy || task.origin != board.repository) return refuse()
         stopPreview(task)
         val settings = app.settings
         val plan = board.dependencies.plans[task.id]
         if (options.needsWorker(reviewOnly) && assignment.team != "alone") {
             settings.teamIssue(assignment.team.removePrefix("team-"), approved = true)?.let {
                 board.error = it.message
-                return
+                return refuse()
             }
         }
         val choices = settings.reviewersForTrial()
@@ -157,15 +161,20 @@ internal class DevelopmentDesk(val app: App) {
                     "Check the assigned models and limits.",
                     "Проверьте назначенные модели и лимиты.",
                 )
-            return
+            return refuse()
         }
-        board.work({ trees ->
-            trees.verify(task)
-            assignment.requireCurrent(app, version, plan, options, reviewOnly)
-            check(SpecStore(app.services, task.origin).current(task) == version) { changedSpec }
-            app.services.projects.open(task.dir) to TaskCatalog(app.services).history(task)
-        }) { (project, history) ->
+        board.work(
+            ::refuse,
+            { trees ->
+                trees.verify(task)
+                if (workflow != null) check(trees.head(task.dir) == workflow.head) { changedSpec }
+                assignment.requireCurrent(app, version, plan, options, reviewOnly)
+                check(SpecStore(app.services, task.origin).current(task) == version) { changedSpec }
+                app.services.projects.open(task.dir) to TaskCatalog(app.services).history(task)
+            },
+        ) { (project, history) ->
             runCatching {
+                    check(workflow?.current?.invoke() != false) { flowChanged }
                     val w = app.workspaceOf(project, task, history)
                     val chat = checkNotNull(w.chat)
                     val choice = w.selection
@@ -231,12 +240,16 @@ internal class DevelopmentDesk(val app: App) {
                             assignment,
                             reviewer,
                             plan?.assignmentStamp,
+                            workflow,
                         )
                     active[task] = run
                     w.developing = true
                     run.start(reviewOnly)
                 }
-                .onFailure { board.error = Secrecy.mask(it.message ?: finishFirst) }
+                .onFailure {
+                    refuse()
+                    board.error = Secrecy.mask(it.message ?: finishFirst)
+                }
         }
     }
 

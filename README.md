@@ -179,6 +179,10 @@ A finished reply still needs review. Open **Review**, check the files and comman
 
 **Dependencies → Unlink** removes a link. **⋯ → Archive** keeps the branch, folder, chat and links of a closed task. You can restore it. Archiving or removing a predecessor leaves a visible broken link. Links stay on this computer and only affect readiness. You choose when to start or stop agents.
 
+### Workflow
+
+Open **Tasks → Workflow** and add local tasks with approved specifications. Choose which earlier steps each one needs. For example, check the API and the client independently, then require a tested candidate with those sources in order. If Git merges both changes but the protocol test fails, the final decision stays blocked. Correct the source in its own task, approve the new commit, build and test a new candidate, then start a fresh run. [Execution and recovery](docs/AGENT-PROFILES.md#workflows).
+
 ### Shared context
 
 In a local worktree chat, write a request without attachments. Open **Shared context → Enable → Preview**. Check the recipient and the exact snapshot. **Send draft and snapshot once** sends it to the lead model with this request. Sharing starts off. Enabling it applies to this project and survives restart. Ordinary sends, queued messages and retries never attach a snapshot.
@@ -921,6 +925,10 @@ yuphy .
 Когда агент ответит, нажмите **«Сравнить»**. Проверьте файлы и результаты команд, затем выберите **«Принять результат»** или **«Отклонить результат»**. Перед приёмкой сделайте коммит правок. Подтверждённое локальное слияние тоже фиксирует приёмку успешно проверенного результата. Само решение не меняет Git. Для готовности нужны принятые результаты по всей цепочке. Новый ответ, смена коммита или незакоммиченные правки требуют повторной проверки.
 
 Ненужную связь можно убрать через **«Зависимости → Убрать связь»**. Команда **«⋯ → В архив»** сохраняет ветку, папку, чат и связи закрытой задачи. Задачу можно восстановить. Если предшественник в архиве или удалён, в карточке видна разорванная связь. Зависимости хранятся на этом компьютере и влияют только на готовность. Агенты запускаются и останавливаются вручную.
+
+### Процесс
+
+Откройте **«Задачи → Процесс»** и добавьте локальные задачи с утверждённым ТЗ. У каждого шага отметьте, какие предыдущие шаги нужны. Например, независимо проверьте API и клиент, затем потребуйте проверенного кандидата с этими источниками по порядку. Если Git объединил правки, но проверка протокола упала, итоговое решение останется заблокированным. Исправьте источник в его задаче, подтвердите новый коммит, соберите и проверьте нового кандидата, начните новый запуск. [Управление и восстановление](docs/AGENT-PROFILES.md#процессы).
 
 ### Общий контекст
 
