@@ -164,24 +164,6 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
             EndpointFactory.reasoning(config, model, selected.effort, config.effort()),
         )
 
-    private fun profile(endpoint: Endpoint): ProviderProfile {
-        val profile = ProviderProfile.describe(config, endpoint)
-        if (!choice.tools || cli) return profile
-        val declared =
-            ProviderProfile.Evidence(
-                ProviderProfile.Support.YES,
-                ProviderProfile.Support.YES,
-                ProviderProfile.Source.SETTINGS,
-                profile.identity().adapterVersion(),
-            )
-        return ProviderProfile(
-            profile.identity(),
-            profile.contextTokens(),
-            profile.outputTokens(),
-            profile.features() + (ProviderProfile.Feature.TOOLS to declared),
-        )
-    }
-
     private fun bound() {
         cancel.check()
         if (scope.taskId != null)
@@ -290,7 +272,7 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
     fun prepare(report: (List<AnalysisItem>) -> Unit): OneModel {
         val endpoint = endpoint()
         RequestBudget.verifyOptions(endpoint)
-        val profile = profile(endpoint)
+        val profile = declaredProfile(config, endpoint, choice.tools, cli)
         val evidence = mutableListOf<AnalysisItem>()
         val fragments = EvidencePlan(choice.format, question, files.size)
         if (question.isBlank())

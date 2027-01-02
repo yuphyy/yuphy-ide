@@ -98,10 +98,33 @@ internal class TaskProvider(
         planStamp: String? = null,
         guard: DispatchCheck,
     ) {
+        verifyRoot(
+            scope.base,
+            chat,
+            recipient,
+            team,
+            expected,
+            head,
+            planStamp,
+            guard,
+            TaskTrees(app),
+        )
+    }
+
+    fun verifyRoot(
+        root: Path,
+        chat: String,
+        recipient: String,
+        team: String,
+        expected: Revision?,
+        head: String,
+        planStamp: String?,
+        guard: DispatchCheck,
+        trees: TaskTrees,
+    ) {
         try {
-            val trees = TaskTrees(app)
             val task = trees.read(chat)
-            check(task.dir == scope.base) { tr("Wrong task folder", "Неверная папка задачи") }
+            check(task.dir == root) { tr("Wrong task folder", "Неверная папка задачи") }
             trees.verify(task)
             val active = SpecStore(app, task.origin).current(task)
             guard.verify(task, active, recipient, team, expected != null, planStamp)

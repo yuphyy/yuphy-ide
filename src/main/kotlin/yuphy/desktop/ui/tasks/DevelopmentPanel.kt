@@ -224,6 +224,17 @@ internal fun DevelopmentPanel(editor: SpecEditor, version: Revision) {
     if (!live) {
         if (!blocked) AutomationOptions(editor, version.outline)
         settings.issue(version.outline)?.let { Note(it, color = c.warn) }
+        var preview by remember(editor, version) { mutableStateOf(false) }
+        Tick(
+            preview,
+            tr("Preview a coding plan locally", "Предпросмотр плана правки на компьютере"),
+        ) {
+            preview = it
+        }
+        if (preview) {
+            CodingPanel(editor, version)
+            return
+        }
         val launch = settings.assignment(version.outline)
         val available = !editor.board.busy && !editor.busy
         val review =

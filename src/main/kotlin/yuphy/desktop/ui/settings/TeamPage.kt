@@ -60,6 +60,7 @@ internal fun TeamPage(app: App, s: Settings, change: (Settings) -> Unit) {
             "Выбирайте команду под полем сообщения. Руководит модель чата. В новом чате выбрана основная команда.",
         )
     )
+    yuphy.desktop.ui.agents.ProfilePane(app, app.workspace?.takeUnless { it.talk }?.base, null)
     fun addTeam(copy: Boolean) {
         val base = if (copy) group.title else tr("Team", "Команда")
         val title =

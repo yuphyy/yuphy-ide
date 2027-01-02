@@ -103,6 +103,10 @@ Link every mandatory requirement to a required check. Choose who receives each p
 
 Choose **Approve and start** or open **Execution** on an existing task. Select the worker and check its access before starting. The chat keeps the history and any questions. Approval alone sends nothing.
 
+For a dry run, open **Execution → Preview a coding plan locally** on an approved local task with one worker. Pick a criterion and enter a signature such as `normalize(int)`, a relative path or an exact line range. **Build local plan** shows the model, references, restrictions and estimated input size. Resolve ambiguous definitions before continuing. The preview uses local Git and reads files. It never calls a model or runs tests. A saved fingerprint records no source text and grants no access. Switch preview off for the regular run.
+
+**Settings → Team → Agent profiles** checks Markdown locally. Try the [helper](docs/examples/agents/api-finder.md), [worker](docs/examples/agents/java-developer.md) and [reviewer](docs/examples/agents/java-reviewer.md). Save a personal copy or a project copy under `.yuphy/agents/`. Confirm its version in the task preview. See the [profile guide](docs/AGENT-PROFILES.md) for role limits, skills and version checks.
+
 If **Start development** is blocked, check the agent and team named in **Execution**. **Fix connection** opens that team member. Choose **the model of the chat** or an available local connection and save. You can also choose **Solo** in **Skills** and approve the updated specification. Fixing a connection does not start a run.
 
 **Automatic review** is off by default. For a direct run, choose whether to send the approved review materials, filtered commit diff and check results to a read-only reviewer. Enable rework and repeat review separately. Only failures on required criteria can trigger a return. A task with uncommitted changes pauses. Inspect and commit the files, then choose **Continue with review**. Each explicit start has its own limits. Usage is checked between turns, so a single turn can exceed the budget. The dollar estimate uses your rate per million tokens.
@@ -833,6 +837,10 @@ yuphy .
 Свяжите каждое обязательное требование с обязательным критерием. Выберите, кому доступны файлы проекта, заметки и навыки. Само ТЗ видят обе роли. Проверьте материалы на вкладке «Обзор» и утвердите версию. По-прежнему можно создать простую задачу без ТЗ.
 
 Выберите **«Утвердить и запустить»** или откройте **«Исполнение»** у существующей задачи. Выберите исполнителя и проверьте доступ. История и вопросы останутся в чате. Само утверждение ТЗ ничего не отправляет.
+
+Чтобы проверить замысел заранее, в утверждённой локальной задаче с одним исполнителем откройте **«Исполнение → Предпросмотр плана правки на компьютере»**. Выберите критерий, укажите сигнатуру вроде `normalize(int)` и путь от корня проекта либо файл и строки. Нажмите **«Составить план»**. IDE покажет модель, найденные ссылки, ограничения и оценку объёма данных. Если вариантов несколько, уточните определение. Предпросмотр читает файлы и сверяется с локальным Git. Вызовов модели и запуска тестов нет. Сохранённый отпечаток не содержит исходного кода и не даёт прав. Снимите галочку для обычного запуска.
+
+В **«Настройки → Команда → Профили агентов»** можно локально проверить Markdown. Попробуйте примеры [помощника](docs/examples/agents/api-finder.md), [исполнителя](docs/examples/agents/java-developer.md) и [ревьюера](docs/examples/agents/java-reviewer.md). Сохраните личную копию или копию в `.yuphy/agents/` проекта. Подтвердите версию в предпросмотре задачи. [Руководство по профилям](docs/AGENT-PROFILES.md#профили-агентов) объясняет ограничения ролей, навыки и проверку версий.
 
 Если кнопка **«Запустить разработку»** недоступна, откройте **«Исполнение»**. При ошибке подключения участника там видны его имя и команда. Нажмите **«Исправить подключение»**, выберите **«модель чата»** или доступное локальное подключение и сохраните настройки. Можно также выбрать **«Без команды»** в **«Навыках»** и утвердить обновлённое ТЗ. После исправления запустите разработку сами.
 

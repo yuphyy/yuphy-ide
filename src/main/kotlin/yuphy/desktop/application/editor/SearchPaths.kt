@@ -14,13 +14,21 @@ import yuphy.engine.file.SkippedFolders
 import yuphy.engine.git.Git
 
 /** Git decides which paths are ignored, including rules inherited from outside a subproject. */
-internal class SearchPaths(private val scope: ProjectScope, private val cancel: Cancel) {
-    private val base = scope.base
-    private val git = Git(scope.services)
+internal class SearchPaths(
+    private val base: Path,
+    private val dataDir: Path,
+    private val git: Git,
+    private val cancel: Cancel,
+    private val enabled: Boolean = true,
+) {
+    constructor(
+        scope: ProjectScope,
+        cancel: Cancel,
+    ) : this(scope.base, scope.dataDir, Git(scope.services), cancel, scope.gitEnabled)
 
     fun files(): Sequence<Path> {
         cancel.check()
-        if (!scope.gitEnabled) return FolderRules(base).files(cancel).asSequence()
+        if (!enabled) return FolderRules(base).files(cancel).asSequence()
         if (generateSequence(base) { it.parent }.any { Files.exists(it.resolve(".git")) })
             return listed(emptyMap())
 
@@ -48,7 +56,7 @@ internal class SearchPaths(private val scope: ProjectScope, private val cancel: 
 
     private fun listed(environment: Map<String, String>): Sequence<Path> {
         // With a nonexistent index even tracked paths are checked against current ignore rules.
-        val index = scope.dataDir.resolve("search-${UUID.randomUUID()}.index")
+        val index = dataDir.resolve("search-${UUID.randomUUID()}.index")
         val result =
             runGit(
                 base,

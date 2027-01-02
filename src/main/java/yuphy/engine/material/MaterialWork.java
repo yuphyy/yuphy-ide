@@ -20,6 +20,34 @@ public final class MaterialWork {
         T run() throws IOException;
     }
 
+    public static final class Batch {
+        private final Thread owner = Thread.currentThread();
+        private boolean open = true;
+        final byte[] probe = new byte[32768];
+
+        private Batch() {}
+
+        void checkOwner() throws IOException {
+            if (!open || owner != Thread.currentThread()) throw SourceRef.denied();
+        }
+    }
+
+    public static <T> T batch(
+            Cancel cancel, long deadline, java.util.function.Function<Batch, T> job)
+            throws IOException {
+        return run(
+                cancel,
+                deadline,
+                () -> {
+                    var token = new Batch();
+                    try {
+                        return job.apply(token);
+                    } finally {
+                        token.open = false;
+                    }
+                });
+    }
+
     public static <T> T run(Cancel cancel, long deadline, Job<T> job) throws IOException {
         try {
             do {

@@ -76,8 +76,10 @@ final class ContentRows {
         var decoder = charset.newDecoder();
         method = charset.name();
         var digest = SourceRef.sha();
-        byte[] buffer = new byte[BLOCK];
-        byte[] row = new byte[MAX_ROW];
+        // Thousands of small candidates need only their actual length. Keep one byte for EOF.
+        long size = Math.max(1, source.size());
+        byte[] buffer = new byte[(int) Math.min(BLOCK, size)];
+        byte[] row = new byte[(int) Math.min(MAX_ROW, size)];
         long position = 0;
         int length = 0;
         boolean cr = false;
