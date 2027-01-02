@@ -246,7 +246,12 @@ private fun StepCard(app: App, desk: FlowDesk, step: FlowStep, run: FlowRun?, vi
             if (step.kind.criterion) {
                 val criterion = item.findCriterion(step)
                 if (criterion == null) {
-                    Label(step.criterion + " · " + FlowReason.CHANGED.label(), color = c.warn)
+                    Label(
+                        step.criterion +
+                            " · " +
+                            tr("Criterion removed from the spec.", "Критерий удалён из ТЗ."),
+                        color = c.warn,
+                    )
                     continue
                 }
                 Label(step.criterion + " · " + Secrecy.mask(criterion.expected), lines = 4)
