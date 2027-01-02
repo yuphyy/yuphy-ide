@@ -41,6 +41,8 @@ internal class CodingPreview(
     val context: CodeContext,
     val materials: List<Resource>,
     val gap: String?,
+    val credentials: Long,
+    val revisions: String,
 ) {
     val ready
         get() = gap == null
@@ -307,6 +309,8 @@ internal class CodingPlanner(
             context,
             data,
             gap,
+            credentials,
+            fingerprint(settings),
         )
     }
 

@@ -23,7 +23,14 @@ internal fun fileDraftTests(bench: Bench) {
                     val text =
                         if (initial.isEmpty() && count == 1) "\n"
                         else "first\n\n  \nпоследняя" + "\n".repeat(count)
-                    onUi { tab.draft!!.change(text) }
+                    onUi {
+                        val draft = tab.draft!!
+                        val version = draft.revision
+                        draft.change(text)
+                        draft.change(draft.source.format.text())
+                        yes(!draft.dirty && draft.revision > version)
+                        draft.change(text)
+                    }
                     yes(inBackground<Boolean> { editor.save(tab, done = it) })
                     same(bom + text.replace("\n", end), Files.readString(file))
                     onUi { editor.close(tab) }

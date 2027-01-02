@@ -63,6 +63,9 @@ internal class FileDraft(source: EditSource) {
     var text = source.format.text()
         private set
 
+    var revision = 0L
+        private set
+
     var dirty = false
         private set
 
@@ -79,6 +82,7 @@ internal class FileDraft(source: EditSource) {
 
     fun change(value: String) {
         if (saving || text == value) return
+        revision++
         text = value
         dirty = value != source.format.text()
         problem = null

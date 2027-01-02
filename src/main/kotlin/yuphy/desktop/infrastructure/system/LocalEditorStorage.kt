@@ -102,6 +102,25 @@ internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayou
             }
             .getOrNull()
 
+    override fun checkedIdentity(file: Path): String? {
+        val a = Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        if (
+            a.isOther ||
+                a.isSymbolicLink ||
+                !(a.isRegularFile || a.isDirectory) ||
+                file.toRealPath().toString() != file.toString()
+        )
+            return null
+        val key =
+            if (WINDOWS) windowsFileId(file, a.isDirectory, a.isRegularFile)
+            else {
+                if (a.isRegularFile && Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) != 1)
+                    return null
+                a.fileKey()
+            }
+        return if (WINDOWS) key?.toString() else key?.let { it.toString() + "@" + a.creationTime() }
+    }
+
     override fun previewVersion(file: Path): PreviewVersion? = version(file)
 
     private fun version(file: Path): Version? =
@@ -209,28 +228,64 @@ internal class LocalEditorStorage(private val office: OfficeLayout = OfficeLayou
         original: ByteArray,
         replacement: ByteArray,
     ): DiskChange? {
+        return replaceChecked(base, file, original, replacement, file.parent) {
+            FileJournal.rememberEdit(projectData, file, original, replacement)
+        }
+    }
+
+    @Synchronized
+    override fun replaceChecked(
+        base: Path,
+        file: Path,
+        original: ByteArray,
+        replacement: ByteArray,
+        staging: Path,
+        beforeMove: (Path) -> Unit,
+    ): DiskChange? {
         changed(base, file, original)?.let {
             return it
         }
         if (original.contentEquals(replacement)) return null
-        val temporary = Files.createTempFile(file.parent, Secrecy.EDIT_TEMP_PREFIX, ".tmp")
+        // A different file can have identical bytes. Check both IDs after the final callback.
+        val guarded = staging != file.parent
+        val target = if (guarded) checkedIdentity(file) ?: return DiskChange(null) else null
+        val parent = if (guarded) checkedIdentity(file.parent) ?: return DiskChange(null) else null
+        val temporary = Files.createTempFile(staging, Secrecy.EDIT_TEMP_PREFIX, ".tmp")
+        val staged =
+            if (guarded)
+                checkedIdentity(temporary) ?: throw IOException("Cannot verify staged file")
+            else null
         try {
-            Files.write(temporary, replacement)
+            Files.write(temporary, replacement, WRITE, NOFOLLOW_LINKS)
             if (Files.getFileAttributeView(file, PosixFileAttributeView::class.java) != null)
                 Files.setPosixFilePermissions(
                     temporary,
                     Files.getPosixFilePermissions(file, NOFOLLOW_LINKS),
                 )
-            FileJournal.rememberEdit(projectData, file, original, replacement)
+            beforeMove(temporary)
             // Preparing the new file and the backup can take time. Check again immediately before
             // the rename.
             changed(base, file, original)?.let {
                 return it
             }
+            if (
+                staged != null &&
+                    (staged != checkedIdentity(temporary) ||
+                        !Files.newInputStream(temporary, NOFOLLOW_LINKS).use {
+                            it.readNBytes(replacement.size + 1).contentEquals(replacement)
+                        } ||
+                        parent != checkedIdentity(file.parent) ||
+                        target != checkedIdentity(file))
+            )
+                return DiskChange(null)
             Files.move(temporary, file, ATOMIC_MOVE, REPLACE_EXISTING)
             return null
         } finally {
-            Files.deleteIfExists(temporary)
+            if (
+                staged == null ||
+                    runCatching { staged == checkedIdentity(temporary) }.getOrDefault(false)
+            )
+                Files.deleteIfExists(temporary)
         }
     }
 

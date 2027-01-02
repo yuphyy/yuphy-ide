@@ -33,7 +33,11 @@ private const val SHARE_ALL = 7
 private const val FILE_ID_INFO = 18
 private const val ID_SIZE = 24
 
-internal fun windowsFileId(file: Path): Any? {
+internal fun windowsFileId(
+    file: Path,
+    directory: Boolean = false,
+    singleLink: Boolean = false,
+): Any? {
     val handle =
         kernel.CreateFileW(
             WString(file.toString()),
@@ -41,12 +45,19 @@ internal fun windowsFileId(file: Path): Any? {
             SHARE_ALL,
             null,
             OPEN_EXISTING,
-            OPEN_REPARSE_POINT,
+            OPEN_REPARSE_POINT or (if (directory) 0x02000000 else 0),
             null,
         ) ?: return null
     if (Pointer.nativeValue(handle) == -1L) return null
     try {
         Memory(ID_SIZE.toLong()).use { bytes ->
+            // FILE_STANDARD_INFO.NumberOfLinks follows the two LARGE_INTEGER sizes.
+            if (
+                singleLink &&
+                    (kernel.GetFileInformationByHandleEx(handle, 1, bytes, ID_SIZE) == 0 ||
+                        bytes.getInt(16) != 1)
+            )
+                return null
             if (kernel.GetFileInformationByHandleEx(handle, FILE_ID_INFO, bytes, ID_SIZE) == 0)
                 return null
             val id = bytes.getByteArray(0, ID_SIZE)
