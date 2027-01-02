@@ -177,6 +177,8 @@ private fun integrationChecks() {
     assignmentMenuTests()
     developmentTests()
     yuphy.desktop.application.project.codingTests()
+    yuphy.desktop.application.project.exactEditTests()
+    yuphy.desktop.ui.tasks.editDeskTests()
     yuphy.desktop.ui.tasks.dashboardTests()
     trialActionTests()
     acceptanceTests()

@@ -14,7 +14,7 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.spec.*
 import yuphy.desktop.ui.agents.*
 import yuphy.desktop.ui.kit.*
-import yuphy.desktop.ui.state.SpecEditor
+import yuphy.desktop.ui.state.*
 import yuphy.desktop.ui.theme.c
 import yuphy.engine.common.Secrecy
 import yuphy.engine.llm.LlmException
@@ -76,8 +76,8 @@ internal fun CodingPanel(editor: SpecEditor, version: Revision) =
                     )
                     Note(
                         tr(
-                            "Local only. No model calls, edits or test runs. Switch off to start normally.",
-                            "Локально. Без вызова модели, правок и запуска тестов. Для обычного запуска снимите галочку.",
+                            "Building the plan is local. Sending a request and applying an edit each need your confirmation.",
+                            "План строится локально. Отправка запроса и запись правки требуют отдельных подтверждений.",
                         )
                     )
                 }
@@ -187,8 +187,9 @@ internal fun CodingPanel(editor: SpecEditor, version: Revision) =
                         )
                     else -> settings.issue(version.outline)
                 }
+            val latestEdit = remember(editor, version) { mutableStateOf<EditReport?>(null) }
             key(request, editor.draft, editor.app.settings, blocker) {
-                PlanActions(editor, request, blocker) { target ->
+                PlanActions(editor, request, blocker, latestEdit) { target ->
                     path = target.file
                     lines = target.line.toString()
                 }
@@ -201,6 +202,7 @@ private fun PlanActions(
     editor: SpecEditor,
     request: CodeRequest,
     blocker: String?,
+    latestEdit: MutableState<EditReport?>,
     choose: (CodeEvidence) -> Unit,
 ) {
     val desk = editor.board.development
@@ -209,8 +211,15 @@ private fun PlanActions(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(false) }
+    var edits by remember { mutableStateOf(EditDesk(editor, request, latestEdit)) }
+    DisposableEffect(edits) {
+        val current = edits
+        onDispose { current.stop() }
+    }
     DisposableEffect(Unit) { onDispose { desk.stopPreview(task) } }
     fun inspect(bookmark: CodingPreview? = null) {
+        latestEdit.value = null
+        edits = EditDesk(editor, request, latestEdit)
         busy = true
         saved = false
         result = null
@@ -241,11 +250,19 @@ private fun PlanActions(
             }
         }
     else
-        Action(tr("Build local plan", "Составить план"), Look.MAIN, enabled = blocker == null) {
+        Action(
+            tr("Build local plan", "Составить план"),
+            Look.MAIN,
+            enabled = blocker == null && !edits.busy,
+        ) {
             inspect()
         }
     if (message.isNotEmpty()) Note(message, color = c.warn)
     result?.let { plan ->
+        if (edits.offer != null || edits.finished) {
+            EditPanel(editor, edits, plan)
+            return@let
+        }
         PlanSummary(request, plan, choose)
         if (saved)
             Note(
@@ -255,11 +272,13 @@ private fun PlanActions(
                 ),
                 color = c.accent,
             )
-        else if (plan.ready)
+        else if (plan.ready && !edits.busy)
             Action(tr("Recheck and save fingerprint", "Сверить и сохранить отпечаток"), Look.SOFT) {
                 inspect(plan)
             }
+        if (plan.ready && !plan.route.reading && !busy) EditPanel(editor, edits, plan)
     }
+    if (!busy) EditHistory(editor, edits, task)
 }
 
 @Composable

@@ -30,6 +30,19 @@ interface EditorStorage {
     /** Stable across a rename on the same volume, or null if the file system cannot prove it. */
     fun fileIdentity(file: Path): Any?
 
+    /** Physical ID for a real directory or a regular file with one link. */
+    fun checkedIdentity(file: Path): String?
+
+    /** The caller has already journalled the entire group. Revalidate just before installation. */
+    fun replaceChecked(
+        base: Path,
+        file: Path,
+        original: ByteArray,
+        replacement: ByteArray,
+        staging: Path,
+        beforeMove: (Path) -> Unit,
+    ): DiskChange?
+
     fun previewVersion(file: Path): PreviewVersion?
 
     fun original(file: Path, withWindow: Boolean): OriginalPreview

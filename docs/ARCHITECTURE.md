@@ -282,6 +282,12 @@ The list loads 20 requests at a time. Details bound checks to 50, commits to 100
 
 `SearchPaths` applies Git exclusions. `CodeSearch` uses a single `MaterialWork` slot and the existing `ReadRequest` line reader. The small-file filter can only skip a negative literal match. Positive matches still pass the full privacy and revision checks. Candidates are limited to 2 MiB. Source excerpts stay in memory. Saving a comparison fingerprint is a separate action and only replaces the previous bookmark for the same task. [Profile format and examples](AGENT-PROFILES.md).
 
+## Exact edits
+
+`EditDesk` tracks editor revisions and cancels stale previews. Only the Assisted route can create an `EditOffer` for one local worker. The draft is local until the user requests one tool-free call through `LlmClient`. A pasted proposal follows the same `EditEnvelope` parsing path. `ExactSource` resolves non-overlapping changes against the original bytes. `EditProposal` binds one decision to the complete diff. No model path lookup or execution of a test command occurs here.
+
+`EditTree` checks the task, Git, permissions, tracked paths and file identities. Under a task lock `EditLedger` saves all originals with `FileJournal` before the first replacement. `EditorStorage` stages a file in the private attempt directory. The ledger records its physical ID before the atomic rename and checks the result afterwards. A batch may stop partway. Reopening compares recorded versions with disk. Explicit undo restores only matching results in reverse order. Normal editor saves and agent Edit calls retain their own flows.
+
 ## Direct development
 
 The builder and dispatch both use `TaskTeam.kt` to check the participating roles against their configured connections. The engine receives the same filtered roster. In a specification run the separate reviewer replaces built-in team reviewers. A review without automatic rework needs no worker call. A blocked assignment is reported before creating a run record.
