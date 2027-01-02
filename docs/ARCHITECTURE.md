@@ -294,6 +294,12 @@ The list loads 20 requests at a time. Details bound checks to 50, commits to 100
 
 `TrialChecks.execute` runs the existing limited `Shell`. Its optional observer consumes masked lines. `TestSignals` requires a complete stream and an unambiguous current-run event per selected ID. `WorkingResult` separates exit, test observations and snapshot validity. The editor keeps the last 20 results until closed. Rechecking can produce a small structured note without logs. Nothing dispatches it. Only the original specification and integration flows record formal evidence.
 
+## Diagnostic repair
+
+`DiagnosticRepair` owns one explicitly selected, one-line Assisted step. `DevelopmentDesk` holds a task claim so a chat or specification launch cannot compete for it. Each phase consumes one confirmation. The provider receives a one-shot child of the same `RequestBudget`. A correction uses `WorkingCheck.note`, a fresh envelope and the last installed receipt. Under the existing lock, `EditLedger` allows only the verified predecessor to start dirty. The clock excludes user waits and reserves a complete command timeout through the last write check.
+
+The session records structured symptoms and counters. `RepairLearning` optionally keeps five comparable outcomes per key for the session. It cannot promote an active plan. One terminal summary releases the claim, without creating formal evidence or triggering review. The separate post-commit path retains its own consent and rework rules.
+
 ## Direct development
 
 The builder and dispatch both use `TaskTeam.kt` to check the participating roles against their configured connections. The engine receives the same filtered roster. In a specification run the separate reviewer replaces built-in team reviewers. A review without automatic rework needs no worker call. A blocked assignment is reported before creating a run record.

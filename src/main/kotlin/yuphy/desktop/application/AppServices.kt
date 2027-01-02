@@ -30,6 +30,8 @@ interface AppServices : Host {
     val bb: BbConnector
     val projects: ProjectRegistry
     val editorStorage: EditorStorage
+    /** Task owners on the UI thread. A local repair holds the executor until it stops. */
+    val diagnosticTasks: MutableSet<String>
     /** What servers of bb can offer; null until the window is there. */
     var bbModels: BbModels?
     /** The window listens here. */

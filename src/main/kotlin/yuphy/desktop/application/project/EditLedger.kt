@@ -202,12 +202,32 @@ internal class EditLedger(
         criterion: String,
         pieces: List<EditPiece>,
         access: Access,
+        previous: EditReceipt? = null,
     ): EditReport = exclusive {
         check(
             pieces.size in 1..3 && pieces.map { it.source.stamp.id }.distinct().size == pieces.size
         ) {
             outsideBlock
         }
+        // Only the exact version installed by the immediately preceding single-file step may be
+        // dirty.
+        val continuing = previous != null
+        if (previous != null) {
+            val before = previous.records.single()
+            val current = inspect()
+            check(
+                previous.base == base &&
+                    previous.criterion == criterion &&
+                    current?.receipt == previous &&
+                    current.states.values.single() == EditState.CHANGED &&
+                    pieces.single().source.stamp ==
+                        before.original.copy(id = before.installed, digest = before.expected)
+            ) {
+                staleEdit
+            }
+        }
+        fun verifySet(receipt: EditReceipt, access: Access, count: Int) =
+            verifySet(receipt, access, count, continuing)
         val id = UUID.randomUUID().toString()
         val directory = attempt(id)
         val rows = pieces.map { EditRecord(it.source.stamp, byteVersion(it.result)) }
@@ -280,10 +300,10 @@ internal class EditLedger(
     private fun EditReceipt.updated(index: Int, record: EditRecord) =
         copy(records = records.toMutableList().also { it[index] = record })
 
-    private fun verifySet(receipt: EditReceipt, access: Access, count: Int) {
+    private fun verifySet(receipt: EditReceipt, access: Access, count: Int, continuing: Boolean) {
         checkCurrent()
         val paths = receipt.records.map { it.original.path }
-        tree.verify(receipt.base, access, paths.take(count).toSet())
+        tree.verify(receipt.base, access, paths.take(if (continuing) 1 else count).toSet())
         tree.tracked(paths)
         for ((i, record) in receipt.records.withIndex()) {
             val old = record.original

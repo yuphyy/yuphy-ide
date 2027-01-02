@@ -125,6 +125,7 @@ internal constructor(
     val plan: CodingPreview,
     private val sources: List<ApprovedBlock>,
     val envelope: EditEnvelope,
+    internal val correction: RepairInput? = null,
 ) {
     private val request = initial.request
     private val app = initial.app
@@ -145,16 +146,28 @@ internal constructor(
                     envelope.step +
                     "\",\"changes\":[{\"file\":\"F1\",\"version\":\"<given version>\",\"before\":\"<unique exact text>\",\"after\":\"<replacement>\"}]}. Include every listed file once or with disjoint changes. Use LF."
     val data =
-        Gson()
-            .toJson(
-                mapOf(
-                    "step" to envelope.step,
-                    "criterion" to request.criterion,
-                    "worker" to request.version.brief(false),
-                    "profile" to request.agent?.profile?.body,
-                    "blocks" to envelope.blocks,
+        if (correction != null)
+            Gson()
+                .toJson(
+                    mapOf(
+                        "step" to envelope.step,
+                        "goal" to request.version.outline.spec.goal,
+                        "expected" to plan.criterion.expected,
+                        "diagnostic" to correction.note,
+                        "blocks" to envelope.blocks,
+                    )
                 )
-            )
+        else
+            Gson()
+                .toJson(
+                    mapOf(
+                        "step" to envelope.step,
+                        "criterion" to request.criterion,
+                        "worker" to request.version.brief(false),
+                        "profile" to request.agent?.profile?.body,
+                        "blocks" to envelope.blocks,
+                    )
+                )
     private val messages = listOf(ChatMessage.of("system", rules), ChatMessage.of("user", data))
 
     private fun endpoint(withKey: Boolean): Endpoint {
@@ -197,9 +210,9 @@ internal constructor(
 
     fun recheck(session: EditSession) {
         check(session.request == request && session.app === app) { staleEdit }
-        session.validate(plan)
+        if (correction != null) correction.verify(session, plan) else session.validate(plan)
         val tree = EditTree(app, session.task, session.cancel)
-        check(tree.base(request.version) == base) { staleEdit }
+        if (correction == null) check(tree.base(request.version) == base) { staleEdit }
         for (block in sources) check(
             tree.image(block.image.stamp.path).stamp == block.image.stamp
         ) {
@@ -208,12 +221,43 @@ internal constructor(
     }
 
     /** A pasted, addressed proposal uses the same parser and validation as a provider reply. */
-    fun submit(session: EditSession, local: String? = null): EditProposal {
+    var modelConfirmed = false
+        private set
+
+    var badFormat = false
+        private set
+
+    fun fresh() =
+        EditOffer(
+            initial,
+            base,
+            plan,
+            sources,
+            EditEnvelope(envelope.format, envelope.blocks),
+            correction,
+        )
+
+    fun submit(
+        session: EditSession,
+        local: String? = null,
+        parent: RequestBudget? = null,
+    ): EditProposal {
         check(claimed.compareAndSet(false, true)) { staleEdit }
         recheck(session)
-        val raw = local ?: send(session)
+        val raw = local ?: send(session, parent)
         check(privacy.safe(raw)) { invalidReplacement }
-        val rows = envelope.read(raw)
+        val rows =
+            try {
+                envelope.read(raw)
+            } catch (problem: IllegalStateException) {
+                badFormat =
+                    raw != "NEED_CONTEXT" &&
+                        raw.length <= 256000 &&
+                        raw.toByteArray().size <= 256000 &&
+                        "BEGIN_ACE_" !in raw &&
+                        "END_ACE_" !in raw
+                throw problem
+            }
         check(rows.all { privacy.safe(it.before) && privacy.safe(it.after) }) { invalidReplacement }
         val changes =
             sources.map { source ->
@@ -241,11 +285,13 @@ internal constructor(
         return EditProposal(this, changes)
     }
 
-    private fun send(session: EditSession): String {
+    private fun send(session: EditSession, parent: RequestBudget?): String {
         check(maySend) { cannotWrite }
         val target = endpoint(true)
         check(messages.all { ChatMessage.masked(it, target.key()) == it }) { protectedCode }
-        val budget = RequestBudget.planned(plan.profile, 1, bytes) { session.active(plan) }
+        val budget =
+            parent?.oneShot { session.active(plan) }
+                ?: RequestBudget.planned(plan.profile, 1, bytes) { session.active(plan) }
         val listener =
             object : AnswerListener {
                 override fun strictBytes() = 1_048_576
@@ -257,6 +303,7 @@ internal constructor(
             } finally {
                 calls = budget.httpAttempts() + budget.launches()
             }
+        modelConfirmed = reply.confirms(identity.model())
         usage =
             when {
                 reply.totalTokens >= 0 -> reply.totalTokens.toLong()
@@ -282,6 +329,14 @@ internal class EditProposal(private val offer: EditOffer, private val changes: L
     private val decided = AtomicBoolean()
     val writable = offer.plan.route.edit && offer.plan.route.control != Control.RESTRICTED
     val diff = changes.joinToString("\n\n") { it.source.stamp.path + "\n" + it.diff }
+
+    fun checkedLine(): FileStamp {
+        val row = changes.single()
+        val before = TextFile.decode(row.source.bytes).text()
+        val after = TextFile.decode(row.result).text()
+        check(before.count { it == '\n' } == after.count { it == '\n' }) { outsideBlock }
+        return row.source.stamp.copy(digest = byteVersion(row.result))
+    }
 
     private fun digest() =
         fingerprint(
@@ -315,6 +370,12 @@ internal class EditProposal(private val offer: EditOffer, private val changes: L
                 session.cancel,
                 { session.active(offer.plan) && session.currentProfile() },
             )
-        return ledger.install(offer.base, request.criterion, changes, request.access)
+        return ledger.install(
+            offer.base,
+            request.criterion,
+            changes,
+            request.access,
+            offer.correction?.receipt,
+        )
     }
 }

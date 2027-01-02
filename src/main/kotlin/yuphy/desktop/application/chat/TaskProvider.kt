@@ -191,6 +191,11 @@ internal fun ProjectScope.canRun(chat: Chat, approved: Boolean = false): Boolean
 
 internal fun ProjectScope.chatProblem(chat: Chat): String? {
     if (taskId == null) return null
+    if (taskId in services.diagnosticTasks)
+        return tr(
+            "Finish the diagnostic step in this task first.",
+            "Сначала завершите исправление по диагностике в этой задаче.",
+        )
     if (chat.id != taskId)
         return tr("Reopen the chat for this task.", "Откройте заново чат этой задачи.")
     if (chat.messages.any { it.bbTask?.open == true })

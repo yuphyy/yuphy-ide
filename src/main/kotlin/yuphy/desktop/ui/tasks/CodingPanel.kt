@@ -62,6 +62,7 @@ internal fun CodingPanel(editor: SpecEditor, version: Revision) =
                 settings.options,
                 agent,
                 board.dependencies.plans[task.id]?.assignmentStamp,
+                board.development.learning,
             )
         Card(c.line) {
             Row(
@@ -253,7 +254,7 @@ private fun PlanActions(
         Action(
             tr("Build local plan", "Составить план"),
             Look.MAIN,
-            enabled = blocker == null && !edits.busy,
+            enabled = blocker == null && !edits.busy && !edits.repairing,
         ) {
             inspect()
         }
@@ -264,6 +265,7 @@ private fun PlanActions(
             return@let
         }
         PlanSummary(request, plan, choose)
+        RepairSample(request, plan)
         if (saved)
             Note(
                 tr(

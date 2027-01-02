@@ -37,6 +37,7 @@ internal data class CodingChoice(
         access: Access,
         prepared: Boolean,
         steps: Int,
+        guided: Boolean = false,
     ): CodingRoute {
         check(
             policy.decide(access, Effect.READ_PROJECT) == Decision.ALLOW &&
@@ -58,7 +59,10 @@ internal data class CodingChoice(
             tools && RequestBudget.planned(provider, max, Long.MAX_VALUE) { true }.canOfferTools()
         val canRead = direct && "Read" in permitted
         val native = canRead && (read || edit && "Edit" in permitted) && !prepared
-        val ceiling = agent?.control ?: Control.AUTO
+        val ceiling =
+            if (guided && control == Control.AUTO && mode == Mode.AUTO)
+                maxOf(Control.GUIDED, agent?.control ?: Control.AUTO)
+            else agent?.control ?: Control.AUTO
         val options =
             buildList {
                     if (native) {

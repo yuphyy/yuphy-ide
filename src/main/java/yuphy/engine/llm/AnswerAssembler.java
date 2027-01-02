@@ -62,6 +62,8 @@ final class AnswerAssembler {
     }
 
     void usage(JsonObject o) {
+        if (o.has("model") && o.get("model") instanceof JsonPrimitive model && model.isString())
+            reply.observeModel(model.getAsString());
         JsonElement u = o.get("usage");
         if (u == null || !u.isJsonObject()) return;
         JsonObject usage = u.getAsJsonObject();
