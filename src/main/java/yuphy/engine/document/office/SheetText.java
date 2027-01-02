@@ -136,7 +136,7 @@ final class SheetText extends XmlScanner {
         }
     }
 
-    private static String date(double days, String otherwise) {
+    static String date(double days, String otherwise) {
         if (days < FIRST_DAY || days > LAST_DAY) return otherwise;
         LocalDateTime t =
                 CellValue.DAY_ZERO

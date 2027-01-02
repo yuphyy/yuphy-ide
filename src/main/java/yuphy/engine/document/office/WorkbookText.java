@@ -14,7 +14,7 @@ import javax.xml.stream.XMLStreamReader;
 
 /** Text of a workbook: a line for every row, with its number, and tabs between cells. */
 final class WorkbookText {
-    private static final String BOOK = "xl/workbook.xml";
+    static final String BOOK = "xl/workbook.xml";
 
     /** The letters of the columns above a sheet. */
     private static final int MAX_LETTERS = 200;

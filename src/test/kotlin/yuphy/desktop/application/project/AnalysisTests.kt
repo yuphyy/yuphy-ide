@@ -31,6 +31,83 @@ private fun Bench.preview(choice: AnalysisChoice = AnalysisChoice()) {
 }
 
 internal fun analysisTests() {
+    test("Table totals work locally without a question, model request or approval to send") {
+        withAnalysis { b ->
+            val w = b.ws
+            val path = b.dir.resolve("Смета.csv")
+            Files.writeString(path, "Item,Cost RUB\nTea,0.10\nSpace,\nCoffee,0.20")
+            val choice =
+                AnalysisChoice(
+                    tables =
+                        mapOf(
+                            0 to
+                                TableChoice(
+                                    range = "B1:B4",
+                                    header = true,
+                                    operation =
+                                        yuphy.engine.document.office.TableRequest.Operation.SUM,
+                                    unit = "RUB",
+                                )
+                        )
+                )
+            onUi {
+                w.draft.attach(listOf(path))
+                w.analysis.open(choice)
+                w.analysis.prepare(0)
+            }
+            waitFor("table calculation") { !w.analysis.busy }
+            onUi {
+                val action = w.analysis
+                val result = action.localResult?.second.orEmpty()
+                yes("0.30 RUB" in result && "B1:B4" in result, result + action.problem)
+                yes(action.plan == null && !action.started, "no send plan")
+                action.send(true, true, true)
+                same(0, b.provider.requests.size)
+                action.close()
+                same(null, action.localResult)
+                same(1, w.draft.files.size)
+            }
+        }
+    }
+    test("A grant to physical lines cannot grant a multiline spreadsheet record") {
+        withAnalysis { b ->
+            val path = b.dir.resolve("lines.tsv")
+            Files.writeString(path, "A\t\"one\ntwo\"\nB\tout")
+            onUi {
+                b.ws.draft.replace("Explain these cells")
+                b.ws.draft.attach(listOf(path), 1, 1)
+            }
+            b.preview(AnalysisChoice(tables = mapOf(0 to TableChoice(range = "B1"))))
+            onUi {
+                val action = b.ws.analysis
+                yes(action.plan == null && action.problem.isNotBlank(), "range restricted")
+                same(0, b.provider.requests.size)
+            }
+        }
+    }
+    test("The spreadsheet preview does not include neighbouring data or send automatically") {
+        withAnalysis { b ->
+            val path = b.dir.resolve("cost.csv")
+            Files.writeString(path, "not shared,Alpha\nnot shared,Beta")
+            onUi {
+                b.ws.draft.replace("Explain these entries")
+                b.ws.draft.attach(listOf(path))
+            }
+            b.preview(AnalysisChoice(tables = mapOf(0 to TableChoice(range = "B1:B2"))))
+            onUi {
+                val action = b.ws.analysis
+                yes(action.plan != null, action.problem)
+                val source = action.evidence.single().source!!
+                yes(
+                    "Beta" in source.preview() && "not shared" !in source.preview(),
+                    source.preview(),
+                )
+                action.send()
+                same(0, b.provider.requests.size)
+                yes(!action.started, "confirmation required")
+            }
+        }
+    }
     test("Word preview selects paragraphs without exposing other text or sending automatically") {
         withAnalysis { b ->
             val w = b.ws

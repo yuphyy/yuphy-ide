@@ -21,27 +21,8 @@ import yuphy.engine.common.Secrecy
 import yuphy.engine.file.TaskFiles
 import yuphy.engine.llm.*
 import yuphy.engine.material.SourceRef
+import yuphy.engine.material.TableRead
 import yuphy.engine.skill.AnalysisSkill
-
-internal data class AnalysisChoice(
-    val mode: MaterialRoute.Mode = MaterialRoute.Mode.ASSISTED,
-    val ranges: Map<Int, String> = emptyMap(),
-    val imagePages: Map<Int, String> = emptyMap(),
-    val attempts: String = "",
-    val tools: Boolean = false,
-    val fallback: Boolean = false,
-    val once: Boolean = false,
-    val strict: Boolean = true,
-    val json: Boolean = false,
-    val format: EvidencePlan.Format = EvidencePlan.Format.AUTO,
-    val skill: String? = null,
-)
-
-internal class AnalysisItem(
-    val name: String,
-    val source: AnalysisSource? = null,
-    val error: String = "",
-)
 
 /** UI snapshots carry neither credentials nor access to the agent's tools. */
 internal class AnalysisSession(private val w: Workspace, val choice: AnalysisChoice) {
@@ -129,12 +110,13 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                 files.any { it.path == tab.file } && tab.draft?.dirty == true
             }
 
-    fun problem(): String? {
+    fun problem(local: Boolean = false): String? {
         if (
             w.selection.bb != null ||
-                !connection.ready ||
-                selected.model.isNotEmpty() && selected.model != model ||
-                chat?.connection?.let { it.isNotBlank() && it != connection.id } == true
+                !local &&
+                    (!connection.ready ||
+                        selected.model.isNotEmpty() && selected.model != model ||
+                        chat?.connection?.let { it.isNotBlank() && it != connection.id } == true)
         )
             return tr(
                 "Select a configured model in this chat first.",
@@ -160,7 +142,8 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
         )
             return policy.reason()
         if (
-            cli &&
+            !local &&
+                cli &&
                 policy.decide(
                     Access.of(access) ?: config.access(),
                     CapabilityPolicy.Effect.PROCESS,
@@ -272,14 +255,36 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
         return endpoint(key)
     }
 
-    private fun range(index: Int, file: Attachment): Pair<Int, Int>? {
-        val text = choice.ranges[index]?.trim().orEmpty()
-        if (text.isEmpty()) return file.from to file.to
-        val start = text.substringBefore('-').toIntOrNull() ?: return null
-        val end = text.substringAfter('-').toIntOrNull() ?: return null
-        if (start < 1 || start > end || file.from > 0 && (start < file.from || end > file.to))
-            return null
-        return start to end
+    fun local(index: Int): String {
+        bound()
+        val file = files[index]
+        val request = choice.tables.getValue(index).request()
+        val result =
+            try {
+                if (!allowed(file) || file.from != 0 || file.to != 0) throw SourceRef.denied()
+                val project = file.path.startsWith(scope.base)
+                val pinned =
+                    SourceRef.local(
+                            if (project) scope.base else file.path.parent,
+                            file.path,
+                            if (project) SourceRef.Origin.PROJECT else SourceRef.Origin.EXTERNAL,
+                            owner,
+                            file.stamp,
+                            if (project) Long.MAX_VALUE else 50L * 1024 * 1024,
+                        )
+                        .pin(cancel)
+                TableRead.local(pinned, request, ::alive, cancel)
+            } catch (e: java.io.IOException) {
+                throw LlmException(
+                    LlmException.Kind.CONFIG,
+                    if (e is java.nio.file.FileSystemException)
+                        tr("Check file access.", "Проверьте доступ к файлу.")
+                    else Secrecy.mask(e.message.orEmpty()).take(180),
+                )
+            }
+        accepted = listOf(file)
+        check(unchanged())
+        return result
     }
 
     fun prepare(report: (List<AnalysisItem>) -> Unit): OneModel {
@@ -297,6 +302,7 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
             val name = Secrecy.mask(file.shown)
             val pdf = file.name.endsWith(".pdf", true) && file.from == 0 && file.to == 0
             val office = yuphy.engine.material.OfficeRead.supported(file.name)
+            val table = TableRead.supported(file.name)
             val item =
                 try {
                     val image =
@@ -304,15 +310,15 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                             ?.trim()
                             ?.takeIf { it.isNotEmpty() }
                             ?.let { it.toIntOrNull()?.takeIf { n -> n > 0 } ?: -1 } ?: 0
-                    val range = if (pdf) 0 to 0 else range(index, file)
+                    val range = if (pdf) 0 to 0 else choice.range(index, file)
                     when {
-                        office && (file.from != 0 || file.to != 0) ->
+                        (office || table) && (file.from != 0 || file.to != 0) ->
                             AnalysisItem(
                                 name,
                                 error =
                                     tr(
-                                        "Editor lines may not match Office coordinates. Attach the file and select paragraphs or slides.",
-                                        "Строки редактора могут не совпасть с адресами Office. Прикрепите файл и выберите абзацы или слайды.",
+                                        "Editor lines may not match Office coordinates. Attach the file and select a range.",
+                                        "Строки редактора могут не совпасть с адресами Office. Прикрепите файл и выберите диапазон.",
                                     ),
                             )
                         range == null ->
@@ -331,7 +337,21 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                             )
                         else -> {
                             val source =
-                                if (pdf)
+                                if (table)
+                                    AnalysisSource.prepareTable(
+                                        scope.base,
+                                        file.path,
+                                        owner,
+                                        profile,
+                                        choice.mode,
+                                        question,
+                                        (choice.tables[index] ?: TableChoice()).request(),
+                                        ::alive,
+                                        cancel,
+                                        file.stamp,
+                                        fragments,
+                                    )
+                                else if (pdf)
                                     AnalysisSource.preparePdf(
                                         scope.base,
                                         file.path,
@@ -380,7 +400,7 @@ internal class AnalysisSession(private val w: Workspace, val choice: AnalysisCho
                 }
             evidence.add(item)
             report(evidence.toList())
-            if (item.source == null && (office || file.name.endsWith(".pdf", true)))
+            if (item.source == null && (office || table || file.name.endsWith(".pdf", true)))
                 throw LlmException(LlmException.Kind.CONFIG, item.error)
         }
         accepted = included
