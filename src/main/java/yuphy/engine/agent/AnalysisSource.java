@@ -8,7 +8,7 @@ import yuphy.engine.document.Documents;
 import yuphy.engine.llm.MaterialRoute.*;
 import yuphy.engine.llm.ProviderProfile;
 import yuphy.engine.llm.ProviderProfile.Feature;
-import yuphy.engine.material.ReadRequest;
+import yuphy.engine.material.OfficeRead;
 import yuphy.engine.material.SourceRef;
 
 import java.io.IOException;
@@ -20,7 +20,7 @@ import java.util.function.BooleanSupplier;
 
 /** One pinned, explicitly selected representation. No path or cursor can be supplied by a model. */
 public final class AnalysisSource {
-    private EvidencePlan.Selection evidence;
+    EvidencePlan.Selection evidence;
 
     EvidencePlan.Selection evidence() {
         return evidence;
@@ -90,7 +90,11 @@ public final class AnalysisSource {
         this.partial = partial;
         this.code = code;
         this.address = address;
-        image = input == Feature.VISION || pdf != null && pdf.preview() != null;
+        image =
+                input == Feature.VISION
+                        || input == Feature.WORD_GRAPHICS
+                        || input == Feature.SLIDE_GRAPHICS
+                        || pdf != null && pdf.preview() != null;
         bytes =
                 (image || originalPdf() ? text.length() : 0)
                         + preview().getBytes(StandardCharsets.UTF_8).length;
@@ -132,6 +136,10 @@ public final class AnalysisSource {
 
     public boolean originalPdf() {
         return pdf != null && mode == Mode.NATIVE;
+    }
+
+    public boolean office() {
+        return OfficeRead.supported(source.name());
     }
 
     public boolean image() {
@@ -239,6 +247,26 @@ public final class AnalysisSource {
             SourceRef.Stamp stamp,
             EvidencePlan plan)
             throws IOException {
+        return prepare(
+                root, file, owner, profile, mode, question, first, last, current, cancel, stamp,
+                plan, 0);
+    }
+
+    public static AnalysisSource prepare(
+            Path root,
+            Path file,
+            SourceRef.Owner owner,
+            ProviderProfile profile,
+            Mode mode,
+            String question,
+            int first,
+            int last,
+            BooleanSupplier current,
+            Cancel cancel,
+            SourceRef.Stamp stamp,
+            EvidencePlan plan,
+            int pictureNumber)
+            throws IOException {
         boolean search = plan.resolve(mode) != EvidencePlan.Format.FREE;
         if (search && (mode == Mode.HYBRID || mode == Mode.NATIVE))
             throw new IOException(
@@ -246,8 +274,21 @@ public final class AnalysisSource {
                             "Choose Assisted or Auto for excerpts.",
                             "Для выдержек выберите Assisted или Auto."));
         if (first < 0 || last < first || (first == 0 && last != 0)) throw SourceRef.denied();
-        var source = pin(root, file, owner, profile, current, cancel, stamp);
+        var source = AnalysisRoute.pin(root, file, owner, profile, current, cancel, stamp);
         String ext = Documents.extension(source.name());
+        if (OfficeRead.supported(source.name()))
+            return OfficeAnalysis.prepare(
+                    source,
+                    profile,
+                    mode,
+                    question,
+                    first,
+                    last,
+                    pictureNumber,
+                    current,
+                    cancel,
+                    plan);
+        if (pictureNumber != 0) throw SourceRef.denied();
         if (ext.equals("pdf"))
             return PdfAnalysis.prepare(
                     source,
@@ -261,27 +302,21 @@ public final class AnalysisSource {
                     plan);
         boolean range = first > 0;
         var intent = AnalysisIntent.of(question);
-        boolean simple = intent.simple(),
-                complete = intent.complete(),
-                compute = intent.compute(),
-                visual = intent.visual();
-        boolean doc = Documents.canRead(source.name());
+        boolean simple = intent.simple(), complete = intent.complete(), compute = intent.compute();
         boolean image = Set.of("png", "jpg", "jpeg").contains(ext);
-        boolean code =
-                !doc
-                        && Set.of(
-                                        "java", "kt", "kts", "py", "js", "jsx", "ts", "tsx", "rs",
-                                        "c", "h", "cpp", "cs", "go", "sh", "swift", "rb", "sql",
-                                        "scala", "php")
-                                .contains(ext);
+        boolean code = AnalysisText.code(ext);
         if (Set.of("xlsx", "xls", "xlsm", "ods").contains(ext))
             throw new IOException(
                     Lang.t(
                             "Export the permitted cells to text first.",
                             "Сначала сохраните разрешённые ячейки в текст."));
+        if (Documents.isForeign(source.name()))
+            throw new IOException(
+                    Lang.t(
+                            "Unsupported format. Export to DOCX or PPTX first.",
+                            "Формат не поддерживается. Сначала сохраните в DOCX или PPTX."));
         boolean original =
                 !search
-                        && !doc
                         && !range
                         && (image
                                 || mode == Mode.NATIVE
@@ -333,35 +368,16 @@ public final class AnalysisSource {
                         range ? last : Integer.MAX_VALUE,
                         false);
         var selection = selection(profile, part, current);
-        var read =
-                ReadRequest.selected(
-                        source,
-                        owner,
-                        profile.identity(),
-                        selection,
-                        part,
-                        ReadRequest.Purpose.EXCERPT,
-                        profile.identity().optionsRevision(),
-                        "",
-                        0,
-                        cancel);
         Mode actual =
                 search
                         ? Mode.ASSISTED
                         : mode != Mode.AUTO
                                 ? mode
-                                : compute || doc && (complete || visual) || range && !simple
-                                        ? Mode.HYBRID
-                                        : Mode.ASSISTED;
+                                : compute || range && !simple ? Mode.HYBRID : Mode.ASSISTED;
         var result =
                 AnalysisText.load(
-                        read, plan, search, doc, code, actual, profile, first, visual, complete,
-                        cancel);
-        Feature input =
-                switch (ext) {
-                    case "pptx", "ppt" -> Feature.SLIDES;
-                    default -> doc ? Feature.WORD : Feature.TEXT;
-                };
+                        source, part, selection, plan, search, code, actual, profile, first,
+                        complete, cancel);
         var prepared =
                 new AnalysisSource(
                         source,
@@ -371,20 +387,14 @@ public final class AnalysisSource {
                         actual,
                         result.text(),
                         result.address(),
-                        doc
-                                ? Lang.t(
-                                        "Extracted text only, no graphics",
-                                        "Извлечён только текст, без графики")
-                                : range
-                                        ? Lang.t("Selected lines", "Выбранные строки")
-                                        : compute
-                                                ? Lang.t(
-                                                        "Text for comparison",
-                                                        "Текст для сопоставления")
-                                                : Lang.t("Prepared text", "Подготовленный текст"),
+                        range
+                                ? Lang.t("Selected lines", "Выбранные строки")
+                                : compute
+                                        ? Lang.t("Text for comparison", "Текст для сопоставления")
+                                        : Lang.t("Prepared text", "Подготовленный текст"),
                         result.partial(),
                         code,
-                        input,
+                        Feature.TEXT,
                         profile,
                         null);
         prepared.evidence = result.selection();
@@ -405,36 +415,10 @@ public final class AnalysisSource {
             SourceRef.Stamp stamp,
             EvidencePlan plan)
             throws IOException {
-        var source = pin(root, file, owner, profile, current, cancel, stamp);
+        var source = AnalysisRoute.pin(root, file, owner, profile, current, cancel, stamp);
         if (!Documents.extension(source.name()).equals("pdf")) throw SourceRef.denied();
         return PdfAnalysis.prepare(
                 source, profile, mode, question, pages, imagePage, current, cancel, plan);
-    }
-
-    private static SourceRef pin(
-            Path root,
-            Path file,
-            SourceRef.Owner owner,
-            ProviderProfile profile,
-            BooleanSupplier current,
-            Cancel cancel,
-            SourceRef.Stamp stamp)
-            throws IOException {
-        cancel.check();
-        if (!current.getAsBoolean() || !owner.recipient().equals(profile.identity().connection()))
-            throw SourceRef.denied();
-        boolean project = file.startsWith(root);
-        SourceRef source =
-                SourceRef.local(
-                                project ? root : file.getParent(),
-                                file,
-                                project ? SourceRef.Origin.PROJECT : SourceRef.Origin.EXTERNAL,
-                                owner,
-                                stamp,
-                                project ? Long.MAX_VALUE : 50L * 1024 * 1024)
-                        .pin(cancel);
-        if (!current.getAsBoolean()) throw SourceRef.denied();
-        return source;
     }
 
     private static Selection selection(

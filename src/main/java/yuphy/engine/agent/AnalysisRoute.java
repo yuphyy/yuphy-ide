@@ -2,20 +2,50 @@
 package yuphy.engine.agent;
 
 import yuphy.engine.api.CapabilityPolicy.Effect;
+import yuphy.engine.common.Cancel;
 import yuphy.engine.llm.MaterialRoute;
 import yuphy.engine.llm.MaterialRoute.*;
 import yuphy.engine.llm.ProviderProfile;
 import yuphy.engine.llm.ProviderProfile.Feature;
+import yuphy.engine.material.SourceRef;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /** Account for the image and the text of a PDF separately under the same selection. */
 final class AnalysisRoute {
     private AnalysisRoute() {}
+
+    static SourceRef pin(
+            Path root,
+            Path file,
+            SourceRef.Owner owner,
+            ProviderProfile profile,
+            BooleanSupplier current,
+            Cancel cancel,
+            SourceRef.Stamp stamp)
+            throws IOException {
+        cancel.check();
+        if (!current.getAsBoolean() || !owner.recipient().equals(profile.identity().connection()))
+            throw SourceRef.denied();
+        boolean project = file.startsWith(root);
+        SourceRef source =
+                SourceRef.local(
+                                project ? root : file.getParent(),
+                                file,
+                                project ? SourceRef.Origin.PROJECT : SourceRef.Origin.EXTERNAL,
+                                owner,
+                                stamp,
+                                project ? Long.MAX_VALUE : 50L * 1024 * 1024)
+                        .pin(cancel);
+        if (!current.getAsBoolean()) throw SourceRef.denied();
+        return source;
+    }
 
     static void check(
             ProviderProfile profile,

@@ -24,9 +24,15 @@ final class EvidenceSearch {
     private final int quota, offset;
     private final List<String> terms;
     private final Pattern exact;
+    private final java.util.regex.Matcher clauses = CLAUSE.matcher("");
 
     private record Row(
-            int number, String page, String text, String clause, int score, boolean exception) {}
+            int number,
+            String reference,
+            String text,
+            String clause,
+            int score,
+            boolean exception) {}
 
     private static final class Hit {
         final Row previous, row;
@@ -71,15 +77,12 @@ final class EvidenceSearch {
         return quoted.find() ? quoted.group(1) : "";
     }
 
-    static String clause(String text) {
-        var match = CLAUSE.matcher(text);
-        return match.find() ? match.group(1) : "";
-    }
+    private static final String[] EXCEPTIONS =
+            Lang.both("except|unless|however", "исключен|кроме|однако").split("[|\u0001]");
 
-    static boolean exception(String text) {
-        return Lang.contains(Lang.both("except", "исключен"), text)
-                || Lang.contains(Lang.both("unless", "кроме"), text)
-                || Lang.contains(Lang.both("however", "однако"), text);
+    private static boolean exception(String text) {
+        for (String term : EXCEPTIONS) if (text.contains(term)) return true;
+        return false;
     }
 
     private int rank(String lower, String clause) {
@@ -101,47 +104,64 @@ final class EvidenceSearch {
     private int line, available, countExceptions;
     private Row previous;
     private Hit pending;
-    private String page = "";
+    private String address = "";
 
     void page(int number, String raw, Cancel cancel) {
         previous = null;
         pending = null;
-        page = Integer.toString(number);
+        address = "p. " + number;
         accept(raw, cancel);
+    }
+
+    void office(String reference, String text, boolean boundary, boolean preferred, Cancel cancel) {
+        if (boundary) {
+            previous = null;
+            pending = null;
+        }
+        address = reference;
+        acceptLine(text, cancel, preferred ? 100 : 0);
     }
 
     private void accept(String raw, Cancel cancel) {
         var lines = raw.lines().iterator();
-        while (lines.hasNext()) {
-            cancel.check();
-            String value = lines.next();
-            line++;
-            if (!page.isEmpty() && !AnalysisIntent.hasEvidence(value)) continue;
-            if (value.isBlank()) continue;
-            available++;
-            String lower = value.toLowerCase(Locale.ROOT);
-            String clause = clause(value);
-            var row = new Row(line, page, value, clause, rank(lower, clause), exception(lower));
-            if (row.exception
-                    && (summary
-                            || target.isEmpty()
-                            || row.score > 0
-                            || previous != null && previous.score >= 1000)) {
-                countExceptions++;
-                if (exceptions.size() < 12) exceptions.add(row);
-            }
-            if (pending != null) pending.next = row;
-            pending = null;
-            int cap = summary ? 48 : 3;
-            if (hits.size() < cap || row.score > hits.getLast().row.score) {
-                pending = new Hit(previous, row);
-                int insert = hits.size();
-                while (insert > 0 && row.score > hits.get(insert - 1).row.score) insert--;
-                hits.add(insert, pending);
-                if (hits.size() > cap) hits.removeLast();
-            }
-            previous = row;
+        while (lines.hasNext()) acceptLine(lines.next(), cancel, 0);
+    }
+
+    private void acceptLine(String value, Cancel cancel, int preference) {
+        cancel.check();
+        line++;
+        if (address.startsWith("p. ") && !AnalysisIntent.hasEvidence(value)) return;
+        if (value.isBlank()) return;
+        available++;
+        String lower = value.toLowerCase(Locale.ROOT);
+        String clause = clauses.reset(value).find() ? clauses.group(1) : "";
+        var row =
+                new Row(
+                        line,
+                        address,
+                        value,
+                        clause,
+                        preference + rank(lower, clause),
+                        exception(lower));
+        if (row.exception
+                && (summary
+                        || target.isEmpty()
+                        || row.score > 0
+                        || previous != null && previous.score >= 1000)) {
+            countExceptions++;
+            if (exceptions.size() < 12) exceptions.add(row);
         }
+        if (pending != null) pending.next = row;
+        pending = null;
+        int cap = summary ? 48 : 3;
+        if (hits.size() < cap || row.score > hits.getLast().row.score) {
+            pending = new Hit(previous, row);
+            int insert = hits.size();
+            while (insert > 0 && row.score > hits.get(insert - 1).row.score) insert--;
+            hits.add(insert, pending);
+            if (hits.size() > cap) hits.removeLast();
+        }
+        previous = row;
     }
 
     Selection finish(boolean incomplete) throws IOException {
@@ -161,7 +181,12 @@ final class EvidenceSearch {
         var chosen = new TreeMap<Integer, Row>();
         int left = quota;
         for (var row : selected) {
-            int bytes = row.text.getBytes(StandardCharsets.UTF_8).length + 64;
+            int bytes =
+                    row.text.getBytes(StandardCharsets.UTF_8).length
+                            + 64
+                            + (row.reference.startsWith("p. ")
+                                    ? 0
+                                    : row.reference.getBytes(StandardCharsets.UTF_8).length);
             if (bytes > left) {
                 if (focus.contains(row) && !summary) throw AnalysisSource.narrow();
                 continue;
@@ -172,7 +197,7 @@ final class EvidenceSearch {
         List<Fragment> fragments = new ArrayList<>();
         for (var row : chosen.values()) {
             String id = String.format(Locale.ROOT, "F%02d", offset + fragments.size() + 1);
-            String address = row.page.isEmpty() ? "L" + row.number : "p. " + row.page;
+            String address = row.reference.isEmpty() ? "L" + row.number : row.reference;
             fragments.add(
                     new Fragment(
                             id,

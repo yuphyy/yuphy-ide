@@ -11,10 +11,12 @@ import java.util.zip.ZipFile;
 
 /** Text of a Word document with its notes, headers and footers. */
 final class WordText {
+    static final String MAIN = "word/document.xml";
+
     private WordText() {}
 
     static String of(ZipFile zip) throws IOException {
-        StringBuilder out = new StringBuilder(MarkupText.of(zip, "word/document.xml"));
+        StringBuilder out = new StringBuilder(MarkupText.of(zip, MAIN));
         for (String notes : List.of("footnotes", "endnotes")) {
             String part = "word/" + notes + ".xml";
             if (zip.getEntry(part) == null || out.length() > OfficeText.MAX_TEXT) continue;

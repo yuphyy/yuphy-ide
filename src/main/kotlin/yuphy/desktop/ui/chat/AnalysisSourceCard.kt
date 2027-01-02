@@ -28,11 +28,18 @@ internal fun AnalysisSourceCard(
     acknowledged: Boolean,
     action: AttachmentAnalysis,
     pdf: Boolean = false,
+    office: String = "",
     imagePage: String = "",
     changeImage: (String) -> Unit = {},
     change: (String) -> Unit,
 ) {
     val data = item?.source
+    val unit =
+        when {
+            office.startsWith("ppt") -> tr("Slides", "Слайды")
+            office.isNotEmpty() -> tr("Paragraphs", "Абзацы")
+            else -> ""
+        }
     var expanded by remember(name) { mutableStateOf(false) }
     var shown by remember(data) { mutableStateOf(false) }
     Column(
@@ -52,14 +59,53 @@ internal fun AnalysisSourceCard(
             if (editable)
                 Action(
                     if (pdf) tr("PDF pages", "Страницы PDF")
-                    else tr("Choose range", "Выбрать диапазон"),
+                    else if (unit.isNotEmpty()) unit else tr("Choose range", "Выбрать диапазон"),
                     Look.SOFT,
                     small = true,
                 ) {
                     expanded = !expanded
                 }
         }
-        if (expanded && editable && pdf) {
+        if (expanded && editable && office.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Note(unit)
+                    Field(
+                        range,
+                        change,
+                        Modifier.fillMaxWidth(),
+                        tr("All, 7 or 2-5", "Все, 7 или 2-5"),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Note(tr("Picture number", "Номер рисунка"))
+                    Field(
+                        imagePage,
+                        changeImage,
+                        Modifier.fillMaxWidth(),
+                        tr("Text only", "Только текст"),
+                    )
+                }
+            }
+            Note(
+                if (office.startsWith("ppt"))
+                    tr(
+                        "Slides in presentation order, without speaker notes.",
+                        "По порядку показа, без заметок докладчика.",
+                    )
+                else
+                    tr(
+                        "Count paragraphs from 1, including headings, blank lines and table cells.",
+                        "Считайте абзацы с 1, включая заголовки, пустые абзацы и ячейки таблиц.",
+                    )
+            )
+            Note(
+                tr(
+                    "For a picture, choose one paragraph or slide and enter the picture number starting at 1. Auto or Hybrid shares just that image with Vision.",
+                    "Для рисунка выберите один абзац или слайд и укажите номер рисунка с 1. В Auto или Hybrid модель с Vision получит только этот рисунок.",
+                )
+            )
+        } else if (expanded && editable && pdf) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
                     Note(tr("Allowed pages", "Разрешённые страницы"))

@@ -121,6 +121,27 @@ final class AnswerEvidence {
     }
 
     CheckedAnswer verify(String value, Set<String> sent) throws LlmException {
+        var answer = checked(value, sent);
+        for (int i = 0; i < files.size(); i++) {
+            var file = files.get(i);
+            if (file.office()
+                    && !file.image()
+                    && sent.contains("S" + (i + 1))
+                    && (!json || strict())) {
+                return new CheckedAnswer(
+                        answer.kind(),
+                        answer.text()
+                                + "\n"
+                                + Lang.t(
+                                        "Office graphics were not checked.",
+                                        "Рисунки Office не проверялись."),
+                        answer.links());
+            }
+        }
+        return answer;
+    }
+
+    private CheckedAnswer checked(String value, Set<String> sent) throws LlmException {
         if (!strict()) return free(value, sent);
         if (format == Format.SUMMARY) return summary(value, sent);
         String id = parse(value);
@@ -255,8 +276,21 @@ final class AnswerEvidence {
                         id
                                 + " · "
                                 + file.name()
-                                + (file.visualPage() == 0 ? "" : " · " + file.address()));
-                if (file.originalPdf()) {
+                                + (file.visualPage() == 0 && !file.office()
+                                        ? ""
+                                        : " · " + file.address()));
+                if (file.office()) {
+                    references.add(
+                            new Link(
+                                    part,
+                                    "embedded-" + id,
+                                    id,
+                                    file.version(),
+                                    file.name() + " · " + file.address(),
+                                    Match.ASSUMPTION,
+                                    true,
+                                    Lang.t("Embedded picture only", "Только встроенный рисунок")));
+                } else if (file.originalPdf()) {
                     for (int page : file.pages())
                         references.add(
                                 new Link(

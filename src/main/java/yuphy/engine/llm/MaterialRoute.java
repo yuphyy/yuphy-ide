@@ -28,6 +28,8 @@ public final class MaterialRoute {
     public enum Location {
         ORIGINAL,
         PAGE,
+        PARAGRAPH,
+        SLIDE,
         LINES,
         SHEET,
         TIME

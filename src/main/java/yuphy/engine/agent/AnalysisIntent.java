@@ -7,6 +7,10 @@ import java.util.Locale;
 
 /** Local hints only. No model probe and no inference of permissions from the question. */
 record AnalysisIntent(boolean simple, boolean compute, boolean complete, boolean visual) {
+    private static final java.util.regex.Pattern GRAPH =
+            java.util.regex.Pattern.compile(
+                    "(?<!\\p{L})(?:" + Lang.both("graph", "график").replace('\u0001', '|') + ")");
+
     static AnalysisIntent of(String question) {
         String q = question.toLowerCase(Locale.ROOT);
 
@@ -36,13 +40,13 @@ record AnalysisIntent(boolean simple, boolean compute, boolean complete, boolean
                         Lang.both("time", "время"),
                         Lang.both("exact", "точн"));
         boolean visual =
-                contains(
-                        q,
-                        Lang.both("diagram", "диаграмм"),
-                        Lang.both("arrow", "стрел"),
-                        Lang.both("graph", "график"),
-                        Lang.both("chart", "схем"),
-                        Lang.both("picture", "рисун"));
+                GRAPH.matcher(q).find()
+                        || contains(
+                                q,
+                                Lang.both("diagram", "диаграмм"),
+                                Lang.both("arrow", "стрел"),
+                                Lang.both("chart", "схем"),
+                                Lang.both("picture", "рисун"));
         return new AnalysisIntent(simple, compute, complete, visual);
     }
 
