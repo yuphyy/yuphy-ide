@@ -56,6 +56,7 @@ final class ResponsesReader {
                             "Responses returned another model. Check the model ID.",
                             "Responses вернул другую модель. Проверьте ID модели."));
         var answer = new ModelReply();
+        answer.observeModel(model);
         var text = new StringBuilder();
         var batch = new LinkedHashMap<String, JsonArray>();
         var opaque = new JsonArray();

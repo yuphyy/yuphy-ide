@@ -35,6 +35,17 @@ An ordinary command can run without the reporting convention. Its exit code alon
 
 **Compare version** rechecks the selected run against the current form and files. Up to 20 runs remain in the open editor. Closing it clears the history. Check the committed task and integration candidate separately.
 
+## Diagnostic repair
+
+1. In a clean task select a single local worker with edit and command access. Build a text plan for one line in a named source file. Under **Check before commit**, enter a trusted command containing `{run}` and the test IDs. Leave this command in the form.
+2. Under **Exact edit** leave JSON off, select **Repair from diagnostics** and prepare the request. Preview and confirm the baseline. A passing baseline ends the run. A failed test needs a nonzero exit and complete events. A recognized compiler failure can also qualify.
+3. Approve a single request or paste a reply. Review the diff before writing. After each edit, preview and confirm the same command again. For a new actionable failure choose **Preview correction**. Inspect the current line, goal, criterion and structured diagnostic. The command output stays local.
+4. End the run at any time. Closing the panel ends it too. The latest summary for this task and criterion lives in this IDE session. No automatic restart. Compare the whole task before a manual commit. Undo restores just the preceding step, which might still fail.
+
+This pilot allows one initial edit, up to two corrections, one format retry, six provider calls or CLI launches, five commands and ten active minutes. A CLI can make internal calls. Price and tokens may be unknown. Shorter profile and task limits apply. The command timeout is reserved before each write. A repeated file or symptom, changed runner, ambiguous event, insufficient time or missing permission stops the run. Check the files after any interruption. A passing command does not approve a criterion or start a reviewer.
+
+For a dated model ID you may opt into local comparison, then rebuild the plan. Only matching provider-reported versions count. Two identical failures in three to five comparable tasks cap Auto at Guided. After three further consecutive successes you can lift the cap for a new plan. Clearing the sample keeps the action history. Pasted replies and environment failures are excluded. No background probes run.
+
 # Профили агентов
 
 В **«Настройки → Команда → Профили агентов»** создайте помощника или импортируйте Markdown в UTF-8. Кнопка **«Проверить»** работает локально. **«Сохранить новую копию»** создаёт файл в личном каталоге `agents/` или в `.yuphy/agents/` проекта. Проектная копия может попасть в Git. При копировании поменяйте ID файла и заголовка вместе. Существующий файл не перезаписывается. Отредактируйте его в редакторе и перечитайте в форме.
@@ -71,3 +82,14 @@ An ordinary command can run without the reporting convention. Its exit code alon
 Можно запустить и обычную команду. По одному коду выхода выполнение теста подтвердить нельзя. ID защищает от случайного повтора старого отчёта. Достоверность строки зависит от доверия к скрипту. Не вводите секреты. Если нужна изоляция, выберите отдельную среду. Таймаут от 1 до 120 секунд. Укажите до 16 точных путей игнорируемых Git файлов вывода в `build/`, `target/` или `out/` (.class, .log, .txt, .xml). При небезопасных путях или превышении лимитов проверьте файлы вручную.
 
 **«Сверить версию»** сравнивает выбранный запуск с текущими полями формы и файлами. В открытом редакторе хранятся до 20 запусков. При закрытии история исчезает. Коммит задачи и общий кандидат нужно проверить отдельно.
+
+## Исправление по диагностике
+
+1. В чистой локальной задаче выберите одного исполнителя с правами на запись и запуск. Составьте текстовый план для одной строки с указанием пути к исходнику. В разделе **«Проверить до коммита»** введите доверенную команду с `{run}` и ID тестов. Оставьте команду в форме.
+2. В **«Точной правке»** оставьте JSON выключенным, отметьте **«Исправлять по диагностике»** и подготовьте запрос. Сверьте и подтвердите исходную команду. Успешная проверка завершит запуск. Для подтверждения падения теста нужны ненулевой код и полные события. Можно продолжить и при распознанной ошибке компиляции.
+3. Разрешите одну отправку или вставьте ответ. Сверьте diff перед записью. После каждой правки снова подтвердите ту же команду. При новой подтверждённой ошибке нажмите **«Подготовить исправление»**. Сверьте текущую строку, цель, критерий и данные диагностики. Вывод команды останется на компьютере.
+4. Остановить работу можно в любой момент, в том числе закрытием панели. Последняя сводка по задаче и критерию доступна в текущем сеансе IDE. Автопродолжения нет. Сравните всю задачу перед ручным коммитом. Откат вернёт только предыдущую версию, в которой ещё могла остаться ошибка.
+
+В ручном режиме доступны одна первая правка, до двух исправлений, один повтор формата, до шести запросов или запусков CLI, пять команд и десять минут активной работы. CLI может выполнять внутренние запросы. Цена и токены иногда неизвестны. Действуют более строгие ограничения профиля и задачи. Перед записью резервируется таймаут команды. Повтор версии или симптома, смена скрипта, неполные события, нехватка времени или прав останавливают работу. После прерывания проверьте файлы. Успех команды не закрывает критерий и не запускает ревьюера.
+
+Для ID модели с датой можно включить локальное сравнение и заново составить план. Учитываются только версии, подтверждённые провайдером. Два одинаковых сбоя в выборке из трёх–пяти сопоставимых задач ограничивают «Авто» уровнем «По шагам». После трёх последующих успехов подряд ограничение можно снять для нового плана. Сброс выборки сохраняет историю действий. Вставленные ответы и ошибки окружения исключены. Фоновых проб нет.

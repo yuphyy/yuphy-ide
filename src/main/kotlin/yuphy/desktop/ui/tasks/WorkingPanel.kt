@@ -26,27 +26,44 @@ internal fun WorkingPanel(editor: SpecEditor, request: CodeRequest, desk: EditDe
     var outputs by remember { mutableStateOf("") }
     var seconds by remember { mutableStateOf("120") }
     var baseline by remember { mutableStateOf(false) }
-    var preview by remember { mutableStateOf<WorkingCheck?>(null) }
+    var preview by remember(desk.repairing) { mutableStateOf<WorkingCheck?>(null) }
     var message by remember { mutableStateOf("") }
     val history = editor.workingHistory
     val input = Procedure(command, names.items(), outputs.items(), seconds.toIntOrNull() ?: 0)
+    SideEffect { desk.input = input }
     val task = request.version.task
+    val pilot = desk.repairing
+    if (pilot && desk.summary?.phase != RepairPhase.CHECK) return
     val drafts =
         editor.board.live(task)?.editor?.tabs?.filterIsInstance<Tab.OpenFile>()?.any {
             it.draft?.dirty == true || it.draft?.saving == true
         } == true
     val ready = !drafts && !editor.busy && !editor.board.busy && !desk.busy && !editor.modified
-    Action(
-        tr("Check before commit", "Проверить до коммита") + if (open) "  ▴" else "  ▾",
-        Look.SOFT,
-        enabled = !desk.busy,
-    ) {
-        open = !open
-        preview = null
-    }
+    if (!pilot)
+        Action(
+            tr("Check before commit", "Проверить до коммита") + if (open) "  ▴" else "  ▾",
+            Look.SOFT,
+            enabled = !desk.busy,
+        ) {
+            open = !open
+            preview = null
+        }
     var index by remember(history.firstOrNull()) { mutableIntStateOf(0) }
     var advanced by remember { mutableStateOf(false) }
-    if (!open || desk.busy) return
+    if ((!open && !pilot) || desk.busy) return
+    if (pilot && preview == null) {
+        val initial = desk.summary?.changes == 0
+        Label(
+            if (initial) tr("First, reproduce the failure", "Сначала воспроизведите ошибку")
+            else tr("Check the saved edit", "Проверьте записанную правку")
+        )
+        Note(input.command + " · " + names)
+        Action(tr("Preview command", "Проверить команду"), Look.MAIN, enabled = ready) {
+            desk.previewCheck(input, initial) { preview = it }
+        }
+        if (!ready) Note(finishFirst, color = c.warn)
+        return
+    }
     val review = preview
     if (review != null) {
         Card(c.line) {
@@ -54,7 +71,7 @@ internal fun WorkingPanel(editor: SpecEditor, request: CodeRequest, desk: EditDe
                 AgentBadge(task.title, Suit.PILOT.classic, Pose.WATCH, true)
                 Column(Modifier.weight(1f)) {
                     Label(
-                        if (baseline) tr("Baseline run", "Исходный прогон")
+                        if (review.baseline) tr("Baseline run", "Исходный прогон")
                         else tr("Working files", "Рабочие файлы"),
                         color = c.accent,
                     )
@@ -99,14 +116,17 @@ internal fun WorkingPanel(editor: SpecEditor, request: CodeRequest, desk: EditDe
                     enabled = ready,
                 ) {
                     preview = null
-                    desk.perform({ review.run(it, true) }) {
+                    desk.runCheck(review) {
                         history.add(0, it)
                         if (history.size > 20) history.removeAt(history.lastIndex)
                         baseline = false
                         editor.board.live(task)?.filesChanged()
                     }
                 }
-                Action(tr("Decline", "Отказаться")) { preview = null }
+                Action(tr("Decline", "Отказаться")) {
+                    preview = null
+                    if (pilot) desk.stop()
+                }
             }
         }
         return
@@ -198,7 +218,7 @@ internal fun WorkingPanel(editor: SpecEditor, request: CodeRequest, desk: EditDe
             enabled = ready && input.valid,
         ) {
             message = ""
-            desk.perform({ WorkingCheck.prepare(it, input, baseline) }) { preview = it }
+            desk.previewCheck(input, baseline) { preview = it }
         }
         val last = history.getOrNull(index)
         if (last != null)

@@ -49,6 +49,7 @@ class DesktopServices(override val home: Path, processes: ProcessLauncher = User
         yuphy.desktop.infrastructure.github.GithubPulls(processes, home)
     override val bb: BbConnector = BbConnections(this, BbCredentials(keys, ::httpClient))
     override val projects: ProjectRegistry = OpenProjects(dataDir())
+    override val diagnosticTasks = mutableSetOf<String>()
     override val editorStorage: EditorStorage = LocalEditorStorage()
     private val log = LogFile(home)
     private val http: HttpClient by lazy {

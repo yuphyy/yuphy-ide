@@ -148,7 +148,7 @@ private constructor(
         return WorkingTree(session).snapshot(procedure)
     }
 
-    fun run(session: EditSession, confirmed: Boolean): WorkingResult {
+    fun run(session: EditSession, confirmed: Boolean, beforeStart: () -> Unit = {}): WorkingResult {
         check(used.compareAndSet(false, true) && confirmed) { checkDenied }
         val task = session.task
         val cancel = session.cancel
@@ -160,6 +160,7 @@ private constructor(
             check(version == snapshot(session)) { staleCheck }
             val started = Instant.now().toString()
             cancel.check()
+            beforeStart()
             val result =
                 runner.execute(CommandCheck(command), task.dir, procedure.seconds, events::observe)
             val (process, tests) = events.finish(result)

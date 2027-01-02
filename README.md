@@ -109,6 +109,8 @@ With **Text preparation**, open **Exact edit** and choose the implementation lin
 
 **Check before commit** runs a command you enter in the local task folder. Review the command, timeout and output files before allowing one run. The process can write files and use the network. A zero exit code alone leaves the selected tests unconfirmed. Compare with a baseline on the clean tree. [Runner instructions](docs/AGENT-PROFILES.md#working-checks). Commit and integration checks stay separate.
 
+For one line, enable [**Repair from diagnostics**](docs/AGENT-PROFILES.md#diagnostic-repair). Reproduce a failing test, inspect the proposed fix and run the same check again. Up to two corrections use the same selected model. You confirm each request, edit and command. The IDE stops on repeated failures, stale files or insufficient budget. Compare all edits before committing.
+
 After a restart, **Check last edit** compares the files with the saved versions. **Undo this edit** requires separate confirmation. It restores only the unchanged results of that attempt. To inspect conflicts, use **Compare** in the task card. [Limits and examples](docs/AGENT-PROFILES.md#exact-edit).
 
 **Settings → Team → Agent profiles** checks Markdown locally. Try the [helper](docs/examples/agents/api-finder.md), [worker](docs/examples/agents/java-developer.md) and [reviewer](docs/examples/agents/java-reviewer.md). Save a personal copy or a project copy under `.yuphy/agents/`. Confirm its version in the task preview. See the [profile guide](docs/AGENT-PROFILES.md) for role limits, skills and version checks.
@@ -849,6 +851,8 @@ yuphy .
 В режиме **«Подготовка текста»** откройте **«Точная правка»** и выберите строки реализации. Кнопка **«Подготовить запрос локально»** покажет ТЗ исполнителя и выбранный код. Вставьте ответ для локальной проверки или нажмите **«Отправить один раз»** для обращения к выбранной модели. Для одной замены достаточно двух уникальных меток. В строгом JSON можно добавить места вызова ещё в двух файлах. Сверьте весь diff и примените или отклоните комплект целиком. В ограниченном режиме доступен только просмотр предложения. Тесты и коммит автоматически не запускаются.
 
 В разделе **«Проверить до коммита»** введите свою команду для локальной папки задачи. Перед разовым запуском сверьте команду, таймаут и файлы вывода. Процесс может менять файлы и обращаться в сеть. Для подтверждения выбранных тестов одного нулевого кода выхода недостаточно. Сравните результат с исходным прогоном на чистом дереве. [Как настроить проверку](docs/AGENT-PROFILES.md#проверка-до-коммита). Коммит и общий кандидат проверяются отдельно.
+
+Для одной строки включите [**«Исправлять по диагностике»**](docs/AGENT-PROFILES.md#исправление-по-диагностике). Воспроизведите сбой, сверьте правку и повторите ту же проверку. Доступны до двух исправлений с выбранной моделью. Каждую отправку, запись и команду подтверждаете вы. При повторе ошибки, изменении файлов или нехватке лимита IDE остановится. Перед коммитом сравните все правки.
 
 После перезапуска нажмите **«Сверить последнюю правку»**. IDE сравнит файлы с сохранёнными версиями. Кнопка **«Отменить правку»** запросит отдельное подтверждение. Откат затронет только неизменённые результаты этой попытки. Если версия не совпала, нажмите **«Сравнить»** в карточке задачи. [Ограничения и примеры](docs/AGENT-PROFILES.md#точная-правка).
 

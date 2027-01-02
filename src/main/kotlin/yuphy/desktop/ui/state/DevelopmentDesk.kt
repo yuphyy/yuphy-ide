@@ -19,6 +19,21 @@ internal class DevelopmentDesk(val app: App) {
     private val active = mutableStateMapOf<WorkTask, DevelopmentRun>()
     val latest = mutableStateMapOf<WorkTask, Development>()
 
+    val learning = RepairLearning()
+    private val diagnostics = mutableStateMapOf<WorkTask, Pair<String, RepairSummary>>()
+
+    fun lastRepair(request: CodeRequest) =
+        diagnostics[request.version.task]
+            ?.takeIf { it.first == request.version.key + "/" + request.criterion }
+            ?.second
+
+    fun finishRepair(request: CodeRequest, run: DiagnosticRepair) {
+        val result = run.takeResult() ?: return
+        val task = request.version.task
+        app.services.diagnosticTasks.remove(task.id)
+        diagnostics[task] = (request.version.key + "/" + request.criterion) to result
+    }
+
     fun busy(task: WorkTask) = task in active
 
     fun control(task: WorkTask) = active[task]
@@ -101,6 +116,14 @@ internal class DevelopmentDesk(val app: App) {
     ) {
         val task = version.task
         val board = app.tasks
+        if (task.id in app.services.diagnosticTasks) {
+            board.error =
+                tr(
+                    "Finish the diagnostic step first.",
+                    "Сначала завершите исправление по диагностике.",
+                )
+            return
+        }
         if (busy(task) || board.busy || task.origin != board.repository) return
         stopPreview(task)
         val settings = app.settings

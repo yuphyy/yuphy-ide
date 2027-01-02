@@ -6,6 +6,20 @@ import java.util.List;
 
 /** A whole answer of the model. */
 public final class ModelReply {
+    private String observedModel;
+
+    void observeModel(String id) {
+        if (id == null) return;
+        if (!Models.valid(id) || (observedModel != null && !observedModel.equals(id)))
+            observedModel = "";
+        else observedModel = id;
+    }
+
+    /** Only an exact stable ID can contribute evidence across tasks. */
+    public boolean confirms(String id) {
+        return id != null && id.equals(observedModel) && !id.isEmpty();
+    }
+
     public String text = "";
 
     /** Reasoning of the model when the provider returns it in a separate field. */

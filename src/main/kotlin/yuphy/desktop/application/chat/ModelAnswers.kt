@@ -127,13 +127,12 @@ internal class ModelAnswers(
                 ask(chat.id, run, chosen, roster, fixed)
             }
             scope.ui {
+                // Consume the matching continuation before publishing completion to other
+                // listeners.
+                val next = completion?.takeIf { it.first === run.message }
+                if (next != null) completion = null
                 ended(chat, problem)
-                completion
-                    ?.takeIf { it.first === run.message }
-                    ?.let {
-                        completion = null
-                        it.second(run.message, run.stopping)
-                    }
+                next?.second?.invoke(run.message, run.stopping)
             }
         }
     }

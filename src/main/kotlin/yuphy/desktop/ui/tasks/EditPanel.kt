@@ -54,13 +54,17 @@ internal fun EditPanel(editor: SpecEditor, desk: EditDesk, plan: CodingPreview) 
         }
     }
     if (offer == null) return
-    Note(
-        tr("Model calls", "Обращения к модели") +
-            " · " +
-            offer.calls +
-            if (offer.calls == 0) ""
-            else "   " + tr("Tokens", "Токены") + " · " + (offer.usage?.toString() ?: "—")
-    )
+    if (desk.summary != null) {
+        RepairPanel(desk, desk.summary!!)
+        if (desk.summary?.phase !in listOf(RepairPhase.SEND, RepairPhase.REVIEW)) return
+    } else
+        Note(
+            tr("Model calls", "Обращения к модели") +
+                " · " +
+                offer.calls +
+                if (offer.calls == 0) ""
+                else "   " + tr("Tokens", "Токены") + " · " + (offer.usage?.toString() ?: "—")
+        )
     if (desk.finished || desk.busy) return
     val result = desk.proposal
     if (result != null) {
@@ -187,6 +191,28 @@ private fun ChooseTarget(desk: EditDesk, plan: CodingPreview) {
                 "Один блок между двумя уникальными метками. JSON и инструменты не требуются.",
             )
     )
+    var repair by remember(json) { mutableStateOf(false) }
+    if (
+        !json &&
+            main.size == 1 &&
+            plan.route.edit &&
+            plan.route.terminal &&
+            plan.scope.path == target.file
+    ) {
+        Tick(
+            repair,
+            tr("Repair from diagnostics · manual pilot", "Исправлять по диагностике · ручной режим"),
+        ) {
+            repair = it
+        }
+        if (repair)
+            Note(
+                tr(
+                    "First enter the test command with {run} and test IDs under Check before commit below. Confirm each check, request and one-line edit separately. Up to two corrections. Closing this view stops the run.",
+                    "Сначала в разделе «Проверить до коммита» ниже укажите команду с {run} и ID тестов. Подтверждайте каждую проверку, отправку и замену одной строки. До двух исправлений. Закрытие панели остановит запуск.",
+                )
+            )
+    }
     Action(
         tr("Prepare request locally", "Подготовить запрос локально"),
         Look.SOFT,
@@ -196,6 +222,7 @@ private fun ChooseTarget(desk: EditDesk, plan: CodingPreview) {
             plan,
             if (json) EditFormat.JSON else EditFormat.MARKERS,
             listOf(main) + others.map { listOf(it) },
+            repair,
         )
     }
 }
@@ -208,6 +235,13 @@ private fun AskPanel(desk: EditDesk, offer: EditOffer) {
         "F" + (index + 1) + " · " + path + " · " + offer.envelope.blocks[index].first
     )
     Label(tr("Request preview", "Предпросмотр запроса") + " · " + offer.bytes + " B")
+    if (offer.correction != null)
+        Note(
+            tr(
+                "Only the goal, criterion, current line and structured diagnostic will be sent. No command output.",
+                "Уйдут только цель, критерий, текущая строка и данные ошибки. Вывод команды останется здесь.",
+            )
+        )
     val body = offer.rules + "\n\n" + offer.data
     Field(body, {}, Modifier.fillMaxWidth(), lines = 7, code = true)
     WrapRow {
@@ -226,8 +260,8 @@ private fun AskPanel(desk: EditDesk, offer: EditOffer) {
     } else {
         Note(
             tr(
-                "One request with the worker brief and selected code. The provider may charge for it. No tools or automatic retry.",
-                "Один запрос с ТЗ исполнителя и выбранным кодом. Провайдер может списать средства. Без инструментов и автоповтора.",
+                "One request with the data shown. The provider may charge for it. No tools or automatic retry.",
+                "Один запрос с показанными данными. Провайдер может списать средства. Без инструментов и автоповтора.",
             )
         )
         if (!offer.maySend)
@@ -254,7 +288,17 @@ internal fun EditHistory(editor: SpecEditor, desk: EditDesk, task: WorkTask) {
         return
     }
     if (desk.note.isNotBlank()) Note(desk.note, color = c.warn)
-    if (desk.offer != null && !desk.finished) return
+    if (desk.repairing || desk.offer != null && !desk.finished) return
+    if (desk.summary == null)
+        desk.lastRepair?.let { prior ->
+            Note(
+                tr(
+                    "Previous diagnostic run · historical only",
+                    "Прошлый запуск по диагностике · только история",
+                )
+            )
+            RepairPanel(desk, prior)
+        }
     if (task.environment != "local") return
     var confirm by remember(desk.report) { mutableStateOf(false) }
     Action(

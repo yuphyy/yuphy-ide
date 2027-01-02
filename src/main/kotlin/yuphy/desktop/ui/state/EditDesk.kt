@@ -39,6 +39,46 @@ internal class EditDesk(
     val busy
         get() = token != null
 
+    var input: Procedure? = null
+    private var repair: DiagnosticRepair? = null
+    var summary by mutableStateOf<RepairSummary?>(null)
+        private set
+
+    val lastRepair
+        get() = board.development.lastRepair(request)
+
+    val repairing
+        get() = summary?.phase?.let { it != RepairPhase.DONE } == true
+
+    private fun updateRepair() {
+        val run = repair ?: return
+        summary = run.snapshot()
+        if (summary?.phase == RepairPhase.DONE) {
+            finished = true
+            proposal = null
+            board.development.finishRepair(request, run)
+        }
+    }
+
+    fun nextRepair() {
+        val run = repair ?: return
+        val format = summary?.phase == RepairPhase.FORMAT
+        perform({ run.next(it, format) }) {
+            offer = it
+            finished = false
+        }
+    }
+
+    fun previewCheck(input: Procedure, baseline: Boolean, done: (WorkingCheck) -> Unit) {
+        val run = repair.takeIf { repairing }
+        perform({ run?.preview(it) ?: WorkingCheck.prepare(it, input, baseline) }, done)
+    }
+
+    fun runCheck(review: WorkingCheck, done: (WorkingResult) -> Unit) {
+        val run = repair.takeIf { repairing }
+        perform({ run?.run(it, review, true) ?: review.run(it, true) }, done)
+    }
+
     var offer by mutableStateOf<EditOffer?>(null)
         private set
 
@@ -85,7 +125,7 @@ internal class EditDesk(
             task.id !in board.dependencyReport().blocked
 
     internal fun <T> perform(run: (EditSession) -> T, done: (T) -> Unit) {
-        if (editor.busy) {
+        if (editor.busy || (task.id in editor.services.diagnosticTasks && !repairing)) {
             note =
                 tr(
                     "Save drafts and finish running work in this task first.",
@@ -94,6 +134,7 @@ internal class EditDesk(
             return
         }
         if (busy || !valid()) {
+            if (!busy && repairing) stop()
             note = changedSpec
             return
         }
@@ -112,6 +153,7 @@ internal class EditDesk(
             app.ui {
                 if (token === cancellation) {
                     token = null
+                    if (cancellation.isCancelled || !valid()) repair?.stop()
                     outcome
                         .onSuccess {
                             if (
@@ -120,7 +162,10 @@ internal class EditDesk(
                                     valid() && !cancellation.isCancelled
                             )
                                 done(it)
-                            else note = staleEdit
+                            else {
+                                repair?.stop(staleEdit)
+                                note = staleEdit
+                            }
                         }
                         .onFailure {
                             note =
@@ -140,6 +185,7 @@ internal class EditDesk(
                                     else -> staleEdit
                                 }
                         }
+                    updateRepair()
                 }
             }
         }
@@ -147,19 +193,45 @@ internal class EditDesk(
 
     fun stop() {
         token?.cancel()
+        repair?.stop()
+        if (!busy) updateRepair()
     }
 
-    fun prepare(plan: CodingPreview, format: EditFormat, groups: List<List<CodeEvidence>>) {
-        perform({ it.prepare(plan, format, groups) }) { offer = it }
+    fun prepare(
+        plan: CodingPreview,
+        format: EditFormat,
+        groups: List<List<CodeEvidence>>,
+        diagnostic: Boolean = false,
+    ) {
+        if (repairing) return
+        val procedure = input
+        perform({ session ->
+            val ready = session.prepare(plan, format, groups)
+            val run =
+                if (diagnostic)
+                    DiagnosticRepair(session, ready, checkNotNull(procedure) { repairScope })
+                else null
+            ready to run
+        }) { (ready, run) ->
+            if (run != null && !editor.services.diagnosticTasks.add(task.id)) {
+                note = staleEdit
+            } else {
+                offer = ready
+                repair = run
+            }
+        }
     }
 
     fun submit(text: String?) {
         val pending = offer ?: return
-        perform({ pending.submit(it, text) }) { proposal = it }
+        val run = repair
+        perform({ run?.submit(it, pending, text) ?: pending.submit(it, text) }) { proposal = it }
     }
 
     fun reject() {
         proposal?.reject()
+        repair?.stop()
+        updateRepair()
         proposal = null
         finished = true
         note = tr("Declined. Files unchanged.", "Отклонено. Файлы не изменены.")
@@ -187,11 +259,15 @@ internal class EditDesk(
         val accepted = proposal ?: return
         proposal = null
         finished = true
-        perform({ accepted.apply(it, accepted.diff) }, ::show)
+        val run = repair
+        perform(
+            { run?.apply(it, accepted, accepted.diff) ?: accepted.apply(it, accepted.diff) },
+            ::show,
+        )
     }
 
     fun checkLast() {
-        if (busy || proposal != null) return
+        if (busy || repairing || proposal != null) return
         buffers = editor.openBuffers()
         perform({ EditLedger(it.app, task, it.cancel, it.current).inspect() }) {
             report = it
@@ -203,7 +279,7 @@ internal class EditDesk(
 
     fun restore() {
         val shown = report ?: return
-        if (!canRestore) return
+        if (repairing || !canRestore) return
         perform(
             { session ->
                 EditLedger(

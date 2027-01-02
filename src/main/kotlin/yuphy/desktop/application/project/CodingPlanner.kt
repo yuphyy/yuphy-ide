@@ -27,6 +27,7 @@ internal data class CodeRequest(
     val options: Automation,
     val agent: ProfileFile?,
     val stamp: String?,
+    val learning: RepairLearning? = null,
 )
 
 internal class CodingPreview(
@@ -43,6 +44,7 @@ internal class CodingPreview(
     val gap: String?,
     val credentials: Long,
     val revisions: String,
+    val comparison: Comparison? = null,
 ) {
     val ready
         get() = gap == null
@@ -200,6 +202,18 @@ internal class CodingPlanner(
                     )
                 }
         }
+        val learning = request.learning
+        val operation = if (request.choice.tools) "tools" else "line"
+        val comparison =
+            learning
+                ?.key(
+                    app.projects.describe(task.origin).key(),
+                    profile.identity(),
+                    request.agent?.version,
+                    operation,
+                    if (request.choice.tools) "tools/1" else "markers/1",
+                )
+                ?.let { learning.read(it) }
         val route =
             request.choice.decide(
                 profile,
@@ -208,6 +222,7 @@ internal class CodingPlanner(
                 request.access,
                 data.any { !it.skill },
                 config.maxSteps(),
+                comparison?.limited == true,
             )
         val brief =
             version.brief(false) +
@@ -311,6 +326,7 @@ internal class CodingPlanner(
             gap,
             credentials,
             fingerprint(settings),
+            comparison,
         )
     }
 
