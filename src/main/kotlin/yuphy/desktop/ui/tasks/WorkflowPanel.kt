@@ -244,7 +244,11 @@ private fun StepCard(app: App, desk: FlowDesk, step: FlowStep, run: FlowRun?, vi
                 )
             }
             if (step.kind.criterion) {
-                val criterion = item.criterion(step)
+                val criterion = item.findCriterion(step)
+                if (criterion == null) {
+                    Label(step.criterion + " · " + FlowReason.CHANGED.label(), color = c.warn)
+                    continue
+                }
                 Label(step.criterion + " · " + Secrecy.mask(criterion.expected), lines = 4)
                 if (step.kind == StepKind.COMMAND) {
                     Label(Secrecy.mask(criterion.command))

@@ -31,6 +31,24 @@ private fun Scenario.prepareFlow(steps: List<FlowStep>): FlowDesk {
 }
 
 internal fun workflowPanelTests() {
+    test("Removing a referenced criterion blocks the step without losing the rest of the plan") {
+        scenario {
+            val first =
+                Specification("Discount", "Check version")
+                    .addCriterion(Criterion(expected = "Discount applied", method = Method.MANUAL))
+            val version = store.approve(task, Outline(first), null, true)
+            val flow =
+                prepareFlow(
+                    listOf(FlowStep(1, StepKind.CRITERION, listOf(task.id), criterion = "AC-01"))
+                )
+            val next = first.copy(criteria = emptyList()).addCriterion(first.criteria.single())
+            store.approve(task, Outline(next), version.key, true)
+            onBoard { flow.refresh() }
+            flow.settled()
+            same(FlowPhase.BLOCKED, flow.run!!.state(1).first)
+            same(0, provider.requests.size)
+        }
+    }
     test("Workflow capability identity is in stable feature order across JVM launches") {
         val facts =
             Feature.values().reversed().associateWith {

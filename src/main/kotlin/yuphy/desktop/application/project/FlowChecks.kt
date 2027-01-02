@@ -38,7 +38,10 @@ internal data class FlowTask(
     val options
         get() = book.options ?: Automation()
 
-    fun criterion(step: FlowStep) = version.outline.spec.criteria.single { it.id == step.criterion }
+    fun findCriterion(step: FlowStep) =
+        version.outline.spec.criteria.singleOrNull { it.id == step.criterion }
+
+    fun criterion(step: FlowStep) = checkNotNull(findCriterion(step)) { changedSpec }
 }
 
 internal data class FlowReading(
@@ -234,6 +237,8 @@ internal class FlowChecks(
             return FlowReading(FlowPhase.COMPLETED, fingerprint(result))
         }
         if (step.tasks.any { inputs.getValue(it).matrix.dirty }) return noFlowProof
+        if (step.kind.criterion && item.findCriterion(step) == null)
+            return FlowReading(FlowPhase.BLOCKED)
         if (step.kind.remote) return item.readRemote(step, context)
         if (step.kind == StepKind.INTEGRATION) {
             val run = candidate ?: return noFlowProof

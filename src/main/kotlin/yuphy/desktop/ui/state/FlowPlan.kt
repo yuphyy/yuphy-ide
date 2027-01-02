@@ -164,7 +164,8 @@ internal fun FlowChecks.plan(
         if (
             steps.any {
                 it.kind == StepKind.INTEGRATION ||
-                    it.kind.criterion && data.getValue(it.task).criterion(it).integration
+                    it.kind.criterion &&
+                        data.getValue(it.task).findCriterion(it)?.integration == true
             }
         )
             candidate
