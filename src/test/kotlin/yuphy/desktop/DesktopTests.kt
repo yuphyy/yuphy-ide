@@ -179,6 +179,7 @@ private fun integrationChecks() {
     yuphy.desktop.application.project.codingTests()
     yuphy.desktop.application.project.exactEditTests()
     yuphy.desktop.ui.tasks.editDeskTests()
+    yuphy.desktop.application.project.workingTests()
     yuphy.desktop.ui.tasks.dashboardTests()
     trialActionTests()
     acceptanceTests()

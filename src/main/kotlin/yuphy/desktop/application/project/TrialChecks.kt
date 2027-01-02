@@ -168,6 +168,8 @@ internal class TrialChecks(private val app: AppServices, owner: Path, private va
         )
     }
 
+    internal fun allowed(text: String) = !Secrecy.hasSecret(text) && safe(text) == text
+
     fun run(trial: TrialResult, input: CheckInput, progress: (GateReport) -> Unit): TrialResult =
         storage.exclusive {
             check(trial.checks?.matches(input) != false) {
@@ -176,7 +178,7 @@ internal class TrialChecks(private val app: AppServices, owner: Path, private va
                     "Обязательные проверки изменились. Соберите кандидат заново.",
                 )
             }
-            check(input.commands.all { !Secrecy.hasSecret(it) && safe(it) == it }) {
+            check(input.commands.all(::allowed)) {
                 tr(
                     "Remove secrets from the commands before running.",
                     "Уберите секреты из команд перед запуском.",
@@ -228,12 +230,18 @@ internal class TrialChecks(private val app: AppServices, owner: Path, private va
             current
         }
 
-    internal fun execute(item: CommandCheck, folder: Path, seconds: Int): CommandCheck {
+    internal fun execute(
+        item: CommandCheck,
+        folder: Path,
+        seconds: Int,
+        observe: ((String) -> Unit)? = null,
+    ): CommandCheck {
         val start = System.nanoTime()
         return try {
             val stream = Secrecy.Masker()
+            val shell = Shell(app)
             val result =
-                Shell(app).run(
+                shell.run(
                     item.command,
                     folder,
                     app.home.resolve("trial-scripts"),
@@ -241,8 +249,14 @@ internal class TrialChecks(private val app: AppServices, owner: Path, private va
                     cancel,
                     null,
                 ) {
-                    safe(it, stream)
+                    val masked = safe(it, stream)
+                    if (observe == null) masked
+                    else {
+                        observe(masked)
+                        ""
+                    }
                 }
+            if (!shell.outputComplete()) observe?.invoke("[…]")
             val timedOut = result.code() == Shell.STOPPED
             item.copy(
                 state = if (timedOut) TrialCheckState.TIMEOUT else TrialCheckState.EXITED,

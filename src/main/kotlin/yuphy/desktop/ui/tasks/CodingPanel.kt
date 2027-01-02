@@ -278,7 +278,10 @@ private fun PlanActions(
             }
         if (plan.ready && !plan.route.reading && !busy) EditPanel(editor, edits, plan)
     }
-    if (!busy) EditHistory(editor, edits, task)
+    if (!busy) {
+        EditHistory(editor, edits, task)
+        key(edits) { WorkingPanel(editor, request, edits) }
+    }
 }
 
 @Composable

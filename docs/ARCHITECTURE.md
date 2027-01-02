@@ -288,6 +288,12 @@ The list loads 20 requests at a time. Details bound checks to 50, commits to 100
 
 `EditTree` checks the task, Git, permissions, tracked paths and file identities. Under a task lock `EditLedger` saves all originals with `FileJournal` before the first replacement. `EditorStorage` stages a file in the private attempt directory. The ledger records its physical ID before the atomic rename and checks the result afterwards. A batch may stop partway. Reopening compares recorded versions with disk. Explicit undo restores only matching results in reverse order. Normal editor saves and agent Edit calls retain their own flows.
 
+## Working tree checks
+
+`WorkingPanel` takes a human-entered procedure. `WorkingCheck` binds one consent to the expanded command and a `WorkingTree` snapshot. The snapshot covers local task identity, approved revision, criterion, assignment, access, profile, HEAD, index, candidate identity and bounded file hashes, including ignored inputs. The task lock shared with `EditLedger` covers the final verification, command and comparison. Only explicitly listed ignored outputs may differ. This is a before/after check and cannot detect every transient or external change.
+
+`TrialChecks.execute` runs the existing limited `Shell`. Its optional observer consumes masked lines. `TestSignals` requires a complete stream and an unambiguous current-run event per selected ID. `WorkingResult` separates exit, test observations and snapshot validity. The editor keeps the last 20 results until closed. Rechecking can produce a small structured note without logs. Nothing dispatches it. Only the original specification and integration flows record formal evidence.
+
 ## Direct development
 
 The builder and dispatch both use `TaskTeam.kt` to check the participating roles against their configured connections. The engine receives the same filtered roster. In a specification run the separate reviewer replaces built-in team reviewers. A review without automatic rework needs no worker call. A blocked assignment is reported before creating a run record.
