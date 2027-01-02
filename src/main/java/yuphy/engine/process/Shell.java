@@ -43,6 +43,12 @@ public final class Shell {
     public record Output(int code, String text, long millis) {}
 
     private TerminalText last;
+    private boolean complete;
+
+    /** A background writer or a broken pipe can leave even a successful command incomplete. */
+    public boolean outputComplete() {
+        return complete;
+    }
 
     public TerminalText lastOutput() {
         return last;
@@ -157,7 +163,9 @@ public final class Shell {
         try {
             var tail = new Tail(live, filter, encoding, userTerminal && Platform.WINDOWS);
             last = null;
+            complete = false;
             Output result = run(script.call, workDir, timeoutSec, cancel, tail);
+            complete = tail.eof;
             if (userTerminal && filter == null) last = tail.snapshot();
             return result;
         } finally {
@@ -264,6 +272,7 @@ public final class Shell {
         private final UnaryOperator<String> filter;
         private final ByteArrayOutputStream line = new ByteArrayOutputStream();
         private boolean skippingLine;
+        private volatile boolean eof;
 
         private final Charset encoding;
         private final boolean windowsTerminal;
@@ -326,6 +335,7 @@ public final class Shell {
                     show(buf, n, false);
                 }
                 show(buf, 0, true);
+                eof = true;
             } catch (IOException ignored) {
                 // the process was stopped
             }

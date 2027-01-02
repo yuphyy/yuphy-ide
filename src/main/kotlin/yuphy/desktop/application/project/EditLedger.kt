@@ -121,7 +121,7 @@ internal class EditLedger(
         check(current()) { staleEdit }
     }
 
-    private fun exclusive(action: () -> EditReport): EditReport {
+    internal fun <T> exclusive(action: () -> T): T {
         checkCurrent()
         checkFolder()
         Files.createDirectories(folder)

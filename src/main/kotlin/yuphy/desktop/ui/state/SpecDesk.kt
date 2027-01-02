@@ -186,6 +186,7 @@ internal class SpecEditor(
     val app = desk.app
     val board = desk.board
     val runSettings = RunSettings(this)
+    val workingHistory = mutableStateListOf<WorkingResult>()
     val services = app.services
     private val store = SpecStore(services, owner, plan?.id)
     private val materials = Materials(services, owner)

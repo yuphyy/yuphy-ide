@@ -84,7 +84,7 @@ internal class EditDesk(
             request.access == editor.runSettings.access &&
             task.id !in board.dependencyReport().blocked
 
-    private fun <T> perform(run: (EditSession) -> T, done: (T) -> Unit) {
+    internal fun <T> perform(run: (EditSession) -> T, done: (T) -> Unit) {
         if (editor.busy) {
             note =
                 tr(
@@ -114,7 +114,12 @@ internal class EditDesk(
                     token = null
                     outcome
                         .onSuccess {
-                            if (it is EditReport || valid() && !cancellation.isCancelled) done(it)
+                            if (
+                                it is EditReport ||
+                                    it is WorkingResult ||
+                                    valid() && !cancellation.isCancelled
+                            )
+                                done(it)
                             else note = staleEdit
                         }
                         .onFailure {
