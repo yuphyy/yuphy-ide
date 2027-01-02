@@ -3,6 +3,7 @@ package yuphy.desktop.application.project
 
 import com.google.gson.Gson
 import java.nio.file.Files
+import yuphy.desktop.application.AppServices
 import yuphy.desktop.application.spec.*
 import yuphy.desktop.common.WINDOWS
 import yuphy.desktop.domain.spec.*
@@ -22,6 +23,63 @@ private const val replacement = "return size <= 0 ? 20 : Math.min(size, 100);"
 private fun EditEnvelope.answer(value: String = replacement) = "$begin\n$value\n$end"
 
 internal fun exactEditTests() {
+    test(
+        "An alias of the startup home permits undo but redirection inside the journal is refused"
+    ) {
+        scenario {
+            val base = Files.createTempDirectory("home alias ").toRealPath()
+            val alias = base.resolve("alias")
+            fun link(path: java.nio.file.Path, target: java.nio.file.Path) {
+                if (WINDOWS)
+                    sh(
+                        path.parent,
+                        "cmd.exe",
+                        "/d",
+                        "/c",
+                        "mklink",
+                        "/J",
+                        path.fileName.toString(),
+                        target.toString(),
+                    )
+                else Files.createSymbolicLink(path, target)
+            }
+            link(alias, fixture.app.home.toRealPath())
+            try {
+                val app =
+                    object : AppServices by fixture.app {
+                        override val home = alias
+
+                        override fun dataDir() = home.resolve("chats")
+                    }
+                val tree = EditTree(app, task, Cancel())
+                val revision = tree.base(approve())
+                val source = tree.image("Example.kt")
+                val book = EditLedger(app, task, Cancel(), { true })
+                val project = app.dataDir().resolve(app.projects.describe(task.origin).key())
+                val undo = project.resolve("code-undo")
+                val outside = Files.createDirectory(base.resolve("other"))
+                link(undo, outside)
+                try {
+                    invalid { book.inspect() }
+                    yes(Files.list(outside).use { it.findAny().isEmpty })
+                } finally {
+                    Files.delete(undo)
+                }
+                val receipt =
+                    book.install(
+                        revision,
+                        "AC-01",
+                        listOf(EditPiece(source, "changed".toByteArray(), "diff")),
+                        Access.ASK,
+                    )
+                same(EditState.CHANGED, receipt.states.values.single())
+                same(EditState.RESTORED, book.undo(receipt, Access.ASK).states.values.single())
+                yes(source.bytes.contentEquals(Files.readAllBytes(task.dir.resolve("Example.kt"))))
+            } finally {
+                Files.delete(alias)
+            }
+        }
+    }
     test(
         "Exact edits preserve mixed EOL, BOM, Cyrillic and final newline without an encoding fallback"
     ) {

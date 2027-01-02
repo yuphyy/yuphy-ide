@@ -80,7 +80,13 @@ internal class EditLedger(
     private val observe: (EditBoundary, Int) -> Unit = { _, _ -> },
 ) {
     private val tree = EditTree(app, task, cancel)
-    private val privateRoot = app.dataDir().resolve(app.projects.describe(task.origin).key())
+    // DesktopServices pins the real home when it creates the worktree root. Resolve only
+    // that prefix (macOS /var, Windows short names), never a link inside private storage.
+    private val home = app.taskRoot.parent
+    private val privateRoot =
+        home
+            .resolve(app.home.relativize(app.dataDir()))
+            .resolve(app.projects.describe(task.origin).key())
     private val folder = privateRoot.resolve("code-undo").resolve(task.id)
     private val latest = folder.resolve("latest.json")
     private val gson = Gson()
@@ -100,7 +106,9 @@ internal class EditLedger(
 
     private fun checkFolder() {
         check(
-            UUID.fromString(task.id).toString() == task.id &&
+            app.home.toRealPath() == home &&
+                TaskFiles.safe(home, privateRoot) &&
+                UUID.fromString(task.id).toString() == task.id &&
                 TaskFiles.safe(privateRoot, folder) &&
                 TaskFiles.safe(privateRoot, latest)
         ) {
