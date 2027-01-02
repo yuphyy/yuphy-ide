@@ -58,6 +58,7 @@ public final class EngineTests {
         EvidenceTest.run();
         PdfAnalysisTest.run();
         OfficeAnalysisTest.run();
+        yuphy.engine.agent.TableAnalysisTest.run();
         CodexCatalogTest.run();
         CodexErrorsTest.run();
         EffortsTest.run();

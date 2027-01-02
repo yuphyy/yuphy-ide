@@ -69,6 +69,10 @@ public final class OneModel {
         return input.included().isEmpty();
     }
 
+    public boolean calculated() {
+        return files.stream().anyMatch(f -> f.calculation != null);
+    }
+
     public boolean strict() {
         return evidence.strict();
     }
@@ -346,7 +350,7 @@ public final class OneModel {
                 var verified = evidence.verify(result, acknowledged).masked(keyed.key());
                 check();
                 checked = verified;
-                return strict() ? checked.text() : result;
+                return strict() || calculated() ? checked.text() : result;
             }
             if (corrected || budget.remaining() < 1) throw AnalysisInput.invalid();
             corrected = true;

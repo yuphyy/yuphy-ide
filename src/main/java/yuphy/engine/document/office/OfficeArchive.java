@@ -34,12 +34,20 @@ final class OfficeArchive extends ZipFile {
         if (!current.getAsBoolean()) throw new IOException();
     }
 
+    private String worksheet;
+
+    void streamSheet(String part) {
+        worksheet = part;
+    }
+
     @Override
     public InputStream getInputStream(ZipEntry entry) throws IOException {
         check();
         long size = entry.getSize();
-        if (size < 0 || size > 32L * MIB || size > remaining || entry.isDirectory())
-            throw new IOException();
+        if (size < 0
+                || size > (entry.getName().equals(worksheet) ? 96L : 32L) * MIB
+                || size > remaining
+                || entry.isDirectory()) throw new IOException();
         return new FilterInputStream(super.getInputStream(entry)) {
             final CRC32 checksum = new CRC32();
             long count;

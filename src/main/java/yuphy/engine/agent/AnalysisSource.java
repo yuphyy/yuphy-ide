@@ -21,6 +21,8 @@ import java.util.function.BooleanSupplier;
 /** One pinned, explicitly selected representation. No path or cursor can be supplied by a model. */
 public final class AnalysisSource {
     EvidencePlan.Selection evidence;
+    yuphy.engine.document.office.TableResult calculation;
+    String tableQuestion;
 
     EvidencePlan.Selection evidence() {
         return evidence;
@@ -106,6 +108,7 @@ public final class AnalysisSource {
     }
 
     boolean bind(String question) {
+        if (tableQuestion != null) return tableQuestion.equals(question);
         return pdf == null
                 || pdf.question().equals(question) && pdf.bound().compareAndSet(false, true);
     }
@@ -305,16 +308,7 @@ public final class AnalysisSource {
         boolean simple = intent.simple(), complete = intent.complete(), compute = intent.compute();
         boolean image = Set.of("png", "jpg", "jpeg").contains(ext);
         boolean code = AnalysisText.code(ext);
-        if (Set.of("xlsx", "xls", "xlsm", "ods").contains(ext))
-            throw new IOException(
-                    Lang.t(
-                            "Export the permitted cells to text first.",
-                            "Сначала сохраните разрешённые ячейки в текст."));
-        if (Documents.isForeign(source.name()))
-            throw new IOException(
-                    Lang.t(
-                            "Unsupported format. Export to DOCX or PPTX first.",
-                            "Формат не поддерживается. Сначала сохраните в DOCX или PPTX."));
+        TableAnalysis.requirePlainSource(source.name(), ext);
         boolean original =
                 !search
                         && !range
@@ -399,6 +393,24 @@ public final class AnalysisSource {
                         null);
         prepared.evidence = result.selection();
         return prepared;
+    }
+
+    public static AnalysisSource prepareTable(
+            Path root,
+            Path file,
+            SourceRef.Owner owner,
+            ProviderProfile profile,
+            Mode mode,
+            String question,
+            yuphy.engine.document.office.TableRequest request,
+            BooleanSupplier current,
+            Cancel cancel,
+            SourceRef.Stamp stamp,
+            EvidencePlan plan)
+            throws IOException {
+        var source = AnalysisRoute.pin(root, file, owner, profile, current, cancel, stamp);
+        return TableAnalysis.prepare(
+                source, profile, mode, question, request, current, cancel, plan);
     }
 
     public static AnalysisSource preparePdf(

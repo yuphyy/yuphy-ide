@@ -68,10 +68,20 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                     )
                     Label(
                         s.question.ifEmpty {
-                            tr(
-                                "Type your question in chat first.",
-                                "Сначала напишите вопрос в чате.",
+                            if (
+                                w.draft.files.any {
+                                    yuphy.engine.material.TableRead.supported(it.name)
+                                }
                             )
+                                tr(
+                                    "You can calculate locally. To ask a model, type a question in chat first.",
+                                    "Посчитать можно без модели. Для отправки модели напишите вопрос в чате.",
+                                )
+                            else
+                                tr(
+                                    "Type your question in chat first.",
+                                    "Сначала напишите вопрос в чате.",
+                                )
                         },
                         lines = 4,
                     )
@@ -83,29 +93,55 @@ internal fun AnalysisDialog(app: App, w: Workspace) {
                     for ((index, file) in w.draft.files.withIndex()) {
                         val item =
                             if (choice == s.choice) action.evidence.getOrNull(index) else null
-                        AnalysisSourceCard(
-                            file.shown,
-                            item,
-                            choice.ranges[index].orEmpty(),
-                            editable,
-                            number,
-                            plan?.submitted(number) == true,
-                            plan?.acknowledged(number) == true,
-                            action,
-                            office =
-                                if (yuphy.engine.material.OfficeRead.supported(file.name))
-                                    file.name.substringAfterLast('.').lowercase()
-                                else "",
-                            pdf =
-                                file.name.endsWith(".pdf", true) && file.from == 0 && file.to == 0,
-                            imagePage = choice.imagePages[index].orEmpty(),
-                            changeImage = { value ->
-                                choice =
-                                    choice.copy(imagePages = choice.imagePages + (index to value))
-                            },
-                        ) { value ->
-                            choice = choice.copy(ranges = choice.ranges + (index to value))
+                        val table = yuphy.engine.material.TableRead.supported(file.name)
+                        if (table && editable) {
+                            TableFields(
+                                file.shown,
+                                file.name,
+                                choice.tables[index]
+                                    ?: yuphy.desktop.application.project.TableChoice(),
+                                action.localResult
+                                    ?.takeIf {
+                                        choice == s.choice && it.first == index && s.current()
+                                    }
+                                    ?.second,
+                                { value ->
+                                    choice = choice.copy(tables = choice.tables + (index to value))
+                                },
+                                {
+                                    action.open(choice)
+                                    action.prepare(index)
+                                },
+                            )
                         }
+                        if (!table || !editable || item?.source != null)
+                            AnalysisSourceCard(
+                                file.shown,
+                                item,
+                                choice.ranges[index].orEmpty(),
+                                editable && !table,
+                                number,
+                                plan?.submitted(number) == true,
+                                plan?.acknowledged(number) == true,
+                                action,
+                                office =
+                                    if (yuphy.engine.material.OfficeRead.supported(file.name))
+                                        file.name.substringAfterLast('.').lowercase()
+                                    else "",
+                                pdf =
+                                    file.name.endsWith(".pdf", true) &&
+                                        file.from == 0 &&
+                                        file.to == 0,
+                                imagePage = choice.imagePages[index].orEmpty(),
+                                changeImage = { value ->
+                                    choice =
+                                        choice.copy(
+                                            imagePages = choice.imagePages + (index to value)
+                                        )
+                                },
+                            ) { value ->
+                                choice = choice.copy(ranges = choice.ranges + (index to value))
+                            }
                         if (item?.source != null) number++
                     }
                     var source = 0

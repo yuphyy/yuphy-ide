@@ -38,6 +38,9 @@ internal class AttachmentAnalysis(private val w: Workspace) {
     var problem = ""
         private set
 
+    var localResult: Pair<Int, String>? = null
+        private set
+
     var result = ""
         private set
 
@@ -79,6 +82,7 @@ internal class AttachmentAnalysis(private val w: Workspace) {
         evidence = emptyList()
         problem = ""
         result = ""
+        localResult = null
         progress = ""
         saved = null
         saving = false
@@ -120,11 +124,12 @@ internal class AttachmentAnalysis(private val w: Workspace) {
         }
     }
 
-    fun prepare() {
+    fun prepare(localIndex: Int? = null) {
         val s = session ?: return
         if (busy || started) return
         plan = null
-        problem = s.problem().orEmpty()
+        localResult = null
+        problem = s.problem(localIndex != null).orEmpty()
         if (problem.isNotEmpty()) {
             scope.changed()
             return
@@ -135,6 +140,17 @@ internal class AttachmentAnalysis(private val w: Workspace) {
         scope.changed()
         scope.execute {
             try {
+                if (localIndex != null) {
+                    val text = s.local(localIndex)
+                    scope.ui {
+                        if (s !== session || s.cancel.isCancelled) return@ui
+                        busy = false
+                        progress = ""
+                        if (s.current()) localResult = localIndex to text else problem = changed()
+                        scope.changed()
+                    }
+                    return@execute
+                }
                 val preview =
                     s.prepare { items ->
                         scope.ui {
@@ -205,7 +221,8 @@ internal class AttachmentAnalysis(private val w: Workspace) {
                         override fun text(delta: String) {
                             val before = seen
                             seen += delta.length
-                            if (preview.strict() || preview.awaitingRead()) return
+                            if (preview.strict() || preview.calculated() || preview.awaitingRead())
+                                return
                             tail.append(delta.takeLast(1200))
                             if (tail.length > 1200) tail.delete(0, tail.length - 1200)
                             val text = tail.toString()

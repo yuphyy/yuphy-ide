@@ -51,6 +51,12 @@ final class AnswerEvidence {
     AnswerEvidence(List<AnalysisSource> files, String question, boolean json) throws LlmException {
         this.files = files;
         this.json = json;
+        if (json && files.stream().anyMatch(f -> f.calculation != null))
+            throw new LlmException(
+                    LlmException.Kind.CONFIG,
+                    Lang.t(
+                            "Turn off JSON to compare totals.",
+                            "Снимите JSON для сопоставления итогов."));
         subject = question.toLowerCase(Locale.ROOT);
         target = EvidenceSearch.target(subject);
         var first = files.getFirst().evidence();
@@ -121,7 +127,7 @@ final class AnswerEvidence {
     }
 
     CheckedAnswer verify(String value, Set<String> sent) throws LlmException {
-        var answer = checked(value, sent);
+        var answer = TableAnalysis.verify(checked(value, sent), files, sent, part);
         for (int i = 0; i < files.size(); i++) {
             var file = files.get(i);
             if (file.office()
