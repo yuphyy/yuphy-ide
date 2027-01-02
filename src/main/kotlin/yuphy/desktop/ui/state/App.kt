@@ -375,6 +375,7 @@ class App(val services: AppServices, private val engine: AgentEngine) {
     fun stop() {
         codexModels.stop()
         sharing.close()
+        tasks.workflows.close()
         tasks.development.close()
         tasks.overlaps.stop()
         for (w in open.values.toList()) w.dispose()

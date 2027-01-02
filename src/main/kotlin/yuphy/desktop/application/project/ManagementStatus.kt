@@ -18,6 +18,7 @@ internal data class CriterionState(
     val manual: Status?,
     val review: Status?,
     val test: Status?,
+    val hasCommand: Boolean = false,
 )
 
 internal data class Evidence(
@@ -70,6 +71,7 @@ internal fun Matrix.evidence() =
                 it.manual?.status,
                 it.review?.status,
                 it.test?.status,
+                it.criterion.command.isNotBlank(),
             )
         },
         run?.id,

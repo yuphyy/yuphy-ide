@@ -24,6 +24,7 @@ internal class DevelopmentRun(
     private val assignment: Assignment,
     private val reviewer: Reviewer?,
     private val planStamp: String?,
+    val workflow: FlowDispatch? = null,
 ) {
     private val app = desk.app
     private val task = version.task
@@ -197,6 +198,7 @@ internal class DevelopmentRun(
                     event(Stage.ERROR, text)
                     if (app.tasks.repository == task.origin) app.tasks.error = text
                     desk.finish(task)
+                    workflow?.complete?.invoke(null)
                 } else {
                     saved = snapshot
                     if (paused && !disabled && snapshot.last.stage.running) pending = next
@@ -219,6 +221,7 @@ internal class DevelopmentRun(
         else event(stage, note)
         persist {
             desk.finish(task)
+            workflow?.complete?.invoke(saved)
             if (options.notifyUser && stage != Stage.STOPPED)
                 app.flash(task.title + " · " + stage.label())
         }
@@ -254,6 +257,9 @@ internal class DevelopmentRun(
             when {
                 disabled -> finish(Stage.STOPPED)
                 !fresh() -> changedRun()
+                workflow != null &&
+                    journal.turns.isEmpty() &&
+                    (matrix.head != workflow.head || !workflow.current()) -> changedRun()
                 matrix.dirty -> {
                     head = matrix.head
                     finish(

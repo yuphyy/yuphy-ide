@@ -21,6 +21,7 @@ internal class TaskBoard(private val app: App) {
     val overlaps = OverlapWatch(app, this)
     val planning = PlanDesk(app, this)
     val dashboard = DashboardDesk(app, this)
+    val workflows = FlowHub(app, this)
     val development = DevelopmentDesk(app)
     val specs = SpecDesk(app, this)
     val trials = TrialPanel(app, this)
@@ -123,6 +124,7 @@ internal class TaskBoard(private val app: App) {
 
     fun show(w: Workspace, resume: TaskAction? = null, dashboardOpen: Boolean = false) {
         if (busy) return
+        workflows.shown = false
         dashboard.close()
         overlaps.stop()
         trials.close()
@@ -168,6 +170,7 @@ internal class TaskBoard(private val app: App) {
             planning.project = data.second
             jobs = rows
             repository = owner
+            workflows.attach(owner)
             overlaps.start()
             base =
                 app.projects
@@ -199,10 +202,14 @@ internal class TaskBoard(private val app: App) {
             specs.back()
             return
         }
-        if (dashboard.shown) {
+        if (workflows.shown && !trials.shown) {
+            workflows.shown = false
+            return
+        }
+        if (dashboard.shown || workflows.shown) {
             if (trials.shown) {
                 trials.close()
-                dashboard.open()
+                if (workflows.shown) workflows.desk?.refresh() else dashboard.open()
             } else if (review != null) {
                 review = null
                 confirming = false
@@ -398,11 +405,11 @@ internal class TaskBoard(private val app: App) {
         }
     }
 
-    fun cancel() {
-        operation?.cancel()
-    }
+    fun cancel() = operation?.cancel()
 
-    fun <T> work(run: (TaskTrees) -> T, done: (T) -> Unit) {
+    fun <T> work(run: (TaskTrees) -> T, done: (T) -> Unit) = work({}, run, done)
+
+    fun <T> work(failed: () -> Unit, run: (TaskTrees) -> T, done: (T) -> Unit) {
         if (busy) return
         error = null
         val token = Cancel()
@@ -419,6 +426,7 @@ internal class TaskBoard(private val app: App) {
                             "Часть локальных записей задач не удалось прочитать. Проверьте папку task-links.",
                         )
                 result.fold(done) {
+                    failed()
                     error =
                         if (token.isCancelled)
                             tr(

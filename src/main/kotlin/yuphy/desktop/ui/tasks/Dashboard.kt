@@ -22,6 +22,15 @@ private val heading
     get() = tr("Team dashboard", "Панель команды")
 
 @Composable
+internal fun BoardControls(board: TaskBoard) {
+    DashboardButton(board)
+    FlowButton(board)
+    Action(tr("Plan a task", "Запланировать"), Look.MAIN, enabled = !board.busy) {
+        board.planning.edit(PlanPage.SCHEDULE)
+    }
+}
+
+@Composable
 internal fun DashboardButton(board: TaskBoard) {
     Action(heading, Look.SOFT, enabled = !board.busy) { board.dashboard.open() }
 }
@@ -61,6 +70,7 @@ internal fun Dashboard(app: App) {
             Label(heading + " · " + cards.size, size = 16.sp, weight = FontWeight.SemiBold)
             PathLabel(Secrecy.mask(board.repository.toString()))
         }
+        FlowButton(board)
         Action(tr("All tasks", "К списку"), small = true) { desk.close() }
     }
     WrapRow {
