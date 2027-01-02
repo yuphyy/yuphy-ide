@@ -12,6 +12,7 @@ import yuphy.desktop.common.tr
 import yuphy.desktop.domain.chat.*
 import yuphy.desktop.domain.spec.*
 import yuphy.engine.api.Access
+import yuphy.engine.common.Cancel
 import yuphy.engine.common.Secrecy
 
 internal class DevelopmentDesk(val app: App) {
@@ -28,7 +29,69 @@ internal class DevelopmentDesk(val app: App) {
 
     fun stopping(task: WorkTask) = active[task]?.disabled == true
 
-    fun close() = active.values.toList().forEach { it.stop() }
+    private val inspections = mutableMapOf<WorkTask, Cancel>()
+
+    fun stopPreview(task: WorkTask) {
+        inspections.remove(task)?.cancel()
+    }
+
+    fun close() {
+        inspections.keys.toList().forEach(::stopPreview)
+        active.values.toList().forEach { it.stop() }
+    }
+
+    fun inspect(
+        editor: SpecEditor,
+        request: CodeRequest,
+        bookmark: CodingPreview?,
+        done: (Result<CodingPreview>) -> Unit,
+    ) {
+        val task = request.version.task
+        stopPreview(task)
+        val token = Cancel()
+        inspections[task] = token
+        val board = editor.board
+        val progress = board.jobs.associate { it.task.id to board.progress(it) }
+        val settings = app.settings
+        val draft = editor.draft
+        val keys = app.services.providerKeys.revision
+        fun current() =
+            !token.isCancelled &&
+                board.repository == task.origin &&
+                !editor.busy &&
+                board.specs.editor === editor &&
+                editor.book.active == request.version &&
+                draft == editor.draft &&
+                !board.unresolved(task) &&
+                app.settings == settings &&
+                app.services.providerKeys.revision == keys &&
+                request.recipients == editor.runSettings.recipients() &&
+                request.access == editor.runSettings.access &&
+                request.options == editor.runSettings.options &&
+                !board.dependencyReport().blocked.contains(task.id)
+        if (!current()) {
+            inspections.remove(task)
+            done(Result.failure(IllegalStateException(finishFirst)))
+            return
+        }
+        app.background {
+            val result = runCatching {
+                val planner = CodingPlanner(app.services, token, request, progress)
+                if (bookmark == null) planner.preview()
+                else {
+                    planner.bookmark(bookmark)
+                    bookmark
+                }
+            }
+            app.ui {
+                if (inspections[task] === token) {
+                    inspections.remove(task)
+                    if (current()) done(result)
+                    else done(Result.failure(IllegalStateException(changedSpec)))
+                }
+            }
+        }
+    }
 
     fun launch(
         version: Revision,
@@ -39,6 +102,7 @@ internal class DevelopmentDesk(val app: App) {
         val task = version.task
         val board = app.tasks
         if (busy(task) || board.busy || task.origin != board.repository) return
+        stopPreview(task)
         val settings = app.settings
         val plan = board.dependencies.plans[task.id]
         if (options.needsWorker(reviewOnly) && assignment.team != "alone") {

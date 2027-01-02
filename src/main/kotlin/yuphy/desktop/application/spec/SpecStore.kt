@@ -139,6 +139,26 @@ internal class SpecStore(
             else Files.getLastModifiedTime(it, NOFOLLOW_LINKS).toString()
         }
 
+    /** Latest explicit bookmark only. It cannot authorize or resume an action. */
+    data class Bookmark(
+        val id: String = "",
+        val revision: String = "",
+        val head: String = "",
+        val digest: String = "",
+        val time: String = "",
+    )
+
+    private fun bookmarkFile(task: WorkTask) = path(task).resolveSibling(task.id + ".preview.json")
+
+    fun bookmark(task: WorkTask): Bookmark? =
+        synchronized(lock) { load(bookmarkFile(task), Bookmark()).takeIf { it.id.isNotEmpty() } }
+
+    fun mark(version: Revision, value: Bookmark) =
+        synchronized(lock) {
+            check(value.revision == version.key && current(version.task) == version) { changedSpec }
+            save(bookmarkFile(version.task), value)
+        }
+
     fun runs(task: WorkTask?): RunBook =
         synchronized(lock) {
             val history = load(records(task), RunBook())

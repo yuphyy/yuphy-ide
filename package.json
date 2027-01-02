@@ -37,6 +37,8 @@
     "docs/ARCHITECTURE.md",
     "docs/ARCHITECTURE.ru.md",
     "AGENTS.md",
+    "docs/AGENT-PROFILES.md",
+    "docs/examples/agents/*.md",
     "docs/CONTEXT.md",
     "docs/context/*.md",
     "CHANGELOG.md",

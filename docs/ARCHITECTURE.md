@@ -276,6 +276,12 @@ The list loads 20 requests at a time. Details bound checks to 50, commits to 100
 
 `SpecAssistant` uses an explicit single-use preview and a tool-free request. A response must address each relevant criterion exactly once. `SpecificationChecks` binds evidence to the approved version and commit. Candidate evidence also binds to ordered inputs, candidate and check run. A worker report is advisory. A failed or missing mandatory check prevents acceptance. Direct transfer requires all mandatory criteria. Only a preliminary decision can defer candidate checks. Changing the version invalidates earlier evidence and dependency decisions. The original chat format is unchanged.
 
+## Local coding plan
+
+`DevelopmentDesk` owns separate cancellable inspections by worktree. `CodingPlanner` calls the same `TaskProvider`, `TaskTrees`, `DevelopmentChecks` and `SpecStore` guards as the specification flow. It resolves the direct worker and checks the worker-only brief, skill versions, policy, branch, clean HEAD and assignment before and after the scan. `CodingChoice` combines `ProviderProfile`, control limits and `AnalysisWindow`. There is no model call or code execution.
+
+`SearchPaths` applies Git exclusions. `CodeSearch` uses a single `MaterialWork` slot and the existing `ReadRequest` line reader. The small-file filter can only skip a negative literal match. Positive matches still pass the full privacy and revision checks. Candidates are limited to 2 MiB. Source excerpts stay in memory. Saving a comparison fingerprint is a separate action and only replaces the previous bookmark for the same task. [Profile format and examples](AGENT-PROFILES.md).
+
 ## Direct development
 
 The builder and dispatch both use `TaskTeam.kt` to check the participating roles against their configured connections. The engine receives the same filtered roster. In a specification run the separate reviewer replaces built-in team reviewers. A review without automatic rework needs no worker call. A blocked assignment is reported before creating a run record.

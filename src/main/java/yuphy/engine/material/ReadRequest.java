@@ -234,7 +234,54 @@ public record ReadRequest(
                 || !permitted.getAsBoolean()) throw SourceRef.denied();
     }
 
+    /**
+     * Skip decoding small source files which cannot contain the exact ASCII identifier. A hit is
+     * always read again through the normal version and privacy checks.
+     */
+    public Report codeMatches(MaterialWork.Batch batch, String symbol) throws IOException {
+        batch.checkOwner();
+        check();
+        if (purpose != Purpose.PREVIEW
+                || source.origin() != SourceRef.Origin.PROJECT
+                || Documents.canRead(source.name())) throw SourceRef.denied();
+        if (source.size() <= batch.probe.length
+                && !symbol.isEmpty()
+                && symbol.length() <= 120
+                && symbol.chars().allMatch(c -> c < 128)) {
+            try (var input = source.open(cancel, permitted)) {
+                int length = input.readNBytes(batch.probe, 0, (int) source.size());
+                if (length != source.size()) throw SourceRef.changed();
+                source.verify();
+                int i = 0;
+                outer:
+                for (; i <= length - symbol.length(); i++) {
+                    for (int j = 0; j < symbol.length(); j++) {
+                        if (batch.probe[i + j] != symbol.charAt(j)) continue outer;
+                    }
+                    break;
+                }
+                if (i > length - symbol.length()) return null;
+            } finally {
+                java.util.Arrays.fill(batch.probe, 0, (int) source.size(), (byte) 0);
+            }
+        }
+        return codePreview(null, batch);
+    }
+
+    /** Share a single admission slot for a bounded batch of local code previews. */
+    public Report codePreview(Cursor cursor, MaterialWork.Batch batch) throws IOException {
+        batch.checkOwner();
+        if (purpose != Purpose.PREVIEW
+                || source.origin() != SourceRef.Origin.PROJECT
+                || Documents.canRead(source.name())) throw SourceRef.denied();
+        return checked(cursor, false);
+    }
+
     public Report pull(Cursor cursor) {
+        return checked(cursor, true);
+    }
+
+    private Report checked(Cursor cursor, boolean admit) {
         try {
             check();
             if (cursor != null
@@ -249,7 +296,7 @@ public record ReadRequest(
                             || cursor.line > range.to
                             || cursor.skip < 0)) throw SourceRef.changed();
             source.verify();
-            if (Documents.canRead(source.name()) || source.size() > 1024 * 1024)
+            if (admit && (Documents.canRead(source.name()) || source.size() > 1024 * 1024))
                 return MaterialWork.run(cancel, deadline, () -> collect(cursor));
             return collect(cursor);
         } catch (Cancel.Cancelled e) {
